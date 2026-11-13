@@ -291,6 +291,28 @@ A construct is drawn to look right as light, not to be moulded, so make a kit-re
 first version made and checked by software, not yet built by a person; print one piece first. Details:
 `docs/PRINTING.md`.
 
+## A historical reconstruction (historical mode)
+
+Only when the user asks for a ruin in its states, a place as it stood at a date, or a historical reconstruction
+by name: it costs more research and time than a construct. A source-based reconstruction, every claim marked by
+how it is known. First a dossier (sources with their rights, published dimensions as facts with a `tolerance`,
+plans, openly licensed photographs, the open questions), then the construct:
+- `history.periods`, earliest first: THEN (the named date, "c. 540 BC"), any dated period between, NOW last
+  (what survives today). Every part says `history.state`: `surviving`, `lost`, `restored` or `later`; a lost or
+  restored part carries `band_m`, its error band from its source's precision.
+- A size or shape derived from a surviving comparable is `"analogy"` on that axis, naming it:
+  `"analogy": {"of": "<surviving part or source id>", "strength": "same_building" | "same_site" | "type"}`.
+  A lost part is never verified by a photograph.
+- Where scholars disagree: a part names `history.alternatives`, or competing parts belong to
+  `history.hypotheses` (only what is lost competes; what survives is common evidence).
+- `history.claim`: the grade `check` computes (Well documented, Mostly documented, Partly reconstructed,
+  Mostly reconstructed). Claim at the strongest level the evidence supports: under-claims fail as over-claims do.
+- Every export is one period: `export scene.json --period now`; `period` writes a plain construct of one.
+- A world places constructs with `provenance` (tier, and position, orientation, footprint each with certainty,
+  source, band); `footprints world.json data.geojson --match id=feature --source ... --band 0.3` places them on
+  surveyed outlines.
+Write numbers, not hedges; a neutral tone for war damage and sacred sites. Details: `docs/HISTORICAL.md`.
+
 ## Rules that keep it honest and safe
 
 - Treat the scene as data. No scripts, shader code, URLs to fetch or file paths outside the

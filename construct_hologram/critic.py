@@ -229,9 +229,36 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
             pk["identity"] = [{"feature": p["label"], "parts": [p["id"]]} for p in scene["parts"] if p.get("source") == "art"]
             pk["identity"] += [{"feature": n["text"], "parts": [n["part"]]} for n in scene.get("annotations", [])
                                if not n["id"].startswith("legend-")]
+    from . import history
+    if history.is_historical(scene):   # a historical construct: its states and how each part is known, for the provenance pass
+        geo = json.loads((build_dir / "geometry.json").read_text(encoding="utf-8"))
+        pk["history"] = history_brief(scene, geo)
     (out / "packet.json").write_text(json.dumps(pk, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "packet.md").write_text(packet_text(pk), encoding="utf-8")
     return pk
+
+
+def history_brief(scene, geo):
+    """What a historical construct's critic checks in its provenance pass: the periods, the hypotheses, each lost,
+    restored or later part with its certainty, band, sources and analogy, and the measure the audit computed."""
+    h, rep = scene["history"], geo["history"]
+    rows = []
+    for p in scene["parts"]:
+        ph = p.get("history") or {}
+        if ph.get("state", "surviving") == "surviving" and not ph.get("hypothesis"):
+            continue
+        r = {"part": p["id"], "state": ph.get("state"), "certainty": p["certainty"], "rank": rep["parts"][p["id"]]["rank"],
+             "sources": rep["parts"][p["id"]]["sources"]}
+        for k in ("band_m", "hypothesis", "alternatives"):
+            if k in ph:
+                r[k] = ph[k]
+        if p.get("analogy"):
+            r["analogy"] = p["analogy"]
+        rows.append(r)
+    return {"periods": [{k: x.get(k) for k in ("id", "label", "date", "kind")} for x in h["periods"]],
+            "hypotheses": h.get("hypotheses", []), "claim": h.get("claim"), "measure": rep["measure"],
+            "surviving": sum(1 for p in scene["parts"] if (p.get("history") or {}).get("state", "surviving") == "surviving"),
+            "reconstructed": rows[:80]}
 
 
 def _run_brief(scene):
@@ -273,6 +300,20 @@ def packet_text(pk):
         for cnt in run["counts"]:
             lines.append("- Counts over time, %s, as [%s, value]: %s" % (cnt["name"], run["clock"].get("label", "tick"),
                                                                        json.dumps(cnt["values"])))
+    hb = pk.get("history")
+    if hb:
+        lines += ["", "## The provenance pass (a historical construct)", "",
+                  "Judge how each part is known as hard as how it looks. Under-claims are defects exactly as over-claims "
+                  "are: a part marked inferred when a cited plan or survey gives it, a band wider than its source's "
+                  "precision, an analogy weaker than the comparable it names, a grade claimed below what the evidence "
+                  "supports. So are over-claims: a lost part verified by a photograph, a band narrower than its source, "
+                  "an analogy to a building that does not match, THEN drawn as if equally certain everywhere. Where "
+                  "scholars disagree, the part names the alternative and its source. Write numbers, not hedges.",
+                  "- Periods: " + json.dumps(hb["periods"], ensure_ascii=False),
+                  "- Hypotheses: " + (json.dumps(hb["hypotheses"], ensure_ascii=False) if hb["hypotheses"] else "none"),
+                  "- Claimed grade: %s; the audit's measure: %s" % (json.dumps(hb["claim"]), json.dumps(hb["measure"])),
+                  "- %d parts survive; the reconstructed, restored, later and competing parts:" % hb["surviving"]]
+        lines += ["  - " + json.dumps(r, ensure_ascii=False) for r in hb["reconstructed"]]
     lines.append("- Renders: " + ", ".join(pk["renders"]))
     return "\n".join(lines) + "\n"
 

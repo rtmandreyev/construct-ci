@@ -165,6 +165,11 @@ class Format(unittest.TestCase):
         s["facts"].append({"key": "dedication", "value": "Apollo", "tolerance": 1, "certainty": "inferred"})
         self.assertIn("only a number has a tolerance", errs(s))
 
+    def test_a_period_before_it_was_built_is_flagged(self):
+        s = ruin()
+        s["history"]["built"] = "1726-1743"
+        self.assertIn("dated before the construct was begun", errs(s))
+
     def test_years(self):
         self.assertEqual(history.year_of("c. 540 BC"), -540)
         self.assertEqual(history.year_of("c. 570-540 BC"), -540)
@@ -337,6 +342,20 @@ class Page(unittest.TestCase):
         hj = (HERE / "viewer" / "history.js").read_text(encoding="utf-8")
         self.assertIn("Math.ceil(n / 640)) * 1280 * 4", hj)   # the layout histA/histB read: 640 parts to a row
         self.assertIn("ivec2((i % 640) * 2, i / 640)", js)
+
+
+class Critic(unittest.TestCase):
+    def test_the_critic_gets_a_provenance_pass(self):
+        from construct_hologram import critic
+        s = ruin()
+        brief = critic.history_brief(s, scene.compile_scene(s))
+        self.assertEqual(brief["surviving"], 2)
+        self.assertEqual([r["part"] for r in brief["reconstructed"]], ["col-lost", "roof-flat", "roof-steep"])
+        self.assertEqual(brief["reconstructed"][0]["analogy"]["strength"], "same_building")
+        text = critic.packet_text({"title": "t", "scene_sha256": "x", "request": None, "identity": [], "pairs": [],
+                                   "renders": [], "history": brief})
+        self.assertIn("Under-claims are defects exactly as over-claims", text)
+        self.assertIn('"band_m": 0.05', text)
 
 
 def studio_args(command, scene_path, **kw):

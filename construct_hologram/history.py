@@ -183,8 +183,16 @@ def check(c, scene, source_ids, source_kind):
             c.err(w + ".default", "names no period %r" % h.get("default"))
         if "built" in h:
             c.text(h["built"], w + ".built", 60)
-            if year_of(h["built"]) is None:
+            first = year_of(h["built"], last=False)
+            if first is None:
                 c.err(w + ".built", "names no year")
+            else:   # the construct's own dates contradict it: a period before it was begun
+                for p in ps:
+                    y = year_of(p.get("date"), last=True) if isinstance(p, dict) and p.get("kind") != "now" else None
+                    if y is not None and y < first:
+                        c.err(w + ".periods", "period %r (%s) is dated before the construct was begun (%s)" % (
+                            p.get("id"), p.get("date"), h["built"]), "history",
+                            "Correct the period's date or the construct's built date.")
         if "note" in h:
             c.text(h["note"], w + ".note", 600)
         hids = []
