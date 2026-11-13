@@ -68,12 +68,15 @@ def grade(fact, kind):
     text = key + " " + note
     if fact.get("certainty") not in ("verified", "user_supplied"):
         return "inferred", "the dossier derived it"
-    if fact.get("unit") in ("date", "year"):   # a date is documentary: read in a primary source, or secondhand
+    if fact.get("unit") in ("date", "year"):   # a date is a record, not a measurement: read in its source, or secondhand
         if INTERPRETED.search(note):
             return "inferred", "a date the authors infer"
-        if SECONDHAND.search(text) or kind in ("document", "reconstruction", "reference_image"):
+        if SECONDHAND.search(text) or kind in ("reconstruction", "reference_image"):
             return "traced", "a date reported secondhand"
-        return "verified", "a date printed in a primary source"
+        return "verified", "a date printed in its source"
+    if fact.get("unit") == "count" and not RECONSTRUCTED.search(text) and not SECONDHAND.search(text) \
+            and not BOUND.search(text) and not INTERPRETED.search(note):
+        return "verified", "a count printed in its source"
     if BOUND.search(text):
         return "analogy", "a bound from a reconstruction"
     if RECONSTRUCTED.search(text) and not MEASURED.search(note):

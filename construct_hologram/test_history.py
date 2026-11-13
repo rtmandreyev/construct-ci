@@ -186,6 +186,9 @@ class Format(unittest.TestCase):
         self.assertEqual(g("report", "rounded; just below nine metres"), "traced")
         self.assertEqual(g("report", "p. 51", unit="date"), "verified")
         self.assertEqual(g("reconstruction", "restorations reported from conservation history", unit="date"), "traced")
+        self.assertEqual(g("document", "dated parish entry", unit="date"), "verified")
+        self.assertEqual(g("document", "basilica: three aisles", unit="count"), "verified")
+        self.assertEqual(g("document", "printed reconstruction of the cella", unit="count"), "analogy")
         self.assertEqual(g("report", "authors associate removal with this interval", unit="date"), "inferred")
         self.assertEqual(g("report", "computed", cert="inferred"), "inferred")
 
