@@ -1,0 +1,583 @@
+"""Historical mode (history.py, footprints.py): periods and states, competing hypotheses, certainty by analogy,
+error bands, the seven-step epistemic order, the evidence measure and its claimed grade, placement provenance in
+worlds, and the footprint importer. Historical constructs stay ordinary constructs: every export reads one period."""
+
+import copy
+import json
+import math
+import tempfile
+import unittest
+from pathlib import Path
+
+from construct_hologram import audit as audit_mod, export, footprints, history, scene, studio, world
+
+HERE = Path(__file__).resolve().parent
+
+
+def ruin():
+    """A small temple in two periods: three columns stand, seven are lost (by analogy, same building), and two
+    scholars disagree about the roof."""
+    return {
+        "format": "construct-scene", "version": 2, "id": "test-ruin", "title": "A test ruin", "units": "m", "seed": 3,
+        "subject": {"category": "architecture", "accuracy": "documented", "synthetic": False},
+        "sources": [
+            {"id": "plan", "kind": "drawing", "title": "Excavation plan, 1900", "rights": "public_domain", "date": "1900"},
+            {"id": "report", "kind": "report", "title": "Excavation report", "rights": "reference_only"},
+            {"id": "photo", "kind": "reference_image", "title": "Photograph, 2019", "rights": "permitted",
+             "licence": "CC BY-SA 4.0", "credit": "A photographer, CC BY-SA 4.0, via Wikimedia Commons"},
+            {"id": "doric", "kind": "analogy", "title": "A comparable Doric temple", "rights": "reference_only"},
+            {"id": "alt", "kind": "reconstruction", "title": "Another scholar's reconstruction", "rights": "reference_only"}],
+        "facts": [
+            {"key": "stylobate-length", "value": 20.0, "unit": "m", "tolerance": 0.05, "certainty": "verified", "source": "report"},
+            {"key": "column-height", "value": 6.0, "unit": "m", "tolerance": 0.1, "certainty": "verified", "source": "report"}],
+        "history": {
+            "periods": [{"id": "then", "label": "As built", "date": "c. 540 BC", "kind": "then"},
+                        {"id": "now", "label": "Now", "date": "2026", "kind": "now"}],
+            "built": "c. 570-540 BC",
+            "hypotheses": [{"id": "flat", "label": "Low roof", "sources": ["report"], "confidence": "high"},
+                           {"id": "steep", "label": "Steep roof", "sources": ["alt"], "confidence": "low"}],
+            "claim": {"then": "Well documented", "now": "Well documented"}},
+        "parts": [
+            {"id": "stylobate", "role": "mass", "shape": {"type": "box", "size": [20, 1, 8]}, "at": [0, 0.5, 0],
+             "certainty": "verified", "source": "report", "stage": 0, "history": {"state": "surviving"}},
+            {"id": "col-standing", "role": "identity", "shape": {"type": "cylinder", "radius": 0.6, "height": 6},
+             "at": [-9, 1, 3.4], "certainty": "verified", "basis": ["column-height"], "source": "report", "stage": 1,
+             "history": {"state": "surviving"}, "repeat": {"count": 3, "step": {"at": [2, 0, 0]}}},
+            {"id": "col-lost", "role": "structure", "shape": {"type": "cylinder", "radius": 0.6, "height": 6},
+             "at": [-3, 1, 3.4], "certainty": {"size": "analogy", "shape": "analogy"},
+             "analogy": {"of": "col-standing", "strength": "same_building"}, "stage": 1,
+             "history": {"state": "lost", "band_m": 0.05}, "repeat": {"count": 7, "step": {"at": [2, 0, 0]}}},
+            {"id": "roof-flat", "role": "structure", "shape": {"type": "box", "size": [20, 1.5, 8]}, "at": [0, 7.75, 0],
+             "certainty": {"size": "traced", "shape": "analogy"}, "source": "plan",
+             "analogy": {"of": "doric", "strength": "type"}, "stage": 2,
+             "history": {"state": "lost", "band_m": 0.4, "hypothesis": "flat"}},
+            {"id": "roof-steep", "role": "structure", "shape": {"type": "box", "size": [20, 3, 8]}, "at": [0, 8.5, 0],
+             "certainty": "inferred", "source": "alt", "stage": 2,
+             "history": {"state": "lost", "band_m": 1.0, "hypothesis": "steep",
+                         "alternatives": [{"source": "report", "note": "a lower pitch from the cornice blocks"}]}}]}
+
+
+def errs(s):
+    return "\n".join(scene.validate(s))
+
+
+class Format(unittest.TestCase):
+    def test_a_valid_historical_construct(self):
+        self.assertEqual(scene.validate(ruin()), [])
+
+    def test_an_ordinary_construct_is_unchanged(self):
+        s = ruin()
+        del s["history"]
+        for p in s["parts"]:
+            p.pop("history")
+            p.pop("analogy", None)
+            if "analogy" in json.dumps(p["certainty"]):
+                p["certainty"] = "inferred"
+        self.assertEqual(scene.validate(s), [])
+        self.assertNotIn("history", scene.compile_scene(s))
+
+    def test_every_part_says_how_it_stands_in_time(self):
+        s = ruin()
+        s["parts"][0].pop("history")
+        self.assertIn("how it stands in time", errs(s))
+
+    def test_states_agree_with_periods(self):
+        s = ruin()
+        s["parts"][2]["history"]["periods"] = ["then", "now"]
+        self.assertIn("a lost part is not present NOW", errs(s))
+        s = ruin()
+        s["parts"][0]["history"]["periods"] = ["then"]
+        self.assertIn("a surviving part is present NOW", errs(s))
+        s = ruin()
+        s["parts"][0]["history"] = {"state": "later", "periods": ["then", "now"]}
+        self.assertIn("not in the first period", errs(s))
+
+    def test_periods_run_earliest_first_and_now_is_last(self):
+        s = ruin()
+        s["history"]["periods"].reverse()
+        e = errs(s)
+        self.assertIn("NOW is the last period", e)
+        s = ruin()
+        s["history"]["periods"].insert(1, {"id": "roman", "label": "Roman", "date": "1000 BC", "kind": "between"})
+        self.assertIn("earliest first", errs(s))
+        s["history"]["periods"][1]["date"] = "after 44 BC"
+        self.assertEqual(errs(s), "")
+        del s["history"]["periods"][1]["date"]
+        self.assertIn("names its date", errs(s))
+
+    def test_a_lost_part_carries_its_band(self):
+        s = ruin()
+        del s["parts"][2]["history"]["band_m"]
+        self.assertIn("error band", errs(s))
+
+    def test_hypotheses(self):
+        s = ruin()
+        s["parts"][0]["history"]["hypothesis"] = "flat"
+        self.assertIn("common evidence of every hypothesis", errs(s))
+        s = ruin()
+        s["history"]["hypotheses"] = s["history"]["hypotheses"][:1]
+        s["parts"][4]["history"].pop("hypothesis")
+        self.assertIn("one hypothesis is no competition", errs(s))
+        s = ruin()
+        s["history"]["hypotheses"].append({"id": "dome", "label": "A dome", "sources": ["alt"], "confidence": "low"})
+        self.assertIn("has no part of its own", errs(s))
+        s = ruin()
+        s["history"]["hypotheses"][0]["sources"] = ["nowhere"]
+        self.assertIn("unknown source", errs(s))
+
+    def test_analogy_names_its_comparable(self):
+        s = ruin()
+        del s["parts"][2]["analogy"]
+        self.assertIn("names its comparable", errs(s))
+        s = ruin()
+        s["parts"][2]["analogy"]["of"] = "roof-flat"
+        self.assertIn("itself reconstructed", errs(s))
+        s = ruin()
+        s["parts"][2]["analogy"]["strength"] = "similar"
+        self.assertIn("same_building", errs(s))
+        s = ruin()
+        s["parts"][2]["certainty"] = "inferred"
+        self.assertIn("neither axis of its certainty", errs(s))
+
+    def test_analogy_works_in_any_construct(self):
+        s = ruin()
+        del s["history"]
+        for p in s["parts"]:
+            p.pop("history")
+        s["parts"] = [p for p in s["parts"] if p["id"] != "roof-steep"]
+        self.assertEqual(scene.validate(s), [])
+        g = scene.compile_scene(s)
+        lost = next(p for p in g["parts"] if p["id"] == "col-lost")
+        self.assertEqual(lost["certainty"], "analogy")
+        self.assertEqual(lost["analogy"], {"of": "col-standing", "strength": "same_building"})
+
+    def test_a_lost_part_is_never_verified_by_a_photograph(self):
+        s = ruin()
+        s["parts"][2].update(certainty="verified", source="photo")
+        s["parts"][2].pop("analogy")
+        self.assertIn("never verified by a photograph", errs(s))
+
+    def test_sources_and_facts_carry_dates_licences_and_tolerances(self):
+        s = ruin()
+        s["facts"][0]["tolerance"] = "small"
+        self.assertIn("tolerance", errs(s))
+        s = ruin()
+        s["facts"].append({"key": "dedication", "value": "Apollo", "tolerance": 1, "certainty": "inferred"})
+        self.assertIn("only a number has a tolerance", errs(s))
+
+    def test_years(self):
+        self.assertEqual(history.year_of("c. 540 BC"), -540)
+        self.assertEqual(history.year_of("c. 570-540 BC"), -540)
+        self.assertEqual(history.year_of("c. 570-540 BC", last=False), -570)
+        self.assertEqual(history.year_of("1726-1743"), 1743)
+        self.assertEqual(history.year_of("1773"), 1773)
+        self.assertIsNone(history.year_of("antiquity"))
+
+
+class Compiled(unittest.TestCase):
+    def setUp(self):
+        self.s = ruin()
+        self.g = scene.compile_scene(self.s)
+        self.h = self.g["history"]
+
+    def test_parts_carry_their_state_and_periods(self):
+        by = {p["id"]: p for p in self.g["parts"]}
+        self.assertEqual(by["stylobate"]["history"], {"state": "surviving", "periods": ["then", "now"]})
+        self.assertEqual(by["col-lost"]["history"]["periods"], ["then"])
+        self.assertEqual(by["roof-flat"]["history"]["hypothesis"], "flat")
+        self.assertEqual(by["roof-steep"]["history"]["alternatives"][0]["source"], "report")
+
+    def test_the_seven_step_order(self):
+        ranks = {k: v["rank"] for k, v in self.h["parts"].items()}
+        self.assertEqual(ranks["stylobate"], 1)       # surviving
+        self.assertEqual(ranks["col-standing"], 1)
+        self.assertEqual(ranks["col-lost"], 5)        # by analogy
+        self.assertEqual(ranks["roof-flat"], 5)       # traced size, shape by analogy: the weaker axis
+        self.assertEqual(ranks["roof-steep"], 6)      # inferred, read from one source
+        s = ruin()
+        s["parts"][2]["certainty"] = "verified"
+        s["parts"][2]["source"] = "report"
+        s["parts"][2].pop("analogy")
+        self.assertEqual(scene.compile_scene(s)["history"]["parts"]["col-lost"]["rank"], 2)
+        s["parts"][2]["certainty"] = {"size": "verified", "shape": "traced"}
+        s["parts"][2]["source"] = "plan"
+        self.assertEqual(scene.compile_scene(s)["history"]["parts"]["col-lost"]["rank"], 3)   # 0.05 m of 6 m: tight
+        s["parts"][2]["history"]["band_m"] = 1.0
+        self.assertEqual(scene.compile_scene(s)["history"]["parts"]["col-lost"]["rank"], 4)
+        s["parts"][2]["certainty"] = "inferred"
+        s["parts"][2]["source"] = "alt"
+        s["parts"][2]["history"]["sources"] = ["report"]
+        self.assertEqual(scene.compile_scene(s)["history"]["parts"]["col-lost"]["rank"], 4)  # several indirect sources
+        s["parts"][2]["certainty"] = "decorative"
+        self.assertEqual(scene.compile_scene(s)["history"]["parts"]["col-lost"]["rank"], 7)
+
+    def test_a_measure_per_period(self):
+        m = self.h["measure"]
+        self.assertEqual(set(m), {"then", "now"})
+        self.assertEqual(m["now"]["axes"], {"identity": 1.0, "size": 1.0, "shape": 1.0})
+        self.assertLess(m["then"]["value"], m["now"]["value"])
+        self.assertEqual(m["then"]["grade"], "Well documented")
+        for a in ("identity", "size", "shape"):
+            self.assertTrue(0 <= m["then"]["axes"][a] <= 1)
+
+    def test_the_measure_is_weighted_by_built_volume(self):
+        s = ruin()
+        s["parts"][0]["shape"]["size"] = [20, 0.1, 8]   # a thin stylobate weighs less against the lost columns
+        thin = scene.compile_scene(s)["history"]["measure"]["then"]["value"]
+        self.assertLess(thin, self.h["measure"]["then"]["value"])
+
+    def test_the_audit_checks_the_claim_both_ways(self):
+        r = audit_mod.audit(self.s, self.g)
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertEqual(r["info"]["history"]["ranks"], {"1": 2, "5": 2, "6": 1})
+        s = ruin()
+        s["history"]["claim"]["then"] = "Partly reconstructed"
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertIn("underclaim", [e["code"] for e in r["errors"]])
+        s["history"]["claim"]["now"] = "Well documented"
+        s["parts"][0]["certainty"] = "inferred"
+        s["parts"][0]["source"] = None
+        s["parts"][1]["certainty"] = "inferred"
+        s["history"]["claim"]["then"] = "Well documented"
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertTrue(any(e["code"] == "overclaim" and "then claims" in e["message"] for e in r["errors"]), r["errors"])
+
+    def test_a_part_that_claims_less_than_its_source(self):
+        s = ruin()
+        s["parts"][3]["certainty"] = {"size": "inferred", "shape": "analogy"}
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertTrue(any(e["code"] == "underclaim" and e["part"] == "roof-flat" for e in r["errors"]), r["errors"])
+
+    def test_a_lost_copy_of_a_surviving_part_is_known_by_analogy(self):
+        s = ruin()
+        s["parts"][2]["certainty"] = "inferred"
+        s["parts"][2].pop("analogy")
+        s["parts"][2]["role"] = "identity"
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertTrue(any(w["code"] == "underclaim" and w["part"] == "col-lost" for w in r["warnings"]), r["warnings"])
+
+    def test_the_report_names_the_measure(self):
+        text = audit_mod.format_report(audit_mod.audit(self.s, self.g))
+        self.assertIn("evidence measure, then: Well documented", text)
+
+
+class States(unittest.TestCase):
+    def test_now_is_what_survives(self):
+        now = history.select(ruin(), "now")
+        self.assertEqual([p["id"] for p in now["parts"]], ["stylobate", "col-standing"])
+        self.assertEqual(scene.validate(now), [])
+        self.assertIn("(Now)", now["title"])
+
+    def test_then_under_each_hypothesis_keeps_the_common_evidence(self):
+        flat = history.select(ruin(), "then", "flat")
+        steep = history.select(ruin(), "then", "steep")
+        common = lambda s: [p for p in s["parts"] if p["id"] not in ("roof-flat", "roof-steep")]
+        self.assertEqual(common(flat), common(steep))
+        self.assertIn("roof-flat", [p["id"] for p in flat["parts"]])
+        self.assertIn("roof-steep", [p["id"] for p in steep["parts"]])
+        for s in (flat, steep):
+            self.assertEqual(scene.validate(s), [])
+
+    def test_the_default_state(self):
+        d = history.select(ruin())
+        self.assertEqual(len(d["parts"]), 4)          # then, under the first hypothesis
+        plain = ruin()
+        del plain["history"]
+        self.assertIs(history.select(plain), plain)     # an ordinary construct comes back as it is
+
+    def test_unknown_period_or_hypothesis(self):
+        with self.assertRaises(ValueError):
+            history.select(ruin(), "middle")
+        with self.assertRaises(ValueError):
+            history.select(ruin(), "then", "dome")
+        plain = ruin()
+        del plain["history"]
+        with self.assertRaises(ValueError):
+            history.select(plain, "now")
+
+    def test_every_export_reads_one_period(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "ruin.json"
+            src.write_text(json.dumps(ruin()))
+            for period, n in (("then", 4), ("now", 2)):
+                out = Path(d) / ("%s.glb" % period)
+                code = studio.run(studio_args("export", str(src), out=str(out), period=period))
+                self.assertEqual(code, 0)
+                self.assertTrue(out.exists())
+            out = Path(d) / "now.json"
+            self.assertEqual(studio.run(studio_args("period", str(src), out=str(out), period="now", force=True)), 0)
+            self.assertEqual(len(json.loads(out.read_text())["parts"]), 2)
+            g, rep, _ = studio.build(str(src), str(Path(d) / "page"))
+            self.assertTrue(rep["ok"], rep["errors"])
+            page = (Path(d) / "page" / "construct.html").read_text()
+            self.assertIn('"history"', page)
+
+
+class Page(unittest.TestCase):
+    """The page carries historical mode (viewer/history.js) only when the geometry has a history."""
+
+    def test_a_historical_page_and_a_stock_page(self):
+        from construct_hologram import render
+        g = scene.compile_scene(ruin())
+        html, _ = render.build_html(g)
+        self.assertIn("Construct historical mode in the page", html)
+        plain = ruin()
+        del plain["history"]
+        for q in plain["parts"]:
+            q.pop("history")
+        plain["parts"] = [q for q in plain["parts"] if q["id"] != "roof-steep"]
+        html, _ = render.build_html(scene.compile_scene(plain))
+        self.assertNotIn("Construct historical mode in the page", html)
+
+    def test_the_viewer_knows_analogy_and_the_history_texture(self):
+        js = (HERE / "viewer" / "hologram.js").read_text(encoding="utf-8")
+        self.assertIn('analogy: 13, "analogy-1": 14, "analogy-2": 15, "analogy-3": 16', js)
+        self.assertIn("uniform vec3 uCertColor[17];", js)
+        self.assertEqual(js.count("[0.74, 0.9, 0.36], [0.56, 0.62, 0.4], [0.68, 0.8, 0.38], [0.78, 0.98, 0.3]]"), 1)
+        hj = (HERE / "viewer" / "history.js").read_text(encoding="utf-8")
+        self.assertIn("Math.ceil(n / 640)) * 1280 * 4", hj)   # the layout histA/histB read: 640 parts to a row
+        self.assertIn("ivec2((i % 640) * 2, i / 640)", js)
+
+
+def studio_args(command, scene_path, **kw):
+    from construct_hologram.__main__ import build_parser
+    argv = [command, scene_path]
+    for k, v in kw.items():
+        if v is True:
+            argv.append("--" + k.replace("_", "-"))
+        else:
+            argv += ["--" + k.replace("_", "-"), str(v)]
+    return build_parser().parse_args(argv)
+
+
+# ---------------------------------------------------------------------------- worlds
+
+def box_scene(sid, w, h, d):
+    return {"format": "construct-scene", "version": 2, "id": sid, "title": sid, "units": "m", "seed": 1,
+            "subject": {"category": "architecture", "accuracy": "approximate", "synthetic": False},
+            "sources": [{"id": "photo", "kind": "reference_image", "title": "A photograph", "rights": "permitted"}],
+            "facts": [], "parts": [{"id": "block", "role": "mass", "shape": {"type": "box", "size": [w, h, d]},
+                                    "at": [0, h / 2, 0], "certainty": "inferred", "source": "photo", "stage": 0}]}
+
+
+class Worlds(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        (self.d / "church.json").write_text(json.dumps(box_scene("church", 20, 30, 40)))
+        (self.d / "house.json").write_text(json.dumps(box_scene("house", 10, 12, 8)))
+        r = ruin()
+        r["history"]["built"] = "1890"
+        r["history"]["periods"][0]["date"] = "1890"
+        r["history"]["claim"] = {"then": "Well documented", "now": "Well documented"}
+        (self.d / "ruin.json").write_text(json.dumps(r))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def world(self, **kw):
+        doc = {"format": "construct-world", "version": 1, "id": "square", "title": "A square",
+               "sources": [{"id": "lod2", "kind": "dataset", "title": "LOD2 buildings", "rights": "permitted",
+                            "licence": "CC BY 4.0"},
+                           {"id": "map-1773", "kind": "drawing", "title": "Map, 1773", "rights": "public_domain"},
+                           {"id": "photo", "kind": "reference_image", "title": "A photograph", "rights": "permitted"}],
+               "history": {"periods": [{"id": "then", "label": "1773", "date": "1773", "kind": "then"}]},
+               "placements": [
+                   {"id": "church", "construct": "church.json", "at": [0, 0, 0],
+                    "provenance": {"tier": "landmark", "position": {"certainty": "verified", "source": "lod2", "band_m": 0.5}}},
+                   {"id": "house", "construct": "house.json", "at": [40, 0, 0],
+                    "provenance": {"tier": "fabric", "position": {"certainty": "traced", "source": "map-1773", "band_m": 1.5}}},
+                   {"id": "shed", "construct": "house.json", "at": [-40, 0, 0],
+                    "provenance": {"tier": "fabric", "position": {"certainty": "inferred", "source": "photo", "band_m": 4}}}]}
+        doc.update(kw)
+        p = self.d / "world.json"
+        p.write_text(json.dumps(doc))
+        return doc, p
+
+    def test_placement_provenance_is_checked(self):
+        doc, _ = self.world()
+        self.assertEqual(world.validate(doc), [])
+        bad = copy.deepcopy(doc)
+        bad["placements"][2]["provenance"]["position"]["certainty"] = "verified"
+        self.assertIn("survey, cadastre or LOD2 data verifies", "\n".join(world.validate(bad)))
+        bad = copy.deepcopy(doc)
+        del bad["placements"][0]["provenance"]["position"]["band_m"]
+        self.assertIn("error band", "\n".join(world.validate(bad)))
+        bad = copy.deepcopy(doc)
+        bad["placements"][0]["provenance"]["tier"] = "hero"
+        self.assertIn("landmark", "\n".join(world.validate(bad)))
+
+    def test_the_world_measure_has_a_position_axis(self):
+        doc, p = self.world()
+        g = world.compile_world(doc, self.d)
+        m = g["world"]["measure"]["then"]
+        self.assertEqual(set(m["axes"]), {"identity", "size", "shape", "position"})
+        # the church is by far the largest: its verified position dominates
+        self.assertGreater(m["axes"]["position"], 0.85)
+
+    def test_the_claim_is_checked_and_underclaims_are_found(self):
+        doc, p = self.world()
+        doc["history"]["claim"] = "Well documented"
+        p.write_text(json.dumps(doc))
+        r = world.check(str(p))
+        self.assertFalse(r["ok"])
+        self.assertTrue(any(x["code"] == "overclaim" for x in r["diagnostics"]))
+        g = world.compile_world(doc, self.d)
+        grade = g["world"]["measure"]["then"]["grade"]
+        doc["history"]["claim"] = grade
+        doc["placements"][1]["provenance"]["position"] = {"certainty": "inferred", "source": "lod2", "band_m": 1}
+        p.write_text(json.dumps(doc))
+        r = world.check(str(p))
+        self.assertTrue(any(x["code"] == "underclaim" and "house" in x["path"] for x in r["diagnostics"]), r["diagnostics"])
+
+    def test_assembly_runs_in_order_of_evidence(self):
+        doc, _ = self.world()
+        doc["placements"].reverse()
+        g = world.compile_world(doc, self.d)
+        start = {}
+        for q in g["parts"]:
+            start.setdefault(q["placement"], q["stage"])
+        self.assertEqual(sorted(start, key=start.get), ["shed", "house", "church"])  # placement order, as compiled
+        phases = {}
+        L = g["lines"]
+        for i in range(0, len(L), 9):
+            pid = g["parts"][g["styles"][int(L[i + 6])][6]]["placement"]
+            phases[pid] = min(phases.get(pid, 9), L[i + 7], L[i + 8])
+        self.assertLess(phases["church"], phases["house"])
+        self.assertLess(phases["house"], phases["shed"])
+
+    def test_a_construct_built_after_the_worlds_date_is_flagged(self):
+        doc, p = self.world()
+        doc["placements"].append({"id": "ruin", "construct": "ruin.json", "at": [0, 0, 60],
+                                  "provenance": {"tier": "landmark", "position": {"certainty": "verified", "source": "lod2", "band_m": 0.5}}})
+        p.write_text(json.dumps(doc))
+        r = world.check(str(p))
+        self.assertTrue(any(x["code"] == "date" for x in r["diagnostics"]), r["diagnostics"])
+        doc["history"]["periods"].append({"id": "now", "label": "Now", "kind": "now"})
+        doc["placements"][-1]["periods"] = ["now"]
+        p.write_text(json.dumps(doc))
+        self.assertFalse(any(x["code"] == "date" for x in world.check(str(p))["diagnostics"]))
+
+    def test_a_historical_construct_in_a_world_shows_its_default_period(self):
+        doc, p = self.world()
+        doc["placements"].append({"id": "ruin", "construct": "ruin.json", "at": [0, 0, 60]})
+        g = world.compile_world(doc, self.d)
+        rec = next(r for r in g["world"]["placements"] if r["id"] == "ruin")
+        self.assertEqual(rec["history"]["default"], "then")
+        lost = next(q for q in g["parts"] if q["id"] == "ruin/col-lost")
+        self.assertEqual(lost["analogy"]["of"], "ruin/col-standing")
+
+
+class Footprints(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        (self.d / "church.json").write_text(json.dumps(box_scene("church", 20, 30, 40)))   # 40 m long along z
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def rect(self, cx, cz, length, width, deg):
+        """A rectangle in local metres (x east, z south), long side at `deg` from +x towards +z."""
+        a = math.radians(deg)
+        u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+        return [(cx + su * length / 2 * u[0] + sv * width / 2 * v[0], cz + su * length / 2 * u[1] + sv * width / 2 * v[1])
+                for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+    def test_geometry(self):
+        poly = self.rect(5, -3, 40, 20, 30)
+        (cx, cz), area = footprints.centroid(poly)
+        self.assertAlmostEqual(cx, 5, 6)
+        self.assertAlmostEqual(cz, -3, 6)
+        self.assertAlmostEqual(area, 800, 4)
+        L, W, deg = footprints.min_rect(poly)
+        self.assertAlmostEqual(L, 40, 4)
+        self.assertAlmostEqual(W, 20, 4)
+        self.assertAlmostEqual(deg, 30, 4)
+
+    def world_doc(self):
+        return {"format": "construct-world", "version": 1, "id": "w", "title": "W", "origin": {"lat": 51.0519, "lon": 13.7416},
+                "placements": [{"id": "church", "construct": "church.json",
+                                "provenance": {"tier": "landmark",
+                                               "position": {"certainty": "inferred", "band_m": 5}}}]}
+
+    def lonlat(self, local, origin=(13.7416, 51.0519)):
+        lon0, lat0 = origin
+        phi = math.radians(lat0)
+        s = math.sin(phi)
+        m = footprints.A_WGS84 * (1 - footprints.E2_WGS84) / (1 - footprints.E2_WGS84 * s * s) ** 1.5
+        n = footprints.A_WGS84 / math.sqrt(1 - footprints.E2_WGS84 * s * s)
+        return [(lon0 + math.degrees(x / (n * math.cos(phi))), lat0 + math.degrees(-z / m)) for x, z in local]
+
+    def check_placed(self, doc, rep, cx, cz, deg):
+        p = doc["placements"][0]
+        g = world.compile_world(doc, self.d)
+        b = [q for q in g["parts"] if q["placement"] == "church"][0]["instances"][0]
+        self.assertAlmostEqual((b["min"][0] + b["max"][0]) / 2, cx, 2)
+        self.assertAlmostEqual((b["min"][2] + b["max"][2]) / 2, cz, 2)
+        long_dir = footprints._yaw_dir(p["yaw"]) + 90.0     # the church's long side is its z
+        self.assertAlmostEqual(abs(footprints._diff(long_dir, deg)) % 180.0, 0.0, 3)
+        pv = p["provenance"]
+        self.assertEqual(pv["position"]["certainty"], "verified")
+        self.assertEqual(pv["footprint"]["certainty"], "verified")
+        self.assertTrue(rep["placed"][0]["fits"])
+
+    def test_geojson_in_longitude_and_latitude(self):
+        poly = self.lonlat(self.rect(30, -12, 40, 20, 25))
+        fc = {"type": "FeatureCollection", "features": [
+            {"type": "Feature", "id": "w123", "properties": {"name": "Frauenkirche"},
+             "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in poly + poly[:1]]]}}]}
+        (self.d / "fp.geojson").write_text(json.dumps(fc))
+        (self.d / "w.json").write_text(json.dumps(self.world_doc()))
+        doc, rep = footprints.place_file(str(self.d / "w.json"), str(self.d / "fp.geojson"), {"church": "Frauenkirche"},
+                                         key="name", source="cadastre", band=0.3, source_title="A cadastre's footprints",
+                                         licence="CC BY 4.0")
+        self.assertEqual(world.validate(doc), [])
+        self.check_placed(doc, rep, 30, -12, 25)
+        self.assertEqual(doc["sources"][0]["kind"], "dataset")
+
+    def test_cityjson_ground_surfaces(self):
+        x0, y0 = 411000.0, 5656000.0
+        local = self.rect(-8, 5, 40, 20, 100)
+        ring = [(x0 + x, y0 - z) for x, z in local]
+        verts = [[x, y, 110.0] for x, y in ring] + [[x, y, 140.0] for x, y in ring]
+        cj = {"type": "CityJSON", "version": "2.0", "transform": {"scale": [0.001, 0.001, 0.001], "translate": [0, 0, 0]},
+              "vertices": [[round(v[0] * 1000), round(v[1] * 1000), round(v[2] * 1000)] for v in verts],
+              "CityObjects": {"b1": {"type": "Building", "geometry": [{"type": "Solid", "lod": "2",
+                                     "boundaries": [[[[0, 3, 2, 1]], [[4, 5, 6, 7]], [[0, 1, 5, 4]]]],
+                                     "semantics": {"surfaces": [{"type": "GroundSurface"}, {"type": "RoofSurface"},
+                                                                {"type": "WallSurface"}], "values": [[0, 1, 2]]}}]}}}
+        (self.d / "city.json").write_text(json.dumps(cj))
+        doc = self.world_doc()
+        doc["sources"] = [{"id": "lod2", "kind": "dataset", "title": "LOD2", "rights": "permitted"}]
+        (self.d / "w.json").write_text(json.dumps(doc))
+        doc, rep = footprints.place_file(str(self.d / "w.json"), str(self.d / "city.json"), {"church": "b1"},
+                                         source="lod2", band=0.2, origin=(x0, y0))
+        self.check_placed(doc, rep, -8, 5, 100)
+        self.assertAlmostEqual(rep["placed"][0]["height_data_m"], 30.0, 3)
+        self.assertIn("height 30.00 m in the data", "\n".join(footprints.format_report(rep)))
+
+    def test_a_misfit_is_reported_not_claimed(self):
+        poly = self.lonlat(self.rect(0, 0, 60, 20, 0))
+        fc = {"type": "FeatureCollection", "features": [{"type": "Feature", "id": "big",
+              "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in poly]]}}]}
+        (self.d / "fp.geojson").write_text(json.dumps(fc))
+        doc = self.world_doc()
+        doc["sources"] = [{"id": "lod2", "kind": "dataset", "title": "LOD2", "rights": "permitted"}]
+        (self.d / "w.json").write_text(json.dumps(doc))
+        doc, rep = footprints.place_file(str(self.d / "w.json"), str(self.d / "fp.geojson"), {"church": "big"},
+                                         source="lod2", band=0.3)
+        self.assertFalse(rep["placed"][0]["fits"])
+        self.assertNotIn("footprint", doc["placements"][0]["provenance"])
+        self.assertEqual(doc["placements"][0]["provenance"]["position"]["certainty"], "verified")
+
+    def test_unknown_names(self):
+        (self.d / "w.json").write_text(json.dumps(self.world_doc()))
+        (self.d / "fp.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": []}))
+        with self.assertRaises(footprints.FootprintError):
+            footprints.place_file(str(self.d / "w.json"), str(self.d / "fp.geojson"), {"church": "x"},
+                                  source="s", band=1, source_title="S")
+
+
+if __name__ == "__main__":
+    unittest.main()

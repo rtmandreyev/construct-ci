@@ -91,7 +91,10 @@
        "dataset",
        "generated",
        "drawing",
-       "reference_image"
+       "reference_image",
+       "report",
+       "reconstruction",
+       "analogy"
       ]
      },
      "title": {

@@ -45,8 +45,10 @@ WORLD_MAX_TRIS = 400000
 WORLD_MAX_POINTS = 60000
 WORLD_MAX_SOLID_TRIS = 2000000
 SKY_RENDER = 6.0              # a sky placement is drawn this many world radii away, at its real angular size
-TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "presentation", "animation", "authoring"}
-PLACEMENT = {"id", "construct", "label", "at", "yaw", "rotate", "scale", "on", "floating", "sky", "note"}
+TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "presentation", "animation", "authoring",
+       "sources", "history"}   # sources and history: historical worlds (docs/HISTORICAL.md)
+PLACEMENT = {"id", "construct", "label", "at", "yaw", "rotate", "scale", "on", "floating", "sky", "note",
+             "provenance", "periods"}
 SKY = {"diameter_m", "distance_m", "azimuth", "elevation", "spin", "of"}
 VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway"}
 MAX_VIEWS = 48
@@ -191,6 +193,9 @@ def validate(doc):
                         err(vw + "." + k, "expected %g..%g" % (lo, hi))
                 if "cutaway" in v and not isinstance(v["cutaway"], bool):
                     err(vw + ".cutaway", "expected true or false (whether the solid view cuts away what stands in front)")
+    if "sources" in doc or "history" in doc or any(isinstance(p, dict) and ("provenance" in p or "periods" in p) for p in ps):
+        from . import history
+        history.world_validate(doc, err)
     return errs
 
 
@@ -285,7 +290,11 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
     cache = _cache if _cache is not None else {}
     out = _Empty()
     placements = doc["placements"]
-    order = list(doc.get("animation", {}).get("assembly", {}).get("order", [])) or [p["id"] for p in placements]
+    order = list(doc.get("animation", {}).get("assembly", {}).get("order", []))
+    if not order and any(p.get("provenance") for p in placements):   # a historical world assembles in order of evidence
+        from . import history
+        order = [p["id"] for p in sorted(placements, key=history.placement_rank)]
+    order = order or [p["id"] for p in placements]
     order += [p["id"] for p in placements if p["id"] not in order]
     weight = {pid: (3.0 if i == 0 else 1.0) for i, pid in enumerate(order)}
     total = sum(weight.values())
@@ -320,9 +329,11 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
                "subject": g.get("subject", {}), "at": [_r(x) for x in xf.t], "yaw": p.get("yaw", 0),
                "scale": _r(xf.s), "parts": len(g["parts"]), "kind": "world" if g.get("world") else "construct",
                "scene_sha256": g.get("scene_sha256"), **info}
-        for k in ("rotate", "on", "floating", "note", "sky"):
+        for k in ("rotate", "on", "floating", "note", "sky", "provenance", "periods"):
             if k in p:
                 rec[k] = p[k]
+        if g.get("history"):   # a historical construct: the period and hypothesis a world shows, and when it was built
+            rec["history"] = {k: g["history"].get(k) for k in ("default", "default_hypothesis", "built") if g["history"].get(k)}
         critic = (g.get("provenance", {}).get("authoring") or {}).get("critic")
         if critic:
             rec["critic"] = {"verdict": critic.get("verdict"), "round": critic.get("round")}
@@ -476,6 +487,8 @@ def _append(out, g, pid, xf, start, span, sky=False):
         q["placement"] = pid
         q["basis"] = [_pre(pid, x) for x in p.get("basis", [])]
         q["source"] = _pre(pid, p.get("source"))
+        if p.get("analogy"):
+            q["analogy"] = dict(p["analogy"], of=_pre(pid, p["analogy"]["of"]))
         if p.get("joint", -1) >= 0:
             q["joint"] = p["joint"] + jo
         if sky or p.get("sky"):
@@ -629,8 +642,14 @@ def _finish(doc, out, records, n, solid):
                    "articulations": len(out.arts), "labels": len(out.labels),
                    "instances": sum(len(p["instances"]) for p in out.parts)},
         "world": {"format": WORLD_FORMAT, "version": WORLD_VERSION, "placements": records,
-                  **({"origin": doc["origin"]} if doc.get("origin") else {})},
+                  **({"origin": doc["origin"]} if doc.get("origin") else {}),
+                  **({"sources": [dict(s) for s in doc["sources"]]} if doc.get("sources") else {}),
+                  **({"history": json.loads(json.dumps(doc["history"]))} if doc.get("history") else {})},
     }
+    if doc.get("history") or any(r.get("provenance") for r in records):   # the measure, for the page's headline
+        from . import history
+        pids = [p["id"] for p in (doc.get("history") or {}).get("periods", [])] or [None]
+        g["world"]["measure"] = {p or "world": history.world_measure(doc, g, p) for p in pids}
     if solid:
         g["_scenes"] = True
     return g
@@ -733,8 +752,15 @@ def audit(doc, g):
                 "`on`, or `floating: true` if it hovers" % (pid, boxes[pid][0][1] - ground))
         if abs(r["scale"] - 1.0) > 1e-9:
             add("scaled", pid, "%s is shown at %g× its construct's size" % (pid, r["scale"]))
+    errors = []
+    from . import history
+    hist = history.world_audit(doc, g, lambda code, pid, msg, error: (errors if error else warnings).append(
+        {"code": code, "part": pid, "message": msg}))
+    if hist:
+        notes.extend("evidence measure, %s: %s (%.2f; %s)" % (k, m["grade"], m["value"], history._axes_text(m))
+                     for k, m in hist["measure"].items() if m)
     b = g["bounds"]
-    return {"ok": True, "errors": [], "warnings": warnings, "counts": dict(g["counts"], placements=len(recs)),
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "counts": dict(g["counts"], placements=len(recs)),
             "info": {"parts": len(g["parts"]), "counts": g["counts"], "placements": len(recs), "notes": notes,
                      "dimensions_m": {"width": _r(b["max"][0] - b["min"][0]), "height": _r(b["max"][1] - b["min"][1]),
                                       "depth": _r(b["max"][2] - b["min"][2])}}}
@@ -989,8 +1015,13 @@ def check(world_path, resolver=None):
     stats = None
     if g is not None:
         report = audit(doc, g)
+        for x in report["errors"]:
+            diags.append({"severity": "error", "code": x["code"], "path": "world.placements.%s" % x["part"] if x["part"]
+                          else "world.history", "message": x["message"],
+                          "hint": "claim at the strongest level the evidence supports, and no stronger (docs/HISTORICAL.md)"})
         for x in report["warnings"]:
-            diags.append({"severity": "warning", "code": x["code"], "path": "world.placements.%s" % x["part"],
+            diags.append({"severity": "warning", "code": x["code"],
+                          "path": "world.placements.%s" % x["part"] if x["part"] else "world.history",
                           "message": x["message"], "hint": {
                               "overlap": "move one of them (op move), or remove one",
                               "collides": "move it clear, or stand it on the part it rests on (on: host/part-id)",

@@ -31,13 +31,17 @@
   const IDENTITY = { "warm-wood": [0.88, 0.6, 0.34], stone: [0.8, 0.77, 0.7], steel: [0.62, 0.75, 0.88],
     brass: [0.96, 0.78, 0.4], bio: [0.45, 0.96, 0.72], ember: [1.0, 0.48, 0.26], ice: [0.7, 0.92, 1.0], paper: [0.96, 0.92, 0.82] };
   const CERT_CODE = { verified: 0, user_supplied: 1, inferred: 2, decorative: 3, traced: 4, size_verified: 5, shape_verified: 6,
-    "inferred-1": 7, "inferred-2": 8, "inferred-3": 9, "inferred-4": 10, "traced-1": 11, "traced-2": 12 };
+    "inferred-1": 7, "inferred-2": 8, "inferred-3": 9, "inferred-4": 10, "traced-1": 11, "traced-2": 12,
+    analogy: 13, "analogy-1": 14, "analogy-2": 15, "analogy-3": 16 };
   // the provenance view's colours, by CERT_CODE: verified stays white; a part verified on one axis only has its own colour
   const CERT_RGB = [[0.85, 0.97, 1.0], [0.45, 1.0, 0.62], [1.0, 0.72, 0.3], [0.95, 0.42, 0.95], [0.44, 0.62, 1.0],
     [0.25, 0.88, 1.0], [0.77, 0.55, 1.0],
     // shades: deeper the more firmly a guess is held to the real thing (geometry part.evidence)
-    [0.42, 0.39, 0.34], [0.63, 0.53, 0.35], [0.89, 0.71, 0.42], [1.0, 0.52, 0.0], [0.62, 0.71, 1.0], [0.24, 0.42, 1.0]];
+    [0.42, 0.39, 0.34], [0.63, 0.53, 0.35], [0.89, 0.71, 0.42], [1.0, 0.52, 0.0], [0.62, 0.71, 1.0], [0.24, 0.42, 1.0],
+    // by analogy (a lost column from a standing one): chartreuse, deeper the closer its comparable
+    [0.74, 0.9, 0.36], [0.56, 0.62, 0.4], [0.68, 0.8, 0.38], [0.78, 0.98, 0.3]];
   const SHADES = { inferred: ["DESIGNED", "DESCRIBED", "SEEN", "SEEN AND CHECKED"], traced: ["NOT YET CHECKED", "CHECKED"] };
+  const ANALOGY_SHADE = { type: 1, same_site: 2, same_building: 3 };
   // what the provenance view shows for a part: one word, or which axis (size, shape) is verified when they differ
   function provClass(p) {
     const a = p.certainty_axes;
@@ -48,7 +52,9 @@
   // the colour code: the class, shaded by its evidence where it has one
   function provCode(p) {
     const k = provClass(p);
-    return p.evidence && SHADES[k] ? CERT_CODE[k + "-" + p.evidence] : CERT_CODE[k];
+    if (k === "analogy" && p.analogy) return CERT_CODE["analogy-" + ANALOGY_SHADE[p.analogy.strength]] || CERT_CODE.analogy;
+    const c = p.evidence && SHADES[k] ? CERT_CODE[k + "-" + p.evidence] : CERT_CODE[k];
+    return c === undefined ? CERT_CODE.inferred : c;
   }
   const rgbCss = (c) => "rgb(" + c.map((x) => Math.round(x * 255)).join(",") + ")";
   const ROLE_CODE = { mass: 0, structure: 1, detail: 2, identity: 3, data: 4, ornament: 5, ground: 6, artwork: 7 };
@@ -65,7 +71,7 @@ uniform vec2 uViewport;      // device pixels of this viewport
 uniform float uDpr;
 uniform highp sampler2D uStyles;
 uniform vec3 uPalette[8];
-uniform vec3 uCertColor[13];
+uniform vec3 uCertColor[17];
 uniform float uMode;         // 0 light, 1 provenance
 uniform float uBuild;        // build progress 0..1 (beyond 1: complete)
 uniform float uTime;
@@ -81,6 +87,11 @@ uniform float uStabilise;    // glow surplus after the build
 uniform float uGlobalAlpha;
 uniform float uFogDensity;
 uniform float uLife;         // ambient life 0..1
+uniform highp sampler2D uHist; // a historical construct or world (history.js): two texels per part
+uniform float uHistOn;       // 1: parts stand in periods
+uniform float uHistT;        // a change of period: 0 the period left .. 1 the period shown
+uniform float uEpi;          // 1: assemble in the epistemic order (each part's rank, 1..7)
+uniform float uLens;         // 1: the source lens is on (lit parts rest on the source under the pointer)
 
 float h1(float n) { return fract(sin(n * 12.9898 + uEvent.w * 78.233) * 43758.5453); }
 float band(float x, float front, float w) { float d = (x - front) / w; return exp(-d * d); }
@@ -109,6 +120,45 @@ vec3 moved(vec3 p, float slot, float joint, inout float gain) {
 float placeRow(float k) { return (uPlaceBase < -0.5 || k < -0.5) ? -1.0 : uPlaceBase + k; }
 vec3 placed(vec3 p, float row) { return row < -0.5 ? p : (poseAt(int(row + 0.5)) * vec4(p, 1.0)).xyz; }
 float placeGain(float row) { return row < -0.5 ? 1.0 : texelFetch(uPose, rec(int(row + 0.5), 4), 0).x; }
+// a part in time. A: x present in the period left, y in the period shown, z state (0 surviving, 1 lost,
+// 2 restored, 3 later), w rank. B: x lit by the source lens, y the part's lowest point, z a ghost of what is lost
+vec4 histA(float part) { int i = int(part + 0.5); return texelFetch(uHist, ivec2((i % 640) * 2, i / 640), 0); }
+vec4 histB(float part) { int i = int(part + 0.5); return texelFetch(uHist, ivec2((i % 640) * 2 + 1, i / 640), 0); }
+float histE() { return smoothstep(0.0, 1.0, clamp(uHistT, 0.0, 1.0)); }
+float histK(vec4 h) { return h.x == h.y ? h.y : (h.y > h.x ? histE() : 1.0 - histE()); }
+// NOW: lost parts drift down to their footprints and dissolve; THEN: their footprints trace in light, then they rise
+// and lock into place, glitching as they come and go
+vec3 histMove(vec3 p, vec4 h, vec4 hb, float id) {
+  if (uHistOn < 0.5 || h.x == h.y) return p;
+  float e = histE(), R = uBounds.w;
+  if (h.y > h.x) p.y = hb.y + (p.y - hb.y) * max(smoothstep(0.35, 1.0, e), 0.003);
+  else p.y = hb.y + (p.y - hb.y) * (1.0 - 0.55 * e) - 0.06 * R * e;
+  float g = sin(3.14159 * e);
+  p.x += (h1(floor(uTime * 12.0) + id * 0.37) - 0.5) * 0.03 * R * g * step(0.72, h1(floor(p.y * 9.0 / R) + floor(uTime * 10.0)));
+  return p;
+}
+float histVis(vec4 h, vec4 hb) {
+  if (uHistOn < 0.5) return 1.0;
+  float e = histE(), v = h.x == h.y ? h.y : (h.y > h.x ? smoothstep(0.0, 0.12, e) : 1.0 - smoothstep(0.25, 1.0, e));
+  if (hb.z > 0.5) v = max(v, 0.2);
+  if (uLens > 0.5) v *= hb.x > 0.5 ? 1.25 : 0.1;
+  return v * (h.z > 2.5 ? 0.6 : 1.0);   // later additions fade
+}
+float histTrace(vec4 h) { return (uHistOn < 0.5 || h.y <= h.x) ? 0.0 : smoothstep(0.0, 0.08, histE()) * (1.0 - smoothstep(0.3, 0.55, histE())); }
+float histPhase(float ph, vec4 h, float part) { return (uHistOn > 0.5 && uEpi > 0.5 && part > -0.5) ? (max(h.w, 1.0) - 1.0 + ph) / 7.0 : ph; }
+// archaeology's drawing convention: solid standing, dashed restored or lost, dotted conjectural (rank 6 and 7)
+float histDash(vec4 h, vec4 hb, float d) {
+  if (uHistOn < 0.5) return d;
+  if (hb.z > 0.5 && histK(h) < 0.5) return 2.0;
+  if (h.z > 0.5 && h.z < 1.5) return max(d, h.w >= 6.0 ? 2.0 : 1.0);
+  if (h.z > 1.5 && h.z < 2.5) return max(d, 1.0);
+  return d;
+}
+// what is lost is drawn in a cooler ghost light over its own colour (its provenance colour under P)
+vec3 histTint(vec3 c, vec4 h, vec4 hb) {
+  if (uHistOn < 0.5 || !((h.z > 0.5 && h.z < 1.5) || (hb.z > 0.5 && histK(h) < 0.5))) return c;
+  return mix(c, vec3(0.62, 0.86, 1.0) * max(max(c.r, c.g), c.b), 0.38);
+}
 // what an event does to where a point is drawn
 vec3 displaced(vec3 p, float id) {
   int k = int(uEvent.x + 0.5);
@@ -173,7 +223,10 @@ void main() {
   float gain = 1.0;
   float id = float(gl_InstanceID);
   float pr = placeRow(styleE(aStyle).x);
-  vec3 a = displaced(placed(moved(aA, sb.w, sd.x, gain), pr), id), b = displaced(placed(moved(aB, sb.w, sd.x, gain), pr), id + 0.5);
+  vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
+  if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
+  vec3 a = displaced(histMove(placed(moved(aA, sb.w, sd.x, gain), pr), hA, hB, sb.z), id),
+       b = displaced(histMove(placed(moved(aB, sb.w, sd.x, gain), pr), hA, hB, sb.z), id + 0.5);
   gain *= placeGain(pr);
   vec4 ca = uVP * vec4(a, 1.0), cb = uVP * vec4(b, 1.0);
   float near = 0.02;
@@ -186,7 +239,7 @@ void main() {
   vec2 dir = len > 1e-4 ? d / len : vec2(1.0, 0.0), nrm = vec2(-dir.y, dir.x);
   vec3 mid = mix(a, b, corner.x);
   float ev = eventGain(mid, id);
-  float half_ = 0.5 * sa.z * uDpr * (uInk > 0.5 ? 1.0 : 1.0);
+  float half_ = 0.5 * sa.z * uDpr * (hA.z > 2.5 ? 0.6 : 1.0);   // later additions: thin
   float glow = sa.w * uDpr * (1.0 + 0.6 * uStabilise) + (ev > 1.05 ? 2.5 * uDpr * min(ev - 1.0, 1.5) : 0.0);
   if (uInk > 0.5) { half_ += 1.4 * uDpr; glow = 0.0; }
   float ext = half_ + glow + 1.0;
@@ -198,14 +251,15 @@ void main() {
   gl_Position = c;
   vAcross = corner.y * ext; vHalf = half_; vGlow = glow;
   vDash = corner.x * distance(aA, aB) / max(uBounds.w, 1e-4);
-  vDashKind = sb.x;
-  vPhase = mix(aPhase.x, aPhase.y, corner.x);
+  vDashKind = histDash(hA, hB, sb.x);
+  vPhase = histPhase(mix(aPhase.x, aPhase.y, corner.x), hA, sb.z);
   float fog = fogOf(mid, sb.y);
-  float alpha = sa.y * fog * gain * uGlobalAlpha * uHidden;
+  float alpha = sa.y * fog * gain * uGlobalAlpha * uHidden * histVis(hA, hB);
   vTip = 0.0;
   if (uInk > 0.5) { vColor = vec4(0.0, 0.0, 0.0, min(0.62, alpha * 0.8)); return; }
-  vec3 col = toneColor(sa.x, sc.y, sd) * ev * (1.0 + 0.35 * uStabilise);
-  float a2 = clamp(alpha * min(ev, 1.6), 0.0, 1.0);
+  float tr = histTrace(hA);
+  vec3 col = histTint(toneColor(sa.x, sc.y, sd), hA, hB) * ev * (1.0 + 0.35 * uStabilise + 1.8 * tr);
+  float a2 = clamp(alpha * min(ev, 1.6) * (1.0 + tr), 0.0, 1.0);
   vColor = vec4(col * a2, a2);
 }`;
 
@@ -242,11 +296,13 @@ void main() {
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0;
   float pr = placeRow(styleE(aStyle).x);
-  vec3 p = displaced(placed(moved(aPos, sb.w, sd.x, gain), pr), float(gl_VertexID / 3));
+  vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
+  if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
+  vec3 p = displaced(histMove(placed(moved(aPos, sb.w, sd.x, gain), pr), hA, hB, sb.z), float(gl_VertexID / 3));
   gain *= placeGain(pr);
-  vWorld = p; vPhase = aPhase; vOcc = sc.x;
+  vWorld = p; vPhase = histPhase(aPhase, hA, sb.z); vOcc = sc.x;
   float ev = eventGain(p, float(gl_VertexID / 3));
-  vTint = vec4(toneColor(sa.x, sc.y, sd) * ev, sa.y * gain * fogOf(p, sb.y) * uGlobalAlpha);
+  vTint = vec4(histTint(toneColor(sa.x, sc.y, sd), hA, hB) * ev, sa.y * gain * fogOf(p, sb.y) * uGlobalAlpha * histVis(hA, hB) * (1.0 - 0.6 * histTrace(hA)));
   gl_Position = uVP * vec4(p, 1.0);
 }`;
   const FILL_FS = `#version 300 es
@@ -279,10 +335,14 @@ void main() {
   float gain = 1.0, g2 = 1.0;
   vec3 p0 = uLo + aPosN * uSpan;
   float pr = placeRow(styleE(aStyle).x);
-  vec3 p = placed(moved(p0, sb.w, sd.x, gain), pr);
-  p.y += (1.0 - smoothstep(aPhase, aPhase + uReveal * 1.25, uBuild)) * uFly * uBounds.w;   // a piece drops into place
+  vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
+  if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
+  vec3 p = histMove(placed(moved(p0, sb.w, sd.x, gain), pr), hA, hB, sb.z);
+  float ph = histPhase(aPhase, hA, sb.z);
+  if (histVis(hA, hB) < 0.5) ph = 9.0;   // not in this period (or dimmed by the lens): not drawn
+  p.y += (1.0 - smoothstep(ph, ph + uReveal * 1.25, uBuild)) * uFly * uBounds.w;   // a piece drops into place
   vec3 q = placed(moved(p0 + aNrm * 0.01 * uBounds.w, sb.w, sd.x, g2), pr);   // the normal turns with its part
-  vWorld = p; vNrm = q - p; vPhase = aPhase;
+  vWorld = p; vNrm = q - p; vPhase = ph;
   vec4 se = styleE(aStyle);   // .yzw: the part's own colour for the solid view (or -1)
   vBase = uMode > 0.5 ? uCertColor[int(sc.y + 0.5)] : (se.y >= 0.0 ? se.yzw : vec3(0.72, 0.71, 0.73));
   gl_Position = uVP * vec4(p, 1.0);
@@ -332,8 +392,10 @@ void main() {
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0; float id = float(gl_InstanceID);
   float pr = placeRow(styleE(aStyle).x);
-  vec3 p = placed(moved(aPos, sb.w, sd.x, gain), pr);
-  gain *= placeGain(pr);
+  vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
+  if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
+  vec3 p = histMove(placed(moved(aPos, sb.w, sd.x, gain), pr), hA, hB, sb.z);
+  gain *= placeGain(pr) * histVis(hA, hB);
   float drift = sc.w;
   float life = 1.0;
   if (drift > 0.5) { // rising motes (the projector's): wrap within a column, fade at both ends
@@ -349,7 +411,7 @@ void main() {
   float size = aSize * uDpr * (1.0 + 0.4 * (ev - 1.0));
   c.xy += corner * size / uViewport * c.w;
   gl_Position = c;
-  vUv = corner; vShape = aShape; vPhase = aPhase;
+  vUv = corner; vShape = aShape; vPhase = histPhase(aPhase, hA, sb.z);
   float a = sa.y * gain * life * fogOf(p, sb.y) * uGlobalAlpha * min(ev, 1.8);
   vColor = vec4(toneColor(sa.x, sc.y, sd) * min(ev, 2.0) * a, a);
 }`;
@@ -558,6 +620,35 @@ void main() {
     this.schedule = this.buildSchedule();
     this.camera = this.cameraFor(options.view || "hero");
   }
+
+  // a stand-in for the history texture on a page without history (the samplers always have a texture)
+  Hologram.prototype.noHistTex = function () {
+    if (this._noHist) return this._noHist;
+    const gl = this.gl, tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const one = new Float32Array(1280 * 4); one.set([1, 1, 0, 1]);   // every part present, nothing lit
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1280, 1, 0, gl.RGBA, gl.FLOAT, one);
+    this._noHist = tex;
+    return tex;
+  };
+  // the history texture (history.js writes it): two texels per part, 640 parts to a row (1280 texels, as the styles')
+  Hologram.prototype.histUpload = function (rows) {
+    const gl = this.gl, n = this.geo.parts.length, h = Math.max(1, Math.ceil(n / 640));
+    const data = new Float32Array(1280 * h * 4);
+    data.set(rows.subarray(0, Math.min(rows.length, data.length)));
+    if (!this.hst.tex) {
+      this.hst.tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.hst.tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1280, h, 0, gl.RGBA, gl.FLOAT, data);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, this.hst.tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1280, h, gl.RGBA, gl.FLOAT, data);
+    }
+  };
 
   Hologram.prototype.buildEnvironment = function () {
     // the survey grid and the optional projector: geometry of the presentation, not the object
@@ -1351,6 +1442,7 @@ void main() {
     this.lastVP = vp; this.lastRect = rect;
     const s = this.state(t);
     if (typeof this.opt.buildTo === "number") s.build = this.opt.buildTo;   // a step-by-step page sets the build itself
+    this.lastBuild = s.build;
     const mot = this.motionUniforms(t);
     const joints = this.jointUniforms(opts.open !== undefined ? opts.open : this.openAt(t));
     this.lastJoints = joints;
@@ -1403,6 +1495,12 @@ void main() {
       if (u.uLife) gl.uniform1f(u.uLife, s.life);
       if (u.uBase) gl.uniform3fv(u.uBase, pal.base);
       if (u.uDashScale) gl.uniform1f(u.uDashScale, 34.0);
+      const hs = this.hst;   // a historical construct's state (history.js); a stock page has none
+      if (u.uHist) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, hs && hs.tex ? hs.tex : this.noHistTex()); gl.uniform1i(u.uHist, 5); }
+      if (u.uHistOn) gl.uniform1f(u.uHistOn, hs && hs.tex ? 1 : 0);
+      if (u.uHistT) gl.uniform1f(u.uHistT, hs ? hs.progress(t) : 1);
+      if (u.uEpi) gl.uniform1f(u.uEpi, hs && hs.epi ? 1 : 0);
+      if (u.uLens) gl.uniform1f(u.uLens, hs && hs.lens ? 1 : 0);
       return u;
     };
 
@@ -1595,7 +1693,7 @@ void main() {
     };
     const kinds = [["verified", "VERIFIED", ["size", "shape"]], ["size_verified", "SIZE VERIFIED", ["size"]],
       ["shape_verified", "SHAPE VERIFIED", ["shape"]], ["traced", "TRACED", null], ["user_supplied", "USER-SUPPLIED", null],
-      ["inferred", "INFERRED", null], ["decorative", "DECORATIVE", null]];
+      ["analogy", "BY ANALOGY", null], ["inferred", "INFERRED", null], ["decorative", "DECORATIVE", null]];
     kinds.forEach(([k, label, axes]) => {
       const parts = geo.parts.filter((p) => provClass(p) === k);
       if (!parts.length) return;
@@ -2180,6 +2278,7 @@ void main() {
     const ready = Promise.all(artLoads).then(() => { frame(); kick(); document.body.setAttribute("data-ready", "1"); });
     window.HOLO = {
       ready, hologram: holo,
+      kick() { kick(); },   // draw again (an extra that changes what is shown: history.js)
       renderAt(t, o) { o = o || {}; frozen = t; if (o.view) { opt.view = o.view; holo.userCamera = null; } if (o.mode) { opt.mode = o.mode; holo.opt.mode = o.mode; setUi(); }
         if (o.reduced !== undefined) { opt.reduced = o.reduced; holo.opt.reduced = o.reduced; holo.schedule = holo.buildSchedule(); }
         if (o.sheet !== undefined) opt.sheet = o.sheet;

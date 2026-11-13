@@ -1,0 +1,813 @@
+"""Historical mode: time and historical state as provenance (docs/HISTORICAL.md).
+
+A historical construct is an ordinary construct with three additions, all optional and all declarative:
+
+- `scene.history`: its periods (NOW, THEN and any dated period between), its competing hypotheses and the
+  evidence grade it claims;
+- `part.history`: which periods each part belongs to and how (`surviving`, `lost`, `restored`, `later`), the
+  hypothesis a competing part belongs to, its error band and any further sources or scholarly alternatives;
+- `part.analogy`: what a size or shape certified `analogy` was derived from, and how close that comparable is.
+
+From these the audit computes, never the model: each part's rank in the seven-step epistemic order, and the
+evidence measure (identity, size, shape, and position for worlds) weighted by built volume, with its plain-language
+grade. The claimed grade is checked against the computed one both ways: over-claims and under-claims are errors.
+
+Every historical construct still compiles, renders and exports as before; `select` makes a plain construct of one
+period (and one hypothesis), which is what every export of a historical construct reads.
+"""
+
+import math
+import re
+
+STATES = ("surviving", "lost", "restored", "later")
+PERIOD_KINDS = ("then", "between", "now")
+STRENGTHS = ("same_building", "same_site", "type")       # strongest first
+CONFIDENCE = ("high", "moderate", "low")
+GRADES = ("Well documented", "Mostly documented", "Partly reconstructed", "Mostly reconstructed")
+# where the grade changes, on the mean of the axes (0..1). PROVISIONAL: the spec sets them from the calibration runs
+# against each test site's ground truth; until those runs, these are the starting values (docs/HISTORICAL.md).
+GRADE_CUTS = (0.75, 0.55, 0.35)
+MAX_PERIODS = 12
+MAX_HYPOTHESES = 8
+TIGHT_BAND = 0.05        # a band within 5% of the part's largest size is tight (rank 3, not 4)
+FLOOR_SHARE = 0.02       # a part's built volume counts each of its sizes as at least 2% of the construct's largest
+RANKS = {1: "surviving present-day geometry",
+         2: "directly measured or documented historical evidence",
+         3: "high-confidence reconstruction (traced, tight band)",
+         4: "reconstruction supported by several indirect sources",
+         5: "by analogy",
+         6: "lower-confidence inference",
+         7: "illustrative or design-dependent"}
+PART_HISTORY_KEYS = {"state", "periods", "hypothesis", "band_m", "sources", "alternatives", "note"}
+HISTORY_KEYS = {"periods", "default", "hypotheses", "default_hypothesis", "built", "claim", "note"}
+# what each certainty is worth on an axis of the measure; analogy by its strength, inferred by its evidence shade
+SCORE = {"verified": 1.0, "user_supplied": 0.9, "traced": 0.75, "decorative": 0.0}
+ANALOGY_SCORE = {"same_building": 0.65, "same_site": 0.5, "type": 0.35}
+INFERRED_SCORE = {4: 0.4, 3: 0.3, 2: 0.2, 1: 0.1}
+TRACED_CHECKED = 0.8
+POSITION_SCORE = {"verified": 1.0, "traced": 0.75, "inferred": 0.3}
+DOCUMENTARY = ("document", "report", "drawing", "reference_image", "measurement", "dataset", "observation",
+               "reconstruction", "user_supplied")
+SHAPE_SOURCES = ("drawing", "measurement", "dataset")    # an axis inferred while citing one of these is an under-claim
+PHOTO = ("reference_image",)
+
+
+def is_historical(scene):
+    return isinstance(scene, dict) and isinstance(scene.get("history"), dict)
+
+
+# ---------------------------------------------------------------------------- dates
+
+_YEAR = re.compile(r"(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?\s*(BCE|BC|CE|AD)?", re.I)
+
+
+def year_of(text, last=True):
+    """The year a date string names, BC negative: "c. 540 BC" -540, "1726-1743" 1743 (last) or 1726, "1773" 1773.
+    None when it names none."""
+    if isinstance(text, (int, float)) and not isinstance(text, bool):
+        return float(text)
+    if not isinstance(text, str):
+        return None
+    m = _YEAR.search(text)
+    if not m:
+        return None
+    a, b, era = m.group(1), m.group(2), (m.group(3) or "").upper()
+    y = float(b if (b and last) else a)
+    if b and era in ("BC", "BCE") and len(b) < len(a):   # "570-40 BC"
+        y = float(a[:len(a) - len(b)] + b) if last else float(a)
+    return -y if era in ("BC", "BCE") else y
+
+
+# ---------------------------------------------------------------------------- reading a scene's history
+
+def periods(scene):
+    return [p for p in (scene.get("history") or {}).get("periods", []) if isinstance(p, dict)]
+
+
+def period_ids(scene):
+    return [p.get("id") for p in periods(scene)]
+
+
+def now_id(scene):
+    return next((p["id"] for p in periods(scene) if p.get("kind") == "now"), None)
+
+
+def then_id(scene):
+    return next((p["id"] for p in periods(scene) if p.get("kind") == "then"), None)
+
+
+def default_period(scene):
+    h = scene.get("history") or {}
+    return h.get("default") or then_id(scene) or (period_ids(scene) or [None])[-1]
+
+
+def default_hypothesis(scene):
+    h = scene.get("history") or {}
+    hs = [x.get("id") for x in h.get("hypotheses", []) if isinstance(x, dict)]
+    return h.get("default_hypothesis") or (hs[0] if hs else None)
+
+
+def state_of(part):
+    return (part.get("history") or {}).get("state", "surviving")
+
+
+def member_periods(scene, part):
+    """The periods a part is present in: its own list, or what its state implies."""
+    ids = period_ids(scene)
+    h = part.get("history") or {}
+    if isinstance(h.get("periods"), list):
+        return [p for p in ids if p in h["periods"]]
+    st, now = h.get("state", "surviving"), now_id(scene)
+    if st == "lost":
+        return [p for p in ids if p != now]
+    if st == "later":
+        return ids[1:]
+    return list(ids)
+
+
+def in_state(scene, part, period=None, hypothesis=None):
+    """Whether a part is drawn in a period under a hypothesis (None: any)."""
+    if period is not None and period not in member_periods(scene, part):
+        return False
+    hy = (part.get("history") or {}).get("hypothesis")
+    return hypothesis is None or hy is None or hy == hypothesis
+
+
+# ---------------------------------------------------------------------------- validation (scene.py calls this)
+
+def check(c, scene, source_ids, source_kind):
+    """scene.history, each part's history and analogy: into the scene checker `c`."""
+    h = scene.get("history")
+    w = "scene.history"
+    parts = [p for p in scene.get("parts", []) if isinstance(p, dict)]
+    part_ids = {p.get("id") for p in parts}
+    pids = []
+    if h is not None:
+        if not c.keys(h, HISTORY_KEYS, {"periods"}, w):
+            h = None
+    if h is not None:
+        ps = h.get("periods")
+        if not isinstance(ps, list) or not 1 <= len(ps) <= MAX_PERIODS:
+            c.err(w + ".periods", "expected 1..%d periods, earliest first (NOW, if named, last)" % MAX_PERIODS)
+            ps = []
+        kinds = []
+        for i, p in enumerate(ps):
+            pw = "%s.periods[%d]" % (w, i)
+            if not c.keys(p, {"id", "label", "date", "kind", "note"}, {"id", "label", "kind"}, pw):
+                continue
+            if c.ident(p.get("id"), pw + ".id"):
+                if p["id"] in pids:
+                    c.err(pw + ".id", "duplicate %r" % p["id"])
+                pids.append(p["id"])
+            c.text(p.get("label"), pw + ".label", 60)
+            c.choice(p.get("kind"), PERIOD_KINDS, pw + ".kind")
+            kinds.append(p.get("kind"))
+            if "date" in p:
+                c.text(p["date"], pw + ".date", 60)
+                if year_of(p["date"]) is None and p.get("kind") != "now":
+                    c.err(pw + ".date", "names no year: write it as \"c. 540 BC\", \"1773\" or \"1726-1743\"")
+            elif p.get("kind") in ("then", "between"):
+                c.err(pw, "a %s period names its date (\"c. 540 BC\", \"1773\")" % p.get("kind"), "history",
+                      "Add \"date\": the date this period shows.")
+            if "note" in p:
+                c.text(p["note"], pw + ".note", 300)
+        if kinds.count("now") > 1 or kinds.count("then") > 1:
+            c.err(w + ".periods", "at most one NOW and one THEN period")
+        if "now" in kinds and kinds[-1] != "now":
+            c.err(w + ".periods", "NOW is the last period: periods run earliest first")
+        dated = [(year_of(p.get("date")), p.get("id")) for p in ps if isinstance(p, dict) and p.get("kind") != "now"
+                 and year_of(p.get("date")) is not None]
+        if any(a[0] > b[0] for a, b in zip(dated, dated[1:])):
+            c.err(w + ".periods", "periods run earliest first: %s" % ", ".join("%s (%g)" % (i, y) for y, i in dated))
+        if "default" in h and h["default"] not in pids:
+            c.err(w + ".default", "names no period %r" % h.get("default"))
+        if "built" in h:
+            c.text(h["built"], w + ".built", 60)
+            if year_of(h["built"]) is None:
+                c.err(w + ".built", "names no year")
+        if "note" in h:
+            c.text(h["note"], w + ".note", 600)
+        hids = []
+        hs = h.get("hypotheses", [])
+        if not isinstance(hs, list) or len(hs) > MAX_HYPOTHESES:
+            c.err(w + ".hypotheses", "expected at most %d hypotheses" % MAX_HYPOTHESES)
+            hs = []
+        for i, x in enumerate(hs):
+            hw = "%s.hypotheses[%d]" % (w, i)
+            if not c.keys(x, {"id", "label", "sources", "confidence", "note"}, {"id", "label", "sources", "confidence"}, hw):
+                continue
+            if c.ident(x.get("id"), hw + ".id"):
+                if x["id"] in hids:
+                    c.err(hw + ".id", "duplicate %r" % x["id"])
+                hids.append(x["id"])
+            c.text(x.get("label"), hw + ".label", 80)
+            c.choice(x.get("confidence"), CONFIDENCE, hw + ".confidence")
+            srcs = x.get("sources")
+            if not isinstance(srcs, list) or not srcs:
+                c.err(hw + ".sources", "a hypothesis names the sources it rests on (at least one source id)")
+            else:
+                for s in srcs:
+                    if s not in source_ids:
+                        c.err(hw + ".sources", "unknown source %r" % s)
+            if "note" in x:
+                c.text(x["note"], hw + ".note", 600)
+        if len(hids) == 1:
+            c.err(w + ".hypotheses", "one hypothesis is no competition: drop it, or name the alternative")
+        if "default_hypothesis" in h and h["default_hypothesis"] not in hids:
+            c.err(w + ".default_hypothesis", "names no hypothesis %r" % h.get("default_hypothesis"))
+        if "claim" in h:
+            _claim_check(c, h["claim"], pids, w + ".claim")
+        used = {(p.get("history") or {}).get("hypothesis") for p in parts}
+        for x in hids:
+            if x not in used:
+                c.err(w + ".hypotheses", "hypothesis %r has no part of its own: a competing part names it in "
+                      "part.history.hypothesis" % x)
+    else:
+        hids = []
+    now = next((p.get("id") for p in (h or {}).get("periods", []) if isinstance(p, dict) and p.get("kind") == "now"), None)
+    first = pids[0] if pids else None
+    for i, p in enumerate(parts):
+        pw = "scene.parts[%d]" % i
+        ph = p.get("history")
+        if ph is not None:
+            if h is None:
+                c.err(pw + ".history", "a part's history needs the scene's history (its periods)", "history",
+                      "Add scene.history with its periods, or drop the part's history.")
+            elif c.keys(ph, PART_HISTORY_KEYS, {"state"}, pw + ".history"):
+                n0 = len(c.items)
+                c.choice(ph.get("state"), STATES, pw + ".history.state")
+                if "periods" in ph:
+                    if not isinstance(ph["periods"], list) or not ph["periods"]:
+                        c.err(pw + ".history.periods", "expected the ids of the periods it is present in")
+                    else:
+                        for x in ph["periods"]:
+                            if x not in pids:
+                                c.err(pw + ".history.periods", "unknown period %r" % x)
+                mem = member_periods(scene, p) if len(c.items) == n0 else []
+                st = ph.get("state")
+                if now and st in ("surviving", "restored") and now not in mem:
+                    c.err(pw + ".history", "a %s part is present NOW: include %r in its periods" % (st, now))
+                if now and st == "lost" and now in mem:
+                    c.err(pw + ".history", "a lost part is not present NOW: drop %r from its periods (or call it "
+                          "restored, if it was rebuilt)" % now)
+                if st == "later" and first in mem and len(pids) > 1:
+                    c.err(pw + ".history", "a later addition is not in the first period %r" % first)
+                if "hypothesis" in ph:
+                    if ph["hypothesis"] not in hids:
+                        c.err(pw + ".history.hypothesis", "unknown hypothesis %r" % ph["hypothesis"])
+                    if st in ("surviving", "restored") or (now and now in mem):
+                        c.err(pw + ".history.hypothesis", "what is there today is the common evidence of every "
+                              "hypothesis: only a lost or later part competes")
+                if "band_m" in ph:
+                    c.num(ph["band_m"], pw + ".history.band_m", 0, 100)
+                cert = p.get("certainty")
+                if st in ("lost", "restored") and cert != "decorative" and "band_m" not in ph:
+                    c.err(pw + ".history", "a %s part carries its error band: \"band_m\", how far its size and place "
+                          "may be off (\"traced from the plan, ±0.4 m\" is 0.4)" % st, "history",
+                          "Add \"band_m\": a number in metres, from its source's precision.")
+                for k in ("sources",):
+                    if k in ph:
+                        if not isinstance(ph[k], list) or len(ph[k]) > 16:
+                            c.err(pw + ".history.sources", "expected at most 16 source ids")
+                        else:
+                            for s in ph[k]:
+                                if s not in source_ids:
+                                    c.err(pw + ".history.sources", "unknown source %r" % s)
+                alts = ph.get("alternatives", [])
+                if not isinstance(alts, list) or len(alts) > 8:
+                    c.err(pw + ".history.alternatives", "expected at most 8 alternatives")
+                else:
+                    for j, a in enumerate(alts):
+                        aw = "%s.history.alternatives[%d]" % (pw, j)
+                        if c.keys(a, {"source", "note"}, {"source", "note"}, aw):
+                            if a.get("source") not in source_ids:
+                                c.err(aw + ".source", "unknown source %r" % a.get("source"))
+                            c.text(a.get("note"), aw + ".note", 300)
+                if "note" in ph:
+                    c.text(ph["note"], pw + ".history.note", 600)
+        elif h is not None and pids:
+            c.err(pw, "a historical construct says of every part how it stands in time: \"history\": "
+                  "{\"state\": \"surviving\" | \"lost\" | \"restored\" | \"later\"}", "history",
+                  "Add \"history\": {\"state\": ...} (surviving: seen today; lost: reconstructed; restored: a modern "
+                  "rebuild; later: added after the named date).")
+        _analogy_check(c, p, pw, part_ids, source_ids, parts)
+        _photo_rule(c, p, pw, source_kind, scene)
+
+
+def _claim_check(c, claim, pids, w):
+    if isinstance(claim, str):
+        c.choice(claim, GRADES, w)
+    elif isinstance(claim, dict):
+        for k, v in claim.items():
+            if k not in pids:
+                c.err(w, "names no period %r" % k)
+            c.choice(v, GRADES, "%s.%s" % (w, k))
+    else:
+        c.err(w, "expected a grade (%s), or one per period {period: grade}" % ", ".join(GRADES))
+
+
+def _axes(p):
+    cert = p.get("certainty")
+    return (cert.get("size"), cert.get("shape")) if isinstance(cert, dict) else (cert, cert)
+
+
+def _analogy_check(c, p, pw, part_ids, source_ids, parts):
+    an = p.get("analogy")
+    uses = "analogy" in _axes(p)
+    if an is None:
+        if uses:
+            c.err(pw, "a part known by analogy names its comparable: \"analogy\": {\"of\": <a surviving part's id or "
+                  "a source id>, \"strength\": \"same_building\" | \"same_site\" | \"type\"}", "certainty",
+                  "Add \"analogy\" naming the comparable and how close it is, or use \"inferred\".")
+        return
+    if not c.keys(an, {"of", "strength", "note"}, {"of", "strength"}, pw + ".analogy"):
+        return
+    c.choice(an.get("strength"), STRENGTHS, pw + ".analogy.strength")
+    of = an.get("of")
+    if of not in part_ids and of not in source_ids:
+        c.err(pw + ".analogy.of", "names neither a part nor a source: %r" % of)
+    elif of == p.get("id"):
+        c.err(pw + ".analogy.of", "a part is not its own comparable")
+    elif of in part_ids:
+        q = next(x for x in parts if x.get("id") == of)
+        if "analogy" in _axes(q) or (q.get("history") or {}).get("state") == "lost" and "verified" not in _axes(q):
+            c.err(pw + ".analogy.of", "%r is itself reconstructed: an analogy names what survives or is documented" % of)
+    if "note" in an:
+        c.text(an["note"], pw + ".analogy.note", 300)
+    if not uses:
+        c.err(pw + ".analogy", "names a comparable, but neither axis of its certainty is \"analogy\"", "certainty",
+              "Set the axis it gives to \"analogy\" ({\"size\": .., \"shape\": \"analogy\"}), or drop \"analogy\".")
+
+
+def _photo_rule(c, p, pw, source_kind, scene):
+    """A lost part is never verified by a photograph."""
+    if state_of(p) != "lost" or "verified" not in _axes(p):
+        return
+    facts = {f.get("key"): f for f in scene.get("facts", []) if isinstance(f, dict)}
+    backing = [source_kind.get(p.get("source"))] + [source_kind.get(facts.get(b, {}).get("source"))
+                                                    for b in p.get("basis", []) if facts.get(b, {}).get("certainty") == "verified"]
+    backing = [k for k in backing if k]
+    if backing and all(k in PHOTO for k in backing):
+        c.err(pw, "a lost part is never verified by a photograph: a picture shows it, it does not measure it",
+              "certainty", "Make the axis \"traced\" (fitted to an orthographic picture) or \"inferred\" (read off it).")
+
+
+# ---------------------------------------------------------------------------- ranks and the measure
+
+def sources_of(scene, part):
+    """Every source a part rests on: its own, its basis facts', its further sources, its analogy's."""
+    facts = {f["key"]: f for f in scene.get("facts", [])}
+    out = []
+    for s in [part.get("source")] + [facts.get(b, {}).get("source") for b in part.get("basis", [])] + \
+            list((part.get("history") or {}).get("sources", [])):
+        if s and s not in out:
+            out.append(s)
+    an = part.get("analogy") or {}
+    ids = {s["id"] for s in scene.get("sources", [])}
+    if an.get("of") in ids and an["of"] not in out:
+        out.append(an["of"])
+    return out
+
+
+def rank(scene, part, evidence=None, size_m=None):
+    """The part's step (1..7) in the epistemic order: what is there first, then what is documented, then each
+    weaker kind of reconstruction."""
+    from . import scene as scene_mod
+    st = state_of(part)
+    size, shape = _axes(part)
+    if st == "surviving":
+        return 1
+    if "decorative" in (size, shape):
+        return 7
+    weakest = min((size, shape), key=lambda v: scene_mod.STRENGTH.get(v, -1))
+    n_sources = len(sources_of(scene, part))
+    if weakest in ("verified", "user_supplied"):
+        return 2
+    if weakest == "traced":
+        band = (part.get("history") or {}).get("band_m")
+        tight = band is not None and size_m and band <= TIGHT_BAND * size_m
+        return 3 if tight else 4
+    if weakest == "analogy":
+        return 5
+    if n_sources >= 2:
+        return 4
+    return 6 if (evidence or 1) >= 2 else 7
+
+
+def axis_scores(scene, part, evidence=None, has_sources=None):
+    """(identity, size, shape) for one part, 0..1. `has_sources`: whether it rests on any source (worked out from the
+    scene when not given)."""
+    an = (part.get("analogy") or {}).get("strength")
+
+    def one(v):
+        if v == "analogy":
+            return ANALOGY_SCORE.get(an, 0.35)
+        if v == "inferred":
+            return INFERRED_SCORE.get(evidence or 1, 0.1)
+        if v == "traced" and evidence == 2:
+            return TRACED_CHECKED
+        return SCORE.get(v, 0.0)
+    size, shape = _axes(part)
+    st = state_of(part)
+    if st in ("surviving", "restored") and size != "decorative":
+        ident = 1.0
+    elif "decorative" in (size, shape):
+        ident = 0.0
+    elif "verified" in (size, shape) or "user_supplied" in (size, shape) or \
+            (has_sources if has_sources is not None else bool(sources_of(scene, part))) and \
+            not (size == shape == "analogy") and (evidence or 2) >= 2:
+        ident = 0.85
+    elif "analogy" in (size, shape):
+        ident = ANALOGY_SCORE.get(an, 0.35)
+    else:
+        ident = INFERRED_SCORE.get(evidence or 1, 0.1)
+    return ident, one(size), one(shape)
+
+
+def volume(inst_boxes, floor):
+    v = 0.0
+    for b in inst_boxes:
+        d = [max(b["max"][k] - b["min"][k], floor) for k in range(3)]
+        v += d[0] * d[1] * d[2]
+    return v
+
+
+def grade(value):
+    for cut, name in zip(GRADE_CUTS, GRADES):
+        if value >= cut:
+            return name
+    return GRADES[-1]
+
+
+def measure_parts(rows):
+    """rows: (weight, identity, size, shape[, position]) -> the weighted measure per axis, its mean and grade."""
+    total = sum(r[0] for r in rows)
+    if total <= 0:
+        return None
+    axes = ["identity", "size", "shape"] + (["position"] if rows and len(rows[0]) > 4 else [])
+    out = {a: round(sum(r[0] * r[1 + i] for r in rows) / total, 3) for i, a in enumerate(axes)}
+    mean = round(sum(out.values()) / len(out), 3)
+    return {"axes": out, "value": mean, "grade": grade(mean), "weight_m3": round(total, 3)}
+
+
+def measure_scene(scene, geometry, period=None, hypothesis=None):
+    """The construct's evidence measure for one period (and hypothesis), from its compiled parts."""
+    parts = {p["id"]: p for p in scene["parts"]}
+    b = geometry["bounds"]
+    floor = FLOOR_SHARE * max(b["max"][k] - b["min"][k] for k in range(3))
+    rows = []
+    for gp in geometry["parts"]:
+        sp = parts.get(gp["id"])
+        if sp is None or not in_state(scene, sp, period, hypothesis):
+            continue
+        rows.append((volume(gp["instances"], floor),) + axis_scores(scene, sp, gp.get("evidence")))
+    return measure_parts(rows)
+
+
+def report(scene, geometry):
+    """What the compiler hands the page and the audit: periods, hypotheses, each part's state and rank, and the
+    measure per period."""
+    parts = {p["id"]: p for p in scene["parts"]}
+    b = geometry["bounds"]
+    largest = max(b["max"][k] - b["min"][k] for k in range(3))
+    hyp = default_hypothesis(scene)
+    out = {"periods": [dict(p) for p in periods(scene)], "default": default_period(scene),
+           "hypotheses": [dict(x) for x in (scene["history"].get("hypotheses") or [])], "default_hypothesis": hyp,
+           "built": scene["history"].get("built"), "claim": scene["history"].get("claim"),
+           "ranks": RANKS, "parts": {}, "measure": {}}
+    for gp in geometry["parts"]:
+        sp = parts.get(gp["id"])
+        if sp is None:
+            continue
+        size_m = max(max(i["max"][k] - i["min"][k] for k in range(3)) for i in gp["instances"]) if gp["instances"] else largest
+        out["parts"][gp["id"]] = {"state": state_of(sp), "periods": member_periods(scene, sp),
+                                  "rank": rank(scene, sp, gp.get("evidence"), size_m),
+                                  "sources": sources_of(scene, sp)}
+    for p in period_ids(scene):
+        out["measure"][p] = measure_scene(scene, geometry, p, hyp)
+    return out
+
+
+def part_info(scene, part):
+    """The per-part history the compiler writes into geometry.parts[] (what the page needs to draw states)."""
+    h = part.get("history") or {}
+    info = {"state": h.get("state", "surviving"), "periods": member_periods(scene, part)}
+    for k in ("hypothesis", "band_m"):
+        if k in h:
+            info[k] = h[k]
+    if h.get("alternatives"):
+        info["alternatives"] = [dict(a) for a in h["alternatives"]]
+    return info
+
+
+# ---------------------------------------------------------------------------- the audit's historical pass
+
+def audit(scene, geometry, add, errors, warnings, info):
+    """Over- and under-claims, the measure and the claimed grade. Only for scenes with a history."""
+    if not is_historical(scene):
+        return
+    source_kind = {s["id"]: s["kind"] for s in scene.get("sources", [])}
+    facts = {f["key"]: f for f in scene.get("facts", [])}
+    for sp in scene["parts"]:
+        size, shape = _axes(sp)
+        kind = source_kind.get(sp.get("source"))
+        for axis, v in (("size", size), ("shape", shape)):
+            if v == "inferred" and kind in SHAPE_SOURCES:
+                add(errors, "underclaim", sp["id"],
+                    "its %s is inferred, but it cites %s (%s), which gives it: claim it as traced or verified, or move "
+                    "that source to history.sources if it does not show this part" % (axis, sp.get("source"), kind))
+        if size == "inferred" and any(facts.get(b, {}).get("certainty") == "verified" and
+                                      facts.get(b, {}).get("unit") in ("m", "mm", "cm") for b in sp.get("basis", [])):
+            add(warnings, "underclaim", sp["id"],
+                "its size is inferred, but a verified dimension is in its basis: if that dimension is this part's, "
+                "its size is verified")
+        if state_of(sp) == "lost" and size == "inferred" and shape == "inferred" and \
+                any(q.get("id") != sp["id"] and state_of(q) == "surviving" and q.get("shape", {}).get("type") ==
+                    sp.get("shape", {}).get("type") and q.get("role") == sp.get("role") for q in scene["parts"]) and \
+                not sp.get("analogy"):
+            add(warnings, "underclaim", sp["id"],
+                "is lost and inferred, while a surviving part of the same kind stands in the same construct: if it "
+                "was modelled on it, it is known by analogy (same building)")
+        if (sp.get("history") or {}).get("state") == "surviving" and "decorative" in (size, shape):
+            add(errors, "overclaim", sp["id"], "a decorative part cannot be surviving: what survives is evidence")
+    rep = report(scene, geometry)
+    info["history"] = {"measure": rep["measure"], "ranks": _rank_counts(rep), "default": rep["default"]}
+    claim = scene["history"].get("claim")
+    if claim is None:
+        add(warnings, "no-claim", None, "the construct claims no grade: state the grade the audit computes (%s)" %
+            ", ".join("%s: %s" % (p, m["grade"]) for p, m in rep["measure"].items() if m))
+        return
+    claims = claim if isinstance(claim, dict) else {p: claim for p in rep["measure"]}
+    for p, said in claims.items():
+        m = rep["measure"].get(p)
+        if not m:
+            continue
+        got = GRADES.index(m["grade"])
+        want = GRADES.index(said) if said in GRADES else got
+        if want < got:
+            add(errors, "overclaim", None, "%s claims %r, but its evidence measures %s (%.2f: %s)" % (
+                p, said, m["grade"], m["value"], _axes_text(m)))
+        elif want > got:
+            add(errors, "underclaim", None, "%s claims only %r, but its evidence measures %s (%.2f: %s): claim at the "
+                "strongest level the evidence supports" % (p, said, m["grade"], m["value"], _axes_text(m)))
+
+
+def _axes_text(m):
+    return ", ".join("%s %.2f" % (k, v) for k, v in m["axes"].items())
+
+
+def _rank_counts(rep):
+    out = {}
+    for p in rep["parts"].values():
+        out[p["rank"]] = out.get(p["rank"], 0) + 1
+    return {str(k): out[k] for k in sorted(out)}
+
+
+# ---------------------------------------------------------------------------- a plain construct of one state
+
+def select(scene, period=None, hypothesis=None, default=True):
+    """A plain construct of one period under one hypothesis: what every export of a historical construct reads.
+    With `default`, a historical scene with no period named gives its default period and hypothesis; a scene with
+    no history comes back unchanged."""
+    import copy
+    if not is_historical(scene):
+        if period or hypothesis:
+            raise ValueError("this construct has no history: it has no periods or hypotheses to choose from")
+        return scene
+    if period is None and default:
+        period = default_period(scene)
+    if hypothesis is None and default:
+        hypothesis = default_hypothesis(scene)
+    if period is not None and period not in period_ids(scene):
+        raise ValueError("no period %r (it has %s)" % (period, ", ".join(period_ids(scene))))
+    hyps = [x["id"] for x in scene["history"].get("hypotheses", [])]
+    if hypothesis is not None and hypothesis not in hyps:
+        raise ValueError("no hypothesis %r (it has %s)" % (hypothesis, ", ".join(hyps) or "none"))
+    s = copy.deepcopy(scene)
+    keep = [p for p in s["parts"] if in_state(scene, p, period, hypothesis)]
+    if not keep:
+        raise ValueError("period %r has no parts" % period)
+    ids = {p["id"] for p in keep}
+    s["parts"] = keep
+    arts = []
+    for a in s.get("articulations", []):
+        a = dict(a, parts=[x for x in a.get("parts", []) if x in ids])
+        if a["parts"]:
+            arts.append(a)
+    if "articulations" in s:
+        s["articulations"] = arts
+    for k in ("labels", "annotations"):
+        if k in s:
+            s[k] = [x for x in s[k] if x.get("part") in ids]
+    if "anchors" in s:
+        s["anchors"] = {k: v for k, v in s["anchors"].items() if not isinstance(v, dict) or v.get("part") in (None, *ids)}
+    pres = s.get("presentation")
+    if isinstance(pres, dict):
+        for v in pres.get("views", []):
+            if v.get("target") not in (None, *ids) and isinstance(v.get("target"), str):
+                v.pop("target", None)
+    label = next((p.get("label") for p in periods(scene) if p.get("id") == period), period)
+    s["history"] = dict(s["history"], default=period)
+    if hypothesis:
+        s["history"]["default_hypothesis"] = hypothesis
+    s["history"]["periods"] = [p for p in s["history"]["periods"] if p["id"] == period] if period else s["history"]["periods"]
+    s["history"].pop("hypotheses", None) if hypothesis else None
+    s["history"].pop("default_hypothesis", None) if hypothesis else None
+    if isinstance(s["history"].get("claim"), dict):
+        s["history"]["claim"] = s["history"]["claim"].get(period) or s["history"].pop("claim")
+        if s["history"].get("claim") is None:
+            s["history"].pop("claim", None)
+    for p in s["parts"]:
+        p["history"] = {k: v for k, v in p["history"].items() if not (k == "hypothesis" and hypothesis)}
+        if period:
+            p["history"]["periods"] = [period]
+    if period:
+        s["title"] = ("%s (%s)" % (s["title"], label))[:200]
+    return s
+
+
+# ---------------------------------------------------------------------------- worlds: placement provenance
+
+TIERS = ("landmark", "fabric")
+PLACEMENT_AXES = {"position": "band_m", "orientation": "band_deg", "footprint": "band_m"}
+POSITION_CERTAINTIES = ("verified", "traced", "inferred")
+# what each certainty of a placement may cite: survey, cadastre or LOD2 data verifies; a historic map or plan is
+# traced; the photographs give an inferred position
+POSITION_SOURCES = {"verified": ("dataset", "measurement"), "traced": ("drawing", "dataset", "measurement"),
+                    "inferred": None}
+
+
+def world_validate(doc, err):
+    """A world's sources, history and each placement's provenance and periods (world.validate calls this)."""
+    sids, kinds = [], {}
+    from . import scene as scene_mod
+    srcs = doc.get("sources", [])
+    if not isinstance(srcs, list) or len(srcs) > 256:
+        err("world.sources", "expected at most 256 sources")
+        srcs = []
+    for i, s in enumerate(srcs):
+        w = "world.sources[%d]" % i
+        if not isinstance(s, dict) or set(s) - {"id", "kind", "title", "rights", "ref", "date", "licence", "credit", "note"} \
+                or not {"id", "kind", "title", "rights"} <= set(s):
+            err(w, "expected {id, kind, title, rights, ref?, date?, licence?, credit?, note?}")
+            continue
+        if s["id"] in sids:
+            err(w + ".id", "duplicate %r" % s["id"])
+        sids.append(s["id"])
+        kinds[s["id"]] = s["kind"]
+        if s["kind"] not in scene_mod.SOURCE_KINDS:
+            err(w + ".kind", "expected one of %s" % ", ".join(scene_mod.SOURCE_KINDS))
+        if s["rights"] not in scene_mod.SOURCE_RIGHTS:
+            err(w + ".rights", "expected one of %s" % ", ".join(scene_mod.SOURCE_RIGHTS))
+    h = doc.get("history")
+    pids = []
+    if h is not None:
+        if not isinstance(h, dict) or set(h) - {"periods", "default", "claim", "note"} or not isinstance(h.get("periods"), list) \
+                or not 1 <= len(h["periods"]) <= MAX_PERIODS:
+            err("world.history", "expected {periods: [{id, label, kind, date?}], default?, claim?, note?}")
+        else:
+            kinds_p = []
+            for i, p in enumerate(h["periods"]):
+                w = "world.history.periods[%d]" % i
+                if not isinstance(p, dict) or set(p) - {"id", "label", "date", "kind", "note"} or \
+                        not isinstance(p.get("id"), str) or not isinstance(p.get("label"), str) or p.get("kind") not in PERIOD_KINDS:
+                    err(w, "expected {id, label, kind: then | between | now, date?}")
+                    continue
+                if p.get("kind") != "now" and year_of(p.get("date")) is None:
+                    err(w + ".date", "a %s period names its date" % p["kind"])
+                pids.append(p["id"])
+                kinds_p.append(p["kind"])
+            if "now" in kinds_p and kinds_p[-1] != "now":
+                err("world.history.periods", "NOW is the last period: periods run earliest first")
+            if "default" in h and h["default"] not in pids:
+                err("world.history.default", "names no period %r" % h.get("default"))
+            cl = h.get("claim")
+            if cl is not None and not (cl in GRADES or isinstance(cl, dict) and all(k in pids and v in GRADES for k, v in cl.items())):
+                err("world.history.claim", "expected a grade (%s), or {period: grade}" % ", ".join(GRADES))
+    for i, p in enumerate(doc.get("placements") or []):
+        if not isinstance(p, dict):
+            continue
+        w = "world.placements[%d]" % i
+        if "periods" in p:
+            if not isinstance(p["periods"], list) or not p["periods"] or any(x not in pids for x in p["periods"]):
+                err(w + ".periods", "expected ids of the world's history periods it stands in")
+        pv = p.get("provenance")
+        if pv is None:
+            continue
+        if not isinstance(pv, dict) or set(pv) - {"tier", "position", "orientation", "footprint", "note"}:
+            err(w + ".provenance", "expected {tier, position, orientation?, footprint?, note?}")
+            continue
+        if pv.get("tier") not in TIERS:
+            err(w + ".provenance.tier", "expected landmark (researched in full) or fabric (lighter research)")
+        if "position" not in pv:
+            err(w + ".provenance", "a placement's provenance gives at least its position")
+        for axis, band in PLACEMENT_AXES.items():
+            a = pv.get(axis)
+            if a is None:
+                continue
+            aw = "%s.provenance.%s" % (w, axis)
+            if not isinstance(a, dict) or set(a) - {"certainty", "source", band, "note"} or a.get("certainty") not in POSITION_CERTAINTIES:
+                err(aw, "expected {certainty: verified | traced | inferred, source, %s, note?}" % band)
+                continue
+            if not isinstance(a.get(band), (int, float)) or isinstance(a.get(band), bool) or a[band] < 0:
+                err(aw + "." + band, "every placement carries its error band (%s)" % ("metres" if band == "band_m" else "degrees"))
+            src = a.get("source")
+            if src is None and a["certainty"] != "inferred" or src is not None and src not in sids:
+                err(aw + ".source", "a %s %s cites one of the world's sources" % (a["certainty"], axis) if src is None
+                    else "unknown source %r" % src)
+            elif src is not None and POSITION_SOURCES[a["certainty"]] and kinds.get(src) not in POSITION_SOURCES[a["certainty"]]:
+                err(aw + ".certainty", "%s cannot make a %s %s (a %s source): %s" % (
+                    src, a["certainty"], axis, kinds.get(src),
+                    "survey, cadastre or LOD2 data verifies" if a["certainty"] == "verified" else "a plan or map traces"))
+    return sids
+
+
+def placement_score(p):
+    pv = (p.get("provenance") or {}).get("position")
+    return POSITION_SCORE.get(pv["certainty"], 0.1) if pv else 0.1
+
+
+def placement_rank(p):
+    """The order a world assembles in: surveyed, then traced, then inferred, then what says nothing."""
+    pv = (p.get("provenance") or {}).get("position")
+    return {"verified": 0, "traced": 1, "inferred": 2}.get(pv["certainty"], 3) if pv else 3
+
+
+def world_measure(doc, g, period=None):
+    """The world's measure per axis (identity, size, shape, position), weighted by built volume, over the placements
+    standing in `period` and each construct's default period and hypothesis."""
+    recs = {r["id"]: r for r in g["world"]["placements"]}
+    b = g["bounds"]
+    floor = FLOOR_SHARE * max(1e-6, min(max(b["max"][k] - b["min"][k] for k in range(3)), 100.0))
+    rows = []
+    for gp in g["parts"]:
+        r = recs.get(gp.get("placement"))
+        if r is None or gp.get("sky"):
+            continue
+        if period and r.get("periods") and period not in r["periods"]:
+            continue
+        hist = gp.get("history")
+        own = r.get("history") or {}
+        if hist and own.get("default") and own["default"] not in hist.get("periods", [own["default"]]):
+            continue
+        if hist and hist.get("hypothesis") and own.get("default_hypothesis") and hist["hypothesis"] != own["default_hypothesis"]:
+            continue
+        pseudo = {"certainty": gp.get("certainty_axes") or gp.get("certainty"), "history": hist or {},
+                  "analogy": gp.get("analogy") or {}}
+        ident, size, shape = axis_scores(None, pseudo, gp.get("evidence"), has_sources=bool(gp.get("source") or gp.get("basis")))
+        rows.append((volume(gp["instances"], floor), ident, size, shape, placement_score(r)))
+    return measure_parts(rows)
+
+
+def world_audit(doc, g, add):
+    """Placement provenance over- and under-claims, landmarks without provenance, dates that contradict the world's,
+    the world's measure and its claimed grade. add(code, placement, message, error)."""
+    hist = doc.get("history") or {}
+    recs = g["world"]["placements"]
+    if not hist and not any(r.get("provenance") for r in recs):
+        return None
+    kinds = {s["id"]: s["kind"] for s in doc.get("sources", [])}
+    for r in recs:
+        pv = r.get("provenance") or {}
+        for axis in PLACEMENT_AXES:
+            a = pv.get(axis)
+            if a and a["certainty"] == "inferred" and kinds.get(a.get("source")) in ("dataset", "measurement"):
+                add("underclaim", r["id"], "%s's %s is inferred but cites %s (%s): survey data verifies it" % (
+                    r["id"], axis, a["source"], kinds[a["source"]]), True)
+            if a and a["certainty"] == "inferred" and kinds.get(a.get("source")) == "drawing":
+                add("underclaim", r["id"], "%s's %s is inferred but cites %s, a plan or map: it is traced" % (
+                    r["id"], axis, a["source"]), True)
+        if hist and not pv and "sky" not in r:
+            add("no-provenance", r["id"], "%s says nothing of where its position comes from: give it provenance "
+                "(position: certainty, source, band_m; and its tier)" % r["id"], False)
+    then = next((p for p in hist.get("periods", []) if p.get("kind") == "then"), None)
+    wy = year_of(then.get("date")) if then else None
+    if wy is not None:
+        for r in recs:
+            built = (r.get("history") or {}).get("built")
+            by = year_of(built, last=True) if built else None
+            if by is not None and by > wy and not (r.get("periods") and then["id"] not in r["periods"]):
+                add("date", r["id"], "%s was built %s, after the world's date %s: leave it out of %s (periods), or "
+                    "correct the date" % (r["id"], built, then.get("date"), then["id"]), True)
+    pids = [p["id"] for p in hist.get("periods", [])] or [None]
+    measures = {}
+    for p in pids:
+        measures[p or "world"] = world_measure(doc, g, p)
+    claim = hist.get("claim")
+    if claim is not None:
+        claims = claim if isinstance(claim, dict) else {k: claim for k in measures}
+        for p, said in claims.items():
+            m = measures.get(p)
+            if not m:
+                continue
+            got, want = GRADES.index(m["grade"]), GRADES.index(said)
+            if want < got:
+                add("overclaim", None, "the world claims %r for %s, but its evidence measures %s (%.2f: %s)" % (
+                    said, p, m["grade"], m["value"], _axes_text(m)), True)
+            elif want > got:
+                add("underclaim", None, "the world claims only %r for %s, but its evidence measures %s (%.2f: %s): "
+                    "claim at the strongest level the evidence supports" % (said, p, m["grade"], m["value"], _axes_text(m)), True)
+    elif measures:
+        add("no-claim", None, "the world claims no grade: state the grade the audit computes (%s)" % ", ".join(
+            "%s: %s" % (k, m["grade"]) for k, m in measures.items() if m), False)
+    return {"measure": measures}

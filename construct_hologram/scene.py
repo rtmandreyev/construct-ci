@@ -57,12 +57,16 @@ ACCURACY = ("generic", "approximate", "documented", "original", "recorded")   # 
 # reconstruct; recorded: a run of a model drawn from its recording, every mark the data
 CERTAINTIES = ("verified", "user_supplied", "inferred", "decorative")
 # a part's certainty: one word for both its size and its shape, or {"size": .., "shape": ..};
-# traced = fitted to an orthographic reference (a drawing, a plan, a patent elevation) that a verified size scales
-PART_CERTAINTIES = ("verified", "user_supplied", "traced", "inferred", "decorative")
-STRENGTH = {"verified": 4, "user_supplied": 3, "traced": 2, "inferred": 1, "decorative": 0}
+# traced = fitted to an orthographic reference (a drawing, a plan, a patent elevation) that a verified size scales;
+# analogy = derived from a surviving comparable the part names in `analogy` (a lost column from a standing one)
+PART_CERTAINTIES = ("verified", "user_supplied", "traced", "analogy", "inferred", "decorative")
+STRENGTH = {"verified": 4, "user_supplied": 3, "traced": 2, "analogy": 1.5, "inferred": 1, "decorative": 0}
 TRACE_SOURCES = ("drawing", "reference_image")
 SOURCE_KINDS = ("user_request", "user_supplied", "document", "measurement", "observation",
-                "dataset", "generated", "drawing", "reference_image")
+                "dataset", "generated", "drawing", "reference_image",
+                # historical evidence (docs/HISTORICAL.md): an archaeological or survey report, a scholar's
+                # reconstruction (an interpretation, never proof), a surviving comparable
+                "report", "reconstruction", "analogy")
 # sources that can verify a shape itself (coordinates, a measured outline, elevation data), not just its dimensions
 SHAPE_EVIDENCE = ("drawing", "measurement", "dataset")
 
@@ -81,7 +85,7 @@ def overall_certainty(part):
 # how firmly a guess is held to the real thing (the provenance view's shade): what it was read from, a
 # verified fact it rests on, a passing silhouette comparison with its reference
 PICTURE_SOURCES = ("reference_image", "drawing", "observation", "measurement", "dataset")
-WORD_SOURCES = ("document", "user_request", "user_supplied")
+WORD_SOURCES = ("document", "user_request", "user_supplied", "report", "reconstruction", "analogy")
 
 
 def evidence_level(part, source_kind, fact_cert, checked, wants=()):
@@ -167,9 +171,9 @@ ROLE_STYLE = {
     "artwork":   ("hairline", 0.9, 1.0, 0.0, "dark", 0),
 }
 # Certainty: alpha factor and the line it implies (subtle style); explicit style dashes inferred
-V1_CERTAINTY = {"traced": "inferred"}   # the v1 sheet has no traced
+V1_CERTAINTY = {"traced": "inferred", "analogy": "inferred"}   # the v1 sheet has neither
 CERTAINTY_STYLE = {"verified": (1.0, "solid"), "user_supplied": (0.95, "solid"), "traced": (0.82, "solid"),
-                   "inferred": (0.82, "solid"), "decorative": (0.6, "dotted")}
+                   "analogy": (0.82, "solid"), "inferred": (0.82, "solid"), "decorative": (0.6, "dotted")}
 # Edge class: width and alpha factors
 CLASS_STYLE = {shapes.OUTLINE: (1.0, 1.0), shapes.CONTOUR: (0.72, 0.62), shapes.DETAIL: (0.6, 0.46)}
 DASH_CODE = {"solid": 0, "dashed": 1, "dotted": 2}
@@ -177,7 +181,7 @@ SPRITE_CODE = {"disc": 0, "ring": 1, "square": 2, "soft": 3}
 
 SCENE_KEYS = {"format", "version", "id", "title", "subject", "units", "seed", "sources", "facts",
               "parts", "assets", "annotations", "articulations", "labels", "anchors", "presentation",
-              "animation", "authoring", "reading"}
+              "animation", "authoring", "reading", "history"}
 SCENE_REQUIRED = {"format", "version", "id", "title", "subject", "units", "seed", "sources", "facts", "parts"}
 
 
@@ -203,7 +207,8 @@ def _slug(v):
 
 # what to write for a missing key, so a model can repair its draft without reading the docs
 KEY_HELP = {
-    "certainty": 'one of "verified" (cite a source), "user_supplied", "traced", "inferred", "decorative", '
+    "certainty": 'one of "verified" (cite a source), "user_supplied", "traced", "analogy" (name it in "analogy"), "inferred", '
+                 '"decorative", '
                  'or {"size": .., "shape": ..} when they differ',
     "stage": "an integer 0..7, foundation first",
     "role": "one of " + ", ".join(ROLES),
@@ -673,7 +678,7 @@ _SHAPE_KEYS = {
     "marker": {"type", "sprite", "size_px"},
 }
 PART_KEYS = {"id", "label", "role", "shape", "at", "rotate", "scale", "certainty", "basis", "source",
-             "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note"}
+             "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy"}
 PART_REQUIRED = {"id", "role", "shape", "certainty", "stage"}
 
 
@@ -759,7 +764,8 @@ def _validate_into(c, scene):
         sources = []
     for i, s in enumerate(sources):
         w = "scene.sources[%d]" % i
-        if not c.keys(s, {"id", "kind", "title", "rights", "ref"}, {"id", "kind", "title", "rights"}, w):
+        if not c.keys(s, {"id", "kind", "title", "rights", "ref", "date", "licence", "credit", "note"},
+                      {"id", "kind", "title", "rights"}, w):
             continue
         if c.ident(s.get("id"), w + ".id"):
             if s["id"] in source_ids:
@@ -771,6 +777,9 @@ def _validate_into(c, scene):
         c.choice(s.get("rights"), SOURCE_RIGHTS, w + ".rights")
         if "ref" in s:
             c.text(s["ref"], w + ".ref", 600)
+        for k, n in (("date", 60), ("licence", 120), ("credit", 300), ("note", 600)):
+            if k in s:
+                c.text(s[k], "%s.%s" % (w, k), n)
 
     if "authoring" in scene:
         from . import tiers
@@ -784,7 +793,8 @@ def _validate_into(c, scene):
         facts = []
     for i, f in enumerate(facts):
         w = "scene.facts[%d]" % i
-        if not c.keys(f, {"key", "value", "unit", "certainty", "source", "note", "requirement"}, {"key", "value", "certainty"}, w):
+        if not c.keys(f, {"key", "value", "unit", "certainty", "source", "note", "requirement", "tolerance", "date"},
+                      {"key", "value", "certainty"}, w):
             continue
         key = f.get("key")
         if c.text(key, w + ".key", 120):
@@ -804,6 +814,12 @@ def _validate_into(c, scene):
             c.text(f["unit"], w + ".unit", 24)
         if "note" in f:
             c.text(f["note"], w + ".note", 600)
+        if "tolerance" in f:   # the error band of a measured value, in its unit: half the spread, or the stated precision
+            c.num(f["tolerance"], w + ".tolerance", 0, 1e9)
+            if not isinstance(v, (int, float)) or isinstance(v, bool):
+                c.err(w + ".tolerance", "only a number has a tolerance")
+        if "date" in f:
+            c.text(f["date"], w + ".date", 60)
         c.choice(f.get("certainty"), CERTAINTIES, w + ".certainty")
         src = f.get("source")
         if f.get("certainty") == "verified" and src not in source_ids:
@@ -972,6 +988,11 @@ def _validate_into(c, scene):
     if motions > MAX_MOTIONS:
         c.err("scene.parts", "%d moving instances exceed %d" % (motions, MAX_MOTIONS), "budget",
               "Animate fewer copies: move the motion to one part, or drop it from repeated parts.")
+
+    if "history" in scene or any(isinstance(p, dict) and ("history" in p or "analogy" in p or "analogy" in certainty_axes(p))
+                                 for p in parts):
+        from . import history
+        history.check(c, scene, source_ids, source_kind)
 
     anns = scene.get("annotations", [])
     if not isinstance(anns, list) or len(anns) > MAX_ANNOTATIONS:
@@ -1678,6 +1699,8 @@ def compile_scene(scene, solid=False):
     pr = _normal_presentation(scene)
     explicit = pr["certainty_style"] == "explicit"
     seed = scene["seed"]
+    from . import history as history_mod
+    historical = history_mod.is_historical(scene)
 
     stages = sorted({p["stage"] for p in scene["parts"]})
     stage_index = {s: i for i, s in enumerate(stages)}
@@ -1737,6 +1760,10 @@ def compile_scene(scene, solid=False):
                  "joint": joint_of.get(part["id"], -1)}
         if isinstance(part["certainty"], dict):
             pinfo["certainty_axes"] = {"size": part["certainty"]["size"], "shape": part["certainty"]["shape"]}
+        if part.get("analogy"):
+            pinfo["analogy"] = {"of": part["analogy"]["of"], "strength": part["analogy"]["strength"]}
+        if historical:
+            pinfo["history"] = history_mod.part_info(scene, part)
         level = evidence_level(part, source_kind, fact_cert, checked, wants)
         if level is not None:
             pinfo["evidence"] = level
@@ -1960,7 +1987,7 @@ def compile_scene(scene, solid=False):
             clock.setdefault("scale", "linear")
             clock["phase"] = [round(0.82 / (span * nst), 8), round((stage_index[s] - 0.82 * ylo / span) / nst, 8)]
 
-    return {
+    out = {
         "format": GEOMETRY_FORMAT, "version": GEOMETRY_VERSION, "generator": GENERATOR,
         "contract": product.CONTRACT,
         "frame": {"up": "+y", "forward": "+z", "note": "metres; the front faces +Z; a viewer's yaw 0 looks at the front"},
@@ -1989,6 +2016,9 @@ def compile_scene(scene, solid=False):
                    "articulations": len(arts), "labels": len(labels),
                    "instances": sum(len(p["instances"]) for p in part_out)},
     }
+    if historical:   # its periods, hypotheses, each part's rank and the measure per period (history.py)
+        out["history"] = history_mod.report(scene, out)
+    return out
 
 
 def _anchors(scene, parts_by_id, info_by_id, lo, hi):
