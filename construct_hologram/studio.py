@@ -699,6 +699,13 @@ def add_commands(sub):
     p.add_argument("--config", help="import: the site's import file (overrides with reasons, the held-out set)")
     p.add_argument("--build", help="import: the build input folder to write")
     p.add_argument("--holdout", required=True, help="the held-out file: written by import, read by check")
+    p = sub.add_parser("calibrate", help="a historical construct against its held-out ground truth: how often the truth "
+                                         "falls inside the bands (docs/HISTORICAL.md)")
+    p.add_argument("scene")
+    p.add_argument("--holdout", required=True, help="the held-out file (construct dossier import wrote it)")
+    p.add_argument("--map", required=True, help="which part, extent, distance or count each check is measured on")
+    p.add_argument("--hypothesis", help="the hypothesis to check (default: the construct's default)")
+    p.add_argument("--json", help="also write the result here")
     p = sub.add_parser("footprints", help="place a world's constructs on surveyed footprints (GeoJSON or CityJSON): "
                                           "verified positions, orientations and footprints (docs/HISTORICAL.md)")
     p.add_argument("world", help="the world (construct-world JSON) to place into")
@@ -735,7 +742,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "period", "footprints", "dossier")
+            "period", "footprints", "dossier", "calibrate")
 
 
 def state(args):
@@ -761,6 +768,16 @@ def run(args):
                 sys.stdout.write("wrote %s: %s, %d parts\n" % (args.out, s["title"], len(s["parts"])))
             else:
                 sys.stdout.write(text)
+            return 0
+        if args.command == "calibrate":
+            from . import history
+            s = load(args.scene)
+            res = history.calibrate(s, scene_mod.compile_scene(s), json.loads(Path(args.holdout).read_text()),
+                                    json.loads(Path(args.map).read_text()), args.hypothesis)
+            for line in history.format_calibration(res):
+                sys.stdout.write(line + "\n")
+            if args.json:
+                _write(args.json, json.dumps(res, indent=2, ensure_ascii=False) + "\n", True)
             return 0
         if args.command == "dossier":
             from . import dossier

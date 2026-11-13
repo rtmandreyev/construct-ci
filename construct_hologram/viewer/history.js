@@ -35,8 +35,9 @@
   const recOf = {};
   (W ? W.placements : []).forEach((r) => { recOf[r.id] = r; });
   const pick = (want, list, dflt) => (want && list.some((x) => x.id === want)) ? want : dflt;
+  // a view named after a period shows that period (a still of ?view=now is the ruin), unless ?period says otherwise
   const state = {
-    period: pick(q.get("period"), periods, W ? ((W.history || {}).default || (periods[0] || {}).id) : H.default),
+    period: pick(q.get("period") || q.get("view"), periods, W ? ((W.history || {}).default || (periods[0] || {}).id) : H.default),
     hyp: pick(q.get("hypothesis"), hyps, H.default_hypothesis || (hyps[0] || {}).id),
     ghosts: q.get("ghosts") === "1",
     epi: !W && q.get("order") !== "build",

@@ -235,6 +235,19 @@ construct dossier import dossier/ --config import.json --build build/ --holdout 
 construct dossier check build/ constructs/ --holdout heldout/holdout.json
 ```
 
+## Calibration against the held-out truth
+
+```sh
+construct calibrate scene.json --holdout heldout/holdout.json --map ground-truth/map.json [--hypothesis id]
+```
+
+At the ledger's ground-truth step, each held-out check is measured on the construct through a small map: a part's
+`extent` along an axis, the `distance` between two parts, or the `count` of copies standing in a period. Each
+measurement is compared with its band (the part's `band_m`, plus the truth's own tolerance). A check left
+deliberately unbuilt is mapped `not_built` and said, never counted either way; a check with no map is reported as
+unmapped. The bands are right when the truth falls inside them most of the time: wider is over-caution, narrower
+is over-claiming. A failed check is reported, never fixed by retuning bands against the held-out values.
+
 ## The footprint importer
 
 ```sh

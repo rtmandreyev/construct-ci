@@ -830,3 +830,84 @@ def world_audit(doc, g, add):
         add("no-claim", None, "the world claims no grade: state the grade the audit computes (%s)" % ", ".join(
             "%s: %s" % (k, m["grade"]) for k, m in measures.items() if m), False)
     return {"measure": measures}
+
+
+# ---------------------------------------------------------------------------- calibration against held-out truth
+
+AXIS = {"x": 0, "y": 1, "z": 2}
+
+
+def _boxes(geometry, pattern, period, scene, hypothesis):
+    import fnmatch
+    parts = {p["id"]: p for p in scene["parts"]}
+    return [(gp, b) for gp in geometry["parts"] if fnmatch.fnmatch(gp["id"], pattern)
+            and gp["id"] in parts and in_state(scene, parts[gp["id"]], period, hypothesis) for b in gp["instances"]]
+
+
+def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
+    """Each held-out check against the construct: what the construct says, its band, and whether the truth falls
+    inside. mapping: {check key: {"measure": "extent" | "distance" | "count", "parts": glob (extent, count) or
+    ["a", "b"] (distance), "axis": x|y|z (extent; distance: omit for the straight line), "period": id,
+    "band_from": part id (default: the largest band among the parts measured)}}. A check with no mapping is
+    reported as unmapped, never silently dropped."""
+    hypothesis = hypothesis or default_hypothesis(scene)
+    parts = {p["id"]: p for p in scene["parts"]}
+    rows = []
+    for c in holdout.get("checks", []):
+        m = mapping.get(c["key"])
+        row = {"key": c["key"], "truth": c["value"], "unit": c.get("unit"), "truth_tolerance": c.get("tolerance", 0),
+               "source": c.get("source")}
+        if not m:
+            rows.append(dict(row, status="unmapped"))
+            continue
+        if m["measure"] == "not_built":   # deliberately left out (an open question): said, not counted either way
+            rows.append(dict(row, status="not built: " + m.get("why", "")))
+            continue
+        period = m.get("period") or default_period(scene)
+        if m["measure"] == "count":
+            n = len(_boxes(geometry, m["parts"], period, scene, hypothesis))
+            row.update(construct=n, band=0, inside=n == c["value"], period=period)
+        else:
+            if m["measure"] == "extent":
+                bs = _boxes(geometry, m["parts"], period, scene, hypothesis)
+                if not bs:
+                    rows.append(dict(row, status="no parts", period=period))
+                    continue
+                k = AXIS[m["axis"]]
+                val = max(b["max"][k] for _, b in bs) - min(b["min"][k] for _, b in bs) - m.get("less", 0.0)
+                measured = {gp["id"] for gp, _ in bs}
+            else:   # distance between the centres of two parts (their first copies)
+                a, b = (_boxes(geometry, x, period, scene, hypothesis) for x in m["parts"])
+                if not a or not b:
+                    rows.append(dict(row, status="no parts", period=period))
+                    continue
+                ca = [(a[0][1]["min"][k] + a[0][1]["max"][k]) / 2 for k in range(3)]
+                cb = [(b[0][1]["min"][k] + b[0][1]["max"][k]) / 2 for k in range(3)]
+                ks = [AXIS[m["axis"]]] if m.get("axis") else [0, 1, 2]
+                val = math.sqrt(sum((ca[k] - cb[k]) ** 2 for k in ks))
+                measured = {a[0][0]["id"], b[0][0]["id"]}
+            src = [m["band_from"]] if m.get("band_from") else sorted(measured)
+            bands = [(parts[x].get("history") or {}).get("band_m") for x in src if x in parts]
+            band = max([x for x in bands if isinstance(x, (int, float))] or [0.0])
+            diff = val - c["value"]
+            row.update(construct=round(val, 4), difference=round(diff, 4), band=band, period=period,
+                       inside=abs(diff) <= band + (c.get("tolerance") or 0))
+        rows.append(dict(row, status="checked"))
+    checked = [r for r in rows if r["status"] == "checked"]
+    inside = sum(1 for r in checked if r["inside"])
+    return {"hypothesis": hypothesis, "checks": rows, "checked": len(checked), "inside": inside,
+            "rate": round(inside / len(checked), 3) if checked else None,
+            "unmapped": [r["key"] for r in rows if r["status"] != "checked"]}
+
+
+def format_calibration(rep):
+    out = ["calibration (%s): %s of %s held-out checks inside their bands%s" % (
+        rep["hypothesis"], rep["inside"], rep["checked"], " (%.0f%%)" % (100 * rep["rate"]) if rep["rate"] is not None else "")]
+    for r in rep["checks"]:
+        if r["status"] != "checked":
+            out.append("  %-40s %s" % (r["key"], r["status"]))
+            continue
+        out.append("  %-40s truth %s, construct %s (%s), band ±%s: %s" % (
+            r["key"], r["truth"], r["construct"], "%+g" % r["difference"] if "difference" in r else "count",
+            r["band"], "inside" if r["inside"] else "OUTSIDE"))
+    return out

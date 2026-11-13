@@ -482,6 +482,33 @@ class Dossier(unittest.TestCase):
         self.assertTrue(any(x["code"] == "overclaim" and "graded at most analogy" in x["message"] for x in e["errors"]), e["errors"])
 
 
+class Calibration(unittest.TestCase):
+    def test_the_truth_inside_or_outside_the_bands(self):
+        s = ruin()
+        g = scene.compile_scene(s)
+        hold = {"checks": [{"key": "len", "value": 20.03, "unit": "m", "tolerance": 0.0},
+                           {"key": "far", "value": 30.0, "unit": "m"},
+                           {"key": "standing", "value": 3, "unit": "count"},
+                           {"key": "spacing", "value": 6.0, "unit": "m"},
+                           {"key": "cella", "value": 2, "unit": "count"},
+                           {"key": "unmapped", "value": 1, "unit": "count"}]}
+        s["parts"][0]["history"]["band_m"] = 0.05
+        m = {"len": {"measure": "extent", "parts": "stylobate", "axis": "x"},
+             "far": {"measure": "extent", "parts": "stylobate", "axis": "x"},
+             "standing": {"measure": "count", "parts": "col-standing", "period": "now"},
+             "spacing": {"measure": "distance", "parts": ["col-standing", "col-lost"], "axis": "x"},
+             "cella": {"measure": "not_built", "why": "an open question"}}
+        r = history.calibrate(s, scene.compile_scene(s), hold, m)
+        by = {c["key"]: c for c in r["checks"]}
+        self.assertTrue(by["len"]["inside"])            # 20 m built, ±0.05: 20.03 is inside
+        self.assertFalse(by["far"]["inside"])
+        self.assertTrue(by["standing"]["inside"])       # three standing copies now
+        self.assertEqual(by["cella"]["status"], "not built: an open question")
+        self.assertEqual(by["unmapped"]["status"], "unmapped")
+        self.assertEqual((r["checked"], r["inside"]), (4, 3))
+        self.assertIn("3 of 4 held-out checks inside", history.format_calibration(r)[0])
+
+
 def studio_args(command, scene_path, **kw):
     from construct_hologram.__main__ import build_parser
     argv = [command, scene_path]
