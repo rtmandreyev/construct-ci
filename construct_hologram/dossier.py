@@ -57,31 +57,41 @@ def _load(p, default=None):
         raise DossierError("%s is not JSON: %s" % (p, e))
 
 
+INTERPRETED = re.compile(r"\bassociat|\battribut|\binterpret|\bidentif(?:y|ied) as\b", re.I)
+
+
 def grade(fact, kind):
-    """(grade, reason) for one dossier fact, from its source's kind and its note."""
+    """(grade, reason) for one dossier fact, by rule: the kind of its source (survey or excavation measurement, plan,
+    reconstruction, secondhand) and what the dossier's note says. No fact is graded by hand."""
     key = str(fact.get("key"))
     note = NEGATED.sub(" ", str(fact.get("note") or ""))   # "not a surviving measurement" says the opposite
     text = key + " " + note
-    numeric = isinstance(fact.get("value"), (int, float)) and not isinstance(fact.get("value"), bool)
     if fact.get("certainty") not in ("verified", "user_supplied"):
-        return "inferred", "the dossier derived it (%s)" % (note[:80] or "no note")
+        return "inferred", "the dossier derived it"
+    if fact.get("unit") in ("date", "year"):   # a date is documentary: read in a primary source, or secondhand
+        if INTERPRETED.search(note):
+            return "inferred", "a date the authors infer"
+        if SECONDHAND.search(text) or kind in ("document", "reconstruction", "reference_image"):
+            return "traced", "a date reported secondhand"
+        return "verified", "a date printed in a primary source"
     if BOUND.search(text):
-        return "analogy", "a bound from a reconstruction, not a measurement"
-    if kind == "reconstruction" and RECONSTRUCTED.search(text) and not MEASURED.search(note):
-        return "analogy", "a scholar's reconstruction"
-    if RECONSTRUCTED.search(note) and not MEASURED.search(note):
-        return ("analogy" if kind in ("reconstruction", "document") else "traced"), "a reconstruction in its source"
+        return "analogy", "a bound from a reconstruction"
+    if RECONSTRUCTED.search(text) and not MEASURED.search(note):
+        return ("traced" if kind in ("report", "drawing") else "analogy"), \
+            "a reconstruction %s" % ("read from the excavation plan" if kind in ("report", "drawing") else "by a scholar")
     if SECONDHAND.search(text):
-        return "traced", "reported secondhand: the original was not read"
-    if kind in ("drawing",) or (PLAN.search(note) and not MEASURED.search(note)):
-        return "traced", "read from a plan or drawing"
-    if kind in ("measurement", "dataset") or (kind in ("report", "reconstruction") and MEASURED.search(note)):
-        return "verified", "a direct survey or excavation measurement"
+        return "traced", "reported secondhand"
+    if kind == "drawing" or (PLAN.search(note) and not MEASURED.search(note)) or ROUNDED.search(note):
+        return "traced", "read from a plan" if not ROUNDED.search(note) else "a rounded reading"
+    if kind in ("measurement", "dataset") or MEASURED.search(note) and kind in ("report", "reconstruction"):
+        return "verified", "a survey or excavation measurement"
     if kind == "report":
-        return "verified", "printed in the report it cites (a primary inventory or excavation report)"
+        return "verified", "printed in the excavation report"
+    if kind == "reconstruction":
+        return "traced", "printed in a reconstruction study"
     if kind == "document":
-        return "traced", "a secondary compilation (a web page or summary), not the measurement itself"
-    return "inferred", "no rule matched: an interpretation"
+        return "traced", "a secondary compilation"
+    return "inferred", "an interpretation"
 
 
 def quantity(key, source_ids, extra=()):

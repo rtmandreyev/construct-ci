@@ -146,18 +146,25 @@ float histVis(vec4 h, vec4 hb) {
 }
 float histTrace(vec4 h) { return (uHistOn < 0.5 || h.y <= h.x) ? 0.0 : smoothstep(0.0, 0.08, histE()) * (1.0 - smoothstep(0.3, 0.55, histE())); }
 float histPhase(float ph, vec4 h, float part) { return (uHistOn > 0.5 && uEpi > 0.5 && part > -0.5) ? (max(h.w, 1.0) - 1.0 + ph) / 7.0 : ph; }
-// archaeology's drawing convention: solid standing, dashed restored or lost, dotted conjectural (rank 6 and 7)
+// the light view stays one clean model: a lost part known well (ranks 1..5: documented, traced, by analogy) is drawn
+// solid, a lower-confidence one dashed (6) or dotted (7). The provenance view (P) draws archaeology's full
+// convention: solid standing, dashed lost or restored, dotted conjectural (6 and 7)
 float histDash(vec4 h, vec4 hb, float d) {
   if (uHistOn < 0.5) return d;
   if (hb.z > 0.5 && histK(h) < 0.5) return 2.0;
-  if (h.z > 0.5 && h.z < 1.5) return max(d, h.w >= 6.0 ? 2.0 : 1.0);
-  if (h.z > 1.5 && h.z < 2.5) return max(d, 1.0);
+  bool lost = h.z > 0.5 && h.z < 1.5, restored = h.z > 1.5 && h.z < 2.5;
+  if (uMode > 0.5) {
+    if (lost) return max(d, h.w >= 6.0 ? 2.0 : 1.0);
+    if (restored) return max(d, 1.0);
+    return d;
+  }
+  if (lost || restored) return max(d, h.w >= 7.0 ? 2.0 : h.w >= 6.0 ? 1.0 : 0.0);
   return d;
 }
-// what is lost is drawn in a cooler ghost light over its own colour (its provenance colour under P)
+// what is lost is drawn in a cooler light over its own colour: a hint in the light view, a ghost under P
 vec3 histTint(vec3 c, vec4 h, vec4 hb) {
   if (uHistOn < 0.5 || !((h.z > 0.5 && h.z < 1.5) || (hb.z > 0.5 && histK(h) < 0.5))) return c;
-  return mix(c, vec3(0.62, 0.86, 1.0) * max(max(c.r, c.g), c.b), 0.38);
+  return mix(c, vec3(0.62, 0.86, 1.0) * max(max(c.r, c.g), c.b), uMode > 0.5 ? 0.38 : 0.14);
 }
 // what an event does to where a point is drawn
 vec3 displaced(vec3 p, float id) {

@@ -170,6 +170,25 @@ class Format(unittest.TestCase):
         s["history"]["built"] = "1726-1743"
         self.assertIn("dated before the construct was begun", errs(s))
 
+    def test_grading_by_rule(self):
+        from construct_hologram import dossier
+        g = lambda kind, note, unit="m", key="x", cert="verified": dossier.grade(
+            {"key": key, "value": 1.0, "unit": unit, "certainty": cert, "note": note}, kind)[0]
+        self.assertEqual(g("measurement", "survey 2019"), "verified")
+        self.assertEqual(g("report", "p. 57; printed greatest diameter"), "verified")
+        self.assertEqual(g("report", "excavation-plan reconstruction"), "traced")
+        self.assertEqual(g("drawing", "plate III"), "traced")
+        self.assertEqual(g("reconstruction", "printed reconstruction"), "analogy")
+        self.assertEqual(g("reconstruction", "secondary report of Stillwell", key="w-stillwell-via-andrikou"), "traced")
+        self.assertEqual(g("reconstruction", "measured in 2007"), "verified")
+        self.assertEqual(g("reconstruction", "Doric proportions; not a surviving measurement"), "analogy")
+        self.assertEqual(g("document", "legacy page"), "traced")
+        self.assertEqual(g("report", "rounded; just below nine metres"), "traced")
+        self.assertEqual(g("report", "p. 51", unit="date"), "verified")
+        self.assertEqual(g("reconstruction", "restorations reported from conservation history", unit="date"), "traced")
+        self.assertEqual(g("report", "authors associate removal with this interval", unit="date"), "inferred")
+        self.assertEqual(g("report", "computed", cert="inferred"), "inferred")
+
     def test_years(self):
         self.assertEqual(history.year_of("c. 540 BC"), -540)
         self.assertEqual(history.year_of("c. 570-540 BC"), -540)
@@ -309,6 +328,16 @@ class States(unittest.TestCase):
                 code = studio.run(studio_args("export", str(src), out=str(out), period=period))
                 self.assertEqual(code, 0)
                 self.assertTrue(out.exists())
+            import struct as st
+            raw = (Path(d) / "then.glb").read_bytes()
+            n = st.unpack("<I", raw[12:16])[0]
+            gl = json.loads(raw[20:20 + n])
+            root = next(x for x in gl["nodes"] if "history" in x.get("extras", {}).get("construct", {}))
+            self.assertEqual(root["extras"]["construct"]["history"]["period"], "then")
+            self.assertEqual(root["extras"]["construct"]["history"]["ranks"]["col-lost"], 5)
+            lost = next(x for x in gl["nodes"] if x.get("extras", {}).get("construct", {}).get("id") == "col-lost")
+            self.assertEqual(lost["extras"]["construct"]["history"]["state"], "lost")
+            self.assertEqual(lost["extras"]["construct"]["analogy"]["strength"], "same_building")
             out = Path(d) / "now.json"
             self.assertEqual(studio.run(studio_args("period", str(src), out=str(out), period="now", force=True)), 0)
             self.assertEqual(len(json.loads(out.read_text())["parts"]), 2)

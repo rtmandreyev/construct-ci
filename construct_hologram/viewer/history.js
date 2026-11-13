@@ -192,6 +192,27 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const pct = (x) => Math.round(x * 100) + "%";
 
+  // "Column · lost · by analogy, same building · ±5 cm"
+  const KNOWN = { verified: "measured", user_supplied: "user-supplied", traced: "traced from a plan", inferred: "inferred",
+                  decorative: "illustrative" };
+  const STRENGTH = { same_building: "same building", same_site: "same site", type: "general type" };
+  function known(p, word) {
+    return word === "analogy" ? "by analogy, " + (STRENGTH[(p.analogy || {}).strength] || "a comparable") : (KNOWN[word] || word);
+  }
+  function oneLine(p) {
+    const h = p.history || {}, out = [p.label || p.id.split("/").pop()];
+    if (h.state && h.state !== "surviving") out.push(h.state);
+    const a = p.certainty_axes;
+    out.push(a && a.size !== a.shape ? "size " + known(p, a.size) + ", shape " + known(p, a.shape) : known(p, p.certainty));
+    if (typeof h.band_m === "number") out.push("±" + (h.band_m < 1 ? Math.round(h.band_m * 100) + " cm" : h.band_m.toFixed(1) + " m"));
+    if (h.hypothesis) out.push("hypothesis: " + ((hyps.find((x) => x.id === h.hypothesis) || {}).label || h.hypothesis));
+    if (W && p.placement) {
+      const pos = ((recOf[p.placement] || {}).provenance || {}).position;
+      if (pos) out.push("placed " + ({ verified: "on a survey", traced: "from a historic plan", inferred: "from photographs" }[pos.certainty] || pos.certainty)
+                        + " ±" + pos.band_m + " m");
+    }
+    return out.join(" · ");
+  }
   function measureFor(period) {
     if (W) return (W.measure || {})[period || "world"] || (W.measure || {}).world || null;
     return (H.measure || {})[period] || null;
@@ -316,6 +337,23 @@
         setHyp(hyps[(i + 1) % hyps.length].id);
       } else if ((e.key === "e" || e.key === "E") && !W) { state.epi = !state.epi; refresh(true); window.HOLO.action("replay"); }
     });
+    // one line per part under the pointer: what it is, its state, how it is known, its band
+    const tip = el("div", "hover"); tip.style.whiteSpace = "nowrap"; stage.appendChild(tip);
+    const canvas = document.querySelector("canvas");
+    let tipAt = 0;
+    canvas.addEventListener("pointermove", (e) => {
+      if (e.buttons || document.body.classList.contains("arranging") || performance.now() - tipAt < 80) { if (e.buttons) tip.style.display = "none"; return; }
+      tipAt = performance.now();
+      const r = canvas.getBoundingClientRect();
+      const idx = {}; geo.parts.forEach((p, i) => { idx[p.id] = i; });
+      const hit = holo.pickPart(e.clientX - r.left, e.clientY - r.top, r.width, r.height,
+                               (pi) => present(geo.parts[pi], state.period, state.hyp) || (state.ghosts && (geo.parts[pi].history || {}).state === "lost"));
+      const p = hit && geo.parts[idx[hit.id]];
+      tip.textContent = p ? oneLine(p) : "";
+      tip.style.display = p ? "block" : "none";
+      tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 12) + "px";
+    });
+    canvas.addEventListener("pointerleave", () => { tip.style.display = "none"; });
     // a host drives it by name, as it drives the page's other actions
     window.HOLO.history = {
       periods: () => periods.map((p) => ({ id: p.id, label: p.label, date: p.date, kind: p.kind })),
