@@ -35,9 +35,12 @@
   const recOf = {};
   (W ? W.placements : []).forEach((r) => { recOf[r.id] = r; });
   const pick = (want, list, dflt) => (want && list.some((x) => x.id === want)) ? want : dflt;
-  // a view named after a period shows that period (a still of ?view=now is the ruin), unless ?period says otherwise
+  // a view named after a period ("now", or "now-south") shows that period (a still of ?view=now is the ruin), unless
+  // ?period says otherwise
+  const periodOfView = (id) => id && (periods.find((p) => id === p.id || id.startsWith(p.id + "-")) || {}).id;
   const state = {
-    period: pick(q.get("period") || q.get("view"), periods, W ? ((W.history || {}).default || (periods[0] || {}).id) : H.default),
+    period: pick(q.get("period") || periodOfView(q.get("view")), periods,
+                 W ? ((W.history || {}).default || (periods[0] || {}).id) : H.default),
     hyp: pick(q.get("hypothesis"), hyps, H.default_hypothesis || (hyps[0] || {}).id),
     ghosts: q.get("ghosts") === "1",
     epi: !W && q.get("order") !== "build",
@@ -310,6 +313,15 @@
       gradeB.textContent = m ? m.grade.toUpperCase() + " · " + m.value.toFixed(2) + " ▸" : "EVIDENCE ▸";
       fillDetail();
       apply(holo, instant);
+      const cap = document.querySelector(".caption");
+      if (cap) {
+        let line = cap.querySelector(".hstate");
+        if (!line) { line = el("div", "meta hstate"); cap.appendChild(line); }
+        const per = periods.find((p) => p.id === state.period) || {}, hy = hyps.find((h) => h.id === state.hyp);
+        line.textContent = [(per.label || "") + (per.date && per.kind !== "now" ? " · " + per.date : ""),
+                            hy && geo.parts.some((q) => (q.history || {}).hypothesis && present(q, state.period, state.hyp))
+                              ? "HYPOTHESIS: " + hy.label : ""].filter(Boolean).join(" · ").toUpperCase();
+      }
       document.body.setAttribute("data-period", state.period || "");
       document.body.setAttribute("data-hypothesis", state.hyp || "");
     }
@@ -319,7 +331,7 @@
       if (id === state.period) return;
       const was = state.period;
       state.period = id; refresh(false);
-      if (viewIds.has(id)) window.HOLO.view(id); else if (viewIds.has(was)) window.HOLO.view("hero");
+      if (viewIds.has(id)) window.HOLO.view(id); else if (periodOfView([...viewIds].find((v) => v === was) || "")) window.HOLO.view("hero");
     }
     function setHyp(id) { if (id === state.hyp) return; state.hyp = id; refresh(false); }
 
