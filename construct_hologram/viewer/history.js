@@ -312,7 +312,14 @@
       document.body.setAttribute("data-period", state.period || "");
       document.body.setAttribute("data-hypothesis", state.hyp || "");
     }
-    function setPeriod(id) { if (id === state.period) return; state.period = id; refresh(false); }
+    // a scene view named after a period frames it (a ruin's few standing columns); leaving it, the whole again
+    const viewIds = new Set(((geo.presentation || {}).views || []).map((x) => x.id));
+    function setPeriod(id) {
+      if (id === state.period) return;
+      const was = state.period;
+      state.period = id; refresh(false);
+      if (viewIds.has(id)) window.HOLO.view(id); else if (viewIds.has(was)) window.HOLO.view("hero");
+    }
     function setHyp(id) { if (id === state.hyp) return; state.hyp = id; refresh(false); }
 
     // the step being built, named while the construct assembles in the order of evidence
