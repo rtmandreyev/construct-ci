@@ -358,6 +358,101 @@ class Critic(unittest.TestCase):
         self.assertIn('"band_m": 0.05', text)
 
 
+class Dossier(unittest.TestCase):
+    """A research dossier into a build: every fact re-graded, bands from the spread, the ground truth held out."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        dz = self.d / "dossier"
+        dz.mkdir()
+        (dz / "sources.json").write_text(json.dumps([
+            {"id": "powell-1905", "kind": "report", "title": "Excavation report", "rights": "public_domain"},
+            {"id": "andrikou-2019", "kind": "reconstruction", "title": "A reconstruction study", "rights": "reference_only"},
+            {"id": "plan-1901", "kind": "drawing", "title": "Ground plan", "rights": "public_domain"},
+            {"id": "ccp-2007", "kind": "document", "title": "A web compilation", "rights": "reference_only"}]))
+        f = lambda k, v, src, note, cert="verified": {"key": k, "value": v, "unit": "m", "tolerance": 0.005,
+                                                      "certainty": cert, "source": src, "note": note}
+        (dz / "facts.json").write_text(json.dumps([
+            f("stylobate-length-powell", 53.3, "powell-1905", "p. 55; measured on the foundations"),
+            f("stylobate-length-andrikou-option-a", 53.46, "andrikou-2019", "p. 25; printed reconstruction"),
+            f("stylobate-length-andrikou-upper-bound", 53.74, "andrikou-2019", "p. 25; printed maximum"),
+            f("stylobate-width-stillwell-via-andrikou", 21.58, "andrikou-2019", "secondary report of Stillwell"),
+            f("cella-length-plan", 16.0, "plan-1901", "read on plate III"),
+            f("door-height-andrikou", 6.06, "andrikou-2019", "Doric proportions; not a surviving measurement"),
+            f("interaxial-2007", 4.01, "andrikou-2019", "measured in 2007; NOW geometry"),
+            f("stylobate-length-ccp", 53.82, "ccp-2007", "legacy page"),
+            f("dome-height", 24.0, "powell-1905", "survey ±0.02 m")]))
+        (dz / "ground_truth.json").write_text(json.dumps({"what": "test", "checks": [
+            {"key": "stylobate-length-ccp", "value": 53.82, "unit": "m", "tolerance": 0.005, "source": "ccp-2007"}]}))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_import(self, cfg=None):
+        from construct_hologram import dossier
+        return dossier.import_dossier(self.d / "dossier", cfg or {})
+
+    def test_every_fact_is_re_graded_and_keeps_the_dossiers_word(self):
+        r = self.run_import()
+        by = {q["key"]: q for q in r["facts"]}
+        self.assertEqual(by["stylobate-length-powell"]["grade"], "verified")
+        self.assertEqual(by["stylobate-length-andrikou-option-a"]["grade"], "analogy")
+        self.assertEqual(by["stylobate-width-stillwell-via-andrikou"]["grade"], "traced")
+        self.assertEqual(by["cella-length-plan"]["grade"], "traced")
+        self.assertEqual(by["door-height-andrikou"]["grade"], "analogy")     # "not a surviving measurement" is no measurement
+        self.assertEqual(by["interaxial-2007"]["grade"], "verified")
+        for q in r["facts"]:
+            self.assertEqual(q["dossier_certainty"], "verified")
+            self.assertEqual(q["dossier_tolerance"], 0.005)
+            self.assertEqual(q["certainty"], "verified" if q["grade"] == "verified" else "inferred")
+            self.assertTrue(q["grade_reason"])
+
+    def test_bands_come_from_the_spread_never_the_rounding(self):
+        by = {q["key"]: q for q in self.run_import()["facts"]}
+        self.assertAlmostEqual(by["stylobate-length-powell"]["band"], 0.08)        # (53.46 - 53.3) / 2; the bound is not a value
+        self.assertIn("spread", by["stylobate-length-powell"]["band_basis"])
+        self.assertEqual(by["stylobate-length-andrikou-upper-bound"]["bound"], "upper")
+        self.assertNotIn("band", by["stylobate-length-andrikou-upper-bound"])
+        self.assertAlmostEqual(by["dome-height"]["band"], 0.02)                    # a stated survey precision
+        self.assertIn("assumed", by["cella-length-plan"]["band_basis"])            # one source: said to be assumed
+        self.assertGreater(by["cella-length-plan"]["band"], 0.005)
+
+    def test_the_ground_truth_is_held_out_and_a_leak_fails(self):
+        from construct_hologram import dossier
+        r = self.run_import({"holdout": {"patterns": ["*-2007"]}})
+        self.assertEqual({q["key"] for q in r["holdout"]["facts"]}, {"stylobate-length-ccp", "interaxial-2007"})
+        self.assertNotIn("stylobate-length-ccp", {q["key"] for q in r["facts"]})
+        dossier.write(r, self.d / "build", self.d / "heldout" / "holdout.json")
+        self.assertEqual(dossier.check_build([self.d / "build"], self.d / "heldout" / "holdout.json"), [])
+        s = ruin()
+        s["facts"].append({"key": "stylobate-length-ccp", "value": 53.82, "unit": "m", "certainty": "inferred"})
+        (self.d / "build" / "scene.json").write_text(json.dumps(s))
+        self.assertEqual(dossier.check_build([self.d / "build"], self.d / "heldout" / "holdout.json"),
+                         ["scene.json: stylobate-length-ccp"])
+
+    def test_overrides_need_a_fact_and_imported_facts_drop_into_a_scene(self):
+        from construct_hologram import dossier
+        with self.assertRaises(dossier.DossierError):
+            self.run_import({"overrides": {"no-such-fact": {"grade": "verified"}}})
+        r = self.run_import({"overrides": {"cella-length-plan": {"grade": "verified", "reason": "a survey after all"}}})
+        by = {q["key"]: q for q in r["facts"]}
+        self.assertEqual(by["cella-length-plan"]["grade"], "verified")
+        s = ruin()
+        s["sources"] += [x for x in r["sources"] if x["id"] not in {y["id"] for y in s["sources"]}]
+        s["facts"] += r["facts"]
+        self.assertEqual(scene.validate(s), [])
+
+    def test_a_part_claims_no_more_than_its_basis_facts_grade(self):
+        r = self.run_import()
+        s = ruin()
+        s["sources"] += r["sources"]
+        s["facts"] += r["facts"]
+        s["parts"][0]["basis"] = ["stylobate-length-andrikou-option-a"]   # cites a source, but its size rests on a reconstruction
+        e = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertTrue(any(x["code"] == "overclaim" and "graded at most analogy" in x["message"] for x in e["errors"]), e["errors"])
+
+
 def studio_args(command, scene_path, **kw):
     from construct_hologram.__main__ import build_parser
     argv = [command, scene_path]

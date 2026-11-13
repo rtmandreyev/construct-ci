@@ -692,6 +692,13 @@ def add_commands(sub):
     p.add_argument("--hypothesis", help="the hypothesis's id (default: the construct's default)")
     p.add_argument("--out", help="where to write the scene (default: print it)")
     p.add_argument("--force", action="store_true")
+    p = sub.add_parser("dossier", help="a research dossier into a construct's build input: every fact re-graded, bands "
+                                       "from the spread between sources, the ground truth held out (docs/HISTORICAL.md)")
+    p.add_argument("op", choices=("import", "check"))
+    p.add_argument("paths", nargs="+", help="import: the dossier folder; check: build files or folders")
+    p.add_argument("--config", help="import: the site's import file (overrides with reasons, the held-out set)")
+    p.add_argument("--build", help="import: the build input folder to write")
+    p.add_argument("--holdout", required=True, help="the held-out file: written by import, read by check")
     p = sub.add_parser("footprints", help="place a world's constructs on surveyed footprints (GeoJSON or CityJSON): "
                                           "verified positions, orientations and footprints (docs/HISTORICAL.md)")
     p.add_argument("world", help="the world (construct-world JSON) to place into")
@@ -728,7 +735,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "period", "footprints")
+            "period", "footprints", "dossier")
 
 
 def state(args):
@@ -755,6 +762,30 @@ def run(args):
             else:
                 sys.stdout.write(text)
             return 0
+        if args.command == "dossier":
+            from . import dossier
+            try:
+                if args.op == "import":
+                    if not args.build:
+                        raise dossier.DossierError("import writes the build input: give --build")
+                    cfg = json.loads(Path(args.config).read_text()) if args.config else {}
+                    res = dossier.import_dossier(args.paths[0], cfg)
+                    dossier.write(res, args.build, args.holdout)
+                    leaks = dossier.check_build([args.build], args.holdout)
+                    for line in dossier.summary(res):
+                        sys.stdout.write(line + "\n")
+                    if leaks:
+                        raise dossier.DossierError("held-out keys in the build input: " + ", ".join(leaks))
+                    return 0
+                leaks = dossier.check_build(args.paths, args.holdout)
+                if leaks:
+                    sys.stderr.write("dossier check: held-out facts reached the build input:\n  " + "\n  ".join(leaks) + "\n")
+                    return 1
+                sys.stdout.write("dossier check: no held-out fact in the build input\n")
+                return 0
+            except dossier.DossierError as exc:
+                sys.stderr.write("dossier: %s\n" % exc)
+                return 1
         if args.command == "footprints":
             from . import footprints
             try:

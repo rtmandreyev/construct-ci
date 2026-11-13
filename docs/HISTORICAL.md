@@ -199,6 +199,42 @@ The critic and the audit flag under-claims as hard as over-claims:
 - A historical world assembles in order of evidence: surveyed placements first, then traced, then inferred.
 - Each placed historical construct shows its default period and hypothesis; its own parts keep their states.
 
+## From a dossier to a build
+
+A research dossier says what was **read**: its `verified` means the number is printed in the cited publication, and
+its tolerance is the precision of the printed digits. A construct's certainty says how a thing is **known**. So a
+dossier is never passed through; `construct dossier import` re-grades every fact:
+
+| Grade | What it is | The fact's certainty |
+| --- | --- | --- |
+| verified | a direct survey or excavation measurement of what survives | verified |
+| traced | read from a plan or drawing, or a measurement reported secondhand (the original not read) | inferred |
+| analogy | a scholar's reconstruction: proportions, restorations, options, bounds | inferred |
+| inferred | derived: a computed value, an interpretation | inferred |
+
+- The rules read the source's kind and the dossier's note ("not a surviving measurement" counts as no measurement);
+  the site's import file sets a grade for every fact of a source, or for one fact, each with its reason. Every
+  imported fact keeps `dossier_certainty` and `dossier_tolerance`, so the re-grading stays visible, and carries its
+  `grade`, `grade_reason`, `quantity`, `band` and `band_basis`.
+- **Bands** come from the spread between the build's sources of one quantity (half the range), or from a survey
+  precision a note states; never from the rounding. A quantity with one source gets an assumed band by grade (0.5%,
+  1%, 3% or 5% of the value, more for a rounded reading), and `band_basis` says so. Upper and lower bounds are
+  inequalities: they never set a value or a spread.
+- **Under-claims are defects too:** the rules do not push everything to inferred; a part whose basis facts are
+  graded verified and which claims less gets an under-claim warning, and a part claiming more than its basis facts'
+  grade is an over-claim error.
+- **The ground truth is held out.** Every fact the site's ground truth checks against, and every key, pattern,
+  source or note word the import file names, goes to `heldout/holdout.json`, which the builder never reads; the
+  import and `construct dossier check build/ --holdout heldout/holdout.json` fail when a held-out key reaches the
+  build input. The calibration compares against the held-out set only at the ledger's ground-truth step. Where the
+  ground truth repeats the dossier's own facts, the held-out set is chosen by source, so the build never uses the
+  publication it is checked against.
+
+```sh
+construct dossier import dossier/ --config import.json --build build/ --holdout heldout/holdout.json
+construct dossier check build/ constructs/ --holdout heldout/holdout.json
+```
+
 ## The footprint importer
 
 ```sh

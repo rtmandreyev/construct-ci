@@ -50,6 +50,7 @@ DOCUMENTARY = ("document", "report", "drawing", "reference_image", "measurement"
                "reconstruction", "user_supplied")
 SHAPE_SOURCES = ("drawing", "measurement", "dataset")    # an axis inferred while citing one of these is an under-claim
 PHOTO = ("reference_image",)
+STRONGER = ("inferred", "analogy", "traced", "verified")   # a dossier fact's import grades, weakest first
 
 
 def is_historical(scene):
@@ -536,6 +537,16 @@ def audit(scene, geometry, add, errors, warnings, info):
             add(warnings, "underclaim", sp["id"],
                 "is lost and inferred, while a surviving part of the same kind stands in the same construct: if it "
                 "was modelled on it, it is known by analogy (same building)")
+        graded = [facts[k].get("grade") for k in sp.get("basis", []) if facts.get(k, {}).get("grade")]
+        if graded and size in STRONGER:
+            best = max(graded, key=lambda g: STRONGER.index(g) if g in STRONGER else -1)
+            if STRONGER.index(size) > STRONGER.index(best):
+                add(errors, "overclaim", sp["id"], "its size is %s, but its basis facts are graded at most %s on import "
+                    "(the dossier's own word was 'read in the source', not how it is known)" % (size, best))
+            elif size in ("inferred", "analogy") and best in ("verified", "traced") and STRONGER.index(size) < STRONGER.index(best) \
+                    and not sp.get("analogy"):
+                add(warnings, "underclaim", sp["id"], "its size is %s, but its basis facts are graded %s: if they are this "
+                    "part's dimensions, claim %s" % (size, best, best))
         if (sp.get("history") or {}).get("state") == "surviving" and "decorative" in (size, shape):
             add(errors, "overclaim", sp["id"], "a decorative part cannot be surviving: what survives is evidence")
     rep = report(scene, geometry)

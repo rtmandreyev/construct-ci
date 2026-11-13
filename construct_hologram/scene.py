@@ -793,8 +793,7 @@ def _validate_into(c, scene):
         facts = []
     for i, f in enumerate(facts):
         w = "scene.facts[%d]" % i
-        if not c.keys(f, {"key", "value", "unit", "certainty", "source", "note", "requirement", "tolerance", "date"},
-                      {"key", "value", "certainty"}, w):
+        if not c.keys(f, FACT_KEYS, {"key", "value", "certainty"}, w):
             continue
         key = f.get("key")
         if c.text(key, w + ".key", 120):
@@ -820,6 +819,7 @@ def _validate_into(c, scene):
                 c.err(w + ".tolerance", "only a number has a tolerance")
         if "date" in f:
             c.text(f["date"], w + ".date", 60)
+        _dossier_fact_check(c, f, w)
         c.choice(f.get("certainty"), CERTAINTIES, w + ".certainty")
         src = f.get("source")
         if f.get("certainty") == "verified" and src not in source_ids:
@@ -1023,6 +1023,28 @@ def _validate_into(c, scene):
     if "reading" in scene:
         _reading_check(c, scene["reading"])
     return c
+
+
+FACT_KEYS = {"key", "value", "unit", "certainty", "source", "note", "requirement", "tolerance", "date",
+             # imported from a research dossier (dossier.py): how it was re-graded, and what the dossier said
+             "grade", "grade_reason", "band", "band_basis", "bound", "quantity", "dossier_certainty", "dossier_tolerance"}
+
+
+def _dossier_fact_check(c, f, w):
+    if "grade" in f:
+        c.choice(f["grade"], ("verified", "traced", "analogy", "inferred"), w + ".grade")
+        if f["grade"] == "verified" and f.get("certainty") != "verified" or f["grade"] != "verified" and f.get("certainty") == "verified":
+            c.err(w + ".certainty", "a fact is verified exactly when its grade is (a direct survey or excavation measurement)")
+    for k in ("band", "dossier_tolerance"):
+        if k in f:
+            c.num(f[k], w + "." + k, 0, 1e9)
+    if "bound" in f:
+        c.choice(f["bound"], ("upper", "lower"), w + ".bound")
+    for k in ("grade_reason", "band_basis", "quantity"):
+        if k in f:
+            c.text(f[k], w + "." + k, 300)
+    if "dossier_certainty" in f:
+        c.choice(f["dossier_certainty"], CERTAINTIES, w + ".dossier_certainty")
 
 
 def _reading_check(c, r):
