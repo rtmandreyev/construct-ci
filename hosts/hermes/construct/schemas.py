@@ -69,8 +69,8 @@ EDIT = _tool(
     "move {part, by|to: [x,y,z] m}; rotate {part, by|to: [rx,ry,rz] degrees}; resize {part, size: [w,h,d] | factor: "
     "k or [kx,ky,kz] | shape: {radius: ..}}; set {part, field: \"look.weight\", value} or {path: \"subject.accuracy\", "
     "value} (a path is dotted keys with list indexes as .1 or [1], e.g. presentation.views[1].distance, or a JSON "
-    "pointer, /authoring/rounds/5/summary); unset {part, field} or {path}; certainty {part, certainty: word or {size, shape}, basis?: [fact keys], "
-    "source?}; add_part {part: {...}, after?}; remove_part {part} (also leaves its joints and identity features; its annotations and labels go with it); "
+    "pointer, /authoring/rounds/5/summary); unset {part, field} or {path}; certainty {part, certainty: word (verified, traced, analogy, inferred, ...) or {size, shape}, "
+    "basis?: [fact keys], source?, analogy?: {of, strength}}; add_part {part: {...}, after?}; remove_part {part} (also leaves its joints and identity features; its annotations and labels go with it); "
     "add_fact {fact: {key, value, unit, certainty, source}}; set_fact {key, value?, unit?, certainty?, source?, note?}; "
     "remove_fact {key}; add_source {source: {id, kind, title, ref}}. part may be a pattern (door-*) or parts a list. "
     "Paths that leave the project, URLs and scripts are refused.",

@@ -557,12 +557,20 @@ def audit(scene, geometry, add, errors, warnings, info):
                 and isinstance(f.get("value"), (int, float))]
     standing = [sp for sp in scene["parts"] if state_of(sp) == "surviving" and "decorative" not in _axes(sp)]
     guessed = [sp["id"] for sp in standing if _axes(sp)[0] in ("inferred", "analogy")]
-    if measured and len(standing) >= 3 and len(guessed) * 2 > len(standing):
+    # by built volume: a measured shaft outweighs its proportioned capital, abacus and flutes, which may stay inferred
+    b = geometry["bounds"]
+    floor = FLOOR_SHARE * max(b["max"][k] - b["min"][k] for k in range(3))
+    vol = {gp["id"]: volume(gp["instances"], floor) for gp in geometry["parts"]}
+    total = sum(vol.get(sp["id"], 0.0) for sp in standing)
+    share = sum(vol.get(pid, 0.0) for pid in guessed) / total if total > 0 else 0.0
+    if measured and len(standing) >= 3 and share > 0.5:
         add(warnings, "survivors-unmeasured", None,
-            "%d of %d surviving parts are sized as %s, though the construct holds measured dimensions (%s): what stands "
-            "today and was surveyed is measured. Put the dimension in each part's basis and grade its size verified "
-            "(or traced, from a measured drawing); keep inferred only for what no survey gives (first: %s)" % (
-                len(guessed), len(standing), "inferred or analogy", ", ".join(measured[:4]), ", ".join(guessed[:5])))
+            "%.0f%% of what survives (by volume; %d of %d parts) is sized as inferred or analogy, though the construct "
+            "holds measured dimensions (%s). A surviving column whose total height and lower diameter are measured has "
+            "its shaft sized verified (traced if the figure is secondhand): its diameter is measured and its height is "
+            "the total less the capital. Only the subdivisions no survey gives (capital, abacus, flutes) stay inferred "
+            "or analogy (first: %s)" % (100 * share, len(guessed), len(standing), ", ".join(measured[:4]),
+                                         ", ".join(guessed[:5])))
     rep = report(scene, geometry)
     info["history"] = {"measure": rep["measure"], "ranks": _rank_counts(rep), "default": rep["default"]}
     claim = scene["history"].get("claim")

@@ -550,6 +550,32 @@ class Plugin(unittest.TestCase):
         self.assertFalse(e.get("introduced"), e)
         self.assertEqual(e["applied"][0]["changes"][0]["field"], "/title")
 
+    def test_an_update_the_gateway_has_not_loaded_is_said(self):
+        # a Sol run met tools of an older version: the gateway had loaded them before the update reached the disk
+        f = self.pkg / "tools.py"
+        st = f.stat()
+        self.assertNotIn("plugin_stale", self.call("construct_start", {}))
+        try:
+            os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+            r = self.call("construct_start", {})
+            self.assertIn("restart the Hermes gateway", r["plugin_stale"])
+            bad = self.call("construct_command", {"argv": ["no-such-command"]})
+            self.assertIn("restart the Hermes gateway", bad["error"])
+        finally:
+            os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+        self.assertNotIn("plugin_stale", self.call("construct_start", {}))
+
+    def test_the_certainty_edit_takes_every_word_the_engine_does(self):
+        # a Sol run found construct_edit refusing "analogy", which the scene itself accepts
+        se = _load(self.pkg / "scene_edit.py", "construct_scene_edit_under_test")
+        self.assertEqual(set(se.PART_CERTAINTIES), set(scene_mod.PART_CERTAINTIES))
+        doc = {"parts": [{"id": "col-lost", "certainty": "inferred"}]}
+        se.apply(doc, {"op": "certainty", "part": "col-lost", "certainty": {"size": "traced", "shape": "analogy"},
+                       "analogy": {"of": "col-standing", "strength": "same_building"}})
+        self.assertEqual(doc["parts"][0]["analogy"], {"of": "col-standing", "strength": "same_building"})
+        with self.assertRaises(se.EditError):
+            se.apply(doc, {"op": "certainty", "part": "col-lost", "certainty": "analogy", "analogy": "a column"})
+
     def test_removing_a_part_takes_what_is_written_on_it(self):
         se = _load(self.pkg / "scene_edit.py", "construct_scene_edit_under_test")
         doc = {"parts": [{"id": "a"}, {"id": "b"}], "annotations": [{"id": "n1", "part": "a"}, {"id": "n2", "part": "b"}],

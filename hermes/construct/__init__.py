@@ -21,6 +21,51 @@ SKILL_DESCRIPTION = ("Construct: research a thing and write one exact, checked d
                      "tools: a live hologram, glTF with joints, print, kit, CAD/STEP, films; edit by part id; NetLogo runs; "
                      "tutorials.")
 
+# The tools, schemas and commands live in the gateway's own process: an update on disk takes effect only when the
+# gateway restarts (closing the Desktop app does not restart it). Seen in a Sol run: files of one version on disk,
+# tools of an older one loaded. Each answer then says so.
+_INPROCESS = ("__init__.py", "tools.py", "schemas.py", "commands.py", "world_tools.py", "scene_edit.py", "runtime.py")
+
+
+def _stamp():
+    out = {}
+    for name in _INPROCESS:
+        try:
+            out[name] = (HERE / name).stat().st_mtime_ns
+        except OSError:
+            out[name] = None
+    return out
+
+
+_LOADED = _stamp()
+STALE = ("the Construct plugin on disk is newer than the one this Hermes gateway loaded: restart the Hermes gateway "
+         "for the update to take effect (closing and reopening the Desktop app does not restart it)")
+
+
+def stale():
+    """Whether the plugin's files changed on disk since the gateway loaded them."""
+    return _stamp() != _LOADED
+
+
+def _flagged(handler):
+    """The tool's answer, with a note when the loaded plugin is older than the files on disk."""
+    def run(args=None, **kw):
+        out = handler(args, **kw)
+        if not stale():
+            return out
+        try:
+            doc = json.loads(out)
+        except (TypeError, ValueError):
+            return out
+        if isinstance(doc, dict):
+            doc["plugin_stale"] = STALE
+            if "error" in doc:
+                doc["error"] = "%s. (%s.)" % (str(doc["error"]).rstrip("."), STALE)
+            return json.dumps(doc)
+        return out
+    return run
+
+
 # what each call runs outside Python, for the approval gate
 BROWSER, FFMPEG, FREECAD, BLENDER, NETLOGO = "a headless browser", "ffmpeg", "FreeCAD", "Blender", "NetLogo (Java)"
 COMMAND_PROGRAMS = {"review": [BROWSER], "video": [BROWSER, FFMPEG], "audio": [FFMPEG], "critique": [BROWSER],
@@ -111,7 +156,7 @@ def register(ctx):
     tools.set_surface(ctx.session_surface)
     handlers = dict(tools.HANDLERS, **netlogo_tools.HANDLERS, **world_tools.HANDLERS)
     for schema in schemas.TOOLS:
-        ctx.register_tool(name=schema["name"], toolset="construct", schema=schema, handler=handlers[schema["name"]],
+        ctx.register_tool(name=schema["name"], toolset="construct", schema=schema, handler=_flagged(handlers[schema["name"]]),
                           check_fn=_runtime_present,
                           description=schema["description"].split(". ")[0])
     ctx.register_hook("pre_tool_call", make_gate(ctx))

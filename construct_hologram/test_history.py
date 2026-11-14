@@ -555,6 +555,29 @@ class DossierKeys(unittest.TestCase):
         self.assertIn("half the spread", by["stylobate-length-table"]["band_basis"])
         self.assertEqual(sorted(s["id"] for s in r["sources"]), ["guide", "museum", "table"])   # not the survey
 
+    def test_a_figure_reconstructed_from_survivors_is_not_measured_and_renamed_keys_validate(self):
+        from construct_hologram import dossier
+        k = lambda kind: {"report": "report", "reconstruction": "reconstruction"}[kind]
+        f = {"key": "internal-column-height", "value": 4.954, "unit": "m", "certainty": "verified",
+             "note": "Reconstructed from surviving smaller capitals and shafts, section 2.6."}
+        self.assertNotEqual(dossier.grade(f, "reconstruction")[0], "verified")
+        self.assertEqual(dossier.grade(dict(f, note="derived from the euthynteria length"), "report"),
+                         ("inferred", "worked out from other figures"))
+        self.assertEqual(dossier.grade(dict(f, note="measured on the surviving shaft, section 2.6"), "report")[0], "verified")
+        with tempfile.TemporaryDirectory() as t:   # a renamed fact keeps dossier_key, which the scene accepts
+            dz = Path(t)
+            (dz / "sources.json").write_text(json.dumps([{"id": "a", "kind": "report", "title": "A", "rights": "reference_only"},
+                                                         {"id": "b", "kind": "report", "title": "B", "rights": "reference_only"}]))
+            (dz / "facts.json").write_text(json.dumps([{"key": "span", "value": 9.0, "unit": "m", "certainty": "verified", "source": "a"},
+                                                       {"key": "span", "value": 9.1, "unit": "m", "certainty": "verified", "source": "b"}]))
+            r = dossier.import_dossier(dz, {})
+        s = ruin()
+        s["sources"] += [{"id": "a", "kind": "report", "title": "A", "rights": "reference_only"},
+                         {"id": "b", "kind": "report", "title": "B", "rights": "reference_only"}]
+        s["facts"] += r["facts"]
+        self.assertTrue(all("dossier_key" in q for q in r["facts"]))
+        self.assertNotIn("dossier_key", errs(s))
+
     def test_a_count_without_a_unit_gets_one(self):
         from construct_hologram import dossier
         with tempfile.TemporaryDirectory() as t:
@@ -647,7 +670,7 @@ class SolCorinth(unittest.TestCase):
         r = audit_mod.audit(s, scene.compile_scene(s))
         got = [w for w in r["warnings"] if w["code"] == "survivors-unmeasured"]
         self.assertTrue(got, r["warnings"])
-        self.assertIn("3 of 3 surviving parts", got[0]["message"])
+        self.assertIn("3 of 3 parts", got[0]["message"])
         r = audit_mod.audit(ruin(), scene.compile_scene(ruin()))
         self.assertFalse([w for w in r["warnings"] if w["code"] == "survivors-unmeasured"])
 

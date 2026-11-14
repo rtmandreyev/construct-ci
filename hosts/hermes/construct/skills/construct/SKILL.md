@@ -385,8 +385,11 @@ not skip a step, and say at the end which steps were done:**
    **Grading must mean something**: a size from a survey or a measured dimension is `verified`; an outline fitted to
    a measured drawing is `traced`; a part built on a scholar's proposal, or copied from a surviving part, is
    `analogy` (naming it); `inferred` only for a real guess. **What survives and was surveyed is measured:** a
-   standing column whose height and diameter a survey gives has `{"size": "verified", ...}` with those facts in its
-   `basis` (the audit flags `survivors-unmeasured` when most survivors are graded as guesses or analogy).
+   standing column whose total height and lower diameter a survey gives has its **shaft** sized `verified` (`traced`
+   if the figure is secondhand), with those facts in its `basis`: the diameter is measured, and the height is the
+   total less the capital. Only the subdivisions no survey gives (the capital's and abacus's own proportions, the
+   flutes) stay `inferred` or `analogy`. A proportioned capital never makes the whole column a guess (the audit flags
+   `survivors-unmeasured` when most of what survives, by volume, is graded as guesses or analogy).
    `certainty` takes one word or `{"size": .., "shape": ..}` (the compiled page names it `certainty_axes`). Split size and shape (`{"size": "verified", "shape":
    "traced"}`) wherever they are known differently, as the T1 Samba does. A construct where every part is inferred,
    though its dossier has measurements, is wrong. A dimension the import graded `traced` (a rounded or secondary
@@ -492,6 +495,8 @@ you found out yourself; Construct's own rules stay in this skill.
 - Keep private titles, notes and collections out of anything you publish.
 - Never install software to make this run. Without a browser there are no review images and no film: say so and
   deliver the page.
+- A tool answer with `plugin_stale` means the plugin was updated but the Hermes gateway still runs the old one: tell
+  the user to restart the Hermes gateway (reopening the Desktop app is not enough) before going on.
 - Never edit, patch or rewrite this skill (`construct:construct`) or the plugin's own files: they are the plugin's,
   and the next release replaces them. **Never create or patch separate skills for Construct work** either (a
   reconstruction method, a critique procedure): they persist in the user's Hermes, steer later runs and conflict with

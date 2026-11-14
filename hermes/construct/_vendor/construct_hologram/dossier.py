@@ -39,6 +39,9 @@ MEASURED = re.compile(r"\bmeasured\b|\bmeasurement\b|\bsurvey|\blevelling\b|\bNO
 PLAN = re.compile(r"\bplan\b|\bplate\b|\bfig\.|\bdrawing\b|\bmap\b|\bscale\b", re.I)
 ROUNDED = re.compile(r"\brounded\b|\bjust below\b|\babout\b|\bapproximate", re.I)
 BOUND = re.compile(r"upper[- ]bound|\bmaximum\b|lower[- ]bound|\bminimum\b", re.I)
+# worked out from other evidence: "reconstructed from surviving capitals" is a reconstruction, whatever survives
+DERIVED = re.compile(r"\b(?:reconstructed|derived|estimated|calculated|computed|inferred|extrapolated|scaled) from\b|"
+                     r"\bby proportion\b|\bproportional\b", re.I)
 NEGATED = re.compile(r"\bnot (?:an? |the )?(?:\w+ )?(?:surviving|measured|measurement|survey\w*|intact)\b[\w ]*", re.I)
 STATED = re.compile(r"±\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)\b")
 
@@ -98,7 +101,9 @@ def grade(fact, kind):
         return "verified", "a count printed in its source"
     if BOUND.search(text):
         return "analogy", "a bound from a reconstruction"
-    if RECONSTRUCTED.search(text) and not MEASURED.search(note):
+    if DERIVED.search(note) and not RECONSTRUCTED.search(text):
+        return "inferred", "worked out from other figures"
+    if RECONSTRUCTED.search(text) and (not MEASURED.search(note) or DERIVED.search(note)):
         return ("traced" if kind in ("report", "drawing") else "analogy"), \
             "a reconstruction %s" % ("read from the excavation plan" if kind in ("report", "drawing") else "by a scholar")
     if SECONDHAND.search(text):

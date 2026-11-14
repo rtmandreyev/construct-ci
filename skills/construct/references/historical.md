@@ -191,9 +191,14 @@ The critic and the audit flag under-claims as hard as over-claims:
 
 ### Measured survivors and known defects (1.4, after the Sol Corinth run)
 
-- **`survivors-unmeasured`** (a warning): most surviving parts are sized as inferred or analogy, though the
-  construct holds measured dimensions. What stands today and was surveyed is measured: its size is verified, with
-  the dimension in its basis; analogy is for what is lost. (`all-inferred` now counts analogy too.)
+- **`survivors-unmeasured`** (a warning): most of what survives, by built volume, is sized as inferred or analogy,
+  though the construct holds measured dimensions. What stands today and was surveyed is measured: a column whose
+  total height and lower diameter a survey gives has its shaft sized verified (traced if secondhand), the height
+  being the total less the capital; only the subdivisions no survey gives (the capital's and abacus's proportions,
+  the flutes) stay inferred or analogy. (`all-inferred` now counts analogy too.)
+- **A figure worked out from others is not a measurement.** The import grades a value "reconstructed from surviving
+  capitals" as a reconstruction, and one "derived from" or "estimated from" other figures as inferred, even when
+  the note names what survives.
 - **Known defects:** `construct explain` runs the fit check on each period (the default hypothesis, so mutually
   exclusive versions never count against each other) and lists what pokes through, crosses glass or is left open.
   Each is open unless `--defects defects.md` gives its reason (`- <part id>: <reason>`); an open one marks the report

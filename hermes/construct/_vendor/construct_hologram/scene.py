@@ -1037,6 +1037,7 @@ def _validate_into(c, scene):
 FACT_KEYS = {"key", "value", "unit", "certainty", "source", "note", "requirement", "tolerance", "date",
              # imported from a research dossier (dossier.py): how it was re-graded, and what the dossier said
              "grade", "grade_reason", "band", "band_basis", "bound", "quantity", "dossier_certainty", "dossier_tolerance",
+             "dossier_key",
              # the value as each of a source's disagreeing scales reads it (Gurlitt's plan against his section)
              "readings"}
 
