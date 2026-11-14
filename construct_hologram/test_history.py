@@ -460,6 +460,9 @@ class Dossier(unittest.TestCase):
         by = {q["key"]: q for q in self.run_import()["facts"]}
         self.assertAlmostEqual(by["stylobate-length-powell"]["band"], 0.08)        # (53.46 - 53.3) / 2; the bound is not a value
         self.assertIn("spread", by["stylobate-length-powell"]["band_basis"])
+        # a reconstructed outline: at least 1% of its length (provisional, not yet calibrated)
+        self.assertAlmostEqual(by["stylobate-length-andrikou-option-a"]["band"], 0.5346)
+        self.assertIn("provisional floor, not yet calibrated", by["stylobate-length-andrikou-option-a"]["band_basis"])
         self.assertEqual(by["stylobate-length-andrikou-upper-bound"]["bound"], "upper")
         self.assertNotIn("band", by["stylobate-length-andrikou-upper-bound"])
         self.assertAlmostEqual(by["dome-height"]["band"], 0.02)                    # a stated survey precision

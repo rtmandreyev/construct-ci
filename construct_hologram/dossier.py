@@ -28,6 +28,7 @@ import re
 from pathlib import Path
 
 GRADES = ("verified", "traced", "analogy", "inferred")
+OUTLINE_FLOOR = 0.01   # PROVISIONAL: a reconstructed outline's band, at least this share of its length (see import_dossier)
 LENGTH = {"m": 1.0, "cm": 0.01, "mm": 0.001}
 ASSUMED = {"verified": (0.005, 0.01), "traced": (0.01, 0.02), "analogy": (0.03, 0.05), "inferred": (0.05, 0.1)}
 SECONDHAND = re.compile(r"-via-|\bsecondary report\b|\bas reported\b|\breported by\b|\bnot inspected\b|"
@@ -192,6 +193,12 @@ def import_dossier(dossier_dir, config=None):
                     rel, floor = rel * 3, floor * 3
                 q["band"] = round(max(rel * v, floor), 4)
                 q["band_basis"] = "assumed for one %s source: %g%% of the value, at least %g m" % (q["grade"], rel * 100, floor)
+            if q["grade_reason"].startswith("a reconstruction") and "band_m" not in o and OUTLINE_FLOOR * v > q["band"]:
+                # PROVISIONAL (owner, 2026-11-13): a reconstructed outline's band is at least 1% of its length. Chosen
+                # after Corinth's calibration missed (publications 0.52 m apart against a band of 0.08 m), so it is
+                # not calibrated until a fresh held-out check passes
+                q["band"] = round(OUTLINE_FLOOR * v, 4)
+                q["band_basis"] = "provisional floor, not yet calibrated: 1%% of a reconstructed outline (%s)" % q["band_basis"]
             q["band"] = round(q["band"] / LENGTH[q["unit"]], 6) if q["unit"] != "m" else q["band"]
     used = {q.get("source") for q in out}
     report = {"facts": len(facts), "imported": len(out), "held_out": len(held),

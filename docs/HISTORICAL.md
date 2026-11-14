@@ -220,6 +220,12 @@ dossier is never passed through; `construct dossier import` re-grades every fact
   precision a note states; never from the rounding. A quantity with one source gets an assumed band by grade (0.5%,
   1%, 3% or 5% of the value, more for a rounded reading), and `band_basis` says so. Upper and lower bounds are
   inequalities: they never set a value or a spread.
+- **A reconstructed outline's band is at least 1% of its length (PROVISIONAL).** The spread of the build's own
+  sources can understate how far publications disagree: Corinth's stylobate band from Powell and Andrikou was
+  ±0.08 m, and the held-out CCP length (Stillwell's) lay 0.52 m away. The floor was chosen **after** seeing that
+  result, so it is not calibrated: `band_basis` says "provisional floor, not yet calibrated", and the rule is
+  marked calibrated only when a fresh held-out check (Sounion, or another source held back before the build)
+  falls inside it. Corinth's recorded calibration stays as it was: an honest over-claim at ±0.08 m.
 - **Under-claims are defects too:** the rules do not push everything to inferred; a part whose basis facts are
   graded verified and which claims less gets an under-claim warning, and a part claiming more than its basis facts'
   grade is an over-claim error.
