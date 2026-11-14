@@ -150,6 +150,23 @@ def held_out(facts, sources, truth, config):
     return keys
 
 
+def _held(f, hold, truth, config):
+    """Whether this fact is held out. A ground-truth check that names its source holds out that source's fact of
+    its key, not another source's reading of the same quantity (the pre-1993 span stays in the build when the
+    rebuild's span is the check); keys, patterns and sources the import file names hold out everything they match."""
+    if f["key"] not in hold:
+        return False
+    h = config.get("holdout", {})
+    if f["key"] in h.get("keys", []) or f.get("source") in h.get("sources", []) or \
+            any(fnmatch.fnmatch(f["key"], pat) for pat in h.get("patterns", [])) or \
+            any(w in str(f.get("note") or "") for w in h.get("note_words", [])):
+        return True
+    named = [c.get("source") for c in truth.get("checks", []) if c["key"] == f["key"]]
+    if named and all(named) and f.get("source") not in named:
+        return False
+    return True
+
+
 def import_dossier(dossier_dir, config=None, no_holdout=None):
     """{"sources", "facts", "holdout", "report"} from a dossier folder and a site's import file. Refuses a dossier
     that describes a later rebuild, restoration or survey but holds nothing out, unless `no_holdout` says why there
@@ -176,6 +193,19 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
             "and checked against them. If there is truly no independent check, say why: --no-holdout \"<why>\"."
             % ", ".join(later[:6]))
     out, held, rows = [], [], []
+    is_held = {id(f): _held(f, hold, truth, config) for f in facts}
+    # one fact per source: a key that several sources give, or that a kept fact shares with a check, takes its
+    # source at the end (stylobate-length -> stylobate-length-powell), so the scene's keys stay unique and the build
+    # never carries a held-out key; the quantity is unchanged
+    by_key = {}
+    for f in facts:
+        by_key.setdefault(f["key"], set()).add(f.get("source"))
+    checked = hold
+    renamed = {}
+    for f in facts:
+        if f.get("source") and (len(by_key[f["key"]]) > 1 or (f["key"] in checked and not is_held[id(f)])) \
+                and not f["key"].endswith("-" + f["source"]):
+            renamed[id(f)] = f["key"] + "-" + f["source"]
     for f in facts:
         g, why = grade(f, kind.get(f.get("source")))
         so = config.get("source_grades", {}).get(f.get("source"))   # every fact of one source, by the import file
@@ -196,8 +226,11 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
         if BOUND.search(f["key"] + " " + str(f.get("note") or "")):
             q["bound"] = "lower" if re.search(r"lower[- ]bound|\bminimum\b", f["key"] + " " + str(f.get("note") or ""), re.I) else "upper"
         q["quantity"] = o.get("quantity") or quantity(f["key"], ids, config.get("qualifiers", []))
-        (held if f["key"] in hold else out).append(q)
-        rows.append({"key": f["key"], "from": f.get("certainty"), "grade": g, "reason": why, "held_out": f["key"] in hold})
+        if id(f) in renamed:
+            q["dossier_key"], q["key"] = f["key"], renamed[id(f)]
+        (held if is_held[id(f)] else out).append(q)
+        rows.append({"key": q["key"], "from": f.get("certainty"), "grade": g, "reason": why, "held_out": is_held[id(f)],
+                     **({"dossier_key": f["key"]} if id(f) in renamed else {})})
     # bands: the spread between the build's own sources of one quantity (a held-out value never sets a band)
     groups = {}
     for q in out:
@@ -230,14 +263,17 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
                 q["band_basis"] = "provisional floor, not yet calibrated: 1%% of a reconstructed outline (%s)" % q["band_basis"]
             q["band"] = round(q["band"] / LENGTH[q["unit"]], 6) if q["unit"] != "m" else q["band"]
     used = {q.get("source") for q in out}
+    only_held = ({q.get("source") for q in held} | {c.get("source") for c in truth.get("checks", [])}) - used
     report = {"facts": len(facts), "imported": len(out), "held_out": len(held),
               "grades": {g: sum(1 for q in out if q["grade"] == g) for g in GRADES},
               "dossier_verified": sum(1 for f in facts if f.get("certainty") == "verified"),
               "rows": rows, "holdout_rule": config.get("holdout", {}), "truth_checks": len(truth.get("checks", [])),
+              "renamed": len(renamed),
               **({"no_holdout": no_holdout} if no_holdout and not hold else {}),
               "warnings": ([] if hold else ["NOTHING IS HELD OUT: the result cannot be checked against an independent "
                                             "source (%s)" % (no_holdout or "no ground_truth.json")])}
-    return {"sources": [s for s in sources if s["id"] in used or s.get("kind") in ("drawing", "reference_image")],
+    # every source but those only the held-out check cites: a museum page no number came from still backs a part
+    return {"sources": [s for s in sources if s["id"] not in only_held],
             "facts": out, "holdout": {"what": truth.get("what"), "facts": held,
                                       "checks": [c for c in truth.get("checks", []) if c["key"] in hold]},
             "report": report}

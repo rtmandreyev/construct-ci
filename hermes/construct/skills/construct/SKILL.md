@@ -230,6 +230,13 @@ too (`construct_start` lists them under `worlds`): `op: new` with `example` make
 10. **Exporting a world:** leave `materials` out. Export merges the constructs' own material maps; a hand-made map
     replaces them.
 
+**A real place: grade what is measured.** For a real place (a square, a street, a building), look for measured
+evidence for each construct before the photographs: cadastre or open city footprints (`construct_command footprints`
+places constructs on them as verified positions), published heights and widths, measured drawings. Put each on the
+axis it gives: a facade whose width a footprint gives is `{"size": "verified", "shape": "inferred"}`; an outline
+fitted to a measured elevation is traced. Every part inferred is right only when nothing was measured, and the world
+says so.
+
 **A world from a description or pictures: masterpiece by default.** A world is made to be used as it is (a game
 level, a set, a background for a film), so every construct made for it is made to a masterpiece's standard unless
 the user says **fast** (then one pass each, and the world says so).
@@ -277,26 +284,45 @@ the user says **fast** (then one pass each, and the world says so).
 ## Then and now: a historical reconstruction (only when asked)
 
 When the user asks to rebuild something as it was ("the bridge before it fell, and as it stands now", "this ruin as
-it was built"), the construct carries **periods** (THEN, NOW, any dated period between) and says of every part how it
-stands in time. It is one ordinary construct; nothing new to install. **Follow this checklist in order; do not skip a
-step, and say at the end which steps were done:**
+it was built"), make it **to the flagship worlds' standard** (Rain Harbour, Stortorget): masterpiece tier, research
+for each construct, a fresh delegated critic every round, rounds to the stop rules. The historical layer (periods,
+honest grading, a held-out check) comes on top; it is never a lighter path. The construct carries **periods** (THEN,
+NOW, any dated period between) and says of every part how it stands in time. **Follow this checklist in order; do
+not skip a step, and say at the end which steps were done:**
 
-1. **Plan first.** Before any research, say in a few lines what you will do and what it costs (a research turn or
-   two, the construct, a check, roughly how long), and wait for the user's go.
-2. **Dossier** (step A below), in `dossier/` in the project.
+1. **Plan, with a budget the user agrees to.** Before any research, say in a few lines: the subject and what you will
+   build of it (the subject first; context such as ground and water minimal unless asked), the research, the
+   masterpiece rounds (to the stop rules: up to 12, two in a row that do not beat the best, the two-hour ceiling),
+   the check, and the honest cost: **a construct to this standard takes about 2 to 4 hours of active work and usually
+   more than one of the model's usage windows** (a lighter 44-minute run used about half of one); it pauses and
+   resumes from its record when a window runs out. Offer **fast** (one pass, said to be a draft: every step below
+   but the rounds, the check included). Wait for the go.
+2. **Dossier** (step A below), in `dossier/`, researched the way Stortorget's houses were, one subject at a time:
+   look for **measured evidence** first (excavation and survey reports, measured plans and sections, cadastre or
+   open city data, published dimensions), then photographs.
 3. **Held-out split.** If the thing was rebuilt, restored or surveyed again later, the values measured on that later
    state are the **independent check**: they go in `dossier/ground_truth.json`, never into the THEN construct.
    Example: Mostar's Old Bridge was destroyed in 1993 and rebuilt in 2004; THEN is built from pre-1993 sources
    (surveys, drawings, photographs), and the rebuild's published span and rise are the check. A source describing
    the rebuilt state is a NOW source. `dossier import` refuses a dossier that mentions a later rebuild or survey and
    holds nothing out, unless you give `--no-holdout "<why there is no independent check>"`.
-4. **Import, build THEN and NOW, show it** (steps B to D).
+4. **Import, build THEN and NOW, show it** (steps B to D), **in masterpiece rounds**: `rounds start`, a fresh
+   delegated critic each round (`rounds packet`, the critic in a subagent, `rounds record`), until a stop rule.
+   **Grading must mean something**: a size from a survey or a measured dimension is `verified`; an outline fitted to
+   a measured drawing is `traced`; a part built on a scholar's proposal, or copied from a surviving part, is
+   `analogy` (naming it); `inferred` only for a real guess. Split size and shape (`{"size": "verified", "shape":
+   "traced"}`) wherever they are known differently, as the T1 Samba does. A construct where every part is inferred,
+   though its dossier has measurements, is wrong. A dimension the import graded `traced` (a rounded or secondary
+   published figure) lets a part claim `{"size": "traced"}` with that fact in its `basis`; a traced shape needs the
+   drawing as the part's `source`. Nothing floats: every part rests on what holds it (the audit flags a base mostly
+   in the air; a roof rests on its walls along its underside, its eaves may hang free).
 5. **Map, then check.** Write `ground-truth/map.json` before running `calibrate`, each check naming its endpoints;
    run it with `--json ground-truth/calibration.json`. Skip only when step 3 found no independent source, and say so.
 6. **Final report**, in the fixed outline (step F): `construct_command(argv=["explain", "scene.json",
    "--calibration", "ground-truth/calibration.json", "--questions", "dossier/open_questions.md",
-   "--import-report", "build/import-report.json"])` writes it; put its text in your reply, then add two or three
-   sentences of your own.
+   "--import-report", "build/import-report.json"])` writes it; put its text in your reply, then two or three
+   sentences of your own. **Deliver only after a stop rule**; if the run stopped earlier (the budget, a usage
+   window), say plainly that this is a draft stopped at round N, with the critic's open defects.
 
 **A. The dossier.** Hermes stops a turn after 50 web searches: use at most 40 per turn, fetch pages you already found
 instead of searching again, write each file as soon as it has content, and continue in the next turn if needed.
@@ -308,25 +334,30 @@ instead of searching again, write each file as soon as it has content, and conti
 - `dossier/facts.json`: `{key, value, unit, tolerance, certainty, source, note}`, plain keys (`arch-span`). **A
   number you read in a cited source is `"certainty": "verified"`** (the import re-grades it by the source's kind:
   you never pick the final grade yourself); `inferred` only for what you worked out (say how in the note). Where
-  sources disagree, one fact per source. Facts about the later state use the same keys as the held-out checks.
+  sources disagree, one fact per source under the same key: the import appends each source's id
+  (`stylobate-length-table`, `stylobate-length-survey`), so the scene's keys stay unique.
 - `dossier/ground_truth.json`: `{what, checks: [{key, value, unit, tolerance, source}]}`, the later state's values
-  (step 3). The same values may also appear in facts.json; the import moves them out of the build.
+  (step 3), each naming its `source`. The import holds out that source's fact of the key; another source's reading
+  of the same quantity (the pre-1993 span, a rounded table figure) stays in the build under its own key.
 - `dossier/open_questions.md`: what the record does not settle, one `- ` line each, naming the sources.
 - **Pictures: ask before downloading any image.** List the openly licensed ones you found (Wikimedia Commons: CC
   BY, CC BY-SA, public domain) as links with author and licence; download only those the user picks, into
   `dossier/photos/` with `credits.json` (file, page, author, licence, date, viewpoint). Never use a picture whose
-  licence you did not read.
+  licence you did not read. "No pictures" means no downloads: still render and review the construct.
 
 **B. Import:** `construct_command(argv=["dossier", "import", "dossier", "--build", "build", "--holdout",
 "heldout/holdout.json"], project=...)`. Read its output: how many facts were held out, and any WARNING. **Never read
-`heldout/` while building**; build only from `build/facts.json` and `build/sources.json`.
+`heldout/` while building**; build only from `build/facts.json` and `build/sources.json` (every dossier source
+except those only the check cites, so a page no number came from can still back a part).
 
 **C. The construct** (`construct_start` category architecture or object, then `construct_edit` or your file tools;
 copy `build/sources.json` and `build/facts.json` into the scene). Add `history: {periods: [{id: "then", label, date:
 "c. 1566", kind: "then"}, {id: "now", label: "Today", kind: "now"}], built}`; give every part `history: {state,
 band_m}`: `surviving` (seen today), `lost` (reconstructed), `restored` (a modern rebuild, present NOW) or `later`; a
-lost or restored part carries its band in metres. A part rebuilt in modern times is two parts: the original (lost,
-THEN) and the rebuild (restored, `periods: ["now"]`). A lost part copied from a surviving one is `"certainty":
+lost or restored part carries its band in metres; a surviving part measured by the check takes the band of the
+dimension in its `basis` (or give it `band_m`). A part rebuilt in modern times is two parts: the original (lost,
+THEN) and the rebuild (restored, `periods: ["now"]`). `authoring.sources` lists the few sources the build leans
+on most, within the tier's count; the dossier holds the rest. A lost part copied from a surviving one is `"certainty":
 "analogy"` with `"analogy": {"of": "<that part's id>", "strength": "same_building"}`. Run `construct_check`; then put
 the grade it computes in `history.claim` (it refuses a grade higher or lower than the evidence) and check again.
 

@@ -535,12 +535,13 @@ def audit(scene, geometry, add, errors, warnings, info):
                 "its size is verified")
         if state_of(sp) == "lost" and size == "inferred" and shape == "inferred" and \
                 any(q.get("id") != sp["id"] and state_of(q) == "surviving" and q.get("shape", {}).get("type") ==
-                    sp.get("shape", {}).get("type") and q.get("role") == sp.get("role") for q in scene["parts"]) and \
-                not sp.get("analogy"):
+                    sp.get("shape", {}).get("type") and q.get("role") == sp.get("role") and _kin(q["id"], sp["id"])
+                    for q in scene["parts"]) and not sp.get("analogy"):
             add(warnings, "underclaim", sp["id"],
                 "is lost and inferred, while a surviving part of the same kind stands in the same construct: if it "
                 "was modelled on it, it is known by analogy (same building)")
-        graded = [facts[k].get("grade") for k in sp.get("basis", []) if facts.get(k, {}).get("grade")]
+        graded = [facts[k].get("grade") for k in sp.get("basis", []) if facts.get(k, {}).get("grade")
+                  and facts[k].get("unit") in LENGTH_UNITS]   # a count or a date says nothing of a part's size
         if graded and size in STRONGER:
             best = max(graded, key=lambda g: STRONGER.index(g) if g in STRONGER else -1)
             if STRONGER.index(size) > STRONGER.index(best):
@@ -572,6 +573,25 @@ def audit(scene, geometry, add, errors, warnings, info):
         elif want > got:
             add(errors, "underclaim", None, "%s claims only %r, but its evidence measures %s (%.2f: %s): claim at the "
                 "strongest level the evidence supports" % (p, said, m["grade"], m["value"], _axes_text(m)))
+
+
+LENGTH_UNITS = ("m", "mm", "cm", "km")
+KIN_STOP = {"lost", "then", "now", "upper", "lower", "left", "right", "north", "south", "east", "west", "front",
+            "back", "side", "end", "top", "low", "mid", "inner", "outer", "main", "part", "original", "restored", "surviving"}
+
+
+def _fact_band(f):
+    """A fact's band in metres (the import's `band`, else its tolerance), or None."""
+    if not f or f.get("unit") not in LENGTH_UNITS:
+        return None
+    b = f.get("band", f.get("tolerance"))
+    return b * {"m": 1, "mm": 0.001, "cm": 0.01, "km": 1000}[f["unit"]] if isinstance(b, (int, float)) else None
+
+
+def _kin(a, b):
+    """Two part ids that name the same kind of thing (column-north-3 and column-south-1 share "column")."""
+    words = lambda x: {t for t in re.split(r"[-_\d]+", x.lower()) if len(t) > 2 and t not in KIN_STOP}
+    return bool(words(a) & words(b))
 
 
 def _axes_text(m):
@@ -866,6 +886,7 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
     silently dropped."""
     hypothesis = hypothesis or default_hypothesis(scene)
     parts = {p["id"]: p for p in scene["parts"]}
+    facts = {f["key"]: f for f in scene.get("facts", [])}
     rows = []
     for c in holdout.get("checks", []):
         m = mapping.get(c["key"])
@@ -918,9 +939,17 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
                 measured = {a[0][0]["id"], b[0][0]["id"]}
             src = [m["band_from"]] if m.get("band_from") else sorted(measured)
             bands = [(parts[x].get("history") or {}).get("band_m") for x in src if x in parts]
-            band = max([x for x in bands if isinstance(x, (int, float))] or [0.0])
+            bands = [x for x in bands if isinstance(x, (int, float))]
+            band_basis = "the parts' band_m"
+            if not bands:   # a surviving part without its own band: its basis dimensions' bands from the import
+                bands = [_fact_band(facts.get(k)) for x in src if x in parts for k in parts[x].get("basis", [])]
+                bands = [x for x in bands if x is not None]
+                band_basis = "its basis facts' bands" if bands else "none: no band_m on the parts, none on their basis facts"
+            if isinstance(m.get("band_m"), (int, float)):
+                bands, band_basis = [m["band_m"]], "the map's band_m"
+            band = max(bands or [0.0])
             diff = val - c["value"]
-            row.update(construct=round(val, 4), difference=round(diff, 4), band=band, period=period,
+            row.update(construct=round(val, 4), difference=round(diff, 4), band=band, band_basis=band_basis, period=period,
                        inside=abs(diff) <= band + (c.get("tolerance") or 0))
         rows.append(dict(row, status="checked"))
     checked = [r for r in rows if r["status"] == "checked"]
@@ -940,7 +969,8 @@ def format_calibration(rep):
             continue
         out.append("  %-40s truth %s, construct %s (%s), band ±%s: %s" % (
             r["key"], r["truth"], r["construct"], "%+g" % r["difference"] if "difference" in r else "count",
-            r["band"], "inside" if r["inside"] else "OUTSIDE"))
+            r["band"], "inside" if r["inside"] else "OUTSIDE") + (
+            " (no band: give the part band_m, or its basis fact a band)" if r.get("band_basis", "").startswith("none") else ""))
     return out
 
 

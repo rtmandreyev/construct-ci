@@ -495,6 +495,10 @@ if APIRouter is not None:
     def get_projects():
         return {"projects": projects(data_dir())}
 
+    @router.get("/project")
+    def get_project(project: str):   # a card's round menu: the project's builds, newest first
+        return _answer(globals()["project"], project)
+
     @router.get("/view")
     def get_view(project: str, build: str = None):
         return _answer(view, project, build)

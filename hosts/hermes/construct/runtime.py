@@ -32,7 +32,7 @@ LOADER = HERE / "templates" / "loader.html"
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 BUILD = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 JOB = re.compile(r"^[0-9a-f]{12}$")
-KEEP_BUILDS = 6          # builds kept per project (older ones are pruned, with their shown copies)
+KEEP_BUILDS = 14         # builds kept per project, enough to step back through a 12-round run (older ones pruned)
 PAGE_MAX = 64 * 1024 * 1024
 
 _state = {"data": None, "projects": None, "config": None}

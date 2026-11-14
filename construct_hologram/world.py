@@ -660,7 +660,7 @@ def _finish(doc, out, records, n, solid):
 def audit(doc, g):
     """A world's own checks, beside each construct's: placements that collide, that stand on nothing, that are
     not at real size. Each placed construct's own audit is its own (it was checked where it was made)."""
-    warnings, notes = [], []
+    warnings, notes, hist_errors = [], [], []
     add = lambda code, pid, msg: warnings.append({"code": code, "part": pid, "message": msg})
     recs = {r["id"]: r for r in g["world"]["placements"]}
     # what takes up room: not the sky, and not a decorative cloud of points (motes, dust, a nebula's glow)
@@ -748,11 +748,15 @@ def audit(doc, g):
         if pid not in boxes:
             continue
         if not r.get("on") and not r.get("floating") and boxes[pid][0][1] > ground + 0.05:
-            add("unsupported", pid, "%s stands on nothing (its lowest point is %.2f m above the ground); give it "
-                "`on`, or `floating: true` if it hovers" % (pid, boxes[pid][0][1] - ground))
+            msg = ("%s stands on nothing (its lowest point is %.2f m above the ground); give it `on`, or `floating: "
+                   "true` if it hovers" % (pid, boxes[pid][0][1] - ground))
+            if doc.get("history"):   # a historical world claims where things stood: nothing floats in it
+                hist_errors.append({"code": "unsupported", "part": pid, "message": msg})
+            else:
+                add("unsupported", pid, msg)
         if abs(r["scale"] - 1.0) > 1e-9:
             add("scaled", pid, "%s is shown at %g× its construct's size" % (pid, r["scale"]))
-    errors = []
+    errors = list(hist_errors)
     from . import history
     hist = history.world_audit(doc, g, lambda code, pid, msg, error: (errors if error else warnings).append(
         {"code": code, "part": pid, "message": msg}))

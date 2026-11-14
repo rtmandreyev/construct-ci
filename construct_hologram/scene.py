@@ -786,6 +786,7 @@ def _validate_into(c, scene):
         tiers.check(c, scene["authoring"], source_ids, sources)
 
     fact_cert = _Map()
+    fact_grade = {}
     c.known["fact"] = fact_cert
     facts = scene.get("facts")
     if not isinstance(facts, list) or len(facts) > MAX_FACTS:
@@ -800,6 +801,7 @@ def _validate_into(c, scene):
             if key in fact_cert:
                 c.err(w + ".key", "duplicate %r" % key)
             fact_cert[key] = f.get("certainty")
+            fact_grade[key] = f.get("grade")
         v = f.get("value")
         if v is None or is_placeholder(v):
             c.err(w + ".value", "an unknown fact is absent: delete this fact rather than writing %s or a guess"
@@ -924,9 +926,16 @@ def _validate_into(c, scene):
             if not backed:
                 c.err(w, "a verified part needs a cited source or a verified basis fact", "certainty",
                       "Cite a source id in \"source\", list a verified fact in \"basis\", or use \"inferred\".")
-        if "traced" in (size, shape) and source_kind.get(p.get("source")) not in TRACE_SOURCES:
-            c.err(w, "a traced part needs the drawing or reference image it was traced on as its \"source\"", "certainty",
-                  "Cite the drawing or orthographic reference image in \"source\", or use \"inferred\".")
+        drawn_src = source_kind.get(p.get("source")) in TRACE_SOURCES
+        # a size read from a dimension the dossier import graded traced or verified (a plan's figure, a rounded
+        # published measurement) is traced without a drawing of its own; a traced shape still needs the drawing
+        graded = any(fact_grade.get(b) in ("traced", "verified") for b in (basis if isinstance(basis, list) else []))
+        if (shape == "traced" and not drawn_src) or (size == "traced" and not (drawn_src or graded)):
+            c.err(w, "a traced part needs the drawing or reference image it was traced on as its \"source\"%s" % (
+                " (a traced shape)" if shape == "traced" and not drawn_src else
+                ", or a basis dimension the dossier import graded traced"),
+                  "certainty", "Cite the drawing or orthographic reference image in \"source\", list the traced "
+                  "dimension in \"basis\", or use \"inferred\".")
         look = p.get("look", {})
         if c.keys(look, {"tone", "line", "fill", "glow", "weight", "alpha", "color"}, set(), w + ".look"):
             if "tone" in look:

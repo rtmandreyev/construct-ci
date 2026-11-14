@@ -283,6 +283,19 @@ def audit(scene, geometry):
                 "another solid shape." % (p["role"], p["shape"]))
 
     _contact_and_thickness(scene, geometry, add, warnings, errors)
+    for pid, share, near in unsupported_bases(scene, geometry, ground, radius):   # mostly in the air (a house off its cliff)
+        add(warnings, "unsupported-base", pid, support_message(pid, share, near))
+    # everything inferred, though the scene holds measured evidence: the grading says nothing (seen in a Sol run)
+    measured = [f["key"] for f in scene["facts"] if f.get("certainty") in ("verified", "user_supplied")
+                and f.get("unit") in ("m", "mm", "cm", "km") and isinstance(f.get("value"), (int, float))]
+    drawn = [s["id"] for s in scene.get("sources", []) if s.get("kind") in scene_mod.SHAPE_EVIDENCE]
+    graded = [scene_mod.certainty_axes(sp) for sp in scene["parts"]]
+    if len(graded) >= 10 and all(set(ax) <= {"inferred", "decorative"} for ax in graded) and (measured or drawn) and \
+            scene["subject"]["category"] != "fictional" and accuracy not in ("generic", "original"):
+        add(warnings, "all-inferred", None,
+            "every part is inferred, but the scene holds measured evidence (%s): put it on the parts it sizes or shapes "
+            "(a size from a measured dimension is verified, an outline fitted to a measured drawing traced, split as "
+            "{\"size\": .., \"shape\": ..} where they differ)" % ", ".join((measured + drawn)[:5]))
     for where, text, fact, said in stale_numbers(scene):
         add(warnings, "stale-number", None,
             "%s says %r, but the fact %s is %s%s: say the fact's value, or correct the fact."
@@ -759,3 +772,149 @@ def stale_numbers(scene):
                 if len(named) == 1 and touched == 1:
                     out.append((where, text, named[0], m.group(0)))
     return out
+
+
+# ---------------------------------------------------------------------------- what a part rests on
+
+BASE_SHARE = 0.5   # a base held over less than this share of its points, and not at both ends, rests on nothing for most of it
+
+
+def _surface_below(tris_index, cell, x, z, y, tol):
+    """The highest triangle surface at (x, z) no higher than y + tol, from a grid of triangles; None if none."""
+    best = None
+    for (a, b, c) in tris_index.get((math.floor(x / cell), math.floor(z / cell)), ()):
+        d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+        if abs(d) < 1e-12:
+            continue
+        l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d
+        l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+        l3 = 1 - l1 - l2
+        if min(l1, l2, l3) < -1e-6:
+            continue
+        sy = l1 * a[1] + l2 * b[1] + l3 * c[1]
+        if sy <= y + tol and (best is None or sy > best):
+            best = sy
+    return best
+
+
+def _lowest_at(tris, x, z):
+    """The lowest of these triangles' surfaces at (x, z), or None."""
+    best = None
+    for (a, b, c) in tris:
+        d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+        if abs(d) < 1e-12:
+            continue
+        l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d
+        l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+        l3 = 1 - l1 - l2
+        if min(l1, l2, l3) < -1e-6:
+            continue
+        sy = l1 * a[1] + l2 * b[1] + l3 * c[1]
+        if best is None or sy < best:
+            best = sy
+    return best
+
+
+def unsupported_bases(scene, geometry, ground, radius):
+    """Mass parts of a building whose base is mostly in the air, measured on the real surfaces: from each point of
+    the part's base, the gap down to the highest surface of another part (or the ground). (part id, the held share,
+    the part below). A base held over half its points, or at both ends of its long side (a lintel on two columns,
+    an arch on its abutments), passes; so does a part declared floating."""
+    if (scene.get("subject") or {}).get("category") != "architecture":
+        return []
+    tol = max(0.02, 0.01 * radius)
+    geo = _part_geometry(scene)
+    by_id = {p["id"]: p for p in scene["parts"]}
+    tris = [(pid, prim) for pid, (_, prims) in geo.items() for prim in prims if len(prim) == 3
+            and not by_id[pid].get("floating")]
+    cell = max(radius / 16.0, 1e-3)
+    out = []
+    for pid, (_, prims) in geo.items():
+        part = by_id[pid]
+        if part.get("role") != "mass" or part.get("floating"):
+            continue
+        own = [prim for prim in prims if len(prim) == 3]
+        if not own:
+            continue
+        y_lo = min(v[1] for prim in own for v in prim)
+        if y_lo <= ground + tol:
+            continue
+        y_hi = max(v[1] for prim in own for v in prim)
+        band = y_lo + max(tol, 0.02 * (y_hi - y_lo))
+        base = {(round(v[0], 4), round(v[1], 4), round(v[2], 4)) for prim in own for v in prim if v[1] <= band}
+        if not base:
+            continue
+        floor = [prim for prim in own if all(v[1] <= band for v in prim)]   # the part's own base faces: sampled inside
+        bx0 = min(v[0] for v in base); bx1 = max(v[0] for v in base)
+        bz0 = min(v[2] for v in base); bz1 = max(v[2] for v in base)
+        for i in range(7):
+            for j in range(7):
+                x, z = bx0 + (bx1 - bx0) * (i + 0.5) / 7, bz0 + (bz1 - bz0) * (j + 0.5) / 7
+                yy = _surface_below({(0, 0): floor}, 1e18, x, z, 1e18, 0.0)
+                if yy is not None:
+                    base.add((round(x, 4), round(yy, 4), round(z, 4)))
+        base = sorted(base)
+        index = {}
+        x0 = min(v[0] for v in base); x1 = max(v[0] for v in base)
+        z0 = min(v[2] for v in base); z1 = max(v[2] for v in base)
+        pad = tol + max(0.5, 0.12 * max(x1 - x0, z1 - z0))
+        for other, (a, b, c) in tris:
+            if other == pid:
+                continue
+            lo = (min(a[0], b[0], c[0]), min(a[2], b[2], c[2]))
+            hi = (max(a[0], b[0], c[0]), max(a[2], b[2], c[2]))
+            if hi[0] < x0 - pad or lo[0] > x1 + pad or hi[1] < z0 - pad or lo[1] > z1 + pad:
+                continue
+            for gx in range(math.floor(lo[0] / cell), math.floor(hi[0] / cell) + 1):
+                for gz in range(math.floor(lo[1] / cell), math.floor(hi[1] / cell) + 1):
+                    index.setdefault((gx, gz), []).append((a, b, c))
+        long_x = (x1 - x0) >= (z1 - z0)
+        span = (x1 - x0) if long_x else (z1 - z0)
+        reach = max(0.5, 0.12 * max(x1 - x0, z1 - z0))   # eaves, rims and cornices overhang what holds them
+        held, ends = 0, [False, False]
+
+        step = max(reach / 24.0, cell / 2.0, 0.05)   # fine enough not to step over a wall or an entablature
+        offsets = [(0.0, 0.0)] + [(sx * k * step, sz * k * step) for k in range(1, int(reach / step) + 1)
+                                  for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+
+        def held_at(x, y, z):
+            for dx, dz in offsets:
+                s = _surface_below(index, cell, x + dx, z + dz, y, tol)
+                if s is not None and y - s <= tol:
+                    return True
+            return y - ground <= tol
+        for (x, y, z) in base:
+            if held_at(x, y, z):
+                held += 1
+                u = ((x - x0) if long_x else (z - z0)) / span if span > 1e-9 else 0.5
+                ends[0] = ends[0] or u < 0.34
+                ends[1] = ends[1] or u > 0.66
+        share = held / float(len(base))
+        if share >= BASE_SHARE or all(ends):
+            continue
+        # a roof's eaves hang below and beyond what holds it: it rests on its underside, where the walls meet it.
+        # Sampled from below on a grid; held at both ends of its long side, it stands
+        u_ends = [False, False]
+        for i in range(9):
+            for j in range(9):
+                x, z = x0 + (x1 - x0) * (i + 0.5) / 9, z0 + (z1 - z0) * (j + 0.5) / 9
+                under = _lowest_at(own, x, z)
+                if under is not None and held_at(x, under, z):
+                    u = ((x - x0) if long_x else (z - z0)) / span if span > 1e-9 else 0.5
+                    u_ends[0] = u_ends[0] or u < 0.34
+                    u_ends[1] = u_ends[1] or u > 0.66
+        if all(u_ends):
+            continue
+        below = sorted(((max(b["max"][1] for b in q["instances"] if b["max"][1] <= y_lo + tol and b["min"][0] < x1 and
+                              b["max"][0] > x0 and b["min"][2] < z1 and b["max"][2] > z0), q["id"])
+                        for q in geometry["parts"] if q["id"] != pid and any(
+            b["max"][1] <= y_lo + tol and b["min"][0] < x1 and b["max"][0] > x0 and b["min"][2] < z1 and b["max"][2] > z0
+            for b in q["instances"])), reverse=True)   # the nearest part under it, not the first in the list
+        out.append((pid, round(share, 2), below[0][1] if below else None))
+    return out
+
+
+def support_message(pid, share, near):
+    return ("%s rests on nothing for most of its base (%d%% of it is held): %s, or declare \"floating\": true if it "
+            "truly hovers" % (pid, round(100 * share), ("lower it onto %s, or extend %s under it" % (near, near)) if near
+                                                       else "lower it onto what holds it, or give it a support under its base"))

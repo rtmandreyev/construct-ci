@@ -23,6 +23,7 @@ const ID = 'construct'
 const HUB = '/constructs'
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/
 const BUILD = /^\d{8}-\d{6}-[0-9a-f]{4}$/
+const BUILD_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
 const SHOWN = /[\\/]shown[\\/]([a-z0-9][a-z0-9-]{0,62})[\\/](\d{8}-\d{6}-[0-9a-f]{4})[\\/](loader|construct)\.html$/
 const SHOWN_KIT = /[\\/]shown[\\/]([a-z0-9][a-z0-9-]{0,62})[\\/]kits[\\/](\d{8}-\d{6}-[0-9a-f]{4})[\\/]loader\.html$/
 const PAGE_MAX = 192 * 1024 * 1024
@@ -624,7 +625,18 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
     if (!full || !CTX) return undefined
     return CTX.addEventListener(window, 'keydown', e => { if (e.key === 'Escape') setFull(false) })
   }, [full])
-  const shownBuild = follow && follow.ready ? follow.build : run ? run.build : build
+  // the round menu: the card opens the project's newest build; earlier rounds' builds are one choice away
+  const [builds, setBuilds] = useState(null)   // the project's builds, newest first
+  const [chosen, setChosen] = useState(null)   // a build picked from the menu
+  useEffect(() => {
+    let live = true
+    rest('/project?' + query({ project })).then(p => {
+      if (live && p && Array.isArray(p.builds)) setBuilds(p.builds.filter(b => b && typeof b.build === 'string' && BUILD_ID.test(b.build)))
+    }, () => {})
+    return () => { live = false }
+  }, [project, follow && follow.ready])
+  const latest = builds && builds.length ? builds[0].build : null
+  const shownBuild = follow && follow.ready ? follow.build : run ? run.build : (chosen || latest || build)
   useEffect(() => {
     if (!follow || follow.ready) return undefined
     let live = true
@@ -818,6 +830,14 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
             children: '· ' + plural(card.warnings.length, 'warning') }, 'w') : null,
           card && card.changed_since ? '· scene changed since' : null, growing ? '· ' + growing : null],
         children: [extra ? jsx(React.Fragment, { children: extra }, 'extra') : null,
+          builds && builds.length > 1 && !run ? jsx('select', {
+            value: shownBuild, title: 'Step back through the rounds\' builds (the newest opens first)',
+            style: { fontSize: 12, background: 'transparent', color: 'var(--ui-text-primary)', border: '1px solid var(--ui-stroke-secondary)', borderRadius: 4, padding: '2px 4px' },
+            onChange: e => setChosen(BUILD_ID.test(e.target.value) ? e.target.value : null),
+            children: builds.map((b, i) => jsx('option', { value: b.build,
+              children: 'Round ' + (builds.length - i) + ' of ' + builds.length + (b.build === build ? ' · this message' : '') }, b.build)) }, 'rounds') : null,
+          latest && latest !== build && !chosen ? jsx('span', { style: S.chip, title: 'This message showed an earlier build; the card opens the newest',
+            children: 'a newer build exists: showing it' }, 'newer') : null,
           jsx(Button, { label: full ? 'Exit full screen' : 'Full screen', icon: full ? 'screen-normal' : 'screen-full', active: full,
             title: full ? 'Back to the card (Esc)' : 'The whole window, inside Hermes', onClick: () => setFull(!full) }, 'full'),
           jsx(Button, { label: 'Open in browser', icon: 'link-external', disabled: !(card && card.page), onClick: () => openPath(card.page),

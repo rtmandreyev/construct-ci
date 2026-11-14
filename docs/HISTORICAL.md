@@ -54,7 +54,7 @@ Every part of a historical construct says how it stands in time (`history.state`
 | --- | --- | --- |
 | `surviving` | seen in the photographs or recorded as standing | every period |
 | `lost` | there at the named date, gone today: reconstructed | every period but NOW |
-| `restored` | a modern anastylosis or rebuild, said so | every period |
+| `restored` | a modern anastylosis or rebuild, said so | NOW (list it: `periods: ["now"]`) |
 | `later` | added after the named date | every period after the first |
 
 A part may list its periods instead (`history.periods`), for a part that came and went (a Roman addition lost
@@ -62,7 +62,8 @@ since). The checker holds the list to the state: a lost part is never in NOW, a 
 is, a later one never in the first period.
 
 - **Error bands.** A lost or restored part carries `band_m`: how far its size and place may be off, from its
-  source's precision ("traced from the 1773 plan, ±0.4 m" is `0.4`). Bands replace disclaimers.
+  source's precision ("traced from the 1773 plan, ±0.4 m" is `0.4`). Bands replace disclaimers. A surviving part
+  may carry one too; without it, the check uses the bands of the dimensions in its `basis`.
 - **Further sources.** `history.sources` lists sources beyond the part's own `source` and its basis facts': a
   reconstruction resting on several indirect sources says which.
 - **Scholars who disagree.** `history.alternatives` names the alternative and its source
@@ -175,6 +176,19 @@ The critic and the audit flag under-claims as hard as over-claims:
 - the existing over-claim checks stand (a verified part needs its source; a verified shape needs shape evidence),
   and a decorative part cannot be surviving.
 
+### Two findings for every construct of a real thing (1.4)
+
+- **`all-inferred`** (a warning): every part is inferred, though the scene holds measured evidence (a verified
+  dimension, or a drawing, survey or dataset among its sources). The grading then says nothing: a size from a
+  measured dimension is verified, an outline fitted to a measured drawing traced, split as `{size, shape}` where they
+  differ (as the T1 Samba does). A scene with no measured evidence is not flagged: everything inferred is honest
+  there.
+- **`unsupported-base`** (a warning, architecture): a building's mass whose base is mostly in the air, measured on
+  the real surfaces (rays cast down from its base onto the other parts, with an allowance for eaves and cornices that
+  overhang). A lintel on two posts and an arch on its abutments pass; so does a roof whose underside meets its walls
+  at both ends of its long side while its eaves hang below and beyond them. The hint names the nearest part under
+  the base. In a historical world, a placement standing on nothing is an error.
+
 ## Worlds: placement provenance
 
 ```json
@@ -226,11 +240,19 @@ dossier is never passed through; `construct dossier import` re-grades every fact
   result, so it is not calibrated: `band_basis` says "provisional floor, not yet calibrated", and the rule is
   marked calibrated only when a fresh held-out check (Sounion, or another source held back before the build)
   falls inside it. Corinth's recorded calibration stays as it was: an honest over-claim at ±0.08 m.
-- **Under-claims are defects too:** the rules do not push everything to inferred; a part whose basis facts are
-  graded verified and which claims less gets an under-claim warning, and a part claiming more than its basis facts'
-  grade is an over-claim error.
-- **The ground truth is held out.** Every fact the site's ground truth checks against, and every key, pattern,
-  source or note word the import file names, goes to `heldout/holdout.json`, which the builder never reads; the
+- **Under-claims are defects too:** the rules do not push everything to inferred; a part whose basis dimensions
+  are graded verified or traced and which claims less gets an under-claim warning, and a part claiming more than its
+  basis dimensions' grade is an over-claim error. Only lengths count: a count or a date in the basis says nothing of
+  a part's size. A part's size may be `traced` on a basis dimension graded traced, without a drawing of its own; a
+  traced shape still needs the drawing as its source.
+- **One fact per source.** Where several sources give one key, the import appends each source's id
+  (`stylobate-length` from `table` becomes `stylobate-length-table`, keeping `dossier_key`), so the scene's keys stay
+  unique and the quantity is unchanged. `build/sources.json` keeps every dossier source except those only the
+  held-out facts and checks cite.
+- **The ground truth is held out.** Every fact the site's ground truth checks against (only the check's own
+  source's fact when the check names its source: another source's reading of the same quantity stays in the build,
+  renamed with its source), and every key, pattern, source or note word the import file names, goes to
+  `heldout/holdout.json`, which the builder never reads; the
   import and `construct dossier check build/ --holdout heldout/holdout.json` fail when a held-out key reaches the
   build input. The calibration compares against the held-out set only at the ledger's ground-truth step. Where the
   ground truth repeats the dossier's own facts, the held-out set is chosen by source, so the build never uses the

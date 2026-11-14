@@ -28,6 +28,10 @@ AUDIT_HINTS = {
                   "traced or verified, not inferred (move a source that does not show this part to history.sources); a "
                   "claimed grade below the audit's measure goes up to it.",
     "no-claim": "State the grade the audit computes in history.claim (one per period, or one for all).",
+    "unsupported-base": "Rest the part on what holds it: lower it onto the part below, extend that part under it, or "
+                        "add a support (a wall, a pier, a bracket); declare \"floating\": true only if it truly hovers.",
+    "all-inferred": "Grade by the evidence: a size from a measured dimension (basis: that fact) is verified, an outline "
+                    "fitted to a measured drawing traced; inferred only where nothing was measured.",
     "date": "Leave the placement out of the period it postdates (its periods), or correct the date.",
     "no-provenance": "Give the placement provenance: its tier and its position's certainty, source and band_m.",
     "accuracy": "Use subject.accuracy \"generic\" (a typical example) unless key parts rest on evidence, or "

@@ -527,6 +527,46 @@ class Dossier(unittest.TestCase):
         self.assertTrue(any(x["code"] == "overclaim" and "graded at most analogy" in x["message"] for x in e["errors"]), e["errors"])
 
 
+class DossierKeys(unittest.TestCase):
+    """Found in the Heraion dry run: a check holds out its own source's figure, not another source's reading of the
+    same quantity; two sources of one key stay apart; a source no number came from still reaches the build."""
+
+    def test_one_fact_per_source_and_the_check_holds_out_its_source_only(self):
+        from construct_hologram import dossier
+        with tempfile.TemporaryDirectory() as t:
+            dz = Path(t)
+            (dz / "sources.json").write_text(json.dumps([
+                {"id": "table", "kind": "document", "title": "A table", "rights": "reference_only"},
+                {"id": "guide", "kind": "document", "title": "A guide", "rights": "reference_only"},
+                {"id": "survey", "kind": "report", "title": "The survey", "rights": "reference_only"},
+                {"id": "museum", "kind": "document", "title": "A museum page", "rights": "reference_only"}]))
+            f = lambda k, v, src: {"key": k, "value": v, "unit": "m", "certainty": "verified", "source": src, "note": "p. 1"}
+            (dz / "facts.json").write_text(json.dumps([f("stylobate-length", 50.0, "table"), f("stylobate-length", 50.1, "guide"),
+                                                       f("stylobate-width", 18.8, "table"), f("stylobate-width", 18.75, "survey")]))
+            (dz / "ground_truth.json").write_text(json.dumps({"what": "the survey", "checks": [
+                {"key": "stylobate-width", "value": 18.75, "unit": "m", "source": "survey"}]}))
+            r = dossier.import_dossier(dz, {})
+        keys = sorted(q["key"] for q in r["facts"])
+        self.assertEqual(keys, ["stylobate-length-guide", "stylobate-length-table", "stylobate-width-table"])
+        self.assertEqual([q["source"] for q in r["holdout"]["facts"]], ["survey"])
+        by = {q["key"]: q for q in r["facts"]}
+        self.assertEqual(by["stylobate-width-table"]["dossier_key"], "stylobate-width")
+        self.assertEqual(by["stylobate-length-table"]["quantity"], "stylobate-length")   # one quantity, two sources
+        self.assertIn("half the spread", by["stylobate-length-table"]["band_basis"])
+        self.assertEqual(sorted(s["id"] for s in r["sources"]), ["guide", "museum", "table"])   # not the survey
+
+    def test_a_traced_size_rests_on_a_traced_dimension_and_a_traced_shape_on_a_drawing(self):
+        s = ruin()
+        s["facts"].append({"key": "col-height-table", "value": 6.0, "unit": "m", "certainty": "inferred",
+                           "grade": "traced", "grade_reason": "a rounded published figure", "source": s["sources"][0]["id"]})
+        p = s["parts"][1]
+        p["certainty"], p["basis"] = {"size": "traced", "shape": "inferred"}, ["col-height-table"]
+        p.pop("source", None)
+        self.assertNotIn("traced", errs(s))
+        p["certainty"] = {"size": "inferred", "shape": "traced"}
+        self.assertIn("(a traced shape)", errs(s))
+
+
 class DresdenRule(unittest.TestCase):
     """Adopted by the owner after Dresden (2026-11-13): disagreeing scales widen the band; what a check runs between is
     named before the run; a span the construct does not build is said, not counted."""
@@ -585,6 +625,21 @@ class Calibration(unittest.TestCase):
         self.assertIn("3 of 4 held-out checks inside", history.format_calibration(r)[0])
 
 
+class CalibrationBands(unittest.TestCase):
+    def test_a_surviving_part_takes_its_basis_dimensions_band(self):
+        s = ruin()
+        s["facts"].append({"key": "stylobate-length-table", "value": 20.0, "unit": "m", "certainty": "inferred",
+                           "grade": "traced", "grade_reason": "a rounded figure", "band": 0.1, "source": s["sources"][0]["id"]})
+        s["parts"][0]["basis"] = ["stylobate-length-table"]
+        s["parts"][0]["history"].pop("band_m", None)
+        e = "the stylobate's west edge to its east edge"
+        r = history.calibrate(s, scene.compile_scene(s), {"checks": [{"key": "len", "value": 20.05, "unit": "m"}]},
+                              {"len": {"measure": "extent", "parts": "stylobate", "axis": "x", "endpoints": e}})
+        self.assertEqual(r["checks"][0]["band"], 0.1)
+        self.assertTrue(r["checks"][0]["inside"])
+        self.assertEqual(r["checks"][0]["band_basis"], "its basis facts' bands")
+
+
 class StrangersPath(unittest.TestCase):
     """What a first-time agent needs (found in the clean-slate Sol test): the split is not optional, and the report
     has a fixed outline."""
@@ -631,6 +686,58 @@ class StrangersPath(unittest.TestCase):
         self.assertIn("len (edge to edge): the source gives 20.03 m", text)
         self.assertIn("- The roof's pitch", text)
         self.assertIn("No independent check was made: none surveyed", history.explain(s, g, None, None, "none surveyed"))
+
+
+class Support(unittest.TestCase):
+    def house(self, x):
+        return {"format": "construct-scene", "version": 2, "id": "h", "title": "h", "units": "m", "seed": 1,
+                "subject": {"category": "architecture", "accuracy": "approximate", "synthetic": False},
+                "sources": [], "facts": [], "parts": [
+                    {"id": "cliff", "role": "structure", "shape": {"type": "box", "size": [10, 6, 10], "anchor": "base"},
+                     "at": [0, 0, 0], "certainty": "inferred", "stage": 0},
+                    {"id": "house", "role": "mass", "shape": {"type": "box", "size": [8, 5, 6], "anchor": "base"},
+                     "at": [x, 6, 0], "certainty": "inferred", "stage": 1}]}
+
+    def test_a_house_mostly_off_its_cliff_is_flagged_and_one_on_it_is_not(self):
+        for x, flagged in ((0, False), (8.5, True)):
+            s = self.house(x)
+            r = audit_mod.audit(s, scene.compile_scene(s))
+            got = [w for w in r["warnings"] if w["code"] == "unsupported-base"]
+            self.assertEqual(bool(got), flagged, r["warnings"])
+            if flagged:
+                self.assertIn("lower it onto cliff", got[0]["message"])
+
+    def test_a_lintel_on_two_posts_is_held(self):
+        s = self.house(0)
+        s["parts"] = [{"id": "post-l", "role": "structure", "shape": {"type": "box", "size": [1, 4, 1], "anchor": "base"}, "at": [-4, 0, 0], "certainty": "inferred", "stage": 0},
+                      {"id": "post-r", "role": "structure", "shape": {"type": "box", "size": [1, 4, 1], "anchor": "base"}, "at": [4, 0, 0], "certainty": "inferred", "stage": 0},
+                      {"id": "lintel", "role": "mass", "shape": {"type": "box", "size": [9, 1, 1], "anchor": "base"}, "at": [0, 4, 0], "certainty": "inferred", "stage": 1}]
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertFalse([w for w in r["warnings"] if w["code"] == "unsupported-base"], r["warnings"])
+
+    def test_a_roof_whose_eaves_overhang_its_walls_stands_and_a_lifted_one_does_not(self):
+        s = self.house(0)
+        wall = lambda i, x: {"id": "wall-%s" % i, "role": "mass", "shape": {"type": "box", "size": [0.8, 5, 30], "anchor": "base"},
+                             "at": [x, 0, 0], "certainty": "inferred", "stage": 0}
+        roof = {"id": "roof", "role": "mass", "shape": {"type": "roof", "size": [12, 30], "height": 2, "style": "gable",
+                                                         "ridge": "z", "overhang": 0.6}, "at": [0, 4.9, 0], "certainty": "inferred", "stage": 1}
+        s["parts"] = [wall("l", -5.6), wall("r", 5.6), roof]
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertFalse([w for w in r["warnings"] if w["code"] == "unsupported-base"], r["warnings"])
+        roof["at"] = [0, 6.4, 0]
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertTrue([w for w in r["warnings"] if w["code"] == "unsupported-base" and w["part"] == "roof"], r["warnings"])
+
+    def test_everything_inferred_with_measured_evidence_is_flagged(self):
+        s = self.house(0)
+        s["sources"] = [{"id": "survey", "kind": "measurement", "title": "A survey", "rights": "permitted"}]
+        s["facts"] = [{"key": "width", "value": 8.0, "unit": "m", "certainty": "verified", "source": "survey"}]
+        s["parts"] += [dict(s["parts"][1], id="house-%d" % i, at=[0, 11 + 5 * i, 0]) for i in range(8)]
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertTrue(any(w["code"] == "all-inferred" for w in r["warnings"]), r["warnings"])
+        s["facts"], s["sources"] = [], []
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertFalse(any(w["code"] == "all-inferred" for w in r["warnings"]))   # nothing measured: honest
 
 
 def studio_args(command, scene_path, **kw):
