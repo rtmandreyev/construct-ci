@@ -5,9 +5,11 @@ import math
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -3035,6 +3037,33 @@ class RealTerrain(unittest.TestCase):
                 bearings.append(math.degrees(math.atan2(b[0] - a[0], -(b[2] - a[2]))) % 360)
         for want in (55, 300, 240):
             self.assertTrue(any(abs((x - want + 180) % 360 - 180) < 25 for x in bearings), (want, bearings))
+
+
+class BrowserProfiles(unittest.TestCase):
+    """The browser's throwaway profile goes with it (64 left behind, 103 MB, were found in a temp folder)."""
+
+    @unittest.skipUnless(render.find_browser() and os.environ.get("HOLOGRAM_SKIP_CAPTURE") != "1",
+                         "needs a Chromium-family browser")
+    def test_the_profile_folder_is_gone_after_close(self):
+        b = render.Browser(320, 240, gpu=False)
+        profile = b.profile
+        self.assertTrue(os.path.isdir(profile))
+        b.close()
+        self.assertFalse(os.path.exists(profile))
+        self.assertNotIn(profile, render._LIVE_PROFILES)
+
+    def test_profiles_left_by_killed_runs_are_swept(self):
+        old = tempfile.mkdtemp(prefix=render.PROFILE_PREFIX)
+        fresh = tempfile.mkdtemp(prefix=render.PROFILE_PREFIX)
+        try:
+            os.utime(old, (time.time() - 2 * 86400,) * 2)
+            gone = render.sweep_profiles()
+            self.assertIn(old, gone)
+            self.assertFalse(os.path.exists(old))
+            self.assertTrue(os.path.isdir(fresh))   # a profile in use by another run is left alone
+        finally:
+            shutil.rmtree(fresh, ignore_errors=True)
+            shutil.rmtree(old, ignore_errors=True)
 
 
 @unittest.skipUnless(render.find_browser() and os.environ.get("HOLOGRAM_SKIP_CAPTURE") != "1",

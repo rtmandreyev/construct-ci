@@ -10,6 +10,7 @@ Nothing here fetches from the network. The browser is launched with a throwaway 
 loads a local file and is closed afterwards.
 """
 
+import atexit
 import base64
 import json
 import os
@@ -257,6 +258,41 @@ class _WebSocket:
             pass
 
 
+PROFILE_PREFIX = "hologram-chrome-"
+STALE_PROFILE_S = 24 * 3600   # a profile older than this was left by a run that was killed: removed at the next start
+_LIVE_PROFILES = set()
+
+
+def _remove_profile(path, tries=20):
+    """Remove a browser profile; Chrome's helpers may still be writing into it for a moment after it quits."""
+    for _ in range(tries):
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.exists(path):
+            return True
+        time.sleep(0.15)
+    return False
+
+
+def sweep_profiles(now=None, older=STALE_PROFILE_S):
+    """Remove the profiles killed runs left in the temp folder (not this process's live ones). The removed paths."""
+    now = time.time() if now is None else now
+    gone = []
+    for d in Path(tempfile.gettempdir()).glob(PROFILE_PREFIX + "*"):
+        try:
+            if d.is_dir() and str(d) not in _LIVE_PROFILES and now - d.stat().st_mtime > older:
+                shutil.rmtree(d, ignore_errors=True)
+                gone.append(str(d))
+        except OSError:
+            pass
+    return gone
+
+
+@atexit.register
+def _remove_live_profiles():   # a run that ends without close() (an exception up the stack, sys.exit)
+    for path in list(_LIVE_PROFILES):
+        _remove_profile(path, tries=3)
+
+
 class Browser:
     """A throwaway headless Chromium with one page."""
 
@@ -265,7 +301,9 @@ class Browser:
         if not exe:
             raise CaptureError("No Chromium-family browser found. Install Chrome/Chromium/Edge or set HOLOGRAM_CHROME. "
                                "The HTML preview itself works in any WebGL2 browser without this.")
-        self.profile = tempfile.mkdtemp(prefix="hologram-chrome-")
+        sweep_profiles()
+        self.profile = tempfile.mkdtemp(prefix=PROFILE_PREFIX)
+        _LIVE_PROFILES.add(self.profile)
         args = [exe, "--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + self.profile,
                 "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
                 "--disable-component-update", "--disable-sync", "--mute-audio", "--hide-scrollbars",
@@ -377,7 +415,8 @@ class Browser:
                 self.proc.kill()
             except Exception:
                 pass
-        shutil.rmtree(self.profile, ignore_errors=True)
+        _remove_profile(self.profile)
+        _LIVE_PROFILES.discard(self.profile)
 
 
 def open_browser(html_probe, width, height, scale, browser=None):
