@@ -272,6 +272,39 @@ of all its vertices), each matched placement gets:
 Longitude and latitude go to local metres on the WGS84 ellipsoid around the world's origin (x east, z south).
 Projected data takes `--origin X Y` in its own coordinates (else the first footprint's centre, reported).
 
+## The page
+
+A historical construct's page opens on one clean model: its default period (usually THEN) under its default
+hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on demand.
+
+- **Then and now are one toggle** (the period buttons, or N). NOW is the ruin: lost parts drift down to their
+  footprints and dissolve. THEN: their footprints trace in light, then they rise and lock into place.
+- **Line style, not colour.** Colour keeps meaning how a part is known. In the light view a lost part that is
+  well known (ranks 1 to 5: documented, traced, by analogy) is drawn solid with a faint cool tint; only
+  lower-confidence parts are dashed (rank 6) or dotted (rank 7); later additions are thin and fading. The
+  provenance view (P) draws archaeology's full convention: solid standing, dashed lost or restored, dotted
+  conjectural, over each part's provenance colour (by analogy is chartreuse, deeper the closer its comparable).
+- **GHOSTS** keeps what is lost faintly in view in NOW, dotted.
+- **Hypotheses are one switch away** (H), never drawn over each other; the common evidence never changes.
+- **The order of evidence** (E): the construct assembles step by step from what survives to what is illustrative,
+  the step named as it builds. ORDER · AS BUILT gives the stock assembly.
+- **The grade** (the audit's measure for the period shown) opens to its bars per axis, the claimed grade beside
+  it, and the **source lens**: hover a source and everything it supports lights up, with its share ("supports 42%
+  of what is built"; in a world, "holds 31% of positions").
+- **One line per part** under the pointer: "west column 4 · lost · by analogy, same building · ±5 cm".
+- **The caption** names the period and, where parts compete, the hypothesis shown.
+- **A view named after a period** (`now`, `now-south`) shows that period and frames it: a ruin's few standing
+  columns fill the screen, and a still rendered from that view is the ruin (`?view=now`).
+- **In a world**, every placement's footprint is drawn on the ground: solid where surveyed, dashed where traced,
+  dotted where placed from photographs; the world assembles surveyed first.
+- URL parameters: `period`, `hypothesis`, `order=evidence|build`, `ghosts=1`. A host drives it through
+  `HOLO.history` (`period`, `hypothesis`, `ghosts`, `order`, `lens`, `measure`, `state`).
+
+Exports are the default period and hypothesis as ordinary geometry (glTF, OBJ, print, kit, FreeCAD); `--period`
+and `--hypothesis` choose another. A glTF carries the history as attributes: each part's state, periods, band and
+analogy in its node's extras, and on the root the period and hypothesis the file is, its measure and each part's
+rank. A construct without a history is exactly as it was.
+
 ## Commands
 
 | Command | What it does |
@@ -280,6 +313,9 @@ Projected data takes `--origin X Y` in its own coordinates (else the first footp
 | `construct period scene.json --period now --out now.json` | a plain construct of one period (and `--hypothesis`) |
 | `construct export scene.json --period now --out ruin.glb` | any export of any period; also `print`, `kit`, `freecad` |
 | `construct footprints world.json data.geojson --match ...` | places a world on surveyed footprints |
+| `construct dossier import dossier/ --config import.json --build build/ --holdout heldout/holdout.json` | a research dossier into build input, re-graded, the ground truth held out |
+| `construct dossier check build/ --holdout heldout/holdout.json` | fails if a held-out fact reached the build |
+| `construct calibrate scene.json --holdout ... --map ...` | the held-out checks against the bands |
 
 ## Not in 1.4.0
 
