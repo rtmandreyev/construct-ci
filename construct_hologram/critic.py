@@ -242,7 +242,7 @@ def history_brief(scene, geo):
     """What a historical construct's critic checks in its provenance pass: the periods, the hypotheses, each lost,
     restored or later part with its certainty, band, sources and analogy, and the measure the audit computed."""
     h, rep = scene["history"], geo["history"]
-    rows = []
+    rows, groups = [], {}
     for p in scene["parts"]:
         ph = p.get("history") or {}
         if ph.get("state", "surviving") == "surviving" and not ph.get("hypothesis"):
@@ -254,11 +254,18 @@ def history_brief(scene, geo):
                 r[k] = ph[k]
         if p.get("analogy"):
             r["analogy"] = p["analogy"]
-        rows.append(r)
+        # parts that share one evidence record (31 lost columns, 160 triglyphs) are one row, every id listed
+        key = json.dumps({k: x for k, x in r.items() if k != "part"}, sort_keys=True)
+        if key in groups:
+            groups[key]["parts"].append(p["id"])
+        else:
+            r = dict(r, parts=[r.pop("part")])
+            groups[key] = r
+            rows.append(r)
     return {"periods": [{k: x.get(k) for k in ("id", "label", "date", "kind")} for x in h["periods"]],
             "hypotheses": h.get("hypotheses", []), "claim": h.get("claim"), "measure": rep["measure"],
             "surviving": sum(1 for p in scene["parts"] if (p.get("history") or {}).get("state", "surviving") == "surviving"),
-            "reconstructed": rows[:80]}
+            "reconstructed": rows}
 
 
 def _run_brief(scene):

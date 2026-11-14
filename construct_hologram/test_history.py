@@ -382,7 +382,7 @@ class Critic(unittest.TestCase):
         s = ruin()
         brief = critic.history_brief(s, scene.compile_scene(s))
         self.assertEqual(brief["surviving"], 2)
-        self.assertEqual([r["part"] for r in brief["reconstructed"]], ["col-lost", "roof-flat", "roof-steep"])
+        self.assertEqual([r["parts"] for r in brief["reconstructed"]], [["col-lost"], ["roof-flat"], ["roof-steep"]])
         self.assertEqual(brief["reconstructed"][0]["analogy"]["strength"], "same_building")
         text = critic.packet_text({"title": "t", "scene_sha256": "x", "request": None, "identity": [], "pairs": [],
                                    "renders": [], "history": brief})

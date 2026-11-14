@@ -41,7 +41,9 @@
   const state = {
     period: pick(q.get("period") || periodOfView(q.get("view")), periods,
                  W ? ((W.history || {}).default || (periods[0] || {}).id) : H.default),
-    hyp: pick(q.get("hypothesis"), hyps, H.default_hypothesis || (hyps[0] || {}).id),
+    // a view may name a hypothesis too ("then-andrikou")
+    hyp: pick(q.get("hypothesis") || (q.get("view") && (hyps.find((h) => q.get("view").split("-").includes(h.id)) || {}).id),
+              hyps, H.default_hypothesis || (hyps[0] || {}).id),
     ghosts: q.get("ghosts") === "1",
     epi: !W && q.get("order") !== "build",
     lens: null,
