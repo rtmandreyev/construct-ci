@@ -312,6 +312,22 @@ class States(unittest.TestCase):
         del plain["history"]
         self.assertIs(history.select(plain), plain)     # an ordinary construct comes back as it is
 
+    def test_a_comparable_outside_the_period(self):
+        s = ruin()
+        s["parts"].append({"id": "steps-restored", "role": "structure", "shape": {"type": "box", "size": [4, 0.4, 2]},
+                           "at": [-8, 0.2, 5], "certainty": "inferred", "source": "photo", "stage": 0,
+                           "history": {"state": "restored", "periods": ["now"], "band_m": 0.3}})
+        s["parts"].append({"id": "steps-lost", "role": "structure", "shape": {"type": "box", "size": [20, 0.4, 10]},
+                           "at": [0, 0.2, 0], "certainty": "analogy", "stage": 0,
+                           "analogy": {"of": "steps-restored", "strength": "same_building"},
+                           "history": {"state": "lost", "band_m": 0.1}})
+        self.assertEqual(scene.validate(s), [])
+        then = history.select(s, "then")
+        lost = next(p for p in then["parts"] if p["id"] == "steps-lost")
+        self.assertEqual(lost["analogy"]["of"], "photo")
+        self.assertIn("steps-restored", lost["analogy"]["note"])
+        self.assertEqual(scene.validate(then), [])
+
     def test_unknown_period_or_hypothesis(self):
         with self.assertRaises(ValueError):
             history.select(ruin(), "middle")

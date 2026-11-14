@@ -607,6 +607,15 @@ def select(scene, period=None, hypothesis=None, default=True):
     if not keep:
         raise ValueError("period %r has no parts" % period)
     ids = {p["id"] for p in keep}
+    gone = {p["id"]: p for p in s["parts"] if p["id"] not in ids}
+    for p in keep:   # a comparable that is not in this period: the analogy names what that comparable rests on
+        an = p.get("analogy")
+        if an and an.get("of") in gone:
+            q = gone[an["of"]]
+            src = next(iter(sources_of(scene, q)), None)
+            if src:
+                p["analogy"] = dict(an, of=src, note=("%s (comparable %s, not in this period)" % (
+                    an.get("note", ""), q["id"])).strip()[:300])
     s["parts"] = keep
     arts = []
     for a in s.get("articulations", []):
