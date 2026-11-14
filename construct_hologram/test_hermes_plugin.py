@@ -645,6 +645,18 @@ class Plugin(unittest.TestCase):
         knob = self.call("construct_start", {"example": "braun-sk4-knob"})
         self.assertEqual(self.call("construct_inspect", {"project": knob["project"]})["size"]["unit"], "mm")
 
+    def test_only_an_explicit_choice_skips_the_world_mode_question(self):
+        # a Sol run took "Make a Construct world from these photos" as a choice and never asked
+        text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()
+        part = " ".join(text[text.index("**Shortcuts"):text.index("**Keep the choice.**")].split())
+        for explicit in ("only from the picture", "just the picture", "no research", "picture mode", "researched",
+                         "research it"):
+            self.assertIn('"%s' % explicit, part.lower(), explicit)
+        for ordinary in ("from these photos", "from this picture", "make a world of this"):
+            self.assertIn(ordinary, part.lower())
+        self.assertIn("is not a choice", part)
+        self.assertIn("still gets the question", part)
+
     def test_every_command_the_skill_names_is_allowed(self):
         # a Sol run met "unknown or unavailable subcommand 'explain'" on an install whose allow-list lagged the skill
         text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()

@@ -176,13 +176,13 @@ The critic and the audit flag under-claims as hard as over-claims:
 - the existing over-claim checks stand (a verified part needs its source; a verified shape needs shape evidence),
   and a decorative part cannot be surviving.
 
-### Two findings for every construct of a real thing (1.4)
+### Findings for every construct of a real thing (1.4)
 
-- **`all-inferred`** (a warning): every part is inferred, though the scene holds measured evidence (a verified
-  dimension, or a drawing, survey or dataset among its sources). The grading then says nothing: a size from a
-  measured dimension is verified, an outline fitted to a measured drawing traced, split as `{size, shape}` where they
-  differ (as the T1 Samba does). A scene with no measured evidence is not flagged: everything inferred is honest
-  there.
+- **`all-inferred`** (a warning): every part is inferred or by analogy, though the scene holds measured evidence (a
+  verified dimension, or a drawing, survey or dataset among its sources). The grading then says nothing: a size from
+  a measured dimension is verified, an outline fitted to a measured drawing traced, split as `{size, shape}` where
+  they differ (as the T1 Samba does). A scene with no measured evidence is not flagged: everything inferred is honest
+  there; nor is a construct made for a world in picture mode (`authoring.approach.mode: "picture"`).
 - **`unsupported-base`** (a warning, architecture): a building's mass whose base is mostly in the air, measured on
   the real surfaces (rays cast down from its base onto the other parts, with an allowance for eaves and cornices that
   overhang). A lintel on two posts and an arch on its abutments pass; so does a roof whose underside meets its walls

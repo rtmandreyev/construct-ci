@@ -77,7 +77,8 @@ show what each step makes, and wait for the user between steps.
      richer subject). Generic subjects, simple objects, quick asks.
    - **masterpiece:** judged rounds ([rounds](references/rounds.md)): a defect ledger, at most 4 items a round,
      one independent critic a round who compares each version with the best so far; it stops after 2 rounds
-     without a win, at every criterion 3, at 12 rounds or at 2 hours of active work. A named subject whose
+     without a win (once every major axis is 3 and no major defect is open: the masterpiece floor), at every
+     criterion 3, at 12 rounds or at 2 hours of active work. A named subject whose
      likeness matters.
    - **timeboxed:** masterpiece in 2 hours in all, the critic's time included. Only when the user asks for it.
    - **unbounded:** the same rounds with only the stop rules. Only when the user asks for it by name.
@@ -279,8 +280,11 @@ answer** before any building (a shortcut below answers it in advance). The resea
 time from the rounds: the masterpiece standard holds in both ways, so Researched costs more (about an hour or two
 more for the data and dossiers; an estimate).
 
-**Shortcuts.** "… from this picture" picks From the picture; "… researched" or "research it" picks Researched:
-name the place in the plan and go on without asking which way.
+**Shortcuts: only an explicit choice skips the question.** "Only from the picture", "just the picture", "no
+research" or "picture mode" picks From the picture; "researched", "research it" or "researched mode" picks
+Researched: name the place in the plan and go on without asking which way. **"From these photos", "from this
+picture" or "make a world of this" is not a choice**: it is how anyone describes the pictures they attached, so it
+still gets the question. When in doubt, ask.
 
 **Keep the choice.** Record it in the world (`construct_world` op `new` or `record`: `approach: {mode: "picture" or
 "researched", place, date, fast?}`; `data: "none"` only in Researched) and in each builder's scene (`authoring.approach`, the same). Before changing
@@ -325,8 +329,8 @@ the user says **fast** (then one pass each, and the world says so).
    `rounds start world.json --mode masterpiece --reference <the picture>`, then each round `rounds packet`, ONE
    fresh critic (`delegate_task`) on the packet against the picture (composition, scale, what is missing, the
    world's named views), `rounds record`, and the fixes it asks for: placements and views yourself, a construct's
-   repair by its builder (then `construct_world` op `refresh` to bring it in). The same stop rules as a construct's (12 rounds, two in a row that do not beat the best,
-   two hours of your own time); a round that loses puts the world and its constructs back. What is still open when
+   repair by its builder (then `construct_world` op `refresh` to bring it in). The same stop rules as a construct's (12 rounds, two in a row that do not beat the best once
+   nothing major is left, two hours of your own time); a round that loses puts the world and its constructs back. What is still open when
    it stops goes in the reply as the critic wrote it. The background carries a picture as much as its hero:
    plan enough distinct masses (heights, depths, setbacks) that a repeated building does not read as a copy.
    Frame each named view so its subject fills the picture: the picture's own shot matches its camera (height,
@@ -350,7 +354,8 @@ not skip a step, and say at the end which steps were done:**
 
 1. **Plan, with a budget the user agrees to.** Before any research, say in a few lines: the subject and what you will
    build of it (the subject first; context such as ground and water minimal unless asked), the research, the
-   masterpiece rounds (to the stop rules: up to 12, two in a row that do not beat the best, the two-hour ceiling),
+   masterpiece rounds (to the stop rules: up to 12, the two-hour ceiling, two in a row that do not beat the best
+   once nothing major is left),
    the **independent check you will use** (the pair, step 3; or, if none exists, say so here, up front), and the
    honest cost: **a construct to this standard takes about 2 to 4 hours of active work and usually
    more than one of the model's usage windows** (a lighter 44-minute run used about half of one); it pauses and

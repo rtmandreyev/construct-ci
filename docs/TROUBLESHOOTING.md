@@ -49,7 +49,7 @@ is lost.
 
 That is expected: masterpiece mode can run for up to two hours of the agent's own working time,
 plus the critic's time each round. It stops on its own when it stops improving (two rounds in a row
-without a better version), after 12 rounds, or at the two-hour limit. You can stop it at any point
+without a better version, once nothing major is left to fix), after 12 rounds, or at the two-hour limit. You can stop it at any point
 and keep the best version so far, which is always saved. If you wanted something quicker, ask for
 **timeboxed** (masterpiece in two hours in all, the critic's time included) or **fast** mode: one
 careful pass in about ten minutes.

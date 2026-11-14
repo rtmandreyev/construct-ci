@@ -351,8 +351,8 @@ the skill picks one and tells you why before it starts.
 | Mode | What it does | When it stops | Rough cost | Use it for |
 | --- | --- | --- | --- | --- |
 | **fast** | One pass with self-review | About 10 minutes (30 for a richer subject) | Cents with DeepSeek V4.1 Flash | Generic subjects, simple objects, quick requests |
-| **masterpiece** | Rounds judged by an independent critic, each version compared with the best so far | Two rounds without a win, 12 rounds, or 2 hours of active work | Up to 2 hours of frontier-model tokens | A named car, landmark or building whose likeness matters |
-| **timeboxed** | Masterpiece in 2 hours in all: the critic's time counts too | Two rounds without a win, 12 rounds, or 2 hours in all | Up to 2 hours, fewer rounds when the critic is slow | When you want masterpiece done within two hours |
+| **masterpiece** | Rounds judged by an independent critic, each version compared with the best so far | Two rounds without a win once nothing major is left (every major axis at 3, no major defect open), 12 rounds, or 2 hours of active work | Up to 2 hours of frontier-model tokens | A named car, landmark or building whose likeness matters |
+| **timeboxed** | Masterpiece in 2 hours in all: the critic's time counts too | As masterpiece, with 2 hours in all | Up to 2 hours, fewer rounds when the critic is slow | When you want masterpiece done within two hours |
 | **unbounded** | The same rounds, with no cap and no time limit | Only after two rounds without a win | Many rounds and hours, a high token cost | Only when you ask for it by name |
 
 Masterpiece's two hours count only the agent's own work. The critic's turns come on top, so a
@@ -417,6 +417,7 @@ release. If it fails for you on Linux or Windows, please open an issue.
 | --- | --- |
 | see everything new in 1.3, the worlds one by one | [What's new in 1.3](docs/NEW-IN-1.3.md) |
 | make a world, in Hermes or by hand, and the format | [Worlds, step by step](docs/for/worlds-walkthrough.md) and [Worlds](docs/WORLDS.md) |
+| rebuild something as it was and as it stands (then and now), and check it against a source held back | [Historical mode](docs/HISTORICAL.md) |
 | see how a world was made from one picture | [Rain Harbour](examples/worlds/rain-harbour/) and [Stortorget](examples/worlds/stortorget/) |
 | use constructs and whole levels in a game | [Construct for game developers](docs/for/game-developers.md) |
 | see everything new in 1.2, with examples | [What's new in 1.2](docs/NEW-IN-1.2.md) |

@@ -44,8 +44,8 @@ if no browser is available, say so and deliver the HTML without captures.
      DeepSeek-class model (tested: DeepSeek V4.1 Flash).
    - **masterpiece:** judged rounds ([rounds](references/rounds.md)): a defect ledger, at most
      4 items a round, one critic who compares each version with the best so far; it stops
-     after 2 rounds without a win, at every criterion 3, at 12 rounds or at 2 hours of active
-     work. A named subject whose likeness matters. Frontier-model token cost.
+     after 2 rounds without a win (once every major axis is 3 and no major defect is open: the
+     masterpiece floor), at every criterion 3, at 12 rounds or at 2 hours of active work. A named subject whose likeness matters. Frontier-model token cost.
    - **timeboxed:** masterpiece in 2 hours in all: the same rounds and stop rules, but the
      2-hour ceiling counts the critic's time with yours, so a slow critic means fewer rounds,
      not a longer wait. **Only when the user asks for it** (by name, or for masterpiece
@@ -319,7 +319,8 @@ plans, openly licensed photographs, the open questions), then the construct:
 - A world of a real place is made **from the picture** (sizes worked out from the pictures, inferred, honestly) or
   **researched** (open footprints and heights, a dossier per building, a held-out check where data allows). Name
   the place you recognised in the plan and offer both (recommend researched where open data exists; "from this
-  picture" or "researched" in the request chooses without asking); record it as `authoring.approach: {mode,
+  picture" / "no research" or "researched" in the request chooses without asking; "from these photos" alone
+  does not); record it as `authoring.approach: {mode,
   place, date}` in the world and in each construct; `explain world.json` writes the world's report. Ask before
   downloading any image; pictures the user attached are the reference, credited to their photographer.
 Write numbers, not hedges; a neutral tone for war damage and sacred sites. Details: `references/historical.md`.

@@ -137,8 +137,8 @@ two ways to make it, in the same message:
 
 The agent recommends Researched when open data probably exists, and either way can be **fast** (one pass per
 construct, a stated draft). Researched costs more, never by taking time from the rounds. If no usable data exists,
-it says so (`approach.data: "none"`) and goes on from the pictures. Say "from this picture" or "researched" in the
-request to choose without the question. A concept picture or an invented place gets no question. The choice is
+it says so (`approach.data: "none"`) and goes on from the pictures. Say "only from the picture" (or "no research")
+or "researched" in the request to choose without the question; "from these photos" alone still gets it. A concept picture or an invented place gets no question. The choice is
 kept in the world, so later changes keep it. The `all-inferred` finding never fires in picture mode; in Researched,
 the world is warned when it holds measured data that no placement stands on (`all-inferred`), or records no data
 at all and does not say so (`researched-no-data`). The support check applies to both.

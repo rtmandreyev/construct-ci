@@ -132,8 +132,9 @@ What a good request says, from the two below:
   generated picture;
 - **the views you want**, for a film or a level: the view from where the picture was taken, a close-up, a high view;
 - **say the plan, then go on:** Hermes states the plan and its cost and starts without waiting;
-- **for a real place, which way:** "from this picture" (sizes from the photos) or "researched" (each building on its
-  real footprint, from open data). Leave it out and Hermes asks, in its plan, naming the place it recognised.
+- **for a real place, which way:** "only from the picture" (sizes from the photos) or "researched" (each building on
+  its real footprint, from open data). Leave it out, or just say "from these photos", and Hermes asks, in its plan,
+  naming the place it recognised.
 
 What happens:
 
@@ -141,7 +142,7 @@ What happens:
    making: each distinct thing once, placed as often as needed (one market stall placed 41 times).
 2. **The constructs.** Each new construct is built by its own subagent, in masterpiece rounds: a build, a packet of
    review pictures, a fresh critic, a recorded verdict, the fixes, until the stop rules (12 rounds; two in a row that
-   do not beat the best; two hours of the builder's own time). The hero pieces get the full loop; small repeated
+   do not beat the best, once nothing major is left; two hours of the builder's own time). The hero pieces get the full loop; small repeated
    props a shorter one. Several builders run at once.
 3. **The world.** The constructs are placed at real size, then the world itself runs masterpiece rounds against the
    picture: one fresh critic a round judges the world's views beside the picture, and a round that loses puts the

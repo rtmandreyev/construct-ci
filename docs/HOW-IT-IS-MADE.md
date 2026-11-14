@@ -45,7 +45,8 @@ you ask  →  the agent looks it up  →  it writes a scene  →  Construct chec
    is which. Only a version the critic prefers is kept; otherwise the best one stays. You get a
    short report after every round: what the critic asked for, what changed, and whether it won.
 
-   The run stops when it stops getting better (two rounds in a row without a win), or after 12
+   The run stops when it stops getting better (two rounds in a row without a win, once every major
+   criterion scores 3 and no major defect is open), or after 12
    rounds, or after two hours of the agent's own working time. Why 12: in the author's own blind
    comparisons of long runs, on two subjects, there was no visible improvement after about round
    12, so more rounds mostly cost time. If you really want to keep going, ask for **unbounded** mode, which keeps the rounds

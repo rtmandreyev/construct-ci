@@ -1,5 +1,70 @@
 # Changelog
 
+## 1.4.0 — unreleased
+
+**Historical mode:** a thing as it was and as it stands, then and now, every part saying how it stands in time and
+how it is known, and the result checked against a source held back. [docs/HISTORICAL.md](docs/HISTORICAL.md)
+
+- **Periods and states.** A construct carries periods (THEN, NOW, any dated period between) and each part its state:
+  surviving, lost, restored or later, with an error band in metres for what is reconstructed. Competing
+  reconstructions are named hypotheses (one shown by default). A new certainty, `analogy`, says a part is modelled
+  on a surviving or comparable one (`{of, strength}`), on either axis.
+- **How sure, as a number.** A seven-step evidence order ranks every part; the evidence measure (identity, size,
+  shape, weighted by built volume) gives each period a grade: well documented, mostly documented, partly or mostly
+  reconstructed (provisional cuts). The claimed grade is checked both ways: an over-claim and an under-claim are
+  both errors.
+- **The page.** THEN, NOW and the periods between as buttons (lost parts sink and return; the camera stays), the
+  grade as bars, ghosts of what is lost, the source lens, one-line hovers; the light view keeps its standard look,
+  and line types show only in the provenance view. Exports take a period and a hypothesis.
+- **From research to a build.** `construct dossier import` re-grades every fact of a research dossier by rule (a
+  survey is verified; a plan reading or a secondhand figure traced; a scholar's reconstruction analogy; a figure
+  worked out from others inferred), keeps what the dossier said, sets bands from the spread between sources, gives
+  each source's reading its own key, and holds the ground truth out of the build (`heldout/`, with a leak check). It
+  refuses a dossier that describes a later rebuild or survey but holds nothing out. A reconstructed outline's band
+  is at least 1% of its length (provisional, not yet calibrated).
+- **The check.** `construct calibrate` measures the construct against the held-out values through a map written
+  before the result is seen (each check naming its endpoints); a check left unbuilt is said, never counted. The
+  skill names the usual independent pairs (an old excavation plan against a modern survey or the site's GIS;
+  pre-destruction evidence against a rebuild; drawings against city 3D data); a comparison with values the build
+  used is labelled a consistency check and never counted. Results so far, reported as they fell: Corinth 1 of 3,
+  Dresden 0 of 6 (its rules adopted after: readings widen a band, endpoints named first, unbuilt not counted).
+- **The report.** `construct explain` writes the final report in a fixed outline: how sure each period is, the
+  check's result (or "no independent check"), the known defects per period with their reasons, the open questions.
+- **Worlds of real places.** Placements carry provenance (position, orientation, footprint, each with certainty,
+  source and band), the world has its own evidence measure, and `construct footprints` stands constructs on open
+  footprints (GeoJSON or CityJSON). When the agent recognises a real place it names it and offers two ways in its
+  plan: **from the picture** (sizes from the pictures, honestly inferred) or **researched** (open footprints, heights
+  and a dossier per building, a held-out check where data allows); the choice is kept in the world, and
+  `construct explain world.json` writes its report with the licences.
+
+**The flagship path by default.** A historical construct or a world of a real place is made to the standard of the
+flagship worlds: a plan with its honest cost (a construct to this standard takes 2 to 4 hours of active work and
+usually more than one usage window), masterpiece rounds with a fresh critic each, **fast** offered as a stated draft.
+
+- **The masterpiece floor.** Two rounds without a win no longer end a masterpiece or timeboxed run while the best
+  round is below 3 on a major axis or a major defect is open; the 12-round cap and the time ceiling still do. A
+  losing version that scored clearly higher is reported as contradicting the critic's pick.
+- **New findings in the check:** `unsupported-base` (a building's mass resting on nothing for most of its base;
+  rays cast onto the real surfaces, eaves allowed to overhang), `all-inferred` (everything a guess though measured
+  evidence exists; never in picture mode), `survivors-unmeasured` (most of what survives, by volume, graded as a
+  guess though it was surveyed), and for a researched world `researched-no-data`.
+- **Pictures are asked for.** On every path the agent asks before downloading any image, listing its author and
+  licence; pictures the user attaches are copied into the project, credited, and given to every critic.
+
+**The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
+dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its
+sources; `construct_edit` sets `analogy`. When the gateway still runs an older plugin than the files on disk, every
+answer says to restart it (`plugin_stale`). The skill no longer lets the agent write its own skills for Construct
+work: what it learns goes in the report.
+
+**The MCP server.** `construct_compile` answers with a summary (a 4.5 MB construct in under 400 KB; `inline: true`
+for the whole geometry). It stays read-only unless the user gives it a folder (`--workdir DIR`, or the Claude
+Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and
+`construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
+
+**Fixes.** The renderer's headless browser removes its profile folder when it closes, and sweeps the ones killed
+runs left behind (64 folders, 103 MB, were found in one temporary folder).
+
 ## 1.3.2 — 2026-11-13
 
 - **The Hermes plugin asks before it runs a program.** *Ask before running programs* is now on by default: before
