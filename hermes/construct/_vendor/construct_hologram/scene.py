@@ -1027,7 +1027,9 @@ def _validate_into(c, scene):
 
 FACT_KEYS = {"key", "value", "unit", "certainty", "source", "note", "requirement", "tolerance", "date",
              # imported from a research dossier (dossier.py): how it was re-graded, and what the dossier said
-             "grade", "grade_reason", "band", "band_basis", "bound", "quantity", "dossier_certainty", "dossier_tolerance"}
+             "grade", "grade_reason", "band", "band_basis", "bound", "quantity", "dossier_certainty", "dossier_tolerance",
+             # the value as each of a source's disagreeing scales reads it (Gurlitt's plan against his section)
+             "readings"}
 
 
 def _dossier_fact_check(c, f, w):
@@ -1045,6 +1047,15 @@ def _dossier_fact_check(c, f, w):
             c.text(f[k], w + "." + k, 300)
     if "dossier_certainty" in f:
         c.choice(f["dossier_certainty"], CERTAINTIES, w + ".dossier_certainty")
+    if "readings" in f:   # when a source's own drawings disagree on scale, the band covers every reading
+        rd = f["readings"]
+        if not isinstance(rd, list) or not 2 <= len(rd) <= 8 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in rd):
+            c.err(w + ".readings", "expected 2..8 numbers: the value as each disagreeing scale reads it")
+        elif isinstance(f.get("value"), (int, float)):
+            need = max(abs(x - f["value"]) for x in rd)
+            if not isinstance(f.get("band"), (int, float)) or f["band"] + 1e-9 < need:
+                c.err(w + ".band", "the source's scales disagree: the band must cover every reading (at least %g)" % round(need, 4),
+                      "history", "Set \"band\" to at least %g, or say which scale is wrong and why in a note." % round(need, 4))
 
 
 def _reading_check(c, r):

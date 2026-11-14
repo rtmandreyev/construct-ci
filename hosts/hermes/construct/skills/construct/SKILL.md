@@ -33,7 +33,7 @@ alive without being noisy, or until the mode's limits are reached. Then deliver 
 | run a NetLogo model headless (the user's own, or their installed Models Library) and draw the run; N seeded runs compared | `construct_netlogo_run` |
 | draw recorded NetLogo runs (`run.jsonl`) or another view of a run's project; compare runs; no NetLogo needed | `construct_netlogo_draw` |
 | place whole constructs together in one world (a chair in a house, cars under it, a castle on a hill, a planet in the sky; worlds inside worlds), live in the chat; export it whole | `construct_world` |
-| every other subcommand (critique, rounds, trace, loft-from-traces, compare, terrain, globe, kit, audio, netlogo-plates, netlogo-film...) | `construct_command` |
+| every other subcommand (critique, rounds, trace, loft-from-traces, compare, terrain, globe, kit, audio, netlogo-plates, netlogo-film...); for then and now: dossier, period, calibrate, footprints | `construct_command` |
 
 **Change the scene with `construct_edit`**, never with scripts in a terminal, and never import Construct's own Python from the plugin's folder: `construct_check` (`fit`, and `cells` up to 600 for a finer look) and `construct_inspect` answer fit and measurement questions, so no verification script is needed. `construct_edit` takes a list of operations by part id
 (`{"op": "move", "part": "lid", "by": [0, 0.004, 0]}`, `{"op": "set", "part": "door-*", "field": "look.weight",
@@ -273,6 +273,63 @@ the user says **fast** (then one pass each, and the world says so).
    `construct_film`. Never build an engine project, a render pipeline or a bundle of your own unless the user asks
    for that file by name. Say which placements were made
    (with each critic's verdict), which came from the gallery, and what was left out.
+
+## Then and now: a historical reconstruction (only when asked)
+
+When the user asks to rebuild something as it was ("the bridge before it fell, and as it stands now", "this ruin as
+it was built"), the construct carries **periods** (THEN, NOW, any dated period between) and says of every part how it
+stands in time: surviving, lost, restored (a modern rebuild) or later. It is one ordinary construct; nothing new to
+install. Say what it costs first (research, then the construct; longer than an object) and go step by step.
+
+1. **Research a dossier yourself, in the project folder** (`dossier/`, with your file tools). Hermes stops a turn
+   after 50 web searches: use at most 40 per turn, fetch pages you already found instead of searching again, write
+   each file as soon as it has content, and say when you will continue in the next turn.
+   - `dossier/sources.json`: every source as `{id, kind, title, rights, ref, date?, licence?}`; kind is document,
+     report (excavation or survey), drawing (a measured plan or section, a historic map), reference_image, dataset,
+     measurement, reconstruction (a scholar's: an interpretation, never proof) or analogy (a surviving comparable);
+     rights public_domain, permitted (an open licence) or reference_only (copyrighted: cite its numbers, never copy).
+   - `dossier/facts.json`: published dimensions and dates as `{key, value, unit, tolerance, certainty, source,
+     note}`, plain keys (`arch-span`, `tower-height`). certainty is `verified` when you read the number in the cited
+     source (the import re-grades it), `inferred` when you worked it out (say how in the note). Where sources
+     disagree, one fact per source.
+   - `dossier/ground_truth.json`: if a **held-out source** exists, the values the result will be checked against and
+     that the build must never use: `{what, checks: [{key, value, unit, tolerance, source}]}` (a rebuilt bridge's
+     published span against a construct built from pre-war evidence; a city's 3D data against positions). Only when
+     there is one; otherwise say there is no independent check.
+   - `dossier/open_questions.md`: what the record does not settle, one line each.
+   - **Pictures: ask before downloading any image.** List the openly licensed ones you found (Wikimedia Commons: CC
+     BY, CC BY-SA, public domain) as links with their author and licence, and download only those the user agrees
+     to, into `dossier/photos/` with `credits.json` (file, page, author, licence, date, viewpoint). A user's own
+     photos are fine as they are. Never use a picture whose licence you did not read.
+2. **Import it:** `construct_command(argv=["dossier", "import", "dossier", "--build", "build", "--holdout",
+   "heldout/holdout.json"], project=...)`. Every fact is re-graded by rule (verified only for a survey or
+   excavation measurement of what survives; traced for a plan or a value reported secondhand; analogy for a
+   scholar's reconstruction), keeps what the dossier said, and gets a band from the spread between sources; the
+   held-out values go to `heldout/`. **Never read `heldout/` while building.** An `import.json` (`--config`) can
+   hold out more by source or key pattern.
+3. **Build one construct with its periods** (`construct_start` category architecture or object, then
+   `construct_edit` or your file tools; copy `build/sources.json` and `build/facts.json` into the scene). Add
+   `history: {periods: [{id: "then", label, date: "c. 1566", kind: "then"}, {id: "now", label: "Today", kind:
+   "now"}], built, claim}`; give every part `history: {state, band_m}` (a lost or restored part carries its band
+   in metres); a lost part copied from a surviving one is `"certainty": "analogy"` with `"analogy": {"of": "<that
+   part's id>", "strength": "same_building"}`. Name a view `now` that frames what stands today. Run
+   `construct_check`: it computes each part's rank and the evidence measure per period; put the grade it computes
+   in `history.claim` (it refuses a grade higher or lower than the evidence).
+4. **Show it:** `construct_build`, and put its MEDIA line in your reply. The page opens on THEN; its buttons switch to
+   NOW (lost parts sink and dissolve, return and rise), GHOSTS keeps the lost ones faint, the grade opens to its
+   bars and sources. Exports take `period` (`construct_export(format="glb", period="now")`).
+5. **Check it** when there is a held-out source. Write `ground-truth/map.json` **before** running: for each check,
+   what it is measured on and its `endpoints` in words (`{"arch-span": {"measure": "extent", "parts": "arch",
+   "axis": "x", "endpoints": "springing to springing, at the intrados"}}`; `level` for a height above the ground,
+   `count` for things standing, `unbuilt` when the check's span includes something you did not build, `not_built`
+   for a check you cannot measure). Then `construct_command(argv=["calibrate", "scene.json", "--holdout",
+   "heldout/holdout.json", "--map", "ground-truth/map.json"])`. Report the result as it is, inside or outside; never
+   change bands or the construct after seeing it.
+6. **Say it in plain words:** what survives and what is reconstructed, how each reconstructed part is known (from a
+   plan, by analogy with a surviving part, inferred), the grade for each period, the check's result in one or two
+   sentences, and the open questions. Numbers, not hedges: no "may" or "possibly" on every line. A reconstruction is
+   an evidence-shaded hypothesis, not the scholarly record; say so once. A neutral tone for war damage and sacred
+   sites. Details: `docs/HISTORICAL.md` in the release.
 
 ## NetLogo (only when asked)
 

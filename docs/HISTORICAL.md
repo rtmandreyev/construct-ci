@@ -254,6 +254,19 @@ deliberately unbuilt is mapped `not_built` and said, never counted either way; a
 unmapped. The bands are right when the truth falls inside them most of the time: wider is over-caution, narrower
 is over-claiming. A failed check is reported, never fixed by retuning bands against the held-out values.
 
+### Three rules adopted after Dresden (owner, 2026-11-13)
+
+- **A source that disagrees with itself widens the band.** When a source's own drawings disagree on scale (Gurlitt's
+  section against his plan, 8% apart), a traced value carries `readings`, its value under each scale, and its `band`
+  must cover every reading. The checker refuses a narrower band.
+- **What a drawing does not show is neither claimed nor checked.** A check whose span includes something the
+  construct does not build (the cross on a dome the drawing stops below) is mapped with `unbuilt` and reported as not
+  checked, never counted.
+- **Every check names its endpoints before the run.** A map entry without `endpoints` is reported as unmapped.
+
+Dresden's own result (0 of 6) stays recorded as it was run, before these rules; like the 1% floor, they are validated
+on fresh sites, not on the figures already seen.
+
 ## The footprint importer
 
 ```sh

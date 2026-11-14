@@ -521,11 +521,13 @@ def audit(scene, geometry, add, errors, warnings, info):
         size, shape = _axes(sp)
         kind = source_kind.get(sp.get("source"))
         drawn = {"traced", "verified"} & {size, shape}   # the cited drawing already gives one axis: it is accounted for
-        for axis, v in (("size", size), ("shape", shape)):
-            if v == "inferred" and kind in SHAPE_SOURCES and not drawn:
-                add(errors, "underclaim", sp["id"],
-                    "its %s is inferred, but it cites %s (%s), which gives it: claim it as traced or verified, or move "
-                    "that source to history.sources if it does not show this part" % (axis, sp.get("source"), kind))
+        weak = [axis for axis, v in (("size", size), ("shape", shape)) if v == "inferred"]
+        if weak and kind in SHAPE_SOURCES and not drawn:
+            add(errors, "underclaim", sp["id"],
+                "its %s %s inferred, but it cites %s (%s), which gives %s: claim %s as traced or verified, or move "
+                "that source to history.sources if it does not show this part" % (
+                    " and ".join(weak), "are" if len(weak) > 1 else "is", sp.get("source"), kind,
+                    "them" if len(weak) > 1 else "it", "them" if len(weak) > 1 else "it"))
         if size == "inferred" and any(facts.get(b, {}).get("certainty") == "verified" and
                                       facts.get(b, {}).get("unit") in ("m", "mm", "cm") for b in sp.get("basis", [])):
             add(warnings, "underclaim", sp["id"],
@@ -858,8 +860,10 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
     """Each held-out check against the construct: what the construct says, its band, and whether the truth falls
     inside. mapping: {check key: {"measure": "extent" | "distance" | "count", "parts": glob (extent, count) or
     ["a", "b"] (distance), "axis": x|y|z (extent; distance: omit for the straight line), "period": id,
-    "band_from": part id (default: the largest band among the parts measured)}}. A check with no mapping is
-    reported as unmapped, never silently dropped."""
+    "band_from": part id (default: the largest band among the parts measured), "endpoints": what the check runs
+    between, named before the run (required), "unbuilt": what of the truth's span the construct does not build (then
+    the check is said, not counted)}}. A check with no mapping, or no endpoints, is reported as unmapped, never
+    silently dropped."""
     hypothesis = hypothesis or default_hypothesis(scene)
     parts = {p["id"]: p for p in scene["parts"]}
     rows = []
@@ -872,6 +876,13 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
             continue
         if m["measure"] == "not_built":   # deliberately left out (an open question): said, not counted either way
             rows.append(dict(row, status="not built: " + m.get("why", "")))
+            continue
+        if not m.get("endpoints"):   # every check names what it runs between, before the run
+            rows.append(dict(row, status="unmapped: the map names no endpoints for this check"))
+            continue
+        row["endpoints"] = m["endpoints"]
+        if m.get("unbuilt"):   # the truth's span includes what the construct does not build (a cross the drawing omits)
+            rows.append(dict(row, status="not checked: the construct does not build " + m["unbuilt"]))
             continue
         period = m.get("period") or default_period(scene)
         if m["measure"] == "count":
@@ -920,8 +931,9 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
 
 
 def format_calibration(rep):
-    out = ["calibration (%s): %s of %s held-out checks inside their bands%s" % (
-        rep["hypothesis"], rep["inside"], rep["checked"], " (%.0f%%)" % (100 * rep["rate"]) if rep["rate"] is not None else "")]
+    out = ["calibration%s: %s of %s held-out checks inside their bands%s" % (
+        " (%s)" % rep["hypothesis"] if rep["hypothesis"] else "", rep["inside"], rep["checked"],
+        " (%.0f%%)" % (100 * rep["rate"]) if rep["rate"] is not None else "")]
     for r in rep["checks"]:
         if r["status"] != "checked":
             out.append("  %-40s %s" % (r["key"], r["status"]))

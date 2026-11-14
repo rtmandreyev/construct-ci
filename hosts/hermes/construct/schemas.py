@@ -143,6 +143,10 @@ EXPORT = _tool(
                  "description": "glb/obj physics: glued = what stays put is one body, each door or lid one more on its "
                                 "hinge; loose = pieces that break apart and settle."},
          colliders={"type": "boolean", "description": "glb/obj: a box collider per part."},
+         period={"type": "string", "description": "A historical construct (then and now): the period to export, by id "
+                                                  "(e.g. now). Default: its default period, usually then."},
+         hypothesis={"type": "string", "description": "A historical construct with competing reconstructions: the "
+                                                      "hypothesis to export, by id. Default: its default one."},
          wire={"type": "string", "enum": ["edges", "tubes", "seams", "none"],
                "description": "glb/obj line art: edges (default), tubes (thin geometry), seams (design lines as dark "
                               "seams; with merge for a game prop) or none."},

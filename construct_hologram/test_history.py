@@ -514,6 +514,33 @@ class Dossier(unittest.TestCase):
         self.assertTrue(any(x["code"] == "overclaim" and "graded at most analogy" in x["message"] for x in e["errors"]), e["errors"])
 
 
+class DresdenRule(unittest.TestCase):
+    """Adopted by the owner after Dresden (2026-11-13): disagreeing scales widen the band; what a check runs between is
+    named before the run; a span the construct does not build is said, not counted."""
+
+    def test_a_band_covers_every_scale_reading(self):
+        s = ruin()
+        f = {"key": "finial-top", "value": 78.52, "unit": "m", "certainty": "inferred", "grade": "traced",
+             "band": 1.09, "readings": [78.52, 85.0], "source": "plan"}
+        s["facts"].append(f)
+        self.assertIn("must cover every reading (at least 6.48)", errs(s))
+        f["band"] = 6.5
+        self.assertEqual(errs(s), "")
+
+    def test_a_check_names_its_endpoints_and_an_unbuilt_span_is_not_counted(self):
+        s = ruin()
+        hold = {"checks": [{"key": "height-to-cross", "value": 12.0, "unit": "m"},
+                           {"key": "length", "value": 20.0, "unit": "m"}]}
+        r = history.calibrate(s, scene.compile_scene(s), hold, {
+            "height-to-cross": {"measure": "extent", "parts": "*", "axis": "y", "endpoints": "the ground to the top of the cross",
+                                "unbuilt": "the cross (the drawing does not show it)"},
+            "length": {"measure": "extent", "parts": "stylobate", "axis": "x"}})
+        by = {c["key"]: c for c in r["checks"]}
+        self.assertTrue(by["height-to-cross"]["status"].startswith("not checked: the construct does not build the cross"))
+        self.assertEqual(by["length"]["status"], "unmapped: the map names no endpoints for this check")
+        self.assertEqual(r["checked"], 0)
+
+
 class Calibration(unittest.TestCase):
     def test_the_truth_inside_or_outside_the_bands(self):
         s = ruin()
@@ -525,10 +552,11 @@ class Calibration(unittest.TestCase):
                            {"key": "cella", "value": 2, "unit": "count"},
                            {"key": "unmapped", "value": 1, "unit": "count"}]}
         s["parts"][0]["history"]["band_m"] = 0.05
-        m = {"len": {"measure": "extent", "parts": "stylobate", "axis": "x"},
-             "far": {"measure": "extent", "parts": "stylobate", "axis": "x"},
-             "standing": {"measure": "count", "parts": "col-standing", "period": "now"},
-             "spacing": {"measure": "distance", "parts": ["col-standing", "col-lost"], "axis": "x"},
+        e = "the stylobate's west edge to its east edge"
+        m = {"len": {"measure": "extent", "parts": "stylobate", "axis": "x", "endpoints": e},
+             "far": {"measure": "extent", "parts": "stylobate", "axis": "x", "endpoints": e},
+             "standing": {"measure": "count", "parts": "col-standing", "period": "now", "endpoints": "standing columns"},
+             "spacing": {"measure": "distance", "parts": ["col-standing", "col-lost"], "axis": "x", "endpoints": "axis to axis"},
              "cella": {"measure": "not_built", "why": "an open question"}}
         r = history.calibrate(s, scene.compile_scene(s), hold, m)
         by = {c["key"]: c for c in r["checks"]}
@@ -539,7 +567,7 @@ class Calibration(unittest.TestCase):
         self.assertEqual(by["unmapped"]["status"], "unmapped")
         self.assertEqual((r["checked"], r["inside"]), (4, 3))
         lvl = history.calibrate(s, scene.compile_scene(s), {"checks": [{"key": "roof", "value": 7.0, "unit": "m"}]},
-                                {"roof": {"measure": "level", "parts": "roof-flat", "edge": "bottom"}})
+                                {"roof": {"measure": "level", "parts": "roof-flat", "edge": "bottom", "endpoints": "ground to the roof's underside"}})
         self.assertAlmostEqual(lvl["checks"][0]["construct"], 7.0)   # the flat roof's underside, 7 m above the ground
         self.assertIn("3 of 4 held-out checks inside", history.format_calibration(r)[0])
 

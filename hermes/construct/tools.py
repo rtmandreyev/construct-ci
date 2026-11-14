@@ -588,6 +588,7 @@ def _export(args, wait):
         mats = _materials(args, scene, exports)
         if mats:
             argv += ["--materials", mats]
+        argv += _period_args(args)
     elif fmt in ("stl", "3mf"):
         argv = ["print", str(scene), "--out", str(target)]
         size, scale, fit = _number(args, "size_mm", 5, 2000), _number(args, "scale", 1, 10000), _bool(args, "fit")
@@ -607,6 +608,7 @@ def _export(args, wait):
             argv.append("--exact")
         if _choice(args, "lines", ["none", "engrave", "raised"]):
             argv += ["--lines", args["lines"]]
+        argv += _period_args(args)
     else:
         found = runtime.programs().get("freecad")
         if not found:
@@ -617,10 +619,23 @@ def _export(args, wait):
             step = target.with_suffix(".step")
             argv += ["--step", str(step)]
             extra_files.append(str(step))
+        argv += _period_args(args)
     label = "%s export of %s" % (fmt, slug)
     job_id = jobs.start("export", "cli", argv, project=slug, label=label, cwd=folder,
                         finish={"slug": slug, "file": str(target), "format": fmt, "extra": extra_files})
     return _waited(job_id, "export", wait, label)
+
+
+def _period_args(args):
+    """A historical construct's period and hypothesis to export (each export is one period: its default otherwise)."""
+    out = []
+    for k in ("period", "hypothesis"):
+        v = args.get(k)
+        if v is not None:
+            if not isinstance(v, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", v):
+                raise ConstructError("%s must be the id of one of the construct's %s" % (k, "periods" if k == "period" else "hypotheses"))
+            out += ["--" + k, v]
+    return out
 
 
 def _materials(args, scene, exports):
@@ -803,15 +818,20 @@ def job(args):
 
 COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "print", "kit", "freecad", "trace",
             "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "audio", "video", "netlogo",
-            "netlogo-instrument", "netlogo-compare", "netlogo-plates", "netlogo-film", "prompts"}
+            "netlogo-instrument", "netlogo-compare", "netlogo-plates", "netlogo-film", "prompts",
+            # historical mode (docs/HISTORICAL.md): one period as a plain construct, a dossier into build input, the
+            # check against a held-out source, a world placed on surveyed footprints
+            "period", "dossier", "calibrate", "footprints"}
 NETWORK = {"author": "it drafts with a model over the network", "trace-image": "it sends images to a model over the network"}
 # what Construct's parser makes of a command line (whole option names only), by the argument it sets
 WRITES = {"out": "--out", "output": "--output", "overlay": "--overlay", "into": "--into", "glb": "--glb", "csv": "--csv",
-          "materials_out": "--materials-out", "blend": "--blend", "dir": "--dir", "step": "--step"}
+          "materials_out": "--materials-out", "blend": "--blend", "dir": "--dir", "step": "--step",
+          "build": "--build", "holdout": "--holdout", "json": "--json"}
 NETWORK_ARGS = {"base_url": "--base-url", "critic_base_url": "--critic-base-url", "key_env": "--key-env",
                 "critic_key_env": "--critic-key-env", "critic_model": "--critic-model"}
 PROGRAM_ARGS = {"freecad": "--freecad", "blender": "--blender"}
-READS = {"request_file": "--request-file"}   # files read whole into what Construct writes: from inside the project
+READS = {"request_file": "--request-file",   # files read whole into what Construct writes: from inside the project
+         "config": "--config", "map": "--map"}
 
 
 def parsed(argv):
@@ -948,6 +968,13 @@ def command(args):
         scene_arg = values.get("scene")
     elif sub == "rounds" and values.get("action") == "start" and values.get("args"):
         scene_arg = values["args"][0]
+    if sub == "footprints":   # it writes the world it places (with --force, in place): that world is a project's
+        scene_arg = values.get("out") or values.get("world")
+    if sub in ("dossier", "footprints"):   # the dossier, the footprint data: read from inside the project
+        for v in ([values.get("data")] if sub == "footprints" else (values.get("paths") or [])):
+            if isinstance(v, str) and v and not runtime.inside(where(v), roots):
+                raise ConstructError("%s reads %s, outside the project and the plugin's data folder; put it inside the "
+                                     "project (a relative path)" % (sub, v))
     if isinstance(scene_arg, str) and not runtime.inside(where(scene_arg), roots):
         raise ConstructError("%s writes beside the scene; copy %s into a project first (construct_start from_path)" %
                              (sub, scene_arg))
