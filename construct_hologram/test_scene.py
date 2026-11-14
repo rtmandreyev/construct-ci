@@ -1133,13 +1133,62 @@ class Evaluation(unittest.TestCase):
 class McpV2(unittest.TestCase):
     """The v2 tools of the MCP server: read-only, JSON in, JSON out."""
 
-    def session(self, calls):
+    def session(self, calls, workdir=None, raw=False):
         msgs = [{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}}]
         msgs += [{"jsonrpc": "2.0", "id": i + 1, "method": "tools/call", "params": {"name": n, "arguments": a}}
                  for i, (n, a) in enumerate(calls)]
-        r = subprocess.run([sys.executable, "-I", str(HERE / "server.py")], input="".join(json.dumps(m) + "\n" for m in msgs),
-                           capture_output=True, text=True, timeout=120)
-        return [json.loads(x) for x in r.stdout.splitlines() if x.strip()][1:]
+        env = {k: v for k, v in os.environ.items() if k != "CONSTRUCT_MCP_WORKDIR"}
+        r = subprocess.run([sys.executable, "-I", str(HERE / "server.py")] + (["--workdir", str(workdir)] if workdir else []),
+                           input="".join(json.dumps(m) + "\n" for m in msgs), capture_output=True, text=True, timeout=300,
+                           env=env)
+        out = [json.loads(x) for x in r.stdout.splitlines() if x.strip()]
+        return (out, r.stdout) if raw else out[1:]
+
+    def test_compile_answers_with_a_summary_and_the_geometry_only_on_request(self):
+        big = studio.load(str(HERE.parent / "examples" / "kestrel-v2" / "scene.json"))   # 4.5 MB of geometry inline
+        (out, stdout) = self.session([("construct_compile", {"document": big}),
+                                      ("construct_compile", {"document": json.loads((EXAMPLES / "cd.json").read_text()),
+                                                             "inline": True})], raw=True)
+        first = out[1]["result"]["structuredContent"]
+        self.assertEqual(first["format"], "construct-geometry-summary")
+        self.assertEqual(first["parts_total"], len(scene.compile_scene(big)["parts"]))
+        self.assertTrue(first["articulations"])
+        self.assertLess(len(stdout.splitlines()[1].encode("utf-8")), 400 * 1024)   # a few hundred KB, not megabytes
+        self.assertEqual(out[2]["result"]["structuredContent"]["format"], "construct-geometry")
+        self.assertIn("output folder", out[0]["result"]["instructions"])
+
+    def test_without_a_folder_nothing_is_written_and_the_folder_tools_say_how(self):
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        out = self.session([("construct_review", {"document": doc}), ("construct_rounds", {"action": "status"}),
+                            ("construct_export", {"document": doc})])
+        for o in out[:2]:
+            self.assertTrue(o["result"]["isError"])
+            self.assertIn("--workdir DIR", o["result"]["structuredContent"]["error"])
+        self.assertIn("glb_base64", out[2]["result"]["structuredContent"])   # inline, as before
+
+    def test_with_a_folder_files_are_written_there_and_the_rounds_run(self):
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            out = self.session([("construct_compile", {"document": doc, "project": "disc"}),
+                                ("construct_export", {"document": doc, "project": "disc"}),
+                                ("construct_rounds", {"action": "start", "project": "disc", "document": doc,
+                                                      "request": "a compact disc"}),
+                                ("construct_rounds", {"action": "status", "project": "disc"}),
+                                ("construct_rounds", {"action": "start", "project": "other", "document": doc,
+                                                      "references": ["/etc/hosts"]}),
+                                ("construct_rounds", {"action": "record", "project": "disc"}),
+                                ("construct_compile", {"document": doc, "project": "../escape"})], workdir=d)
+            res = [o["result"] for o in out]
+            files = res[0]["structuredContent"]["files"]
+            self.assertTrue(Path(files["geometry"]).is_file() and Path(files["scene"]).is_file())
+            self.assertTrue(Path(res[1]["structuredContent"]["files"]["glb"]).is_file())
+            self.assertNotIn("glb_base64", res[1]["structuredContent"])
+            self.assertEqual(res[2]["structuredContent"]["exit"], 0, res[2])
+            self.assertTrue(Path(d, "disc", "state.json").is_file())
+            self.assertEqual(res[3]["structuredContent"]["exit"], 0)
+            self.assertIn("outside the output folder", res[4]["structuredContent"]["error"])   # it reads nothing outside
+            self.assertIn("critic's answer", res[5]["structuredContent"]["error"])
+            self.assertTrue(Path(res[6]["structuredContent"]["files"]["scene"]).resolve().is_relative_to(Path(d).resolve()))
 
     def test_limits_for_hosts(self):
         out = self.session([("construct_limits", {}),
@@ -1173,7 +1222,7 @@ class McpV2(unittest.TestCase):
         self.assertEqual(res[2]["variant"], "can")
         self.assertIn("vessel", res[3]["archetypes"])
         self.assertEqual(res[4]["format"], "construct-scene")
-        self.assertEqual((res[5]["format"], res[5]["contract"]), ("construct-geometry", "construct/0.2"))
+        self.assertEqual((res[5]["format"], res[5]["contract"]), ("construct-geometry-summary", "construct/0.2"))
         self.assertTrue(out[6]["result"]["isError"])
         self.assertEqual(out[7]["error"]["code"], -32602)
 

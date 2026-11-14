@@ -40,7 +40,7 @@ adapter reads each thing, with a tested template that writes a parts sheet and a
 | | What it is |
 | --- | --- |
 | **Command line** | `python3 construct_hologram/cli.py <command>`: `new`, `params`, `check`, `build`, `review`, `export`, `print`, `kit`, `freecad`, `video`, `audio`, `critique`, `rounds`, `trace`, `compare`, `terrain`, `globe`, the `netlogo` commands and more ([the list](../DEVELOPMENT.md#the-command-line)) |
-| **MCP server** | `construct_hologram/server.py`, over stdio: `construct_diagnose`, `construct_params_template`, `construct_expand_params`, `construct_compile`, `construct_limits`, `construct_export`, `construct_print`, `construct_netlogo_instrument`, `construct_netlogo_draw`. They read the JSON they are given; no file access, no network |
+| **MCP server** | `construct_hologram/server.py`, over stdio: `construct_diagnose`, `construct_params_template`, `construct_expand_params`, `construct_compile`, `construct_limits`, `construct_export`, `construct_print`, `construct_review`, `construct_rounds`, `construct_netlogo_instrument`, `construct_netlogo_draw`. Read-only unless you give it a folder (`--workdir DIR`): then exports are written there, and the review renders and the masterpiece rounds run inside it; no network |
 | **Agent skills** | the Claude Code skill and the Hermes skill (`python3 construct_hologram/package.py --out dist`), and the same rules as prompts for other models (`construct_hologram/prompts/`) |
 | **Any OpenAI-compatible model** | `construct author "request" --base-url … --model … --key-env …` runs the whole loop: write, check, repair, build |
 | **Hermes plugin** | thirteen tools, a `/construct` command and a skill with tutorials ([what it does and touches](../../hosts/hermes/construct/README.md)) |

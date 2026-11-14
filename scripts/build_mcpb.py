@@ -67,8 +67,16 @@ def manifest():
             "type": "python",
             "entry_point": "construct_hologram/server.py",
             "mcp_config": {"command": "python3", "args": ["${__dirname}/construct_hologram/server.py"],
+                           "env": {"CONSTRUCT_MCP_WORKDIR": "${user_config.workdir}"},
                            "platform_overrides": {"win32": {"command": "python"}}},
         },
+        # read-only unless the user chooses a folder: then exports are written there and the review renders and
+        # the masterpiece rounds work inside it
+        "user_config": {"workdir": {"type": "directory", "title": "Output folder",
+                                    "description": "Optional. A folder Construct may write in: exported models, review "
+                                                   "renders and masterpiece rounds go here. Left empty, Construct only "
+                                                   "reads what it is given and writes nothing.",
+                                    "required": False}},
         "tools": [{"name": t["name"], "description": t["description"].split(". ")[0].rstrip(".") + "."}
                   for t in mcp_server.TOOLS],
         "compatibility": {"platforms": ["darwin", "win32", "linux"], "runtimes": {"python": ">=3.10"}},

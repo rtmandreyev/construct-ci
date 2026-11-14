@@ -151,12 +151,29 @@ a traced outline. See [`skill/references/tracing.md`](../construct_hologram/skil
 | `construct_diagnose` | checks a draft (raw model text or parsed JSON) and returns the report above |
 | `construct_params_template` | a parameter document for an archetype and variant (no arguments: the list) |
 | `construct_expand_params` | the full scene a parameter document builds |
-| `construct_compile` | compiled `construct-geometry` for a scene or parameter document |
+| `construct_compile` | a summary of the compiled construct (counts, bounds, parts, articulations, views, the check's warnings); `inline: true` returns the whole `construct-geometry` |
+| `construct_export` | glTF or OBJ: inline (base64 or text), or, with an output folder, a file there |
+| `construct_print` | a watertight 3MF or STL to print |
+| `construct_review` | the review renders (hero, contact sheets of the canonical views, solid, open) as PNGs in the folder, a few inline (output folder and Chrome needed) |
+| `construct_rounds` | the masterpiece loop: `start`, then per round `change`, `packet` (a sealed folder for a critic), `record` (its answer), `status`, `report` (output folder needed) |
 | `construct_limits` | a mode's limits, with overrides or the words in a request, for the host to enforce |
+| `construct_netlogo_instrument`, `construct_netlogo_draw` | a NetLogo model's run recorded and drawn in time |
 | `hologram_template`, `hologram_validate`, `hologram_compile` | the legacy v0.1 construction sheets |
 
-The tools read only the JSON they are given: no file access, rendering or network. The 0.2
-pre-release names (`hologram_diagnose`, `hologram_params_template`, `hologram_expand_params`,
+**Read-only unless you give it a folder.** By default the tools read only the JSON they are given: no file access,
+no rendering, no network, no processes. Give the server a folder it may write in, `--workdir DIR` in its args or
+`CONSTRUCT_MCP_WORKDIR=DIR` in its env (Claude Desktop: the extension's Output folder setting), and compile and
+export write their files there (the answer carries the path, not megabytes: an MCP client stops at a few MB), and
+`construct_review` and `construct_rounds` work inside it (one project folder each, named by `project` or the scene's
+id; nothing outside the folder is read, reference pictures included). Without it, those two answer how to turn it
+on.
+
+**The critic, through MCP.** `construct_rounds packet` seals a packet folder; ONE fresh critic that has not seen the
+work judges it: a subagent if the host can start one, a second model, or the user, given only that folder and its
+instructions. Its answer goes back through `construct_rounds record`. The agent never judges its own packet. The
+server's `initialize` answer carries these instructions for the host.
+
+The 0.2 pre-release names (`hologram_diagnose`, `hologram_params_template`, `hologram_expand_params`,
 `hologram_compile_scene`) still answer for one release.
 
 ## Building your own runner
