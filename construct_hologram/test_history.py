@@ -247,6 +247,16 @@ class Compiled(unittest.TestCase):
         for a in ("identity", "size", "shape"):
             self.assertTrue(0 <= m["then"]["axes"][a] <= 1)
 
+    def test_a_lost_part_traced_on_a_drawing_is_documented(self):
+        part = {"certainty": {"size": "traced", "shape": "traced"}, "source": "plan", "history": {"state": "lost"}}
+        self.assertEqual(history.axis_scores(ruin(), part, evidence=1)[0], 0.85)   # it was there: the drawing shows it
+        mixed = {"certainty": {"size": "traced", "shape": "inferred"}, "source": "plan", "history": {"state": "lost", "band_m": 1}}
+        s = ruin()
+        s["parts"].append(dict(mixed, id="cornice", role="structure", shape={"type": "box", "size": [20, 0.5, 8]},
+                               at=[0, 9.5, 0], stage=2))
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertFalse(any(e["code"] == "underclaim" and e["part"] == "cornice" for e in r["errors"]), r["errors"])
+
     def test_the_measure_is_weighted_by_built_volume(self):
         s = ruin()
         s["parts"][0]["shape"]["size"] = [20, 0.1, 8]   # a thin stylobate weighs less against the lost columns
@@ -528,6 +538,9 @@ class Calibration(unittest.TestCase):
         self.assertEqual(by["cella"]["status"], "not built: an open question")
         self.assertEqual(by["unmapped"]["status"], "unmapped")
         self.assertEqual((r["checked"], r["inside"]), (4, 3))
+        lvl = history.calibrate(s, scene.compile_scene(s), {"checks": [{"key": "roof", "value": 7.0, "unit": "m"}]},
+                                {"roof": {"measure": "level", "parts": "roof-flat", "edge": "bottom"}})
+        self.assertAlmostEqual(lvl["checks"][0]["construct"], 7.0)   # the flat roof's underside, 7 m above the ground
         self.assertIn("3 of 4 held-out checks inside", history.format_calibration(r)[0])
 
 

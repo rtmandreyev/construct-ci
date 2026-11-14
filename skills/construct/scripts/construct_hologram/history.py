@@ -422,7 +422,7 @@ def axis_scores(scene, part, evidence=None, has_sources=None):
         ident = 1.0
     elif "decorative" in (size, shape):
         ident = 0.0
-    elif "verified" in (size, shape) or "user_supplied" in (size, shape) or \
+    elif {"verified", "user_supplied", "traced"} & {size, shape} or \
             (has_sources if has_sources is not None else bool(sources_of(scene, part))) and \
             not (size == shape == "analogy") and (evidence or 2) >= 2:
         ident = 0.85
@@ -520,8 +520,9 @@ def audit(scene, geometry, add, errors, warnings, info):
     for sp in scene["parts"]:
         size, shape = _axes(sp)
         kind = source_kind.get(sp.get("source"))
+        drawn = {"traced", "verified"} & {size, shape}   # the cited drawing already gives one axis: it is accounted for
         for axis, v in (("size", size), ("shape", shape)):
-            if v == "inferred" and kind in SHAPE_SOURCES:
+            if v == "inferred" and kind in SHAPE_SOURCES and not drawn:
                 add(errors, "underclaim", sp["id"],
                     "its %s is inferred, but it cites %s (%s), which gives it: claim it as traced or verified, or move "
                     "that source to history.sources if it does not show this part" % (axis, sp.get("source"), kind))
@@ -884,6 +885,15 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
                     continue
                 k = AXIS[m["axis"]]
                 val = max(b["max"][k] for _, b in bs) - min(b["min"][k] for _, b in bs) - m.get("less", 0.0)
+                measured = {gp["id"] for gp, _ in bs}
+            elif m["measure"] == "level":   # a part's top or bottom above the ground (the lowest point standing in the period)
+                bs = _boxes(geometry, m["parts"], period, scene, hypothesis)
+                if not bs:
+                    rows.append(dict(row, status="no parts", period=period))
+                    continue
+                ground = min(b["min"][1] for _, b in _boxes(geometry, "*", period, scene, hypothesis))
+                edge = max(b["max"][1] for _, b in bs) if m.get("edge", "top") == "top" else min(b["min"][1] for _, b in bs)
+                val = edge - ground
                 measured = {gp["id"] for gp, _ in bs}
             else:   # distance between the centres of two parts (their first copies)
                 a, b = (_boxes(geometry, x, period, scene, hypothesis) for x in m["parts"])
