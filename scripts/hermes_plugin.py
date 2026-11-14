@@ -45,7 +45,7 @@ def _stock():
     return mod
 
 
-VIEWER = ("hologram.js", "film.js", "reading.js", "template.html")
+VIEWER = ("hologram.js", "film.js", "reading.js", "history.js", "template.html")
 PROMPT_EXAMPLES = ("case-jewel.params.json", "book.json")   # the prompts module quotes these
 THREE = ROOT / "hosts" / "hermes" / "three" / "three-bundle.min.js"
 THREE_MARK = "/*__THREE_BUNDLE__*/"

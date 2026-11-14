@@ -22,7 +22,14 @@ AUDIT_HINTS = {
     "floating": "Move the part so its box touches what holds it (a centred box sits half its height above "
                 "its \"at\"; use \"anchor\": \"base\" to stand it on \"at\"), or set \"floating\": true only if it truly hovers.",
     "stage-order": "Give the part a stage equal to or later than the part it rests on.",
-    "overclaim": "Lower the part's size certainty to the weakest certainty among its basis facts, or cite a source.",
+    "overclaim": "Claim no more than the evidence gives: lower the part's size certainty to the weakest certainty among "
+                 "its basis facts, or cite a source; a claimed grade above the audit's measure comes down to it.",
+    "underclaim": "Claim at the strongest level the evidence supports: an axis a cited plan, survey or dataset gives is "
+                  "traced or verified, not inferred (move a source that does not show this part to history.sources); a "
+                  "claimed grade below the audit's measure goes up to it.",
+    "no-claim": "State the grade the audit computes in history.claim (one per period, or one for all).",
+    "date": "Leave the placement out of the period it postdates (its periods), or correct the date.",
+    "no-provenance": "Give the placement provenance: its tier and its position's certainty, source and band_m.",
     "accuracy": "Use subject.accuracy \"generic\" (a typical example) unless key parts rest on evidence, or "
                 "\"original\" for a new design with nothing real to reconstruct.",
     "decorative-identity": "Designed parts of a requested object are \"inferred\", not \"decorative\".",

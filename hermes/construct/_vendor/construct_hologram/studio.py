@@ -679,6 +679,55 @@ def add_commands(sub):
     p.add_argument("--fps", type=int, default=24, help="frames per second of the features (match the video's)")
     p.add_argument("--scale", choices=("track", "fixed"), default="track",
                    help="track (default): each track mapped to its own loudness range; fixed: the older -40..-10 dB window")
+    # historical constructs (docs/HISTORICAL.md): every export can be made of any period, under any hypothesis
+    for name in ("export", "print", "kit", "freecad"):
+        sp = sub.choices[name]
+        sp.add_argument("--period", help="a historical construct: the period to make (default: its default period, "
+                                         "usually THEN); e.g. now")
+        sp.add_argument("--hypothesis", help="a historical construct: the hypothesis to make (default: its default)")
+    p = sub.add_parser("period", help="a historical construct as a plain construct of one period (and hypothesis), "
+                                      "for any command that reads a scene (docs/HISTORICAL.md)")
+    p.add_argument("scene")
+    p.add_argument("--period", help="the period's id (default: the construct's default period)")
+    p.add_argument("--hypothesis", help="the hypothesis's id (default: the construct's default)")
+    p.add_argument("--out", help="where to write the scene (default: print it)")
+    p.add_argument("--force", action="store_true")
+    p = sub.add_parser("dossier", help="a research dossier into a construct's build input: every fact re-graded, bands "
+                                       "from the spread between sources, the ground truth held out (docs/HISTORICAL.md)")
+    p.add_argument("op", choices=("import", "check"))
+    p.add_argument("paths", nargs="+", help="import: the dossier folder; check: build files or folders")
+    p.add_argument("--config", help="import: the site's import file (overrides with reasons, the held-out set)")
+    p.add_argument("--build", help="import: the build input folder to write")
+    p.add_argument("--holdout", required=True, help="the held-out file: written by import, read by check")
+    p = sub.add_parser("calibrate", help="a historical construct against its held-out ground truth: how often the truth "
+                                         "falls inside the bands (docs/HISTORICAL.md)")
+    p.add_argument("scene")
+    p.add_argument("--holdout", required=True, help="the held-out file (construct dossier import wrote it)")
+    p.add_argument("--map", required=True, help="which part, extent, distance or count each check is measured on")
+    p.add_argument("--hypothesis", help="the hypothesis to check (default: the construct's default)")
+    p.add_argument("--json", help="also write the result here")
+    p = sub.add_parser("footprints", help="place a world's constructs on surveyed footprints (GeoJSON or CityJSON): "
+                                          "verified positions, orientations and footprints (docs/HISTORICAL.md)")
+    p.add_argument("world", help="the world (construct-world JSON) to place into")
+    p.add_argument("data", help="a GeoJSON FeatureCollection of footprint polygons, or a CityJSON file")
+    p.add_argument("--match", action="append", default=[], metavar="PLACEMENT=FEATURE",
+                   help="which feature a placement stands on: the feature's id, or the value of --key (repeatable)")
+    p.add_argument("--key", help="the feature property that names it (default: the feature's id)")
+    p.add_argument("--source", required=True, help="the world source id the footprints come from (added if --source-title)")
+    p.add_argument("--source-title", help="adds the source to the world: its title (a citation)")
+    p.add_argument("--source-ref", help="the source's URL")
+    p.add_argument("--rights", default="permitted", choices=scene_mod.SOURCE_RIGHTS)
+    p.add_argument("--licence", help="the open-data licence (e.g. \"dl-de/by-2-0\", \"CC BY 4.0\")")
+    p.add_argument("--band", type=float, required=True, help="the data's stated positional accuracy, in metres")
+    p.add_argument("--certainty", choices=("verified", "traced"), default="verified",
+                   help="verified: survey, cadastre or LOD2 data (default); traced: digitised from a historic map")
+    p.add_argument("--origin", nargs=2, type=float, metavar=("X", "Y"),
+                   help="projected data (metres): the data coordinates of the world's origin (default: the world's "
+                        "origin lat/lon for WGS84 GeoJSON, else the first matched footprint's centre)")
+    p.add_argument("--yaw-offset", type=float, default=0.0,
+                   help="degrees added to each placement's yaw (if the constructs' fronts do not face +Z)")
+    p.add_argument("--out", help="write the placed world here (default: overwrite the world with --force)")
+    p.add_argument("--force", action="store_true")
 
 
 def export_errors():
@@ -692,11 +741,84 @@ def printing_list(ids):
 
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
-            "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare")
+            "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
+            "period", "footprints", "dossier", "calibrate")
+
+
+def state(args):
+    """The scene a command reads: a historical construct as the period (and hypothesis) asked for, else its default
+    period; any other construct as it is."""
+    from . import history
+    try:
+        return history.select(load(args.scene), getattr(args, "period", None), getattr(args, "hypothesis", None))
+    except ValueError as exc:
+        raise scene_mod.SceneError(str(exc))
 
 
 def run(args):
     try:
+        if args.command == "period":
+            from . import history
+            s = state(args)
+            if not history.is_historical(load(args.scene)):
+                raise scene_mod.SceneError("%s has no history: it has no periods to choose from" % args.scene)
+            text = json.dumps(s, indent=2, ensure_ascii=False) + "\n"
+            if args.out:
+                _write(args.out, text, args.force)
+                sys.stdout.write("wrote %s: %s, %d parts\n" % (args.out, s["title"], len(s["parts"])))
+            else:
+                sys.stdout.write(text)
+            return 0
+        if args.command == "calibrate":
+            from . import history
+            s = load(args.scene)
+            res = history.calibrate(s, scene_mod.compile_scene(s), json.loads(Path(args.holdout).read_text()),
+                                    json.loads(Path(args.map).read_text()), args.hypothesis)
+            for line in history.format_calibration(res):
+                sys.stdout.write(line + "\n")
+            if args.json:
+                _write(args.json, json.dumps(res, indent=2, ensure_ascii=False) + "\n", True)
+            return 0
+        if args.command == "dossier":
+            from . import dossier
+            try:
+                if args.op == "import":
+                    if not args.build:
+                        raise dossier.DossierError("import writes the build input: give --build")
+                    cfg = json.loads(Path(args.config).read_text()) if args.config else {}
+                    res = dossier.import_dossier(args.paths[0], cfg)
+                    dossier.write(res, args.build, args.holdout)
+                    leaks = dossier.check_build([args.build], args.holdout)
+                    for line in dossier.summary(res):
+                        sys.stdout.write(line + "\n")
+                    if leaks:
+                        raise dossier.DossierError("held-out keys in the build input: " + ", ".join(leaks))
+                    return 0
+                leaks = dossier.check_build(args.paths, args.holdout)
+                if leaks:
+                    sys.stderr.write("dossier check: held-out facts reached the build input:\n  " + "\n  ".join(leaks) + "\n")
+                    return 1
+                sys.stdout.write("dossier check: no held-out fact in the build input\n")
+                return 0
+            except dossier.DossierError as exc:
+                sys.stderr.write("dossier: %s\n" % exc)
+                return 1
+        if args.command == "footprints":
+            from . import footprints
+            try:
+                doc, rep = footprints.place_file(args.world, args.data, dict(m.split("=", 1) for m in args.match),
+                                                 key=args.key, source=args.source, band=args.band,
+                                                 certainty=args.certainty, origin=args.origin,
+                                                 yaw_offset=args.yaw_offset, source_title=args.source_title,
+                                                 source_ref=args.source_ref, rights=args.rights, licence=args.licence)
+            except footprints.FootprintError as exc:
+                sys.stderr.write("footprints: %s\n" % exc)
+                return 1
+            out = args.out or args.world
+            _write(out, json.dumps(doc, indent=2, ensure_ascii=False) + "\n", args.force)
+            for line in footprints.format_report(rep):
+                sys.stdout.write(line + "\n")
+            return 0
         if args.command == "new":
             text = json.dumps(starter(args.category, args.title), indent=2) + "\n"
             if args.output:
@@ -1126,7 +1248,7 @@ def run(args):
         if args.command == "export":
             from . import export as export_mod
             try:
-                s = export_mod.export(load(args.scene), args.out, args.format, args.wire, args.pose, args.materials or export_mod.map_beside(args.scene),
+                s = export_mod.export(state(args), args.out, args.format, args.wire, args.pose, args.materials or export_mod.map_beside(args.scene),
                                       args.frame, args.wire_radius, args.merge, args.colliders,
                                       {None: False, "loose": True}.get(args.pieces, args.pieces), args.quality,
                                       args.asset_root or str(Path(args.scene).resolve().parent))
@@ -1157,7 +1279,7 @@ def run(args):
                 return 1
             if args.printers:
                 try:
-                    rows = printing.printers(load(args.scene), lines=args.lines, wall=args.wall)
+                    rows = printing.printers(state(args), lines=args.lines, wall=args.wall)
                 except printing.PrintError as exc:
                     sys.stderr.write("print: %s\n" % exc)
                     return 1
@@ -1173,7 +1295,7 @@ def run(args):
                 sys.stderr.write("print: --out FILE.stl or FILE.3mf (or --printers to compare printers)\n")
                 return 1
             try:
-                r = printing.write(load(args.scene), args.out, args.format,
+                r = printing.write(state(args), args.out, args.format,
                                    size=printing.SIZE_MM if args.size is None else args.size, scale=args.scale, fit=args.fit,
                                    detail=args.detail if args.detail is not None else
                                    (pr["detail"] if args.printer else printing.DETAIL_MM),
@@ -1199,7 +1321,7 @@ def run(args):
                 from . import export as _export
                 mats = args.materials or (str(_export.map_beside(args.scene)) if _export.map_beside(args.scene) else None)
                 progress = lambda m: sys.stderr.write(m + "\n")   # a building's kit takes many minutes: say where it is
-                k = kit_mod.make(load(args.scene), scale=args.scale, size=args.size, detail=args.detail, plan=args.plan,
+                k = kit_mod.make(state(args), scale=args.scale, size=args.size, detail=args.detail, plan=args.plan,
                                  materials=mats, bed=bed, log=progress)
                 kit_mod.write(k, args.out, only=args.only, log=progress)
             except (kit_mod.KitError, export_errors(), ValueError) as exc:
@@ -1220,7 +1342,7 @@ def run(args):
                 sys.stderr.write("freecad: --out FILE.FCStd or FILE.step\n")
                 return 1
             try:
-                r = freecad.make(load(args.scene), fcstd=None if is_step else out, step=out if is_step else args.step,
+                r = freecad.make(state(args), fcstd=None if is_step else out, step=out if is_step else args.step,
                                  freecad=args.freecad, exact=not args.facets)
             except freecad.FreeCADError as exc:
                 sys.stderr.write("freecad: %s\n" % exc)

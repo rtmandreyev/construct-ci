@@ -136,6 +136,14 @@ def build_html(geometry, asset_root=None, film=False, solid=None, extra=None, as
         assert html.count(mark) == 1
         html = html.replace(mark, "\n</script>\n<script>\n" + extra.replace("</script", "<\\/script")
                             + "\n</script>\n<script>\n  // the improvement rounds")
+    w = geometry.get("world") or {}
+    if geometry.get("history") or w.get("history") or w.get("measure"):
+        # historical mode (viewer/history.js): periods, hypotheses, the evidence order, the grade and the source lens;
+        # only for a construct or world with a history, every other page is the stock viewer, unchanged
+        code = (VIEWER / "history.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
+        mark = "\n</script>\n<script>\n  // the improvement rounds"
+        assert html.count(mark) == 1
+        html = html.replace(mark, "\n</script>\n<script>\n" + code + "\n</script>\n<script>\n  // the improvement rounds")
     if geometry.get("reading") or geometry.get("presentation", {}).get("labels"):
         # how to read it, the run's replay and labels as their parts are drawn (viewer/reading.js): only for a scene
         # that asks; every other page is the stock viewer, unchanged

@@ -1,0 +1,246 @@
+"""A research dossier into a construct's build input (docs/HISTORICAL.md, "From a dossier to a build").
+
+A dossier's facts say what was *read* in a source: "verified" there means the number is printed in the cited
+publication, and its tolerance is the precision of the printed digits. A construct's certainty says how a thing is
+*known*. Importing re-grades every fact, never passing the dossier's grade through:
+
+- `verified`: a direct survey or excavation measurement of what survives;
+- `traced`: read from a plan or drawing, or a measurement reported secondhand;
+- `analogy`: a scholar's reconstruction (proportions, restorations, options, bounds);
+- `inferred`: anything else derived (a computed value, an interpretation).
+
+The rules read the source's kind and what the dossier's note says; a site's import file overrides any fact, with
+its reason. Every imported fact keeps the dossier's own `dossier_certainty` and `dossier_tolerance`, so the
+re-grading stays visible.
+
+Bands come from the spread between sources of the same quantity (half the range), or a survey precision a note
+states ("±0.02 m"); never from the rounding. A quantity with one source gets an assumed band by grade, said so in
+`band_basis`. Upper and lower bounds are inequalities: they bound, they never set a value or a spread.
+
+The held-out set: every fact the site's ground truth checks against, or that the import file holds out (by key, key
+pattern or source), is written to a separate file the builder never reads; `check_build` fails when a held-out key
+reaches the build input.
+"""
+
+import fnmatch
+import json
+import re
+from pathlib import Path
+
+GRADES = ("verified", "traced", "analogy", "inferred")
+LENGTH = {"m": 1.0, "cm": 0.01, "mm": 0.001}
+ASSUMED = {"verified": (0.005, 0.01), "traced": (0.01, 0.02), "analogy": (0.03, 0.05), "inferred": (0.05, 0.1)}
+SECONDHAND = re.compile(r"-via-|\bsecondary report\b|\bas reported\b|\breported by\b|\bnot inspected\b|"
+                        r"\bquoted\b|\bsecondhand\b|\bcorresponds to\b", re.I)
+RECONSTRUCTED = re.compile(r"reconstruct|restor|\boption\b|upper[- ]bound|lower[- ]bound|\bmaximum\b|\bminimum\b|"
+                           r"\bproposed\b|\bproportion|\binterpretation\b|\bconjectur|\bhypothe", re.I)
+MEASURED = re.compile(r"\bmeasured\b|\bmeasurement\b|\bsurvey|\blevelling\b|\bNOW geometry\b|\bsurviving\b", re.I)
+PLAN = re.compile(r"\bplan\b|\bplate\b|\bfig\.|\bdrawing\b|\bmap\b|\bscale\b", re.I)
+ROUNDED = re.compile(r"\brounded\b|\bjust below\b|\babout\b|\bapproximate", re.I)
+BOUND = re.compile(r"upper[- ]bound|\bmaximum\b|lower[- ]bound|\bminimum\b", re.I)
+NEGATED = re.compile(r"\bnot (?:an? |the )?(?:\w+ )?(?:surviving|measured|measurement|survey\w*|intact)\b[\w ]*", re.I)
+STATED = re.compile(r"±\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)\b")
+
+
+class DossierError(ValueError):
+    pass
+
+
+def _load(p, default=None):
+    try:
+        return json.loads(Path(p).read_text())
+    except FileNotFoundError:
+        if default is not None:
+            return default
+        raise DossierError("missing %s" % p)
+    except ValueError as e:
+        raise DossierError("%s is not JSON: %s" % (p, e))
+
+
+INTERPRETED = re.compile(r"\bassociat|\battribut|\binterpret|\bidentif(?:y|ied) as\b", re.I)
+
+
+def grade(fact, kind):
+    """(grade, reason) for one dossier fact, by rule: the kind of its source (survey or excavation measurement, plan,
+    reconstruction, secondhand) and what the dossier's note says. No fact is graded by hand."""
+    key = str(fact.get("key"))
+    note = NEGATED.sub(" ", str(fact.get("note") or ""))   # "not a surviving measurement" says the opposite
+    text = key + " " + note
+    if fact.get("certainty") not in ("verified", "user_supplied"):
+        return "inferred", "the dossier derived it"
+    if fact.get("unit") in ("date", "year"):   # a date is a record, not a measurement: read in its source, or secondhand
+        if INTERPRETED.search(note):
+            return "inferred", "a date the authors infer"
+        if SECONDHAND.search(text) or kind in ("reconstruction", "reference_image"):
+            return "traced", "a date reported secondhand"
+        return "verified", "a date printed in its source"
+    if fact.get("unit") == "count" and not RECONSTRUCTED.search(text) and not SECONDHAND.search(text) \
+            and not BOUND.search(text) and not INTERPRETED.search(note):
+        return "verified", "a count printed in its source"
+    if BOUND.search(text):
+        return "analogy", "a bound from a reconstruction"
+    if RECONSTRUCTED.search(text) and not MEASURED.search(note):
+        return ("traced" if kind in ("report", "drawing") else "analogy"), \
+            "a reconstruction %s" % ("read from the excavation plan" if kind in ("report", "drawing") else "by a scholar")
+    if SECONDHAND.search(text):
+        return "traced", "reported secondhand"
+    if kind == "drawing" or (PLAN.search(note) and not MEASURED.search(note)) or ROUNDED.search(note):
+        return "traced", "read from a plan" if not ROUNDED.search(note) else "a rounded reading"
+    if kind in ("measurement", "dataset") or MEASURED.search(note) and kind in ("report", "reconstruction"):
+        return "verified", "a survey or excavation measurement"
+    if kind == "report":
+        return "verified", "printed in the excavation report"
+    if kind == "reconstruction":
+        return "traced", "printed in a reconstruction study"
+    if kind == "document":
+        return "traced", "a secondary compilation"
+    return "inferred", "an interpretation"
+
+
+def quantity(key, source_ids, extra=()):
+    """The quantity a fact measures, without its source or qualifier: stylobate-length-powell -> stylobate-length."""
+    stop = {s.split("-")[0] for s in source_ids} | set(extra)
+    toks = key.split("-")
+    for i, t in enumerate(toks):
+        if i > 0 and (t in stop or re.fullmatch(r"(1[5-9]|20)\d\d", t)):
+            return "-".join(toks[:i])
+        if i > 1 and t == "via":   # "...-pfaff-via-andrikou": the author named before "via" is the source
+            return "-".join(toks[:i - 1])
+    return key
+
+
+def _metres(f):
+    u = f.get("unit")
+    if u in LENGTH and isinstance(f.get("value"), (int, float)) and not isinstance(f.get("value"), bool):
+        return f["value"] * LENGTH[u]
+    return None
+
+
+def held_out(facts, sources, truth, config):
+    """The keys held out of the build: the ground truth's checks unless the import file chooses instead, and every
+    key, pattern or source it names."""
+    h = config.get("holdout", {})
+    keys = set() if h.get("truth_checks") is False else {c["key"] for c in truth.get("checks", [])}
+    keys |= set(h.get("keys", []))
+    for f in facts:
+        k = f["key"]
+        if any(fnmatch.fnmatch(k, pat) for pat in h.get("patterns", [])) or f.get("source") in h.get("sources", []) \
+                or any(w in str(f.get("note") or "") for w in h.get("note_words", [])):
+            keys.add(k)
+    keys -= set(h.get("keep", []))
+    return keys
+
+
+def import_dossier(dossier_dir, config=None):
+    """{"sources", "facts", "holdout", "report"} from a dossier folder and a site's import file."""
+    d = Path(dossier_dir)
+    config = config or {}
+    sources = _load(d / "sources.json")
+    facts = _load(d / "facts.json")
+    truth = _load(d / "ground_truth.json", {})
+    kind = {s["id"]: s.get("kind") for s in sources}
+    ids = list(kind)
+    over = config.get("overrides", {})
+    unknown = sorted(set(over) - {f["key"] for f in facts}) + sorted(set(config.get("source_grades", {})) - set(kind))
+    if unknown:
+        raise DossierError("overrides name no fact: %s" % ", ".join(unknown))
+    hold = held_out(facts, sources, truth, config)
+    out, held, rows = [], [], []
+    for f in facts:
+        g, why = grade(f, kind.get(f.get("source")))
+        so = config.get("source_grades", {}).get(f.get("source"))   # every fact of one source, by the import file
+        if so and f.get("certainty") in ("verified", "user_supplied"):
+            g, why = so["grade"], so.get("reason") or "set for its source by the import file"
+        o = over.get(f["key"], {})
+        if o.get("grade"):
+            if o["grade"] not in GRADES:
+                raise DossierError("override %s: grade %r" % (f["key"], o["grade"]))
+            g, why = o["grade"], o.get("reason") or "set by the import file"
+        q = dict(f)
+        q["dossier_certainty"] = f.get("certainty")
+        if "tolerance" in f:
+            q["dossier_tolerance"] = q.pop("tolerance")
+        q["grade"] = g
+        q["grade_reason"] = why
+        q["certainty"] = "verified" if g == "verified" else "inferred"
+        if BOUND.search(f["key"] + " " + str(f.get("note") or "")):
+            q["bound"] = "lower" if re.search(r"lower[- ]bound|\bminimum\b", f["key"] + " " + str(f.get("note") or ""), re.I) else "upper"
+        q["quantity"] = o.get("quantity") or quantity(f["key"], ids, config.get("qualifiers", []))
+        (held if f["key"] in hold else out).append(q)
+        rows.append({"key": f["key"], "from": f.get("certainty"), "grade": g, "reason": why, "held_out": f["key"] in hold})
+    # bands: the spread between the build's own sources of one quantity (a held-out value never sets a band)
+    groups = {}
+    for q in out:
+        m = _metres(q)
+        if m is not None and "bound" not in q:
+            groups.setdefault(q["quantity"], []).append((m, q))
+    for qty, vals in groups.items():
+        spread = (max(v for v, _ in vals) - min(v for v, _ in vals)) / 2 if len(vals) > 1 else None
+        for v, q in vals:
+            o = over.get(q["key"], {})
+            st = STATED.search(str(q.get("note") or ""))
+            if "band_m" in o:
+                q["band"], q["band_basis"] = o["band_m"], o.get("band_reason", "set by the import file")
+            elif st:
+                q["band"], q["band_basis"] = float(st.group(1)) * LENGTH[st.group(2)], "the survey precision its note states"
+            elif spread:
+                q["band"], q["band_basis"] = round(spread, 4), "half the spread of %d sources (%s)" % (
+                    len(vals), ", ".join(sorted({x["source"] for _, x in vals})))
+            else:
+                rel, floor = ASSUMED[q["grade"]]
+                if ROUNDED.search(str(q.get("note") or "")):
+                    rel, floor = rel * 3, floor * 3
+                q["band"] = round(max(rel * v, floor), 4)
+                q["band_basis"] = "assumed for one %s source: %g%% of the value, at least %g m" % (q["grade"], rel * 100, floor)
+            q["band"] = round(q["band"] / LENGTH[q["unit"]], 6) if q["unit"] != "m" else q["band"]
+    used = {q.get("source") for q in out}
+    report = {"facts": len(facts), "imported": len(out), "held_out": len(held),
+              "grades": {g: sum(1 for q in out if q["grade"] == g) for g in GRADES},
+              "dossier_verified": sum(1 for f in facts if f.get("certainty") == "verified"),
+              "rows": rows, "holdout_rule": config.get("holdout", {}), "truth_checks": len(truth.get("checks", []))}
+    return {"sources": [s for s in sources if s["id"] in used or s.get("kind") in ("drawing", "reference_image")],
+            "facts": out, "holdout": {"what": truth.get("what"), "facts": held,
+                                      "checks": [c for c in truth.get("checks", []) if c["key"] in hold]},
+            "report": report}
+
+
+def write(result, build_dir, holdout_path):
+    b = Path(build_dir)
+    b.mkdir(parents=True, exist_ok=True)
+    (b / "sources.json").write_text(json.dumps(result["sources"], indent=2, ensure_ascii=False) + "\n")
+    (b / "facts.json").write_text(json.dumps(result["facts"], indent=2, ensure_ascii=False) + "\n")
+    (b / "import-report.json").write_text(json.dumps(result["report"], indent=2, ensure_ascii=False) + "\n")
+    hp = Path(holdout_path)
+    hp.parent.mkdir(parents=True, exist_ok=True)
+    hp.write_text(json.dumps(result["holdout"], indent=2, ensure_ascii=False) + "\n")
+
+
+def check_build(build_paths, holdout_path):
+    """The held-out keys (and values) that reached the build input: [] when none did. A scene, a facts file or a
+    folder of them may be given."""
+    hold = _load(holdout_path)
+    keys = {f["key"] for f in hold.get("facts", [])} | {c["key"] for c in hold.get("checks", [])}
+    leaks = []
+    files = []
+    for p in build_paths:
+        p = Path(p)
+        files += sorted(p.rglob("*.json")) if p.is_dir() else [p]
+    for p in files:
+        try:
+            doc = json.loads(p.read_text())
+        except ValueError:
+            continue
+        facts = doc.get("facts", []) if isinstance(doc, dict) else doc if isinstance(doc, list) else []
+        for f in facts if isinstance(facts, list) else []:
+            if isinstance(f, dict) and f.get("key") in keys:
+                leaks.append("%s: %s" % (p.name, f["key"]))
+    return leaks
+
+
+def summary(result):
+    r = result["report"]
+    lines = ["dossier: %d facts, %d imported, %d held out (ground truth: %d checks)" % (
+        r["facts"], r["imported"], r["held_out"], r["truth_checks"]),
+        "  the dossier called %d verified (read in the source); imported as %s" % (
+            r["dossier_verified"], ", ".join("%d %s" % (n, g) for g, n in r["grades"].items() if n))]
+    return lines

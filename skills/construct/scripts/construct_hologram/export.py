@@ -1065,7 +1065,8 @@ def to_gltf(g, wire="edges", pose="closed", materials=None, wire_radius=None, me
         if merge and keys and not moving:
             merged_parts.append(part["id"])
         extras = {"construct": {k: part[k] for k in ("id", "label", "role", "certainty", "certainty_axes", "basis",
-                                                     "source", "stage", "shape", "floating") if k in part}}
+                                                     "source", "stage", "shape", "floating",
+                                                     "analogy", "history") if k in part}}   # history: historical constructs only
         extras["construct"]["instances"] = len(part["instances"])
         pnode = None
         if not (merge and keys and not moving):
@@ -1253,6 +1254,12 @@ def to_gltf(g, wire="edges", pose="closed", materials=None, wire_radius=None, me
                           for a in arts],
         "motions": [{k: m[k] for k in ("part", "type", "period", "rpm", "degrees", "distance", "amount", "phase")}
                     for m in motions]}}
+    if g.get("history"):   # a historical construct: the period and hypothesis this file is, its measure, each part's rank
+        h = g["history"]
+        nodes[root]["extras"]["construct"]["history"] = {
+            "period": h["default"], "periods": h["periods"], "hypothesis": h.get("default_hypothesis"),
+            "built": h.get("built"), "claim": h.get("claim"), "measure": h["measure"].get(h["default"]),
+            "ranks": {pid: x["rank"] for pid, x in h["parts"].items()}}
     summary = {"parts": len(parts), "nodes": len(nodes), "meshes": len(meshes), "materials": len(mats),
                "animations": [a["name"] for a in animations], "images": len(images), **counts}
     if unmapped:   # a finish map that leaves surfaces on their role's default: say which

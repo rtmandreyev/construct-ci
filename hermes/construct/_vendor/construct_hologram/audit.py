@@ -162,7 +162,7 @@ def audit(scene, geometry):
                 "a %s part is decorative: say so when delivering, it is not evidence." % p["role"])
     accuracy = scene["subject"]["accuracy"]
     key_parts = [p for p in parts if p["role"] in ("mass", "identity")]
-    backed = [p for p in key_parts if p["certainty"] in ("verified", "user_supplied", "traced")]
+    backed = [p for p in key_parts if p["certainty"] in ("verified", "user_supplied", "traced", "analogy")]
     info["evidence_backed_key_parts"] = "%d of %d" % (len(backed), len(key_parts))
     # designed parts (inferred, citing nothing they were read from): those made to a requirement (what the user asked
     # for, or what the documentation says it does) and those that are free design
@@ -195,6 +195,8 @@ def audit(scene, geometry):
             "it opens but has no view named \"open\": from the hero the opened pose may look closed.")
     from . import tiers
     tiers.audit(scene, add, warnings)
+    from . import history
+    history.audit(scene, geometry, add, errors, warnings, info)
     # a body drawn with thin tubes reads as glowing wire, not a surface (seen in live car runs)
     size = max(radius * 2, 1e-6)
     wires = []
@@ -311,6 +313,10 @@ def format_report(report):
     out.append("  size %(width)g x %(height)g x %(depth)g m" % i["dimensions_m"])
     out.append("  %(lines)d lines, %(triangles)d triangles, %(points)d points, %(motions)d moving copies" % i["counts"])
     out.append("  evidence-backed key parts: %s" % i["evidence_backed_key_parts"])
+    for period, m in ((i.get("history") or {}).get("measure") or {}).items():
+        if m:
+            out.append("  evidence measure, %s: %s (%.2f; %s)" % (period, m["grade"], m["value"], ", ".join(
+                "%s %.2f" % kv for kv in m["axes"].items())))
     d = i.get("designed_parts") or {}
     if d.get("to_a_requirement"):
         out.append("  designed parts: %d to a requirement (%s), %d designed freely" % (
