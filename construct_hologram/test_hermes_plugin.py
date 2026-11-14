@@ -645,6 +645,13 @@ class Plugin(unittest.TestCase):
         knob = self.call("construct_start", {"example": "braun-sk4-knob"})
         self.assertEqual(self.call("construct_inspect", {"project": knob["project"]})["size"]["unit"], "mm")
 
+    def test_production_stays_on_the_users_model(self):
+        # a Sol run spawned `hermes chat` for a world's coordinator, which ran on Hermes's default model
+        text = " ".join((self.pkg / "skills" / "construct" / "SKILL.md").read_text().split())
+        self.assertIn("never a new `hermes chat` process", text)
+        self.assertIn("pass the session's model and provider", text)
+        self.assertIn("never a spawned `hermes chat`", text)
+
     def test_only_an_explicit_choice_skips_the_world_mode_question(self):
         # a Sol run took "Make a Construct world from these photos" as a choice and never asked
         text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()

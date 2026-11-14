@@ -307,7 +307,11 @@ the user says **fast** (then one pass each, and the world says so).
    constructs, masterpiece rounds each, roughly how long: a world to this standard takes many hours and several
    usage windows; Rain Harbour ran about 17 with builders working at once) and offer fast. For a real place the
    same message names it and offers its two ways (above).
-2. **Build each missing construct in its own subagent, in masterpiece mode.** `delegate_task(role="orchestrator")`,
+2. **Build each missing construct in its own subagent, in masterpiece mode,** with `delegate_task`, never a new
+   `hermes chat` process: a delegated child runs on the model the user chose, a spawned `hermes chat` on Hermes's
+   default (seen in a run: a world's coordinator fell to another model). If a separate process is truly needed, pass
+   the session's model and provider to it explicitly and confirm the child session's model from its record before
+   it works. `delegate_task(role="orchestrator")`,
    one construct each, several at once. Give each: what it is, its real size, how it stands in the world (on the
    ground, hung from a wall, on a table), the evidence that concerns it (the picture's region, references), and the
    instruction to run the masterpiece loop in full: `rounds start --mode masterpiece`, a defect ledger, ONE fresh
@@ -382,6 +386,7 @@ not skip a step, and say at the end which steps were done:**
    out, unless `--no-holdout` says why.
 4. **Import, build THEN and NOW, show it** (steps B to D), **in masterpiece rounds**: `rounds start`, a fresh
    delegated critic each round (`rounds packet`, the critic in a subagent, `rounds record`), until a stop rule.
+   Builders and critics run through `delegate_task` (they inherit the user's model), never a spawned `hermes chat`.
    **The masterpiece floor:** two rounds without a win do not end the run while the best round scores below 3 on a
    major axis (silhouette, proportions, identity, depth, density, assembly, honesty) or a critical or major defect is
    open; `rounds record` keeps it going until the 12-round cap or the time ceiling. Keep working the ledger.
