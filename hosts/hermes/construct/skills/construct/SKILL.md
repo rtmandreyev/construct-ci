@@ -91,6 +91,10 @@ show what each step makes, and wait for the user between steps.
    named subjects** (a specific car, a cathedral, a machine whose likeness matters): on a smaller model, say so
    before starting and offer fast here, or masterpiece with a frontier model.
 
+   **Pictures: ask before downloading any image**, on every path (a construct, a world, then and now). List the
+   openly licensed ones you found as links with their author and licence, and download only those the user picks,
+   with their credits recorded. Pictures the user attached are theirs to use as references; ask who took them.
+
    **Draft early.** Research takes at most 40% of the time; by then a complete scene that passes
    `construct_check` is saved. Improve that file in place and check it after every change; a valid scene is
    always on disk. At 80% (or the run budget's wrap-up notice) stop adding: make it valid, build it, deliver.
@@ -230,12 +234,60 @@ too (`construct_start` lists them under `worlds`): `op: new` with `example` make
 10. **Exporting a world:** leave `materials` out. Export merges the constructs' own material maps; a hand-made map
     replaces them.
 
-**A real place: grade what is measured.** For a real place (a square, a street, a building), look for measured
-evidence for each construct before the photographs: cadastre or open city footprints (`construct_command footprints`
-places constructs on them as verified positions), published heights and widths, measured drawings. Put each on the
-axis it gives: a facade whose width a footprint gives is `{"size": "verified", "shape": "inferred"}`; an outline
-fitted to a measured elevation is traced. Every part inferred is right only when nothing was measured, and the world
-says so.
+**A real place: from the picture, or researched.** When you recognise a real place, named in the request or seen
+in the pictures (a square, a street, a quay), the plan (step 1 below) names it and offers two ways to make it.
+Naming it lets the user check that you recognised the right place. A concept picture or an invented place gets no
+question: build it from the picture.
+
+- **From the picture**: the workflow below, as it is. Each building identified and researched by name; its size and
+  shape worked out from the pictures and graded inferred, honestly (the check asks nothing more).
+- **Researched**: the same workflow, plus a research layer:
+  1. Identify the place and the date of the pictures (the season, the shop signs, scaffolding, a market).
+  2. Find open data and record each set with its licence and credit (`construct_world` op `record`, `kind:
+     "dataset"`): building footprints (the city's open data, the cadastre, OpenStreetMap), heights or a 3D city
+     model, terrain.
+  3. A short dossier per building, in its builder's brief: address, listing, measured drawings, published sizes
+     (height, eaves, width).
+  4. Each building on its real footprint: save the footprints in the world's folder (`data/footprints.geojson`),
+     then `construct_command(argv=["footprints", "world.json", "data/footprints.geojson", "--match",
+     "<placement>=<feature id>", "--source", "<id>", "--source-title", "<the dataset>", "--licence", "<its
+     licence>", "--rights", "permitted", "--band", "0.5", "--force"], project=<the world>)` places the constructs
+     on them and records each position as verified, with its band and source. Grade by axis, as the T1 Samba does: a size from a footprint or a published height is
+     `verified`, from a measured drawing `traced`; the shape `traced` where fitted to a drawing, else `inferred`.
+  5. The critic judges against the pictures **and** the data: the data wins on size and position, the pictures on
+     how it looks. Give it both (the photos as `--reference`, the measured sizes in its request).
+  6. A held-out check when independent data exists (one source's heights kept back while building from
+     another's): `ground-truth/map.json` first, then `calibrate`, as in then and now (step E).
+  7. The report: `construct_command(argv=["explain", "world.json"])` writes it: how the world was made, its
+     measure and each building's grade, the check, what is unknown, the licences. Put its text in your reply.
+
+  If no usable data exists, say so as soon as you know, record `approach.data: "none"`, and go on from the
+  pictures; the report says so.
+
+**In the plan**, one message, not an extra stop: the place you recognised (and the part of it the pictures show),
+both ways with what each gives and its honest cost, **fast** for either (one pass per construct, said to be a
+draft), and your recommendation: **Researched** when the place is real and open data probably exists (most city
+centres publish footprints; OpenStreetMap covers most places). For example: "This is <the place>, <what the
+pictures show>. Researched (recommended: <the city> publishes open footprints and heights): each building on its
+real footprint at its measured height, a short dossier each, your photos for how it looks; From the picture: sizes
+and shapes from your photos, graded as guesses. Either can be fast, a draft. Which way?" Then **wait for the
+answer** before any building (a shortcut below answers it in advance). The research never takes
+time from the rounds: the masterpiece standard holds in both ways, so Researched costs more (about an hour or two
+more for the data and dossiers; an estimate).
+
+**Shortcuts.** "… from this picture" picks From the picture; "… researched" or "research it" picks Researched:
+name the place in the plan and go on without asking which way.
+
+**Keep the choice.** Record it in the world (`construct_world` op `new` or `record`: `approach: {mode: "picture" or
+"researched", place, date, fast?}`) and in each builder's scene (`authoring.approach`, the same). Before changing
+the world later, read it (`op: list`) and keep its way.
+
+**Pictures the user attached** are the reference. Copy them into the world's project folder (`references/`, the
+file names kept), record each as a source (`construct_world` op `record`: `kind: "reference_image"`, `ref` its path,
+`credit` the photographer, `rights: "user_private"` unless the user gives a licence, `date`), pass them to every
+critic (`rounds start world.json --reference <each photo>`), and give each builder the ones that show its
+building. Ask who took them if the user has not said. If you can see the pictures but have no file path for them,
+ask the user for the files before the rounds: the critic needs them on disk.
 
 **A world from a description or pictures: masterpiece by default.** A world is made to be used as it is (a game
 level, a set, a background for a film), so every construct made for it is made to a masterpiece's standard unless
@@ -244,7 +296,9 @@ the user says **fast** (then one pass each, and the world says so).
    list and the gallery (`construct_world` places a gallery construct by name; reuse a finished construct as it is).
    Decide the few constructs worth making: each distinct object once (a sign used three times is one construct,
    placed three times), and only what the user asked for. Say the plan and its cost before starting (how many
-   constructs, masterpiece rounds each, roughly how long) and offer fast.
+   constructs, masterpiece rounds each, roughly how long: a world to this standard takes many hours and several
+   usage windows; Rain Harbour ran about 17 with builders working at once) and offer fast. For a real place the
+   same message names it and offers its two ways (above).
 2. **Build each missing construct in its own subagent, in masterpiece mode.** `delegate_task(role="orchestrator")`,
    one construct each, several at once. Give each: what it is, its real size, how it stands in the world (on the
    ground, hung from a wall, on a table), the evidence that concerns it (the picture's region, references), and the

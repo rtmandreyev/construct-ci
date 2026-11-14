@@ -289,6 +289,17 @@ is over-claiming. A failed check is reported, never fixed by retuning bands agai
 Dresden's own result (0 of 6) stays recorded as it was run, before these rules; like the 1% floor, they are validated
 on fresh sites, not on the figures already seen.
 
+### A real place without a past state: picture or researched (1.4)
+
+A world of a real place records how it is made in `authoring.approach`: `{mode: "picture" | "researched", place,
+date, fast?, data?}` (`construct_world` op `record`; each construct made for it carries the same block). Picture
+mode is today's workflow, all inferred and honest: the `all-inferred` finding never fires there. Researched adds
+open footprints and heights, a dossier per building and a held-out check where data allows; the world audit warns
+`all-inferred` when it holds measured data that no placement stands on, and `researched-no-data` when it records no
+data and does not say so (`data: "none"`). Each researched construct's check prints its evidence measure, and
+`construct explain world.json` writes the world's report: how it was made, the world's measure, each building's
+grade, the check, what is unknown, the sources and licences. See [Worlds](WORLDS.md).
+
 ## The footprint importer
 
 ```sh

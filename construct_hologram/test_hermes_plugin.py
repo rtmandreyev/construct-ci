@@ -619,6 +619,24 @@ class Plugin(unittest.TestCase):
         knob = self.call("construct_start", {"example": "braun-sk4-knob"})
         self.assertEqual(self.call("construct_inspect", {"project": knob["project"]})["size"]["unit"], "mm")
 
+    def test_a_world_keeps_how_it_is_made_and_its_photos(self):
+        r = self.until_done(self.call("construct_world", {"op": "new", "title": "A square", "construct": "garden-shed",
+                                                          "approach": {"mode": "researched", "place": "A real square"}}))
+        self.assertTrue(r.get("success"), r)
+        w = r["project"]
+        photo = {"id": "photo-1", "kind": "reference_image", "title": "The square", "rights": "user_private",
+                 "credit": "A photographer", "ref": "references/photo-1.jpg"}
+        rec = self.call("construct_world", {"op": "record", "world": w, "sources": [photo],
+                                            "approach": {"date": "June 2025"}})
+        self.assertEqual(rec["approach"], {"mode": "researched", "place": "A real square", "date": "June 2025"})
+        self.assertEqual(rec["sources"], ["photo-1"])
+        lst = self.call("construct_world", {"op": "list", "world": w})
+        self.assertEqual(lst["approach"]["mode"], "researched")
+        self.assertEqual(lst["sources"][0]["credit"], "A photographer")
+        self.assertTrue(any("records no measured data" in str(x) for x in lst["warnings"]), lst["warnings"])
+        self.assertIn("error", self.call("construct_world", {"op": "record", "world": w, "approach": {"mode": "photos"}}))
+        self.assertIn("error", self.call("construct_world", {"op": "record", "world": w}))
+
     def test_world_places_constructs_and_shows_them(self):
         r = self.until_done(self.call("construct_world", {"op": "new", "title": "A house", "construct": "garden-shed"}))
         self.assertTrue(r.get("success"), r)

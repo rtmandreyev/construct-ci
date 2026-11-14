@@ -701,8 +701,9 @@ def add_commands(sub):
     p.add_argument("--holdout", required=True, help="the held-out file: written by import, read by check")
     p.add_argument("--no-holdout", help="import: why there is no independent check (a dossier describing a later "
                                         "rebuild or survey is refused without held-out values or this reason)")
-    p = sub.add_parser("explain", help="a historical construct's final report in plain words: how sure each period is, "
-                                       "what survives, the check's result, the open questions")
+    p = sub.add_parser("explain", help="the final report in plain words: for a then-and-now construct, how sure each "
+                                       "period is, what survives, the check's result, the open questions; for a world, "
+                                       "how it was made, the world's and each building's measure, the check, licences")
     p.add_argument("scene")
     p.add_argument("--calibration", help="the result calibrate wrote with --json")
     p.add_argument("--questions", help="the open questions (dossier/open_questions.md)")
@@ -779,7 +780,27 @@ def run(args):
                 sys.stdout.write(text)
             return 0
         if args.command == "explain":
-            from . import history
+            from . import history, world as world_mod
+            raw = json.loads(Path(args.scene).read_text())
+            if world_mod.is_world(raw):   # a world: how it was made, the world's and each building's measure, licences
+                g = world_mod.compile_world(raw, Path(args.scene).parent)
+                buildings = {}
+                for r in g["world"]["placements"]:
+                    if r["construct"] in buildings or r.get("kind") == "world":
+                        continue
+                    try:
+                        sc = load(str(world_mod.default_resolver(r["construct"], Path(args.scene).parent)))
+                        buildings[r["construct"]] = (sc.get("title", r["construct"]),
+                                                     history.measure_scene(sc, scene_mod.compile_scene(sc)))
+                    except Exception:   # a construct that cannot be read again is reported without a measure
+                        buildings[r["construct"]] = (r.get("title") or r["construct"], None)
+                cal = json.loads(Path(args.calibration).read_text()) if args.calibration else None
+                qs = Path(args.questions).read_text() if args.questions and Path(args.questions).exists() else None
+                text = history.world_explain(raw, g, buildings, cal, qs)
+                if args.out:
+                    _write(args.out, text, True)
+                sys.stdout.write(text)
+                return 0
             s = load(args.scene)
             if not history.is_historical(s):
                 raise scene_mod.SceneError("%s has no history: explain reports on a then-and-now construct" % args.scene)

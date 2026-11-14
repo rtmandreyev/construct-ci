@@ -740,6 +740,74 @@ class Support(unittest.TestCase):
         self.assertFalse(any(w["code"] == "all-inferred" for w in r["warnings"]))   # nothing measured: honest
 
 
+class Approach(unittest.TestCase):
+    """A real place made from the picture or researched (owner, 2026-11-14): the choice is kept, picture mode is never
+    told that all inferred is wrong, and a researched world is held to its data."""
+
+    def house(self, approach=None, measured=True):
+        s = Support().house(0)
+        if measured:
+            s["sources"] = [{"id": "survey", "kind": "measurement", "title": "A survey", "rights": "permitted"}]
+            s["facts"] = [{"key": "width", "value": 8.0, "unit": "m", "certainty": "verified", "source": "survey"}]
+        s["parts"] += [dict(s["parts"][1], id="house-%d" % i, at=[0, 11 + 5 * i, 0]) for i in range(8)]
+        if approach:
+            s["authoring"] = {"tier": "masterpiece", "research": "done" if measured else "not_needed",
+                              **({"sources": ["survey"]} if measured else {}), "approach": approach}
+        return s
+
+    def test_picture_mode_is_never_told_all_inferred_and_researched_is(self):
+        codes = lambda s: [w["code"] for w in audit_mod.audit(s, scene.compile_scene(s))["warnings"]]
+        self.assertNotIn("all-inferred", codes(self.house({"mode": "picture", "place": "A real square"})))
+        self.assertIn("all-inferred", codes(self.house({"mode": "researched", "place": "A real square"})))
+        self.assertIn("all-inferred", codes(self.house()))   # an ordinary construct keeps the check
+
+    def test_a_researched_construct_reports_its_measure(self):
+        s = self.house({"mode": "researched"})
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        self.assertIn("evidence measure:", audit_mod.format_report(r))
+
+    def test_the_approach_is_checked(self):
+        self.assertEqual(errs(self.house({"mode": "picture", "place": "A square", "date": "June 2025", "fast": True})), "")
+        self.assertIn("approach.mode", errs(self.house({"mode": "photos"})))
+        self.assertIn("approach", errs(self.house({"place": "no mode"})))
+
+    def world(self, d, approach, sources=(), provenance=None):
+        (d / "house.json").write_text(json.dumps(box_scene("house", 10, 12, 8)))
+        doc = {"format": "construct-world", "version": 1, "id": "sq", "title": "A real square",
+               "authoring": {"approach": approach}, "sources": list(sources),
+               "placements": [dict({"id": "house", "construct": "house.json", "at": [0, 0, 0]},
+                                   **({"provenance": provenance} if provenance else {}))]}
+        return doc
+
+    def test_a_researched_world_stands_on_its_data_or_says_there_is_none(self):
+        lod = {"id": "lod2", "kind": "dataset", "title": "City footprints", "rights": "permitted", "licence": "CC BY 4.0"}
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            codes = lambda doc: [w["code"] for w in world.audit(doc, world.compile_world(doc, d))["warnings"]]
+            self.assertEqual(world.validate(self.world(d, {"mode": "aerial"})) != [], True)
+            self.assertIn("researched-no-data", codes(self.world(d, {"mode": "researched", "place": "A square"})))
+            self.assertNotIn("researched-no-data", codes(self.world(d, {"mode": "researched", "data": "none"})))
+            self.assertIn("all-inferred", codes(self.world(d, {"mode": "researched"}, [lod])))
+            on = {"tier": "fabric", "position": {"certainty": "verified", "source": "lod2", "band_m": 0.5}}
+            self.assertFalse({"all-inferred", "researched-no-data"} & set(codes(self.world(d, {"mode": "researched"}, [lod], on))))
+            self.assertFalse({"all-inferred", "researched-no-data"} & set(codes(self.world(d, {"mode": "picture"}))))
+
+    def test_the_world_report_says_how_it_was_made_and_credits_its_sources(self):
+        photo = {"id": "photo-1", "kind": "reference_image", "title": "The square at noon", "rights": "user_private",
+                 "credit": "A photographer", "date": "2025-06-14", "ref": "references/photo-1.jpg"}
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            doc = self.world(d, {"mode": "picture", "place": "A real square", "date": "June 2025"}, [photo])
+            g = world.compile_world(doc, d)
+            sc = json.loads((d / "house.json").read_text())
+            text = history.world_explain(doc, g, {"house.json": ("A house", history.measure_scene(sc, scene.compile_scene(sc)))})
+        self.assertIn("Made **from the picture** of A real square (June 2025)", text)
+        self.assertIn("- A house: ", text)
+        self.assertIn("position worked out from the pictures", text)
+        self.assertIn("The square at noon (reference_image): A photographer, user_private, 2025-06-14", text)
+        self.assertIn("## What is unknown", text)
+
+
 def studio_args(command, scene_path, **kw):
     from construct_hologram.__main__ import build_parser
     argv = [command, scene_path]

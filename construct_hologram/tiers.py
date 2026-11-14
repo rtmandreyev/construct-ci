@@ -84,6 +84,30 @@ RESEARCH = ("auto", "on", "off")  # the request: decide by the policy, or the us
 # what an author records: researched, not needed (a generic subject), skipped (confident without
 # looking: nothing verified from it), unavailable (no web tool in the host), off (the user said so)
 RESEARCH_RECORD = ("done", "not_needed", "skipped", "unavailable", "off")
+
+# How a world of a real place (and each construct made for it) is made: "picture", the buildings researched by name
+# with sizes and shapes worked out from the pictures (all inferred, honestly); or "researched", the same plus open
+# footprints, heights and city data, a short dossier per building and a held-out check where one exists. Chosen once
+# in the plan and kept in the world's record, so later changes keep it.
+APPROACH_MODES = ("picture", "researched")
+APPROACH_KEYS = {"mode", "place", "date", "fast", "data", "note"}
+
+
+def check_approach(a, err, where):
+    """An `authoring.approach` block: {mode, place?, date?, fast?, data?, note?}. err(path, message)."""
+    if not isinstance(a, dict) or set(a) - APPROACH_KEYS or "mode" not in a:
+        err(where, "expected {mode: \"picture\" or \"researched\", place?, date?, fast?, data?, note?}")
+        return
+    if a["mode"] not in APPROACH_MODES:
+        err(where + ".mode", "expected \"picture\" (sizes and shapes from the pictures) or \"researched\" (open data and "
+                             "a dossier per building as well)")
+    for k, n in (("place", 160), ("date", 60), ("note", 400)):
+        if k in a and not (isinstance(a[k], str) and 0 < len(a[k]) <= n):
+            err(where + "." + k, "expected text of at most %d characters" % n)
+    if "fast" in a and not isinstance(a["fast"], bool):
+        err(where + ".fast", "expected true or false")
+    if "data" in a and a["data"] not in ("found", "none"):
+        err(where + ".data", "expected \"found\" or \"none\" (researched, but no usable open data: say so)")
 # outstanding and good are an independent critic's verdicts; self-reviewed is the author's own
 OUTCOMES = ("outstanding", "good", "self-reviewed", "limit", "unreviewed")
 VERDICTS = ("outstanding", "good", "improve")
@@ -227,8 +251,10 @@ def table():
 def check(c, a, source_ids, scene_sources, where="scene.authoring"):
     """Validate an `authoring` block with a scene `_Check`."""
     if not c.keys(a, {"tier", "research", "sources", "review_rounds", "outcome", "next", "identity", "critic", "compare",
-                      "rounds", "provenance_note"}, {"tier", "research"}, where):
+                      "rounds", "provenance_note", "approach"}, {"tier", "research"}, where):
         return
+    if "approach" in a:
+        check_approach(a["approach"], c.err, where + ".approach")
     if "provenance_note" in a:   # what the provenance view should say about how this construct records its evidence
         c.text(a["provenance_note"], where + ".provenance_note", 400)
     if "rounds" in a:  # the round timeline (`construct rounds` writes it)

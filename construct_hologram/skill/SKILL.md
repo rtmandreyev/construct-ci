@@ -316,6 +316,12 @@ plans, openly licensed photographs, the open questions), then the construct:
 - A world places constructs with `provenance` (tier, and position, orientation, footprint each with certainty,
   source, band); `footprints world.json data.geojson --match id=feature --source ... --band 0.3` places them on
   surveyed outlines.
+- A world of a real place is made **from the picture** (sizes worked out from the pictures, inferred, honestly) or
+  **researched** (open footprints and heights, a dossier per building, a held-out check where data allows). Name
+  the place you recognised in the plan and offer both (recommend researched where open data exists; "from this
+  picture" or "researched" in the request chooses without asking); record it as `authoring.approach: {mode,
+  place, date}` in the world and in each construct; `explain world.json` writes the world's report. Ask before
+  downloading any image; pictures the user attached are the reference, credited to their photographer.
 Write numbers, not hedges; a neutral tone for war damage and sacred sites. Details: `references/historical.md`.
 
 ## Rules that keep it honest and safe

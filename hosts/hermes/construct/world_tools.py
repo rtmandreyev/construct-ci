@@ -15,7 +15,7 @@ from pathlib import Path
 from . import runtime, tools
 from .runtime import ConstructError
 
-OPS = ("new", "place", "move", "remove", "list", "view", "tidy", "refresh")
+OPS = ("new", "place", "move", "remove", "list", "view", "tidy", "refresh", "record")
 MAX_BATCH = 64
 VIEW_KEYS = ("label", "target", "yaw", "pitch", "distance")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
@@ -335,6 +335,7 @@ def world(args):
                    "placements": []}
             if args.get("summary"):
                 doc["summary"] = str(args["summary"])[:400]
+            _record(doc, args)
             host = args.get("construct")
             if host is None:
                 raise ConstructError("a new world starts from a construct to hold the rest (construct: your project, a "
@@ -377,11 +378,27 @@ def world(args):
         if isinstance(res, dict):
             res.update(world=_summary(checked), refreshed=refreshed, skipped=skipped)
         return res
+    if op == "record":   # how the world is made (from the picture, or researched) and its sources: no rebuild
+        if args.get("approach") is None and args.get("sources") is None:
+            raise ConstructError("record takes approach {mode, place?, date?, fast?, data?} and/or sources [{id, kind, "
+                                 "title, rights, ref?, date?, licence?, credit?}]")
+        before = json.loads(path.read_text(encoding="utf-8"))
+        _record(doc, args)
+        checked = _save_checked(path, doc, folder)
+        _log(folder, before, {"op": "record", "by": "agent", "placement": "",
+                              "args": {k: v for k, v in args.items() if k in ("approach", "sources")}})
+        return {"world": slug, "approach": (doc.get("authoring") or {}).get("approach"),
+                "sources": [x["id"] for x in doc.get("sources", [])], **_summary(checked),
+                "next": "kept in the world's record: later changes read it (op list) and keep its mode"}
     if op == "list":
         got = check(doc, folder, args.get("id"))
         if got.get("errors"):
             return {"world": slug, "title": doc["title"], "errors": got["errors"]}
         res = {"world": slug, "title": doc["title"], **_summary(got)}
+        if (doc.get("authoring") or {}).get("approach"):   # the way it was made, chosen once: keep it
+            res["approach"] = doc["authoring"]["approach"]
+        if doc.get("sources"):
+            res["sources"] = [{k: x.get(k) for k in ("id", "kind", "title", "credit", "licence") if x.get(k)} for x in doc["sources"]]
         if args.get("id"):
             res["surfaces"] = got.get("surfaces", [])
         return res
@@ -460,6 +477,27 @@ def world(args):
         res["world"] = _summary(checked)
         res["undo"] = "edits/%s-before.json" % stamp
     return res
+
+
+def _record(doc, args):
+    """approach into authoring.approach (merged), sources into sources (replaced by id, else added)."""
+    a = args.get("approach")
+    if a is not None:
+        if not isinstance(a, dict):
+            raise ConstructError("approach is {mode: \"picture\" or \"researched\", place?, date?, fast?, data?, note?}")
+        auth = doc.setdefault("authoring", {})
+        auth["approach"] = dict(auth.get("approach") or {}, **a)
+    srcs = args.get("sources")
+    if srcs is not None:
+        if not isinstance(srcs, list) or not all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in srcs):
+            raise ConstructError("sources is a list of {id, kind, title, rights, ref?, date?, licence?, credit?, note?}")
+        have = doc.setdefault("sources", [])
+        for x in srcs:
+            i = next((k for k, y in enumerate(have) if y.get("id") == x["id"]), None)
+            if i is None:
+                have.append(dict(x))
+            else:
+                have[i] = dict(x)
 
 
 def _edits(folder):

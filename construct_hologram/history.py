@@ -710,6 +710,10 @@ def world_validate(doc, err):
             err(w + ".kind", "expected one of %s" % ", ".join(scene_mod.SOURCE_KINDS))
         if s["rights"] not in scene_mod.SOURCE_RIGHTS:
             err(w + ".rights", "expected one of %s" % ", ".join(scene_mod.SOURCE_RIGHTS))
+    auth = doc.get("authoring")
+    if isinstance(auth, dict) and "approach" in auth:
+        from . import tiers
+        tiers.check_approach(auth["approach"], err, "world.authoring.approach")
     h = doc.get("history")
     pids = []
     if h is not None:
@@ -810,6 +814,33 @@ def world_measure(doc, g, period=None):
     return measure_parts(rows)
 
 
+DATA_KINDS = ("dataset", "measurement", "drawing")
+
+
+def approach_findings(doc, recs):
+    """A world made in Researched mode: its placements stand on measured data (a footprint, a surveyed position), or
+    it says the research found none. Picture mode asks nothing: sizes from pictures are honestly inferred."""
+    a = (doc.get("authoring") or {}).get("approach") or {}
+    if a.get("mode") != "researched":
+        return []
+    data = [s["id"] for s in doc.get("sources", []) if s.get("kind") in DATA_KINDS]
+    placed = [r["id"] for r in recs if "sky" not in r]
+    measured = [r["id"] for r in recs if any(((r.get("provenance") or {}).get(ax) or {}).get("certainty") in
+                                             ("verified", "traced") for ax in ("position", "footprint"))]
+    if a.get("data") == "none":
+        return []
+    if not data and not measured:
+        return [("researched-no-data", "the world is Researched, but it records no measured data: no footprint, height "
+                 "or city dataset among its sources, no placement on a measured position. Record what you used "
+                 "(construct_command footprints places constructs on open footprints), or, if none exists, set "
+                 "authoring.approach.data to \"none\" and say so in the report")]
+    if data and placed and not measured:
+        return [("all-inferred", "the world is Researched and holds measured data (%s), but no placement stands on it: "
+                 "place each building on its footprint (construct_command footprints), with its position verified or "
+                 "traced" % ", ".join(data[:4]))]
+    return []
+
+
 def world_audit(doc, g, add):
     """Placement provenance over- and under-claims, landmarks without provenance, dates that contradict the world's,
     the world's measure and its claimed grade. add(code, placement, message, error)."""
@@ -862,6 +893,68 @@ def world_audit(doc, g, add):
         add("no-claim", None, "the world claims no grade: state the grade the audit computes (%s)" % ", ".join(
             "%s: %s" % (k, m["grade"]) for k, m in measures.items() if m), False)
     return {"measure": measures}
+
+
+def world_explain(doc, g, buildings, calibration=None, questions=None):
+    """A world's final report in a fixed outline: how it was made (from the picture, or researched), how sure the world
+    and each building are, the check, what is unknown, and the sources with their licences. `buildings`: {construct:
+    (title, measure or None)} for the constructs it places."""
+    a = (doc.get("authoring") or {}).get("approach") or {}
+    mode = a.get("mode")
+    out = ["# %s: how it is known" % doc.get("title", doc.get("id", "the world")), ""]
+    where = " of %s" % a["place"] if a.get("place") else ""
+    when = " (%s)" % a["date"] if a.get("date") else ""
+    if mode == "researched":
+        out.append("Made **researched**%s%s: open footprints, heights and city data where they exist, a short dossier "
+                   "per building, the pictures for appearance.%s" % (where, when, (
+                       " The research found no usable open data, so sizes come from the pictures." if a.get("data") == "none" else "")))
+    elif mode == "picture":
+        out.append("Made **from the picture**%s%s: each building identified and researched by name, its size and shape "
+                   "worked out from the pictures (inferred, and each part says so)." % (where, when))
+    if a.get("fast"):
+        out.append("A **fast** draft: one pass per construct, no judged rounds.")
+    out += ([""] if out[-1] else []) + ["## How sure the world is", ""]
+    m = world_measure(doc, g)
+    if m:
+        out.append("- **The world: %s** (%.2f of 1; %s)." % (m["grade"], m["value"], _axes_text(m)))
+    recs = [r for r in g["world"]["placements"] if "sky" not in r]
+    seen = set()
+    for r in recs:
+        if r["construct"] in seen:
+            continue
+        seen.add(r["construct"])
+        title, bm = buildings.get(r["construct"], (r.get("label") or r["construct"], None))
+        pv = r.get("provenance") or {}
+        pos = pv.get("position") or pv.get("footprint")
+        where_from = ("position %s from %s (±%s m)" % (pos["certainty"], pos.get("source", "?"), pos.get("band_m", "?"))
+                      if pos else "position worked out from the pictures")
+        copies = sum(1 for x in recs if x["construct"] == r["construct"])
+        out.append("- %s%s: %s; %s." % (title, " (×%d)" % copies if copies > 1 else "",
+                                         ("%s (%.2f; size %.2f, shape %.2f)" % (bm["grade"], bm["value"], bm["axes"]["size"],
+                                                                                bm["axes"]["shape"])) if bm else "no measure",
+                                         where_from))
+    out += ["", "## The check against an independent source", ""]
+    if calibration and calibration.get("checks"):
+        out.append("%d of %d checks fall inside the bands." % (calibration["inside"], calibration["checked"]))
+        for r in calibration["checks"]:
+            if r["status"] == "checked":
+                out.append("- %s: the source gives %s, the world %s (band ±%s): %s." % (
+                    r["key"], r["truth"], r["construct"], r["band"], "inside" if r["inside"] else "outside"))
+            else:
+                out.append("- %s: %s." % (r["key"], r["status"]))
+    else:
+        out.append("No independent check was made%s." % (
+            " (picture mode)" if mode == "picture" else " (no independent data was held out, or calibrate was not run)"))
+    out += ["", "## What is unknown", ""]
+    qs = [q.strip() for q in (questions or "").splitlines() if q.strip().startswith(("-", "*"))]
+    out += qs[:12] or ["- None recorded."]
+    out += ["", "## Sources and licences", ""]
+    for s in doc.get("sources", []):
+        bits = [x for x in (s.get("credit"), s.get("licence") or s.get("rights"), s.get("date")) if x]
+        out.append("- %s (%s)%s" % (s["title"], s["kind"], ": " + ", ".join(bits) if bits else ""))
+    if not doc.get("sources"):
+        out.append("- The world records no sources of its own; each construct lists its own.")
+    return "\n".join(out) + "\n"
 
 
 # ---------------------------------------------------------------------------- calibration against held-out truth

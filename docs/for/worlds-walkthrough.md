@@ -131,7 +131,9 @@ What a good request says, from the two below:
 - **that the words are real:** signs in a real language that mean what they say, never letter-noise copied from a
   generated picture;
 - **the views you want**, for a film or a level: the view from where the picture was taken, a close-up, a high view;
-- **say the plan, then go on:** Hermes states the plan and its cost and starts without waiting.
+- **say the plan, then go on:** Hermes states the plan and its cost and starts without waiting;
+- **for a real place, which way:** "from this picture" (sizes from the photos) or "researched" (each building on its
+  real footprint, from open data). Leave it out and Hermes asks, in its plan, naming the place it recognised.
 
 What happens:
 
@@ -149,6 +151,15 @@ What happens:
    documented and what is inferred.
 
 Plan for a long run: each world below took most of a day of model time.
+
+### A real place: from the picture, or researched
+
+When Hermes recognises a real place, its plan names it (so you can check it is the right place) and offers two ways:
+**from the picture**, as the two worlds below were made, every size worked out from the pictures and graded as
+inferred; or **researched**, the same rounds plus open footprints, heights and a short dossier per building, each
+building standing on its real footprint, graded by what was measured, and checked against data held back where it
+exists. Researched is recommended when the city publishes such data. The choice is kept with the world. At the end,
+`explain` gives the report: how it was made, how sure the world and each building are, and the licences.
 
 ### Two worlds made this way
 
@@ -170,6 +181,7 @@ critic still found, and what is documented against what is designed.
 - There is no wet or mirror surface yet, and nothing mounts on a wall: a cable fixed to a façade touches it, and the
   world says so.
 - The light view keeps Construct's house palette for every construct, so colour is judged in the solid view.
-- Sizes from a picture are designed, not surveyed, and each part says so: press **P**.
+- Sizes from a picture are designed, not surveyed, and each part says so: press **P**. A researched world puts
+  each building on its measured footprint instead.
 
 [Worlds, the reference](../WORLDS.md) · [What's new in 1.3](../NEW-IN-1.3.md)

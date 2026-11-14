@@ -240,9 +240,23 @@ WORLD = _tool(
     "one placement: its id), shown as a button on the page beside one for each placement. tidy {world, projects}: archive the "
     "scratch projects made on the way (nothing is deleted). refresh {world, id?}: copy the placed constructs (one "
     "placement's, or all) in again from their own projects as they are now, after improving them, and rebuild; each "
-    "placed construct is a copy, so a change to its project shows only after refresh. construct_check checks a "
+    "placed construct is a copy, so a change to its project shows only after refresh. record {world, approach?, "
+    "sources?}: keep in the world how it is made (approach: {mode: picture or researched, place, date, fast?, data?}) "
+    "and its sources (the attached photos with their credit, the open datasets with their licence); new takes them "
+    "too, and list shows them. construct_check checks a "
     "world; construct_export exports it whole (one glTF for Blender or a game engine, joints working).",
-    {"op": {"type": "string", "enum": ["new", "place", "move", "remove", "list", "view", "tidy", "refresh"]},
+    {"op": {"type": "string", "enum": ["new", "place", "move", "remove", "list", "view", "tidy", "refresh", "record"]},
+     "approach": {"type": "object", "description": "new or record: how a world of a real place is made, chosen once in "
+                                                   "the plan: {mode: \"picture\" (sizes and shapes from the pictures) or "
+                                                   "\"researched\" (open footprints, heights and a dossier per building as "
+                                                   "well), place: the place you recognised, date: when the pictures were "
+                                                   "taken, fast?: true for a draft, data?: \"none\" when research found no "
+                                                   "usable open data}."},
+     "sources": {"type": "array", "items": {"type": "object"},
+                 "description": "new or record: the world's sources, replaced by id, else added: {id, kind "
+                                "(reference_image for a photo, dataset for open data), title, rights (user_private for "
+                                "the user's own photos, permitted for an open licence), ref (a path in the project or a "
+                                "link), date?, licence?, credit (the photographer, the data's attribution)}."},
      "projects": {"type": "array", "items": {"type": "string"},
                   "description": "tidy: project ids of scratch work for this world (trial copies, superseded builds) to "
                                  "archive: kept, out of the Constructs page's way."},
