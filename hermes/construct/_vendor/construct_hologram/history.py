@@ -942,3 +942,62 @@ def format_calibration(rep):
             r["key"], r["truth"], r["construct"], "%+g" % r["difference"] if "difference" in r else "count",
             r["band"], "inside" if r["inside"] else "OUTSIDE"))
     return out
+
+
+# ---------------------------------------------------------------------------- the report in plain words
+
+RANK_WORDS = {1: ("survives", "survive"), 2: ("comes from measured or documented evidence", "come from measured or documented evidence"),
+              3: ("is traced from plans or drawings", "are traced from plans or drawings"),
+              4: ("rests on several indirect sources", "rest on several indirect sources"),
+              5: ("is by analogy with a surviving or comparable part", "are by analogy with a surviving or comparable part"),
+              6: ("is inferred from one source", "are inferred from one source"),
+              7: ("is illustrative (designed where nothing says)", "are illustrative (designed where nothing says)")}
+
+
+def explain(scene, geometry, calibration=None, questions=None, no_holdout=None):
+    """The builder's final report, in a fixed outline: how sure each period is, what survives and how the rest is
+    known, the check against an independent source, the open questions. Plain words, numbers, no hedges."""
+    rep = geometry["history"]
+    parts = {p["id"]: p for p in scene["parts"]}
+    out = ["# %s: then and now" % scene["title"], "", "## How sure each period is", ""]
+    for p in periods(scene):
+        m = rep["measure"].get(p["id"])
+        if not m:
+            continue
+        here = [pid for pid in rep["parts"] if in_state(scene, parts[pid], p["id"], rep.get("default_hypothesis"))]
+        counts = {}
+        for pid in here:
+            counts[rep["parts"][pid]["rank"]] = counts.get(rep["parts"][pid]["rank"], 0) + 1
+        how = "; ".join("%d %s" % (counts[r], RANK_WORDS[r][counts[r] != 1]) for r in sorted(counts))
+        out.append("- **%s%s: %s** (%.2f of 1; identity %.2f, size %.2f, shape %.2f). Of its %d parts, %s." % (
+            p.get("label", p["id"]), " (%s)" % p["date"] if p.get("date") and p.get("kind") != "now" else "",
+            m["grade"], m["value"], m["axes"]["identity"], m["axes"]["size"], m["axes"]["shape"], len(here), how))
+    hyps = scene["history"].get("hypotheses") or []
+    if hyps:
+        out += ["", "Where scholars disagree, the construct carries %d reconstructions; it shows %s by default (%s)." % (
+            len(hyps), next((h["label"] for h in hyps if h["id"] == rep.get("default_hypothesis")), hyps[0]["label"]),
+            "; ".join("%s: %s confidence" % (h["label"], h["confidence"]) for h in hyps))]
+    out += ["", "## The check against an independent source", ""]
+    if calibration and calibration.get("checks"):
+        c = calibration
+        out.append("%d of %d checks fall inside the construct's bands%s." % (
+            c["inside"], c["checked"], " (%.0f%%)" % (100 * c["rate"]) if c.get("rate") is not None else ""))
+        for r in c["checks"]:
+            if r["status"] == "checked":
+                unit = " %s" % r["unit"] if r.get("unit") and r["unit"] != "count" else ""
+                diff = ("%.2f%s off" % (abs(r["difference"]), unit)) if "difference" in r else "a count"
+                out.append("- %s%s: the source gives %s%s, the construct %s%s (%s; band ±%s%s): %s." % (
+                    r["key"], " (%s)" % r["endpoints"] if r.get("endpoints") else "", r["truth"], unit, r["construct"],
+                    unit, diff, r["band"], unit,
+                    "inside" if r["inside"] else "outside"))
+            else:
+                out.append("- %s: %s." % (r["key"], r["status"]))
+    else:
+        out.append("No independent check was made%s." % (": " + no_holdout if no_holdout else
+                                                          " (no held-out source, or calibrate was not run)"))
+    out += ["", "## Open questions", ""]
+    qs = [q.strip() for q in (questions or "").splitlines() if q.strip().startswith(("-", "*"))]
+    out += qs[:12] or ["- None recorded."]
+    out += ["", "This is an evidence-shaded reconstruction, not the scholarly record: each reconstructed part names its "
+                "basis, and the provenance view (P) shows how every part is known."]
+    return "\n".join(out) + "\n"

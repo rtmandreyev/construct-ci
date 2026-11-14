@@ -821,7 +821,7 @@ COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "pr
             "netlogo-instrument", "netlogo-compare", "netlogo-plates", "netlogo-film", "prompts",
             # historical mode (docs/HISTORICAL.md): one period as a plain construct, a dossier into build input, the
             # check against a held-out source, a world placed on surveyed footprints
-            "period", "dossier", "calibrate", "footprints"}
+            "period", "dossier", "calibrate", "footprints", "explain"}
 NETWORK = {"author": "it drafts with a model over the network", "trace-image": "it sends images to a model over the network"}
 # what Construct's parser makes of a command line (whole option names only), by the argument it sets
 WRITES = {"out": "--out", "output": "--output", "overlay": "--overlay", "into": "--into", "glb": "--glb", "csv": "--csv",
@@ -831,7 +831,8 @@ NETWORK_ARGS = {"base_url": "--base-url", "critic_base_url": "--critic-base-url"
                 "critic_key_env": "--critic-key-env", "critic_model": "--critic-model"}
 PROGRAM_ARGS = {"freecad": "--freecad", "blender": "--blender"}
 READS = {"request_file": "--request-file",   # files read whole into what Construct writes: from inside the project
-         "config": "--config", "map": "--map"}
+         "config": "--config", "map": "--map", "calibration": "--calibration", "questions": "--questions",
+         "import_report": "--import-report"}
 
 
 def parsed(argv):

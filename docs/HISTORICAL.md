@@ -296,14 +296,14 @@ Projected data takes `--origin X Y` in its own coordinates (else the first footp
 A historical construct's page opens on one clean model: its default period (usually THEN) under its default
 hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on demand.
 
-- **Then and now are one toggle** (the period buttons, or N). NOW is the ruin: lost parts drift down to their
-  footprints and dissolve. THEN: their footprints trace in light, then they rise and lock into place.
-- **Line style, not colour.** Colour keeps meaning how a part is known. In the light view a lost part that is
-  well known (ranks 1 to 5: documented, traced, by analogy) is drawn solid with a faint cool tint; only
-  lower-confidence parts are dashed (rank 6) or dotted (rank 7); later additions are thin and fading. The
-  provenance view (P) draws archaeology's full convention: solid standing, dashed lost or restored, dotted
-  conjectural, over each part's provenance colour (by analogy is chartreuse, deeper the closer its comparable).
-- **GHOSTS** keeps what is lost faintly in view in NOW, dotted.
+- **Then and now are one toggle** (the period buttons, or N), and the camera stays where you left it. NOW is the
+  ruin: lost parts drift down to their footprints and dissolve. THEN: their footprints trace in light, then they rise
+  and lock into place.
+- **The light view is the construct as it looks.** Every part is drawn in the standard Measured Light look,
+  whatever its period or grade. The provenance view (P) shows how each is known: its colour (by analogy is
+  chartreuse, deeper the closer its comparable) and archaeology's line convention (solid standing, dashed lost or
+  restored, dotted conjectural, later additions thin and fading, what is lost in a cooler ghost light).
+- **GHOSTS** keeps what is lost faintly in view in NOW (dotted in the provenance view).
 - **Hypotheses are one switch away** (H), never drawn over each other; the common evidence never changes.
 - **The order of evidence** (E): the construct assembles step by step from what survives to what is illustrative,
   the step named as it builds. ORDER · AS BUILT gives the stock assembly.
@@ -312,8 +312,8 @@ hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on 
   of what is built"; in a world, "holds 31% of positions").
 - **One line per part** under the pointer: "west column 4 · lost · by analogy, same building · ±5 cm".
 - **The caption** names the period and, where parts compete, the hypothesis shown.
-- **A view named after a period** (`now`, `now-south`) shows that period and frames it: a ruin's few standing
-  columns fill the screen, and a still rendered from that view is the ruin (`?view=now`).
+- **A view named after a period** (`now`, `now-south`) opens the page on that period, framed: a still rendered
+  from it (`?view=now`) is the ruin. Switching periods afterwards never moves the camera.
 - **In a world**, every placement's footprint is drawn on the ground: solid where surveyed, dashed where traced,
   dotted where placed from photographs; the world assembles surveyed first.
 - URL parameters: `period`, `hypothesis`, `order=evidence|build`, `ghosts=1`. A host drives it through

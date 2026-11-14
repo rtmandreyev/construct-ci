@@ -47,6 +47,24 @@ class DossierError(ValueError):
     pass
 
 
+LATER = re.compile(r"\brebuil|\breconstructed\b|\breconstruction\b|\breopen|\brestor|\bre-?erect|\bresurvey|"
+                   r"\banastylosis\b|\breplica\b|\bwiederaufbau|\bdocumented in (19|20)\d\d", re.I)
+
+
+def later_state(facts, sources):
+    """The facts and sources that say the thing was rebuilt, restored or surveyed again later: a held-out check
+    likely exists (its values are what the reconstruction is checked against)."""
+    hits = []
+    for f in facts:
+        text = "%s %s %s" % (f.get("key"), f.get("value"), f.get("note") or "")
+        if LATER.search(text):
+            hits.append("fact %s" % f.get("key"))
+    for s in sources:
+        if LATER.search("%s %s" % (s.get("title"), s.get("note") or "")):
+            hits.append("source %s" % s.get("id"))
+    return hits
+
+
 def _load(p, default=None):
     try:
         return json.loads(Path(p).read_text())
@@ -132,8 +150,10 @@ def held_out(facts, sources, truth, config):
     return keys
 
 
-def import_dossier(dossier_dir, config=None):
-    """{"sources", "facts", "holdout", "report"} from a dossier folder and a site's import file."""
+def import_dossier(dossier_dir, config=None, no_holdout=None):
+    """{"sources", "facts", "holdout", "report"} from a dossier folder and a site's import file. Refuses a dossier
+    that describes a later rebuild, restoration or survey but holds nothing out, unless `no_holdout` says why there
+    is no independent check."""
     d = Path(dossier_dir)
     config = config or {}
     sources = _load(d / "sources.json")
@@ -146,6 +166,15 @@ def import_dossier(dossier_dir, config=None):
     if unknown:
         raise DossierError("overrides name no fact: %s" % ", ".join(unknown))
     hold = held_out(facts, sources, truth, config)
+    later = later_state(facts, sources)
+    if not hold and later and not no_holdout:
+        raise DossierError(
+            "nothing is held out, but this dossier describes a later rebuild, restoration or survey (%s). The values "
+            "measured on that later state (a rebuilt bridge's span, a restored temple's survey) are the independent "
+            "check: put them in dossier/ground_truth.json as {\"what\": ..., \"checks\": [{\"key\", \"value\", "
+            "\"unit\", \"tolerance\", \"source\"}]} with the same keys as their facts, so THEN is built without them "
+            "and checked against them. If there is truly no independent check, say why: --no-holdout \"<why>\"."
+            % ", ".join(later[:6]))
     out, held, rows = [], [], []
     for f in facts:
         g, why = grade(f, kind.get(f.get("source")))
@@ -204,7 +233,10 @@ def import_dossier(dossier_dir, config=None):
     report = {"facts": len(facts), "imported": len(out), "held_out": len(held),
               "grades": {g: sum(1 for q in out if q["grade"] == g) for g in GRADES},
               "dossier_verified": sum(1 for f in facts if f.get("certainty") == "verified"),
-              "rows": rows, "holdout_rule": config.get("holdout", {}), "truth_checks": len(truth.get("checks", []))}
+              "rows": rows, "holdout_rule": config.get("holdout", {}), "truth_checks": len(truth.get("checks", [])),
+              **({"no_holdout": no_holdout} if no_holdout and not hold else {}),
+              "warnings": ([] if hold else ["NOTHING IS HELD OUT: the result cannot be checked against an independent "
+                                            "source (%s)" % (no_holdout or "no ground_truth.json")])}
     return {"sources": [s for s in sources if s["id"] in used or s.get("kind") in ("drawing", "reference_image")],
             "facts": out, "holdout": {"what": truth.get("what"), "facts": held,
                                       "checks": [c for c in truth.get("checks", []) if c["key"] in hold]},
@@ -250,4 +282,8 @@ def summary(result):
         r["facts"], r["imported"], r["held_out"], r["truth_checks"]),
         "  the dossier called %d verified (read in the source); imported as %s" % (
             r["dossier_verified"], ", ".join("%d %s" % (n, g) for g, n in r["grades"].items() if n))]
+    lines += ["  WARNING: " + w for w in r.get("warnings", [])]
+    if r["dossier_verified"] == 0 and r["facts"]:
+        lines.append("  WARNING: no fact is marked verified: a number read in a cited source is \"verified\" in the "
+                     "dossier (the import re-grades it); \"inferred\" is for what you worked out")
     return lines

@@ -329,12 +329,9 @@
     }
     // a scene view named after a period frames it (a ruin's few standing columns); leaving it, the whole again
     const viewIds = new Set(((geo.presentation || {}).views || []).map((x) => x.id));
-    function setPeriod(id) {
-      if (id === state.period) return;
-      const was = state.period;
-      state.period = id; refresh(false);
-      if (viewIds.has(id)) window.HOLO.view(id); else if (periodOfView([...viewIds].find((v) => v === was) || "")) window.HOLO.view("hero");
-    }
+    // a change of period keeps the camera where the viewer left it: the parts sink and rise in place (a view named
+    // after a period frames it only when the page is opened on it, ?view=now)
+    function setPeriod(id) { if (id === state.period) return; state.period = id; refresh(false); }
     function setHyp(id) { if (id === state.hyp) return; state.hyp = id; refresh(false); }
 
     // the step being built, named while the construct assembles in the order of evidence

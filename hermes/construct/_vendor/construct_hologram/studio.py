@@ -699,6 +699,15 @@ def add_commands(sub):
     p.add_argument("--config", help="import: the site's import file (overrides with reasons, the held-out set)")
     p.add_argument("--build", help="import: the build input folder to write")
     p.add_argument("--holdout", required=True, help="the held-out file: written by import, read by check")
+    p.add_argument("--no-holdout", help="import: why there is no independent check (a dossier describing a later "
+                                        "rebuild or survey is refused without held-out values or this reason)")
+    p = sub.add_parser("explain", help="a historical construct's final report in plain words: how sure each period is, "
+                                       "what survives, the check's result, the open questions")
+    p.add_argument("scene")
+    p.add_argument("--calibration", help="the result calibrate wrote with --json")
+    p.add_argument("--questions", help="the open questions (dossier/open_questions.md)")
+    p.add_argument("--import-report", help="build/import-report.json (says why nothing was held out, if so)")
+    p.add_argument("--out", help="write the report here as well")
     p = sub.add_parser("calibrate", help="a historical construct against its held-out ground truth: how often the truth "
                                          "falls inside the bands (docs/HISTORICAL.md)")
     p.add_argument("scene")
@@ -742,7 +751,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "period", "footprints", "dossier", "calibrate")
+            "period", "footprints", "dossier", "calibrate", "explain")
 
 
 def state(args):
@@ -769,6 +778,19 @@ def run(args):
             else:
                 sys.stdout.write(text)
             return 0
+        if args.command == "explain":
+            from . import history
+            s = load(args.scene)
+            if not history.is_historical(s):
+                raise scene_mod.SceneError("%s has no history: explain reports on a then-and-now construct" % args.scene)
+            cal = json.loads(Path(args.calibration).read_text()) if args.calibration else None
+            qs = Path(args.questions).read_text() if args.questions and Path(args.questions).exists() else None
+            ir = json.loads(Path(args.import_report).read_text()) if args.import_report and Path(args.import_report).exists() else {}
+            text = history.explain(s, scene_mod.compile_scene(s), cal, qs, ir.get("no_holdout"))
+            if args.out:
+                _write(args.out, text, True)
+            sys.stdout.write(text)
+            return 0
         if args.command == "calibrate":
             from . import history
             s = load(args.scene)
@@ -786,7 +808,7 @@ def run(args):
                     if not args.build:
                         raise dossier.DossierError("import writes the build input: give --build")
                     cfg = json.loads(Path(args.config).read_text()) if args.config else {}
-                    res = dossier.import_dossier(args.paths[0], cfg)
+                    res = dossier.import_dossier(args.paths[0], cfg, args.no_holdout)
                     dossier.write(res, args.build, args.holdout)
                     leaks = dossier.check_build([args.build], args.holdout)
                     for line in dossier.summary(res):

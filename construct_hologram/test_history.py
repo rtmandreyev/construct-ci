@@ -392,6 +392,19 @@ class Page(unittest.TestCase):
         html, _ = render.build_html(scene.compile_scene(plain))
         self.assertNotIn("Construct historical mode in the page", html)
 
+    def test_the_light_view_keeps_the_standard_look_and_the_camera_stays(self):
+        js = (HERE / "viewer" / "hologram.js").read_text(encoding="utf-8")
+        self.assertIn("if (uHistOn < 0.5 || uMode < 0.5) return d;", js)            # no history line types in light
+        self.assertIn("if (uHistOn < 0.5 || uMode < 0.5 || !(", js)                  # no ghost tint in light
+        hj = (HERE / "viewer" / "history.js").read_text(encoding="utf-8")
+        set_period = hj[hj.index("function setPeriod"):hj.index("function setHyp")]
+        self.assertNotIn("HOLO.view", set_period)                                    # a change of period never moves the camera
+
+    def test_the_skills_historical_reference_is_the_doc(self):
+        ref = (HERE / "skill" / "references" / "historical.md").read_text(encoding="utf-8")
+        self.assertEqual(ref, (HERE.parent / "docs" / "HISTORICAL.md").read_text(encoding="utf-8"),
+                         "copy docs/HISTORICAL.md to construct_hologram/skill/references/historical.md")
+
     def test_the_viewer_knows_analogy_and_the_history_texture(self):
         js = (HERE / "viewer" / "hologram.js").read_text(encoding="utf-8")
         self.assertIn('analogy: 13, "analogy-1": 14, "analogy-2": 15, "analogy-3": 16', js)
@@ -570,6 +583,54 @@ class Calibration(unittest.TestCase):
                                 {"roof": {"measure": "level", "parts": "roof-flat", "edge": "bottom", "endpoints": "ground to the roof's underside"}})
         self.assertAlmostEqual(lvl["checks"][0]["construct"], 7.0)   # the flat roof's underside, 7 m above the ground
         self.assertIn("3 of 4 held-out checks inside", history.format_calibration(r)[0])
+
+
+class StrangersPath(unittest.TestCase):
+    """What a first-time agent needs (found in the clean-slate Sol test): the split is not optional, and the report
+    has a fixed outline."""
+
+    def dossier(self, d, truth=True):
+        dz = Path(d) / "dossier"
+        dz.mkdir(parents=True, exist_ok=True)
+        (dz / "sources.json").write_text(json.dumps([
+            {"id": "survey-1950", "kind": "report", "title": "A survey, 1950", "rights": "public_domain", "date": "1950"},
+            {"id": "rebuild-2004", "kind": "document", "title": "The rebuilt bridge's data sheet", "rights": "reference_only", "date": "2004"}]))
+        (dz / "facts.json").write_text(json.dumps([
+            {"key": "arch-span", "value": 28.7, "unit": "m", "tolerance": 0.05, "certainty": "verified", "source": "survey-1950", "note": "measured"},
+            {"key": "rebuilt-span", "value": 28.8, "unit": "m", "tolerance": 0.05, "certainty": "verified", "source": "rebuild-2004", "note": "the bridge rebuilt in 2004"}]))
+        if truth:
+            (dz / "ground_truth.json").write_text(json.dumps({"what": "the rebuild", "checks": [
+                {"key": "rebuilt-span", "value": 28.8, "unit": "m", "tolerance": 0.05, "source": "rebuild-2004"}]}))
+        return dz
+
+    def test_a_later_rebuild_with_nothing_held_out_is_refused(self):
+        from construct_hologram import dossier
+        with tempfile.TemporaryDirectory() as d:
+            dz = self.dossier(d, truth=False)
+            with self.assertRaises(dossier.DossierError) as e:
+                dossier.import_dossier(dz)
+            self.assertIn("ground_truth.json", str(e.exception))
+            self.assertIn("fact rebuilt-span", str(e.exception))
+            r = dossier.import_dossier(dz, no_holdout="the rebuild was never surveyed")
+            self.assertIn("NOTHING IS HELD OUT", r["report"]["warnings"][0])
+            self.assertEqual(r["report"]["no_holdout"], "the rebuild was never surveyed")
+            ok = dossier.import_dossier(self.dossier(Path(d) / "b"))
+            self.assertEqual([q["key"] for q in ok["holdout"]["facts"]], ["rebuilt-span"])
+            self.assertEqual(ok["report"]["warnings"], [])
+
+    def test_the_final_report_has_a_fixed_outline(self):
+        s = ruin()
+        g = scene.compile_scene(s)
+        cal = history.calibrate(s, g, {"checks": [{"key": "len", "value": 20.03, "unit": "m"}]},
+                                {"len": {"measure": "extent", "parts": "stylobate", "axis": "x", "endpoints": "edge to edge"}})
+        text = history.explain(s, g, cal, "- The roof's pitch: two reconstructions disagree.\n")
+        for heading in ("## How sure each period is", "## The check against an independent source", "## Open questions"):
+            self.assertIn(heading, text)
+        self.assertIn("**As built (c. 540 BC): Well documented**", text)
+        self.assertIn("2 survive", text)
+        self.assertIn("len (edge to edge): the source gives 20.03 m", text)
+        self.assertIn("- The roof's pitch", text)
+        self.assertIn("No independent check was made: none surveyed", history.explain(s, g, None, None, "none surveyed"))
 
 
 def studio_args(command, scene_path, **kw):

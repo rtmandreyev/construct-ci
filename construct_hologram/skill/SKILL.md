@@ -294,7 +294,12 @@ first version made and checked by software, not yet built by a person; print one
 ## A historical reconstruction (historical mode)
 
 Only when the user asks for a ruin in its states, a place as it stood at a date, or a historical reconstruction
-by name: it costs more research and time than a construct. A source-based reconstruction, every claim marked by
+by name: it costs more research and time than a construct. **In order, skipping nothing:** say the plan and its cost
+and wait for a go; research the dossier; hold out the values measured on any later rebuild or survey
+(`dossier/ground_truth.json`: `dossier import` refuses a dossier that mentions one and holds nothing out, unless
+`--no-holdout "<why>"`); import; build THEN and NOW; write `ground-truth/map.json` (each check's endpoints) before
+`calibrate --json ground-truth/calibration.json`; finish with `explain scene.json --calibration ... --questions
+dossier/open_questions.md`, whose fixed outline (each period's grade, the check, the open questions) is your report. A source-based reconstruction, every claim marked by
 how it is known. First a dossier (sources with their rights, published dimensions as facts with a `tolerance`,
 plans, openly licensed photographs, the open questions), then the construct:
 - `history.periods`, earliest first: THEN (the named date, "c. 540 BC"), any dated period between, NOW last
@@ -311,7 +316,7 @@ plans, openly licensed photographs, the open questions), then the construct:
 - A world places constructs with `provenance` (tier, and position, orientation, footprint each with certainty,
   source, band); `footprints world.json data.geojson --match id=feature --source ... --band 0.3` places them on
   surveyed outlines.
-Write numbers, not hedges; a neutral tone for war damage and sacred sites. Details: `docs/HISTORICAL.md`.
+Write numbers, not hedges; a neutral tone for war damage and sacred sites. Details: `references/historical.md`.
 
 ## Rules that keep it honest and safe
 

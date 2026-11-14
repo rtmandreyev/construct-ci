@@ -142,29 +142,25 @@ float histVis(vec4 h, vec4 hb) {
   float e = histE(), v = h.x == h.y ? h.y : (h.y > h.x ? smoothstep(0.0, 0.12, e) : 1.0 - smoothstep(0.25, 1.0, e));
   if (hb.z > 0.5) v = max(v, 0.2);
   if (uLens > 0.5) v *= hb.x > 0.5 ? 1.25 : 0.1;
-  return v * (h.z > 2.5 ? 0.6 : 1.0);   // later additions fade
+  return v * (h.z > 2.5 && uMode > 0.5 ? 0.6 : 1.0);   // later additions fade (in the provenance view)
 }
 float histTrace(vec4 h) { return (uHistOn < 0.5 || h.y <= h.x) ? 0.0 : smoothstep(0.0, 0.08, histE()) * (1.0 - smoothstep(0.3, 0.55, histE())); }
 float histPhase(float ph, vec4 h, float part) { return (uHistOn > 0.5 && uEpi > 0.5 && part > -0.5) ? (max(h.w, 1.0) - 1.0 + ph) / 7.0 : ph; }
-// the light view stays one clean model: a lost part known well (ranks 1..5: documented, traced, by analogy) is drawn
-// solid, a lower-confidence one dashed (6) or dotted (7). The provenance view (P) draws archaeology's full
-// convention: solid standing, dashed lost or restored, dotted conjectural (6 and 7)
+// the light view draws every part in the standard Measured Light look, whatever its period or grade; the
+// provenance view (P) draws archaeology's convention: solid standing, dashed lost or restored, dotted conjectural
+// (ranks 6 and 7), and the ghosts of what is lost dotted
 float histDash(vec4 h, vec4 hb, float d) {
-  if (uHistOn < 0.5) return d;
+  if (uHistOn < 0.5 || uMode < 0.5) return d;
   if (hb.z > 0.5 && histK(h) < 0.5) return 2.0;
   bool lost = h.z > 0.5 && h.z < 1.5, restored = h.z > 1.5 && h.z < 2.5;
-  if (uMode > 0.5) {
-    if (lost) return max(d, h.w >= 6.0 ? 2.0 : 1.0);
-    if (restored) return max(d, 1.0);
-    return d;
-  }
-  if (lost || restored) return max(d, h.w >= 7.0 ? 2.0 : h.w >= 6.0 ? 1.0 : 0.0);
+  if (lost) return max(d, h.w >= 6.0 ? 2.0 : 1.0);
+  if (restored) return max(d, 1.0);
   return d;
 }
-// what is lost is drawn in a cooler light over its own colour: a hint in the light view, a ghost under P
+// what is lost is drawn in a cooler ghost light over its provenance colour (the provenance view only)
 vec3 histTint(vec3 c, vec4 h, vec4 hb) {
-  if (uHistOn < 0.5 || !((h.z > 0.5 && h.z < 1.5) || (hb.z > 0.5 && histK(h) < 0.5))) return c;
-  return mix(c, vec3(0.62, 0.86, 1.0) * max(max(c.r, c.g), c.b), uMode > 0.5 ? 0.38 : 0.14);
+  if (uHistOn < 0.5 || uMode < 0.5 || !((h.z > 0.5 && h.z < 1.5) || (hb.z > 0.5 && histK(h) < 0.5))) return c;
+  return mix(c, vec3(0.62, 0.86, 1.0) * max(max(c.r, c.g), c.b), 0.38);
 }
 // what an event does to where a point is drawn
 vec3 displaced(vec3 p, float id) {
@@ -246,7 +242,7 @@ void main() {
   vec2 dir = len > 1e-4 ? d / len : vec2(1.0, 0.0), nrm = vec2(-dir.y, dir.x);
   vec3 mid = mix(a, b, corner.x);
   float ev = eventGain(mid, id);
-  float half_ = 0.5 * sa.z * uDpr * (hA.z > 2.5 ? 0.6 : 1.0);   // later additions: thin
+  float half_ = 0.5 * sa.z * uDpr * (hA.z > 2.5 && uMode > 0.5 ? 0.6 : 1.0);   // later additions: thin (provenance view)
   float glow = sa.w * uDpr * (1.0 + 0.6 * uStabilise) + (ev > 1.05 ? 2.5 * uDpr * min(ev - 1.0, 1.5) : 0.0);
   if (uInk > 0.5) { half_ += 1.4 * uDpr; glow = 0.0; }
   float ext = half_ + glow + 1.0;
