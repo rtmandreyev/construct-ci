@@ -762,6 +762,28 @@ class Footprints(unittest.TestCase):
         self.assertAlmostEqual(rep["placed"][0]["height_data_m"], 30.0, 3)
         self.assertIn("height 30.00 m in the data", "\n".join(footprints.format_report(rep)))
 
+    def test_a_construct_drawn_at_its_footprints_angle_keeps_it(self):
+        # a construct already turned like its footprint (extruded from it): no extra turn, and its footprint fits
+        poly = self.rect(0, 0, 40, 20, 25)
+        sc = box_scene("drawn", 1, 1, 1)
+        sc["parts"][0]["shape"] = {"type": "extrude", "profile": [[round(x, 4), round(z, 4)] for x, z in poly], "height": 12, "axis": "y"}
+        sc["parts"][0]["at"] = [0, 0, 0]
+        (self.d / "drawn.json").write_text(json.dumps(sc))
+        ll = self.lonlat(self.rect(15, -5, 40, 20, 25))
+        fc = {"type": "FeatureCollection", "features": [{"type": "Feature", "id": "b",
+              "geometry": {"type": "Polygon", "coordinates": [[list(q) for q in ll]]}}]}
+        (self.d / "fp.geojson").write_text(json.dumps(fc))
+        doc = self.world_doc()
+        doc["placements"][0]["construct"] = "drawn.json"
+        doc["sources"] = [{"id": "lod2", "kind": "dataset", "title": "LOD2", "rights": "permitted"}]
+        (self.d / "w.json").write_text(json.dumps(doc))
+        doc, rep = footprints.place_file(str(self.d / "w.json"), str(self.d / "fp.geojson"), {"church": "b"},
+                                         source="lod2", band=0.3)
+        self.assertAlmostEqual(footprints._diff(rep["placed"][0]["yaw"], 0.0) % 180.0, 0.0, 2)
+        self.assertTrue(rep["placed"][0]["fits"])
+        self.assertAlmostEqual(rep["placed"][0]["at"][0], 15, 1)
+        self.assertAlmostEqual(rep["placed"][0]["at"][2], -5, 1)
+
     def test_a_misfit_is_reported_not_claimed(self):
         poly = self.lonlat(self.rect(0, 0, 60, 20, 0))
         fc = {"type": "FeatureCollection", "features": [{"type": "Feature", "id": "big",

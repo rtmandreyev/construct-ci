@@ -153,9 +153,9 @@ def centroid(poly):
     return (cx / (3 * a), cz / (3 * a)), abs(a) / 2
 
 
-def min_rect(poly):
+def min_rect(poly, centre=False):
     """The smallest rectangle around a polygon: (length, width, angle of the long side in degrees, from +x towards
-    +z), by rotating calipers on its hull."""
+    +z), by rotating calipers on its hull; with `centre`, also the rectangle's centre (x, z)."""
     hull = _hull(poly)
     best = None
     for (x0, z0), (x1, z1) in zip(hull, hull[1:] + hull[:1]):
@@ -165,14 +165,15 @@ def min_rect(poly):
         vs = [-x * s + z * c for x, z in hull]
         w, h = max(us) - min(us), max(vs) - min(vs)
         if best is None or w * h < best[0]:
-            best = (w * h, w, h, ang)
+            mu, mv = (max(us) + min(us)) / 2, (max(vs) + min(vs)) / 2
+            best = (w * h, w, h, ang, (mu * c - mv * s, mu * s + mv * c))
     if best is None:
         raise FootprintError("a footprint needs at least three corners")
-    _, w, h, ang = best
+    _, w, h, ang, mid = best
     if h > w:
         w, h, ang = h, w, ang + math.pi / 2
     deg = math.degrees(ang) % 180.0
-    return w, h, deg
+    return (w, h, deg, mid) if centre else (w, h, deg)
 
 
 def _yaw_dir(yaw):
@@ -195,9 +196,15 @@ def _construct_plan(p, base_dir, resolver):
     src = world_mod._read_scene(path)
     g = world_mod.compile_world(src, Path(path).parent, resolver) if world_mod.is_world(src) else scene_mod.compile_scene(src)
     b = g["bounds"]
-    return {"centre": ((b["min"][0] + b["max"][0]) / 2, (b["min"][2] + b["max"][2]) / 2),
-            "x": b["max"][0] - b["min"][0], "z": b["max"][2] - b["min"][2], "height": b["max"][1] - b["min"][1],
-            "base": b["min"][1]}
+    # its plan: the lines of its mass (what stands on the footprint; towers and roofs may overhang), else of all of it,
+    # seen from above, and the smallest rectangle around them
+    L, S, P = g["lines"], g["styles"], g["parts"]
+    mass = {i for i, q in enumerate(P) if q.get("role") == "mass"}
+    keep = lambda i: not mass or (S[int(L[i + 6])][6] in mass)
+    pts = [(L[i + k], L[i + k + 2]) for i in range(0, len(L), 9) if keep(i) for k in (0, 3)]
+    length, width, axis, mid = min_rect(pts, centre=True)
+    return {"centre": mid, "length": length, "width": width, "axis": axis,
+            "height": b["max"][1] - b["min"][1], "base": b["min"][1]}
 
 
 def place(doc, base_dir, data, matches, source, band, certainty="verified", origin=None, yaw_offset=0.0,
@@ -240,11 +247,10 @@ def place(doc, base_dir, data, matches, source, band, certainty="verified", orig
                                  "ground" % pid)
         f = data[fname]
         poly = to_local(f["outline"], origin, projected)
-        (cx, cz), area = centroid(poly)
-        length, width, axis = min_rect(poly)
+        _, area = centroid(poly)
+        length, width, axis, (cx, cz) = min_rect(poly, centre=True)
         plan = _construct_plan(p, base_dir, resolver)
-        own_long = "x" if plan["x"] >= plan["z"] else "z"
-        own_dir = 0.0 if own_long == "x" else 90.0      # the construct's long axis, before its yaw
+        own_dir = plan["axis"]      # the construct's long axis in its own frame, before its yaw
         cur = p.get("yaw", 0.0) - yaw_offset
         cands = []
         for flip in (0.0, 180.0):
@@ -260,7 +266,7 @@ def place(doc, base_dir, data, matches, source, band, certainty="verified", orig
         r = scene_mod._rot([0.0, yaw, 0.0])
         c = scene_mod._mul(r, (plan["centre"][0], 0.0, plan["centre"][1]))
         at = [round(cx - c[0], 4), (p.get("at") or [0, 0, 0])[1], round(cz - c[2], 4)]
-        own_len, own_wid = max(plan["x"], plan["z"]), min(plan["x"], plan["z"])
+        own_len, own_wid = plan["length"], plan["width"]
         d_len, d_wid = own_len - length, own_wid - width
         fits = abs(d_len) <= band * 2 and abs(d_wid) <= band * 2      # two edges, each within the band
         band_deg = round(math.degrees(math.atan2(2 * band, max(length, 1e-6))), 2)
