@@ -134,6 +134,12 @@ At the first of:
 - **timeboxed only:** the same 2 hours, counting the author's and the critic's time together;
 - the user says so.
 
+**The masterpiece floor** (masterpiece and timeboxed): the first rule does not stop the run while the best
+round scores below 3 on a major axis (silhouette, proportions, identity, depth, density, assembly,
+honesty) or a critical or major defect is open; the round cap and the time ceiling still do. The round's
+section says why it went on. When a version loses the pick although it scored clearly higher (2 or more
+in all, no major axis lower), the log and the final report say the pick contradicted the scores.
+
 **Unbounded** keeps only the first two: no round cap and no time ceiling. The critic finds a
 win almost every round, so it can run for many rounds and hours at a high token cost. Report
 every round, so the user can stop it at any time.

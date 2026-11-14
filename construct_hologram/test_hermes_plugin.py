@@ -619,6 +619,17 @@ class Plugin(unittest.TestCase):
         knob = self.call("construct_start", {"example": "braun-sk4-knob"})
         self.assertEqual(self.call("construct_inspect", {"project": knob["project"]})["size"]["unit"], "mm")
 
+    def test_every_command_the_skill_names_is_allowed(self):
+        # a Sol run met "unknown or unavailable subcommand 'explain'" on an install whose allow-list lagged the skill
+        text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()
+        named = set(re.findall(r'construct_command\(argv=\["([a-z][a-z-]*)"', text))
+        named |= set(re.findall(r'construct_command`? ([a-z][a-z-]+)`?', text)) & set(studio.COMMANDS)
+        self.assertTrue({"dossier", "explain", "footprints", "rounds"} <= named, named)
+        self.assertEqual(sorted(named - self.mod.tools.COMMANDS), [])
+        self.assertEqual(sorted(named - set(studio.COMMANDS)), [])   # and Construct's own parser knows each
+        for cmd in ("dossier", "period", "calibrate", "footprints", "explain"):   # the tool's description names them
+            self.assertIn(cmd, json.dumps(self.ctx.tools["construct_command"]["schema"]))
+
     def test_a_world_keeps_how_it_is_made_and_its_photos(self):
         r = self.until_done(self.call("construct_world", {"op": "new", "title": "A square", "construct": "garden-shed",
                                                           "approach": {"mode": "researched", "place": "A real square"}}))

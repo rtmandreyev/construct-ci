@@ -708,6 +708,10 @@ def add_commands(sub):
     p.add_argument("--calibration", help="the result calibrate wrote with --json")
     p.add_argument("--questions", help="the open questions (dossier/open_questions.md)")
     p.add_argument("--import-report", help="build/import-report.json (says why nothing was held out, if so)")
+    p.add_argument("--defects", help="why a fit defect stays: one '- <part id>: <reason>' line each (defects.md)")
+    p.add_argument("--no-fit", action="store_true", help="leave out the fit check (the known defects)")
+    p.add_argument("--cells", type=int, default=240, help="the fit check's voxels along the longest side (40 to 600; "
+                                                          "more is finer and slower, and drops grid artefacts)")
     p.add_argument("--out", help="write the report here as well")
     p = sub.add_parser("calibrate", help="a historical construct against its held-out ground truth: how often the truth "
                                          "falls inside the bands (docs/HISTORICAL.md)")
@@ -807,7 +811,14 @@ def run(args):
             cal = json.loads(Path(args.calibration).read_text()) if args.calibration else None
             qs = Path(args.questions).read_text() if args.questions and Path(args.questions).exists() else None
             ir = json.loads(Path(args.import_report).read_text()) if args.import_report and Path(args.import_report).exists() else {}
-            text = history.explain(s, scene_mod.compile_scene(s), cal, qs, ir.get("no_holdout"))
+            defects = None if args.no_fit else history.fit_defects(s, max(40, min(600, args.cells)))
+            reasons = {}
+            if args.defects and Path(args.defects).exists():   # "- part-id: why it stays" lines
+                for line in Path(args.defects).read_text().splitlines():
+                    m = re.match(r"\s*[-*]\s*([^:]+):\s*(.+)", line)
+                    if m:
+                        reasons[m.group(1).strip()] = m.group(2).strip()
+            text = history.explain(s, scene_mod.compile_scene(s), cal, qs, ir.get("no_holdout"), defects, reasons)
             if args.out:
                 _write(args.out, text, True)
             sys.stdout.write(text)

@@ -32,6 +32,10 @@ AUDIT_HINTS = {
                         "add a support (a wall, a pier, a bracket); declare \"floating\": true only if it truly hovers.",
     "all-inferred": "Grade by the evidence: a size from a measured dimension (basis: that fact) is verified, an outline "
                     "fitted to a measured drawing traced; inferred only where nothing was measured.",
+    "survivors-unmeasured": "A surviving part a survey measured: put that dimension in its basis and grade its size "
+                            "verified ({\"size\": \"verified\", \"shape\": ...}); analogy is for what is lost.",
+    "researched-no-data": "Record the open data used (construct_command footprints adds its source), or set "
+                          "authoring.approach.data to \"none\" and say so in the report.",
     "date": "Leave the placement out of the period it postdates (its periods), or correct the date.",
     "no-provenance": "Give the placement provenance: its tier and its position's certainty, source and band_m.",
     "accuracy": "Use subject.accuracy \"generic\" (a typical example) unless key parts rest on evidence, or "

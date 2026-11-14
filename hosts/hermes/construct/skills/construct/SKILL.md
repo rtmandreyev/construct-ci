@@ -252,7 +252,11 @@ question: build it from the picture.
      then `construct_command(argv=["footprints", "world.json", "data/footprints.geojson", "--match",
      "<placement>=<feature id>", "--source", "<id>", "--source-title", "<the dataset>", "--licence", "<its
      licence>", "--rights", "permitted", "--band", "0.5", "--force"], project=<the world>)` places the constructs
-     on them and records each position as verified, with its band and source. Grade by axis, as the T1 Samba does: a size from a footprint or a published height is
+     on them and records each position as verified, with its band and source. The band is the data's precision
+     (OpenStreetMap about 1 to 2 m, a cadastre or city survey 0.1 to 0.5 m). Buildings placed this way stand on the
+     ground, not on a plinth. A footprint's long axis has no front: run `footprints` once per placement with its own
+     `--yaw-offset`, or turn it afterwards with `op: move`. A thing with no footprint (a monument) is placed by hand
+     and its source named in the report. Grade by axis, as the T1 Samba does: a size from a footprint or a published height is
      `verified`, from a measured drawing `traced`; the shape `traced` where fitted to a drawing, else `inferred`.
   5. The critic judges against the pictures **and** the data: the data wins on size and position, the pictures on
      how it looks. Give it both (the photos as `--reference`, the measured sizes in its request).
@@ -279,7 +283,7 @@ more for the data and dossiers; an estimate).
 name the place in the plan and go on without asking which way.
 
 **Keep the choice.** Record it in the world (`construct_world` op `new` or `record`: `approach: {mode: "picture" or
-"researched", place, date, fast?}`) and in each builder's scene (`authoring.approach`, the same). Before changing
+"researched", place, date, fast?}`; `data: "none"` only in Researched) and in each builder's scene (`authoring.approach`, the same). Before changing
 the world later, read it (`op: list`) and keep its way.
 
 **Pictures the user attached** are the reference. Copy them into the world's project folder (`references/`, the
@@ -347,24 +351,43 @@ not skip a step, and say at the end which steps were done:**
 1. **Plan, with a budget the user agrees to.** Before any research, say in a few lines: the subject and what you will
    build of it (the subject first; context such as ground and water minimal unless asked), the research, the
    masterpiece rounds (to the stop rules: up to 12, two in a row that do not beat the best, the two-hour ceiling),
-   the check, and the honest cost: **a construct to this standard takes about 2 to 4 hours of active work and usually
+   the **independent check you will use** (the pair, step 3; or, if none exists, say so here, up front), and the
+   honest cost: **a construct to this standard takes about 2 to 4 hours of active work and usually
    more than one of the model's usage windows** (a lighter 44-minute run used about half of one); it pauses and
    resumes from its record when a window runs out. Offer **fast** (one pass, said to be a draft: every step below
    but the rounds, the check included). Wait for the go.
 2. **Dossier** (step A below), in `dossier/`, researched the way Stortorget's houses were, one subject at a time:
    look for **measured evidence** first (excavation and survey reports, measured plans and sections, cadastre or
    open city data, published dimensions), then photographs.
-3. **Held-out split.** If the thing was rebuilt, restored or surveyed again later, the values measured on that later
-   state are the **independent check**: they go in `dossier/ground_truth.json`, never into the THEN construct.
-   Example: Mostar's Old Bridge was destroyed in 1993 and rebuilt in 2004; THEN is built from pre-1993 sources
-   (surveys, drawings, photographs), and the rebuild's published span and rise are the check. A source describing
-   the rebuilt state is a NOW source. `dossier import` refuses a dossier that mentions a later rebuild or survey and
-   holds nothing out, unless you give `--no-holdout "<why there is no independent check>"`.
+3. **Held-out split: find the independent pair.** Look for one; there usually is one:
+   - **a ruin:** an old excavation plan or report against a modern survey, the site's open GIS, photogrammetry or a
+     published re-measurement (build from the one, check against the other);
+   - **a rebuilt structure:** pre-destruction evidence against the rebuild's published figures (Mostar's Old Bridge,
+     destroyed in 1993 and rebuilt in 2004: THEN from pre-1993 surveys, drawings and photographs, the rebuild's span
+     and rise as the check);
+   - **a standing building:** measured drawings against the city's 3D or LOD data, or a survey against a cadastre.
+
+   In the plan, name the kind of pair you will look for; as soon as the research shows which sources exist, choose
+   what is held back **by source, before reading its numbers** ("the 2007 survey's figures are the check"), and put
+   them in `dossier/ground_truth.json`, never in the construct. If you had read them first, say so in the report. Lineage between the
+   two does not cancel the check: say it in the report. Only if truly no independent source exists, say so in the
+   plan message (step 1), give `--no-holdout "<why>"` to the import, and the report says **no independent check**.
+   A comparison with values the construct was built from is a **consistency check**: label it so, never count it as
+   the check's result. `dossier import` refuses a dossier that mentions a later rebuild or survey and holds nothing
+   out, unless `--no-holdout` says why.
 4. **Import, build THEN and NOW, show it** (steps B to D), **in masterpiece rounds**: `rounds start`, a fresh
    delegated critic each round (`rounds packet`, the critic in a subagent, `rounds record`), until a stop rule.
+   **The masterpiece floor:** two rounds without a win do not end the run while the best round scores below 3 on a
+   major axis (silhouette, proportions, identity, depth, density, assembly, honesty) or a critical or major defect is
+   open; `rounds record` keeps it going until the 12-round cap or the time ceiling. Keep working the ledger.
+   **NOW is the ruin as it stands:** the broken and missing stylobate blocks, exposed bedrock or foundations,
+   displaced and fallen blocks, the standing columns' real heights and losses; never a flat full-size slab.
    **Grading must mean something**: a size from a survey or a measured dimension is `verified`; an outline fitted to
    a measured drawing is `traced`; a part built on a scholar's proposal, or copied from a surviving part, is
-   `analogy` (naming it); `inferred` only for a real guess. Split size and shape (`{"size": "verified", "shape":
+   `analogy` (naming it); `inferred` only for a real guess. **What survives and was surveyed is measured:** a
+   standing column whose height and diameter a survey gives has `{"size": "verified", ...}` with those facts in its
+   `basis` (the audit flags `survivors-unmeasured` when most survivors are graded as guesses or analogy).
+   `certainty` takes one word or `{"size": .., "shape": ..}` (the compiled page names it `certainty_axes`). Split size and shape (`{"size": "verified", "shape":
    "traced"}`) wherever they are known differently, as the T1 Samba does. A construct where every part is inferred,
    though its dossier has measurements, is wrong. A dimension the import graded `traced` (a rounded or secondary
    published figure) lets a part claim `{"size": "traced"}` with that fact in its `basis`; a traced shape needs the
@@ -372,9 +395,14 @@ not skip a step, and say at the end which steps were done:**
    in the air; a roof rests on its walls along its underside, its eaves may hang free).
 5. **Map, then check.** Write `ground-truth/map.json` before running `calibrate`, each check naming its endpoints;
    run it with `--json ground-truth/calibration.json`. Skip only when step 3 found no independent source, and say so.
+   **No known defects delivered:** run `construct_check` with `fit` on the selected scene and fix what pokes through
+   or collides (at `cells` 400 or more, where grid artefacts drop out; `explain` takes `--cells` too); a defect that
+   must stay gets one line in `defects.md` (`- <part id>: <reason>`). A masterpiece with
+   open, fixable overlaps is not done.
 6. **Final report**, in the fixed outline (step F): `construct_command(argv=["explain", "scene.json",
    "--calibration", "ground-truth/calibration.json", "--questions", "dossier/open_questions.md",
-   "--import-report", "build/import-report.json"])` writes it; put its text in your reply, then two or three
+   "--import-report", "build/import-report.json", "--defects", "defects.md"])` writes it (with the known defects,
+   per period, and their reasons); put its text in your reply, then two or three
    sentences of your own. **Deliver only after a stop rule**; if the run stopped earlier (the budget, a usage
    window), say plainly that this is a draft stopped at round N, with the critic's open defects.
 
@@ -465,7 +493,10 @@ you found out yourself; Construct's own rules stay in this skill.
 - Never install software to make this run. Without a browser there are no review images and no film: say so and
   deliver the page.
 - Never edit, patch or rewrite this skill (`construct:construct`) or the plugin's own files: they are the plugin's,
-  and the next release replaces them. Put what you learned in your reply to the user.
+  and the next release replaces them. **Never create or patch separate skills for Construct work** either (a
+  reconstruction method, a critique procedure): they persist in the user's Hermes, steer later runs and conflict with
+  this one. Put what you learned in the report, under **Notes for Construct**, and offer to save a skill only when
+  the user asks for one.
 - Stay inside the budgets (48k lines, 48k triangles, 6k points, 1,024 parts and copies); simplify before you add.
 - A message larger than about 8 MB stops the run: show only the review images you need (`show`), at the default
   size.

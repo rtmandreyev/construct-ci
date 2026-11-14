@@ -209,7 +209,9 @@ COMMAND = _tool(
     "construct_command",
     "Run one of Construct's other subcommands, for the long tail the other tools do not cover: loft-from-traces, "
     "compare, trace, terrain, globe, critique, rounds, kit, audio, params --list, expand, print --printers, netlogo, "
-    "netlogo-instrument, netlogo-compare, netlogo-plates, netlogo-film, prompts. argv is the command line after "
+    "netlogo-instrument, netlogo-compare, netlogo-plates, netlogo-film, prompts; and the historical and world "
+    "commands: dossier (import, check), period, calibrate, footprints, explain (the final report of a then-and-now "
+    "construct or a world). argv is the command line after "
     "`construct` (a list, no shell), run in the project folder, so relative paths are the project's; it may write only "
     "inside the project or the plugin's data folder. Commands that call a model over the network (author, trace-image, "
     "--base-url, rounds run) are not run here: delegate the critic to a fresh subagent instead. Returns the exit code, "

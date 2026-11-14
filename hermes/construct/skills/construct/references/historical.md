@@ -189,6 +189,18 @@ The critic and the audit flag under-claims as hard as over-claims:
   at both ends of its long side while its eaves hang below and beyond them. The hint names the nearest part under
   the base. In a historical world, a placement standing on nothing is an error.
 
+### Measured survivors and known defects (1.4, after the Sol Corinth run)
+
+- **`survivors-unmeasured`** (a warning): most surviving parts are sized as inferred or analogy, though the
+  construct holds measured dimensions. What stands today and was surveyed is measured: its size is verified, with
+  the dimension in its basis; analogy is for what is lost. (`all-inferred` now counts analogy too.)
+- **Known defects:** `construct explain` runs the fit check on each period (the default hypothesis, so mutually
+  exclusive versions never count against each other) and lists what pokes through, crosses glass or is left open.
+  Each is open unless `--defects defects.md` gives its reason (`- <part id>: <reason>`); an open one marks the report
+  **not done**.
+- **The masterpiece floor:** two rounds without a win do not end a masterpiece run while the best round is below 3
+  on a major axis or a major defect is open (the cap and the time ceiling still end it).
+
 ## Worlds: placement provenance
 
 ```json
@@ -264,6 +276,14 @@ construct dossier check build/ constructs/ --holdout heldout/holdout.json
 ```
 
 ## Calibration against the held-out truth
+
+**Find the independent pair first.** A ruin: an old excavation plan or report against a modern survey, the site's
+open GIS, photogrammetry or a re-measurement. A rebuilt structure: pre-destruction evidence against the rebuild's
+figures. A standing building: measured drawings against city 3D or LOD data. What is held back is chosen by source
+before its numbers are read, where possible. When none exists, the plan says so up front and the report says **no
+independent check**; a comparison with values the construct was built from is a consistency check, labelled so and
+never counted as the check (found in the Sol Corinth run, which reported "13 of 13" consistency checks and no
+holdout although an excavation report and a modern survey were both at hand).
 
 ```sh
 construct calibrate scene.json --holdout heldout/holdout.json --map ground-truth/map.json [--hypothesis id]

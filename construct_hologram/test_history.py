@@ -555,6 +555,16 @@ class DossierKeys(unittest.TestCase):
         self.assertIn("half the spread", by["stylobate-length-table"]["band_basis"])
         self.assertEqual(sorted(s["id"] for s in r["sources"]), ["guide", "museum", "table"])   # not the survey
 
+    def test_a_count_without_a_unit_gets_one(self):
+        from construct_hologram import dossier
+        with tempfile.TemporaryDirectory() as t:
+            dz = Path(t)
+            (dz / "sources.json").write_text(json.dumps([{"id": "a", "kind": "document", "title": "A", "rights": "reference_only"}]))
+            (dz / "facts.json").write_text(json.dumps([{"key": "columns", "value": 9, "certainty": "verified", "source": "a"},
+                                                       {"key": "ratio", "value": 0.8, "unit": "", "certainty": "verified", "source": "a"}]))
+            r = dossier.import_dossier(dz, {})
+        self.assertEqual({q["key"]: q["unit"] for q in r["facts"]}, {"columns": "count", "ratio": "ratio"})
+
     def test_a_traced_size_rests_on_a_traced_dimension_and_a_traced_shape_on_a_drawing(self):
         s = ruin()
         s["facts"].append({"key": "col-height-table", "value": 6.0, "unit": "m", "certainty": "inferred",
@@ -625,6 +635,37 @@ class Calibration(unittest.TestCase):
         self.assertIn("3 of 4 held-out checks inside", history.format_calibration(r)[0])
 
 
+class SolCorinth(unittest.TestCase):
+    """Found in the Sol Corinth run: measured survivors graded as guesses, defects delivered without a word, a
+    consistency check reported as if it were the check."""
+
+    def test_measured_survivors_graded_as_guesses_are_flagged(self):
+        s = ruin()
+        s["parts"][0]["certainty"] = "inferred"      # the stylobate stands, and the report measured it
+        s["parts"][1]["certainty"] = "inferred"
+        s["parts"].append(dict(s["parts"][0], id="step", at=[0, -0.2, 0], shape={"type": "box", "size": [21, 0.4, 9]}))
+        r = audit_mod.audit(s, scene.compile_scene(s))
+        got = [w for w in r["warnings"] if w["code"] == "survivors-unmeasured"]
+        self.assertTrue(got, r["warnings"])
+        self.assertIn("3 of 3 surviving parts", got[0]["message"])
+        r = audit_mod.audit(ruin(), scene.compile_scene(ruin()))
+        self.assertFalse([w for w in r["warnings"] if w["code"] == "survivors-unmeasured"])
+
+    def test_the_report_lists_known_defects_per_period_with_their_reasons(self):
+        s = ruin()
+        s["parts"].append({"id": "stray-block", "role": "structure", "shape": {"type": "box", "size": [1, 1, 12]},
+                           "at": [5, 0.5, 0], "certainty": "inferred", "stage": 2, "history": {"state": "surviving"}})
+        defects = history.fit_defects(s)
+        self.assertTrue(any("stray-block" in i["parts"] for _, i in defects), defects)
+        text = history.explain(s, scene.compile_scene(s), defects=defects, reasons={})
+        self.assertIn("## Known defects (the fit check, per period)", text)
+        self.assertIn("**Not done:**", text)
+        text = history.explain(s, scene.compile_scene(s), defects=defects,
+                               reasons={"stray-block": "a fallen drum lying on the stylobate, as found"})
+        self.assertIn("**Kept, because:** a fallen drum", text)
+        self.assertEqual(history.fit_defects(ruin()), [])   # the two roofs are other hypotheses: never counted together
+
+
 class CalibrationBands(unittest.TestCase):
     def test_a_surviving_part_takes_its_basis_dimensions_band(self):
         s = ruin()
@@ -685,7 +726,7 @@ class StrangersPath(unittest.TestCase):
         self.assertIn("2 survive", text)
         self.assertIn("len (edge to edge): the source gives 20.03 m", text)
         self.assertIn("- The roof's pitch", text)
-        self.assertIn("No independent check was made: none surveyed", history.explain(s, g, None, None, "none surveyed"))
+        self.assertIn("**No independent check**: none surveyed", history.explain(s, g, None, None, "none surveyed"))
 
 
 class Support(unittest.TestCase):

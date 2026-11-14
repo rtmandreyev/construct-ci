@@ -553,6 +553,16 @@ def audit(scene, geometry, add, errors, warnings, info):
                     "part's dimensions, claim %s" % (size, best, best))
         if (sp.get("history") or {}).get("state") == "surviving" and "decorative" in (size, shape):
             add(errors, "overclaim", sp["id"], "a decorative part cannot be surviving: what survives is evidence")
+    measured = [f["key"] for f in scene.get("facts", []) if f.get("certainty") == "verified" and f.get("unit") in LENGTH_UNITS
+                and isinstance(f.get("value"), (int, float))]
+    standing = [sp for sp in scene["parts"] if state_of(sp) == "surviving" and "decorative" not in _axes(sp)]
+    guessed = [sp["id"] for sp in standing if _axes(sp)[0] in ("inferred", "analogy")]
+    if measured and len(standing) >= 3 and len(guessed) * 2 > len(standing):
+        add(warnings, "survivors-unmeasured", None,
+            "%d of %d surviving parts are sized as %s, though the construct holds measured dimensions (%s): what stands "
+            "today and was surveyed is measured. Put the dimension in each part's basis and grade its size verified "
+            "(or traced, from a measured drawing); keep inferred only for what no survey gives (first: %s)" % (
+                len(guessed), len(standing), "inferred or analogy", ", ".join(measured[:4]), ", ".join(guessed[:5])))
     rep = report(scene, geometry)
     info["history"] = {"measure": rep["measure"], "ranks": _rank_counts(rep), "default": rep["default"]}
     claim = scene["history"].get("claim")
@@ -889,7 +899,7 @@ def world_audit(doc, g, add):
             elif want > got:
                 add("underclaim", None, "the world claims only %r for %s, but its evidence measures %s (%.2f: %s): "
                     "claim at the strongest level the evidence supports" % (said, p, m["grade"], m["value"], _axes_text(m)), True)
-    elif measures:
+    elif measures and hist:   # a world without periods has nowhere to claim a grade: its report states it
         add("no-claim", None, "the world claims no grade: state the grade the audit computes (%s)" % ", ".join(
             "%s: %s" % (k, m["grade"]) for k, m in measures.items() if m), False)
     return {"measure": measures}
@@ -943,8 +953,8 @@ def world_explain(doc, g, buildings, calibration=None, questions=None):
             else:
                 out.append("- %s: %s." % (r["key"], r["status"]))
     else:
-        out.append("No independent check was made%s." % (
-            " (picture mode)" if mode == "picture" else " (no independent data was held out, or calibrate was not run)"))
+        out.append("**No independent check**: %s." % (
+            "picture mode" if mode == "picture" else "no independent data was held out, or calibrate was not run"))
     out += ["", "## What is unknown", ""]
     qs = [q.strip() for q in (questions or "").splitlines() if q.strip().startswith(("-", "*"))]
     out += qs[:12] or ["- None recorded."]
@@ -1077,7 +1087,33 @@ RANK_WORDS = {1: ("survives", "survive"), 2: ("comes from measured or documented
               7: ("is illustrative (designed where nothing says)", "are illustrative (designed where nothing says)")}
 
 
-def explain(scene, geometry, calibration=None, questions=None, no_holdout=None):
+def fit_defects(scene, cells=240):
+    """What pokes through what, per period (the default hypothesis), measured on the solids: [(period, issue)]. A
+    part of another period or hypothesis is never in the same solid, so mutually exclusive versions do not count."""
+    from . import fit as fit_mod
+    out = []
+    for p in periods(scene) or [{"id": None}]:
+        sc = select(scene, p["id"])
+        for i in fit_mod.check(sc, cells=cells)["issues"]:
+            if i["code"] in ("pokes", "crosses-glass", "open"):
+                out.append((p["id"], i))
+    return out
+
+
+def _defect_lines(defects, reasons):
+    lines = []
+    for period, i in defects[:40]:
+        key = " / ".join(i["parts"])
+        why = next((r for k, r in reasons.items() if k in i["parts"] or k == key), None)
+        lines.append("- %s%s: %s%s" % (key, " (%s)" % period if period else "", i["message"][:160],
+                                       (" **Kept, because:** " + why) if why else " **Open.**"))
+    if len(defects) > 40:   # the rest by name, so each can be fixed or given its reason
+        lines.append("- and %d more: %s" % (len(defects) - 40, "; ".join(
+            "%s%s" % (" / ".join(i["parts"]), " (%s)" % pe if pe else "") for pe, i in defects[40:])))
+    return lines
+
+
+def explain(scene, geometry, calibration=None, questions=None, no_holdout=None, defects=None, reasons=None):
     """The builder's final report, in a fixed outline: how sure each period is, what survives and how the rest is
     known, the check against an independent source, the open questions. Plain words, numbers, no hedges."""
     rep = geometry["history"]
@@ -1115,9 +1151,21 @@ def explain(scene, geometry, calibration=None, questions=None, no_holdout=None):
                     "inside" if r["inside"] else "outside"))
             else:
                 out.append("- %s: %s." % (r["key"], r["status"]))
-    else:
-        out.append("No independent check was made%s." % (": " + no_holdout if no_holdout else
-                                                          " (no held-out source, or calibrate was not run)"))
+    else:   # a consistency check against values the build used is not a check: it is never counted as one
+        out.append("**No independent check**: %s. A comparison with values the construct was built from is a "
+                   "consistency check, not this one." % (no_holdout.rstrip(".") if no_holdout else
+                                                          "nothing was held out, or calibrate was not run"))
+    if defects is not None:
+        reasons = reasons or {}
+        out += ["", "## Known defects (the fit check, per period)", ""]
+        if not defects:
+            out.append("None: nothing pokes through another part, crosses glass or is left open.")
+        else:
+            unexplained = [d for d in defects if not any(k in d[1]["parts"] or k == " / ".join(d[1]["parts"]) for k in reasons)]
+            out += _defect_lines(defects, reasons)
+            if unexplained:
+                out += ["", "**Not done:** %d defect%s open without a reason. Fix each, or say why it stays in "
+                        "`defects.md` (one `- <part id>: <reason>` line each)." % (len(unexplained), "" if len(unexplained) == 1 else "s")]
     out += ["", "## Open questions", ""]
     qs = [q.strip() for q in (questions or "").splitlines() if q.strip().startswith(("-", "*"))]
     out += qs[:12] or ["- None recorded."]

@@ -832,7 +832,7 @@ NETWORK_ARGS = {"base_url": "--base-url", "critic_base_url": "--critic-base-url"
 PROGRAM_ARGS = {"freecad": "--freecad", "blender": "--blender"}
 READS = {"request_file": "--request-file",   # files read whole into what Construct writes: from inside the project
          "config": "--config", "map": "--map", "calibration": "--calibration", "questions": "--questions",
-         "import_report": "--import-report"}
+         "import_report": "--import-report", "defects": "--defects"}
 
 
 def parsed(argv):

@@ -217,6 +217,9 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
                 raise DossierError("override %s: grade %r" % (f["key"], o["grade"]))
             g, why = o["grade"], o.get("reason") or "set by the import file"
         q = dict(f)
+        if not str(q.get("unit") or "").strip():   # a count or a ratio written without a unit: the scene needs one
+            q["unit"] = "count" if isinstance(q.get("value"), int) and not isinstance(q.get("value"), bool) else "ratio" \
+                if isinstance(q.get("value"), float) else "text"
         q["dossier_certainty"] = f.get("certainty")
         if "tolerance" in f:
             q["dossier_tolerance"] = q.pop("tolerance")

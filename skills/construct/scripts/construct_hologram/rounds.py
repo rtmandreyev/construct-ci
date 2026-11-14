@@ -66,6 +66,11 @@ MEDIUM = [
 ]
 FINISH_CAP = 4  # logged only: would a cap of this many finish rounds stop the run here?
 LIKENESS = ("silhouette", "proportions", "identity")  # finish starts once none has a critical or major item open
+# the masterpiece floor (owner, 2026-11-14, after a Sol run stopped at round 4 of 12 with 29 active minutes): two
+# rounds without a win do not end a masterpiece run while the best round is below 3 on one of these, or a critical
+# or major defect is open, as long as rounds and time remain in its budget (the cap and the ceilings still stop it)
+FLOOR_AXES = ("silhouette", "proportions", "identity", "depth", "density", "assembly", "honesty")
+FLOOR_TIERS = ("masterpiece", "timeboxed")   # unbounded has no budget to run on: its stop rules stand
 
 
 class RoundsError(ValueError):
@@ -809,11 +814,21 @@ def record(folder, answer, scene_path=None, model=None, now=None):
              "improvements": [d["evidence"][:160] for d in improvements][:4],
              "regressions": [d["evidence"][:160] for d in regressions][:4], "ledger": line, "added": added,
              "moved": moved, "answer_sha256": answered}
+    if not won and key is not None:   # the pick and the scores disagree: the losing version scored higher
+        best = next((h for h in st["history"] if h["round"] == st["best_round"]), None)
+        if best and sum(scores.values()) >= sum(best["scores"].values()) + 2 and \
+                all(scores[k] >= best["scores"][k] for k in FLOOR_AXES):
+            entry["contradiction"] = "scored %d against round %d's %d, no major axis lower, yet lost the pick" % (
+                sum(scores.values()), st["best_round"], sum(best["scores"].values()))
+            st["contradictions"] = st.get("contradictions", 0) + 1
     st["history"].append(entry)
     stop = None
+    floor = _floor(st, led) if st["no_gain"] >= NO_GAIN and st["tier"] in FLOOR_TIERS else None
+    if floor:
+        entry["floor"] = floor
     if won and all(v == 3 for v in scores.values()):
         stop = "every criterion at 3"
-    elif st["no_gain"] >= NO_GAIN:
+    elif st["no_gain"] >= NO_GAIN and not floor:
         stop = "%d rounds in a row did not beat round %d" % (NO_GAIN, st["best_round"])
     elif st.get("max_rounds") and n >= st["max_rounds"]:
         stop = "the %d-round cap (best: round %d)" % (st["max_rounds"], st["best_round"])
@@ -858,6 +873,19 @@ def _summary_line(h):
     return (top or "no requests (verdict: %s)" % (h.get("verdict") or "not given"))[:140]
 
 
+def _floor(st, led):
+    """Why a masterpiece run goes on after two rounds without a win, or None: the best round below 3 on a major
+    axis, or a critical or major defect open (the cap and the time ceilings still end it)."""
+    best = next((h for h in st["history"] if h["round"] == st["best_round"]), None)
+    low = [k for k in FLOOR_AXES if best and best["scores"].get(k, 3) < 3]
+    open_major = [i["id"] for i in led["items"] if i["status"] in ("open", "regressed")
+                  and i.get("severity") in ("critical", "major") and not i.get("medium")]
+    if not low and not open_major:
+        return None
+    return "the masterpiece floor: round %d is below 3 on %s%s; rounds and time remain, so the run goes on" % (
+        st["best_round"], ", ".join(low) or "no major axis", ("; open major defects: " + ", ".join(open_major[:6])) if open_major else "")
+
+
 def _write_log(folder, e, led, stop):
     kept = "baseline" if e["baseline"] else "kept (won against round %d)" % e["against"] if e["kept"] else \
         ("reverted (tied with round %d, which stays the best)" if e.get("tie") else "reverted (lost to round %d)") % e["against"]
@@ -880,6 +908,10 @@ def _write_log(folder, e, led, stop):
     limits = [i["id"] for i in led["items"] if i["status"] == "known-limit" and not i.get("medium")]
     if limits:
         lines.append("Known limits: " + ", ".join(limits))
+    if e.get("contradiction"):
+        lines.append("The pick contradicts the scores: %s. Read both answers: the next round should settle it." % e["contradiction"])
+    if e.get("floor") and not stop:
+        lines.append("Not stopped after two rounds without a win: %s." % e["floor"])
     if stop:
         lines.append("**Stopped: %s.**" % stop)
     with open(Path(folder, LOG), "a", encoding="utf-8") as f:
@@ -899,6 +931,10 @@ def summary(e):
         out.append("To repair next (top of the ledger): " + "; ".join(r[:100] for r in e["regressions"]))
     elif e["regressions"]:
         out.append("Worse than round %d: %s" % (e["against"], "; ".join(r[:100] for r in e["regressions"])))
+    if e.get("contradiction"):
+        out.append("The pick contradicts the scores: %s." % e["contradiction"])
+    if e.get("floor") and not e["stop"]:
+        out.append("Not stopped: %s." % e["floor"])
     out.append("STOP: %s. `construct rounds report` writes the final report." % e["stop"] if e["stop"]
                else "Next: round %d, at most %d ledger items." % (e["round"] + 1, MAX_ITEMS))
     return "\n".join(out)
@@ -948,6 +984,9 @@ def report(folder):
     if edited:   # a recorded verdict is not rewritten; the decision stands on what was recorded
         lines += ["", "Edited after recording (the run kept the answer as recorded): round %s"
                   % ", ".join(str(n) for n in edited)]
+    contra = ["round %d (%s)" % (h["round"], h["contradiction"]) for h in st["history"] if h.get("contradiction")]
+    if contra:   # the pick decides; a pick that keeps contradicting the scores is said, not hidden
+        lines += ["", "The pick contradicted the scores in %s." % "; ".join(contra)]
     open_ = [i for i in led["items"] if i["status"] in ("open", "regressed")]
     limits = [i for i in led["items"] if i["status"] == "known-limit" and not i.get("medium")]
     lines += ["", "Open: " + ("; ".join("%s %s" % (i["id"], i["title"][:100]) for i in open_) or "none"), "",

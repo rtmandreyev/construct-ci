@@ -291,10 +291,10 @@ def audit(scene, geometry):
     drawn = [s["id"] for s in scene.get("sources", []) if s.get("kind") in scene_mod.SHAPE_EVIDENCE]
     graded = [scene_mod.certainty_axes(sp) for sp in scene["parts"]]
     approach = ((scene.get("authoring") or {}).get("approach") or {}).get("mode")   # picture mode: all inferred is honest
-    if len(graded) >= 10 and all(set(ax) <= {"inferred", "decorative"} for ax in graded) and (measured or drawn) and \
+    if len(graded) >= 10 and all(set(ax) <= {"inferred", "analogy", "decorative"} for ax in graded) and (measured or drawn) and \
             scene["subject"]["category"] != "fictional" and accuracy not in ("generic", "original") and approach != "picture":
         add(warnings, "all-inferred", None,
-            "every part is inferred, but the scene holds measured evidence (%s): put it on the parts it sizes or shapes "
+            "every part is inferred or by analogy, but the scene holds measured evidence (%s): put it on the parts it sizes or shapes "
             "(a size from a measured dimension is verified, an outline fitted to a measured drawing traced, split as "
             "{\"size\": .., \"shape\": ..} where they differ)" % ", ".join((measured + drawn)[:5]))
     if approach == "researched" and not history.is_historical(scene):   # a researched world grades each building

@@ -1835,12 +1835,15 @@ class Rounds(unittest.TestCase):
 
     def test_a_round_that_loses_is_reverted_and_two_in_a_row_stop_the_run(self):
         r = self.r
+        # every major axis at 3 and nothing major open: the masterpiece floor does not hold the run
+        fine = dict(scores=dict({k: 3 for k in tiers.CRITERIA}, composition=2), defects=[
+            {"rank": 1, "severity": "minor", "criterion": "composition", "parts": ["body"], "problem": "off centre", "fix": "frame it"}])
         _check_in(self.d, self.doc)
-        r.record(self.d, _round_answer(self.d, 1), self.scene)
+        r.record(self.d, _round_answer(self.d, 1, **fine), self.scene)
         for n in (2, 3):
             doc = self.edit([2, n, 1])
             _check_in(self.d, doc)
-            e = r.record(self.d, _round_answer(self.d, n, win=False), self.scene)
+            e = r.record(self.d, _round_answer(self.d, n, win=False, **fine), self.scene)
             self.assertFalse(e["kept"])
             back = json.loads(self.scene.read_text())
             self.assertEqual(back["parts"], self.doc["parts"])  # the best version is the working scene again
@@ -1980,6 +1983,25 @@ class Rounds(unittest.TestCase):
         self.assertIn("finish round 4 (finish from round 2): a 4-round finish cap would stop here", log)
         self.assertIn("finish round 5 (finish from round 2): a 4-round finish cap would have stopped at round 5", log)
         self.assertEqual(r.state(self.d)["status"], "running")  # logged only
+
+    def test_the_masterpiece_floor_runs_on_while_a_major_axis_is_below_3(self):
+        r = self.r
+        _check_in(self.d, self.doc)
+        r.record(self.d, _round_answer(self.d, 1, scores=dict({k: 3 for k in tiers.CRITERIA}, proportions=2, identity=2)),
+                 self.scene)   # proportions and identity 2, a major defect open
+        for n in (2, 3, 4):
+            _check_in(self.d, self.edit([2, n, 1]))
+            e = r.record(self.d, _round_answer(self.d, n, win=False), self.scene)
+        self.assertIsNone(e["stop"])
+        self.assertIn("the masterpiece floor: round 1 is below 3 on proportions, identity", e["floor"])
+        self.assertIn("Not stopped after two rounds without a win", (self.d / "rounds.md").read_text())
+        # a losing version that scored clearly higher is said to contradict the pick
+        _check_in(self.d, self.edit([2, 5, 1]))
+        e = r.record(self.d, _round_answer(self.d, 5, win=False, scores={k: 3 for k in tiers.CRITERIA},
+                                           defects=[{"rank": 1, "severity": "minor", "criterion": "identity", "parts": ["body"],
+                                                     "problem": "plain", "fix": "a seam"}]), self.scene)
+        self.assertIn("yet lost the pick", e["contradiction"])
+        self.assertIn("The pick contradicted the scores", r.report(self.d))
 
     def test_masterpiece_stops_at_12_rounds_and_unbounded_only_at_the_stop_rule(self):
         r = self.r
