@@ -196,6 +196,31 @@ class ExamplesGallery(unittest.TestCase):
                 self.assertIn('"rounds"', (out / "examples" / slug / "scene.json").read_text(encoding="utf-8"))
             html_ = (out / "examples" / "leica-m3" / "construct.html").read_text(encoding="utf-8")
             self.assertIsNone(re.search(r'<script[^>]+src=|<link[^>]+href="http', html_))  # self-contained
+            # link previews: a picture by its absolute address (platforms ignore a relative one), the page's own words
+            def meta(text):
+                return dict(re.findall(r'<meta (?:property|name)="((?:og|twitter):[a-z:_]+)" content="([^"]*)"', text))
+            index = meta((out / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(index["og:image"], site.SITE_URL + "assets/preview.jpg")
+            self.assertEqual((index["og:image:width"], index["og:image:height"]), ("2400", "1200"))
+            self.assertEqual((index["og:url"], index["og:site_name"], index["og:type"]), (site.SITE_URL, "Construct", "website"))
+            self.assertEqual(index["twitter:card"], "summary_large_image")
+            self.assertTrue((out / "assets" / "preview.jpg").is_file())
+            samba = meta((out / "examples" / "volkswagen-t1-samba" / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(samba["og:image"], site.SITE_URL + "examples/volkswagen-t1-samba/hero.jpg")
+            self.assertEqual(samba["twitter:image"], samba["og:image"])
+            self.assertEqual(samba["og:url"], site.SITE_URL + "examples/volkswagen-t1-samba/")
+            scene_ = json.loads((site.EXAMPLES / "volkswagen-t1-samba" / "scene.json").read_text(encoding="utf-8"))
+            self.assertTrue(scene_["subject"]["summary"].startswith(samba["og:description"].rstrip("…")[:60]))
+            world = meta((out / "worlds" / "stortorget" / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(world["og:image"], site.SITE_URL + "worlds/stortorget/hero.jpg")
+            for page in pages:   # every preview picture is absolute and is in the site
+                for url in re.findall(r'<meta (?:property="og:image"|name="twitter:image") content="([^"]+)"',
+                                      page.read_text(encoding="utf-8")):
+                    self.assertTrue(url.startswith(site.SITE_URL), (page, url))
+                    self.assertTrue((out / url[len(site.SITE_URL):]).is_file(), (page, url))
+            built = (out / "examples" / "volkswagen-t1-samba" / "construct.html").read_text(encoding="utf-8")
+            self.assertIn('<meta property="og:title"', built)
+            self.assertNotIn("og:image", built)   # a page built by construct build names no picture
 
     def test_the_netlogo_example_keeps_its_licence_and_credit(self):
         from . import diagnose

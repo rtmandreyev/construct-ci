@@ -238,14 +238,66 @@ def provenance(ex):
     return "%s · %s" % (ex["mode"], ex["model"])
 
 
-def _page(title, body, depth, description):
+OG_HERO = ROOT / "docs" / "media" / "marketplace" / "hero.jpg"   # the index's link preview (2400 x 1200, 2:1)
+
+
+def jpeg_size(path):
+    """A JPEG's (width, height) from its frame header, or None."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return None
+    i = 2
+    while i + 9 < len(data):
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+            i += 2
+            continue
+        i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
+    return None
+
+
+def social(title, description, path, image=None, size=None):
+    """Link-preview tags (Open Graph and Twitter) for a page at SITE_URL + path. A platform ignores a relative
+    picture, so `image` (a path in the site) is made absolute; with none, no picture is named."""
+    e = lambda v: html.escape(str(v), quote=True)
+    tags = [("property", "og:site_name", "Construct"), ("property", "og:type", "website"),
+            ("property", "og:title", title), ("property", "og:description", description),
+            ("property", "og:url", SITE_URL + path), ("name", "twitter:card", "summary_large_image" if image else "summary"),
+            ("name", "twitter:title", title), ("name", "twitter:description", description)]
+    if image:
+        url = SITE_URL + image
+        tags += [("property", "og:image", url)]
+        if size:
+            tags += [("property", "og:image:width", size[0]), ("property", "og:image:height", size[1])]
+        tags += [("property", "og:image:alt", title), ("name", "twitter:image", url)]
+    return "".join("<meta %s=\"%s\" content=\"%s\">\n" % (k, n, e(v)) for k, n, v in tags)
+
+
+def one_line(text, limit=200):
+    """The first sentence of a description, at most `limit` characters (cut at a word)."""
+    text = " ".join(str(text or "").split())
+    m = re.match(r"(.+?[.!?])(\s|$)", text)
+    text = m.group(1) if m and len(m.group(1)) >= 40 else text
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def _page(title, body, depth, description, og=None):
+    """A gallery page; `og` = {"path": its path in the site, "image": a picture's path in the site, "size": (w, h)}
+    adds its link preview."""
     up = "../" * depth
+    preview = social(title, description, og["path"], og.get("image"), og.get("size")) if og else ""
     return ("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-            "<title>%s</title>\n<meta name=\"description\" content=\"%s\">\n"
+            "<title>%s</title>\n<meta name=\"description\" content=\"%s\">\n%s"
             "<link rel=\"icon\" href=\"%sassets/favicon.svg\" type=\"image/svg+xml\">\n"
             "<link rel=\"stylesheet\" href=\"%sassets/site.css\">\n</head>\n<body>\n%s\n</body>\n</html>\n"
-            % (html.escape(title), html.escape(description), up, up, body))
+            % (html.escape(title), html.escape(description), preview, up, up, body))
 
 
 def _beyond_buttons(b):
@@ -256,7 +308,7 @@ def _beyond_buttons(b):
                    for i, (label, href) in enumerate(buttons))
 
 
-def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
+def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
     """The landing page, in five parts: the full pipeline (from a hologram to a finished 3D model), the
     constructs (a compact scroller), model kits, film mode, and models come alive (a live simulation, then
     recorded runs). A part with nothing in it is left out."""
@@ -395,8 +447,11 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
                REPO_URL, pipeline, shelf, world_part, kit_part, film_part, alive,
                "The pages under Models come alive keep their own licences, given on each. " if models else "",
                REPO_URL))
-    return _page("Construct · examples", body, 0, "Holographic constructs built by AI agents, the 3D models they "
-                                               "export, and agent-based models drawn in time.")
+    return _page("Construct · examples", body, 0, INDEX_DESCRIPTION, og)
+
+
+INDEX_DESCRIPTION = ("Holographic constructs built by AI agents, the 3D models they export, and agent-based models "
+                     "drawn in time.")
 
 
 def _placed(n):
@@ -428,7 +483,7 @@ def _world_constructs(w, examples=(), thumbs=None):
                                                   links)) if gallery else ""))
 
 
-def world_construct_page(w, c):
+def world_construct_page(w, c, og=None):
     """A construct made for a world: its live construct, as an example's page shows one, under the world's page."""
     body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">made for %s · %s</p><nav>"
             "<a class=\"button\" href=\"../../\">%s</a>"
@@ -445,10 +500,10 @@ def world_construct_page(w, c):
             % (html.escape(c["title"]), html.escape(w["title"]), _placed(c["placed"]), html.escape(w["title"]), REPO_URL,
                w["slug"], c["name"], html.escape(c["title"])))
     return _page("%s · %s · Construct" % (c["title"], w["title"]), body, 4,
-                 "%s: a holographic construct made for %s, a Construct world." % (c["title"], w["title"]))
+                 "%s: a holographic construct made for %s, a Construct world." % (c["title"], w["title"]), og)
 
 
-def world_page(w, examples=(), thumbs=None):
+def world_page(w, examples=(), thumbs=None, og=None):
     """A world's own page: the live world, what it holds, and where it came from; below it, the constructs
     made for it and the gallery constructs it places."""
     body = ("<header class=\"site\"><div class=\"eyebrow\">World</div><h1>%s</h1><p>%s</p><div class=\"links\">"
@@ -463,10 +518,11 @@ def world_page(w, examples=(), thumbs=None):
                ("<a class=\"button\" href=\"%s/tree/main/examples/worlds/%s\">How it was made</a>" % (REPO_URL, w["slug"]))
                if w["readme"] else "", REPO_URL, html.escape(w["title"]), w["constructs"], w["placements"],
                _world_constructs(w, examples, thumbs)))
-    return _page("%s · Construct" % w["title"], body, 2, w["summary"][:160])
+    return _page("%s · Construct" % w["title"], body, 2, one_line(w["summary"], 160), og)
 
 
-def example_page(ex, kit=None):
+def example_page(ex, kit=None, og=None, line=None):
+    """An example's page; `line` is its scene's own one-line summary, the description its link preview shows."""
     kit_buttons = ("<a class=\"button\" href=\"kit/assembly.html\">The kit in 3D</a>"
                    "<a class=\"button\" href=\"kit/booklet.html\">The kit's booklet</a>"
                    "<a class=\"button\" href=\"%s\">The kit's plates (.zip)</a>" % (KIT_ZIP % ex["slug"])) if kit else ""
@@ -483,7 +539,8 @@ def example_page(ex, kit=None):
             "<kbd>space</kbd> pauses.</p></div>"
             % (html.escape(ex["title"]), html.escape(provenance(ex)), kit_buttons, REPO_URL, ex["slug"],
                html.escape(ex["title"])))
-    return _page("%s · Construct" % ex["title"], body, 2, "%s: a holographic construct. %s" % (ex["title"], provenance(ex)))
+    return _page("%s · Construct" % ex["title"], body, 2,
+                 one_line(line) if line else "%s: a holographic construct. %s" % (ex["title"], provenance(ex)), og)
 
 
 # a legend's glyphs, drawn in the viewer's own tones (the violet palette), as on the Simple Viral Marketing page
@@ -513,7 +570,7 @@ def _legend(items):
     return "<aside class=\"legend\" aria-label=\"Legend\">%s</aside>" % rows
 
 
-def data_page(item):
+def data_page(item, og=None):
     """A "beyond" construct with no page of its own (a recorded NetLogo run): the live construct, its credit.
     An art-directed one (`"art"`: who directed it) opens with its labels on and credits the direction."""
     art = item.get("art")
@@ -531,10 +588,10 @@ def data_page(item):
                html.escape(" · art direction: %s" % art) if art else "", q, REPO_URL, item["slug"], q,
                html.escape(item["title"]), _legend(item["legend"]) if item.get("legend") else "", html.escape(item["line"]),
                "; click it, then <kbd>L</kbd> hides the art direction's labels" if art else ""))
-    return _page("%s · Construct" % item["title"], body, 2, "%s: %s" % (item["title"], item["line"]))
+    return _page("%s · Construct" % item["title"], body, 2, "%s: %s" % (item["title"], item["line"]), og)
 
 
-def film_page(film):
+def film_page(film, og=None):
     body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">%s</p><nav>"
             "<a class=\"button\" href=\"../../\">All examples</a>"
             "<a class=\"button\" href=\"construct.html?rounds=0\">Live construct, full screen</a>"
@@ -561,7 +618,7 @@ def film_page(film):
             % (html.escape(film["title"]), html.escape("%s · %s" % (film["mode"], film["model"])), REPO_URL, film["slug"],
                html.escape(film["title"]), html.escape(film["title"]), html.escape(WHY_FILM)))
     return _page("%s · film · Construct" % film["title"], body, 2,
-                 "%s assembling across a piece of music: a Construct film, and the live construct." % film["title"])
+                 "%s assembling across a piece of music: a Construct film, and the live construct." % film["title"], og)
 
 
 def _film(film, films_dir, out, studio):
@@ -579,7 +636,8 @@ def _film(film, films_dir, out, studio):
     studio.build(str(_public_scene(src / "scene.json", tmp.parent)), str(tmp), asset_root=str(src))
     shutil.copyfile(studio.page_in(tmp), dst / "construct.html")
     shutil.copyfile(src / "scene.json", dst / "scene.json")
-    (dst / "index.html").write_text(film_page(film), encoding="utf-8")
+    (dst / "index.html").write_text(film_page(film, og=_og("films/%s/" % film["slug"], dst / "poster.jpg", out)),
+                                    encoding="utf-8")
 
 
 def _public_scene(path, tmp):
@@ -641,6 +699,25 @@ def kit_workers():
     return max(1, min(n, memory // KIT_MEMORY))
 
 
+def _og(path, picture, out):
+    """A page's link preview: its path in the site, and a picture already copied into the site (`picture`, under
+    `out`) with its size; no picture when there is none."""
+    picture = Path(picture) if picture else None
+    if picture is None or not picture.is_file():
+        return {"path": path}
+    return {"path": path, "image": picture.relative_to(out).as_posix(), "size": jpeg_size(picture)}
+
+
+def _summary(scene_path):
+    """A scene's own one-line description (subject.summary), or None."""
+    try:
+        doc = json.loads(Path(scene_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    summary = (doc.get("subject") or {}).get("summary")
+    return summary if isinstance(summary, str) and summary.strip() else None
+
+
 def build(out, films_dir=None, kits=False):
     """The site in `out`; with `films_dir` (the folder holding the videos films.json names) also the films, and
     with `kits` the model kits (examples/kits.json: a few minutes each, made side by side)."""
@@ -669,7 +746,9 @@ def build(out, films_dir=None, kits=False):
             shutil.copyfile(studio.page_in(tmp), dst / "construct.html")
         for name in ("scene.json", "hero.jpg", "thumb.jpg"):
             shutil.copyfile(src / name, dst / name)
-        (dst / "index.html").write_text(example_page(ex, made.get(ex["slug"])), encoding="utf-8")
+        page = "examples/%s/" % ex["slug"]
+        (dst / "index.html").write_text(example_page(ex, made.get(ex["slug"]), og=_og(page, dst / "hero.jpg", out),
+                                                     line=_summary(src / "scene.json")), encoding="utf-8")
         if ex["slug"] in made and (src / "kit-thumb.jpg").exists():
             shutil.copyfile(src / "kit-thumb.jpg", dst / "kit-thumb.jpg")
     worlds = _load_worlds()
@@ -693,8 +772,11 @@ def build(out, films_dir=None, kits=False):
                 thumbs.add(c["name"])
             else:
                 print("no thumb.jpg for %s/%s: run scripts/build_site.py --world-thumbs" % (w["slug"], c["name"]))
-            (cdst / "index.html").write_text(world_construct_page(w, c), encoding="utf-8")
-        (dst / "index.html").write_text(world_page(w, examples, thumbs), encoding="utf-8")
+            cpage = "worlds/%s/constructs/%s/" % (w["slug"], c["name"])
+            (cdst / "index.html").write_text(world_construct_page(w, c, og=_og(cpage, cdst / "thumb.jpg", out)),
+                                             encoding="utf-8")
+        (dst / "index.html").write_text(world_page(w, examples, thumbs, og=_og("worlds/%s/" % w["slug"], dst / "hero.jpg", out)),
+                                        encoding="utf-8")
     films = _load_films() if films_dir else []
     for film in films:
         _film(film, films_dir, out, studio)
@@ -716,11 +798,15 @@ def build(out, films_dir=None, kits=False):
             studio.build(str(_public_scene(src / "scene.json", tmp.parent)), str(tmp), asset_root=str(src))
             shutil.copyfile(studio.page_in(tmp), dst / "construct.html")
         if "index.html" not in item["files"]:
-            (dst / "index.html").write_text(data_page(item), encoding="utf-8")
+            pic = next((dst / n for n in ("hero.jpg", "thumb.jpg") if (dst / n).is_file()), None)
+            (dst / "index.html").write_text(data_page(item, og=_og("examples/%s/" % item["slug"], pic, out)),
+                                            encoding="utf-8")
     shutil.rmtree(out / ".build", ignore_errors=True)
     kit_list = [dict(made[k["slug"]], title=next(e["title"] for e in examples if e["slug"] == k["slug"]))
                 for k in _load_kits() if k["slug"] in made]
-    (out / "index.html").write_text(index_page(examples, films, beyond, kit_list, worlds), encoding="utf-8")
+    shutil.copyfile(OG_HERO, out / "assets" / "preview.jpg")   # the index's link preview
+    (out / "index.html").write_text(index_page(examples, films, beyond, kit_list, worlds,
+                                               og=_og("", out / "assets" / "preview.jpg", out)), encoding="utf-8")
     (out / "404.html").write_text(_page("Not found · Construct", "<header class=\"site\"><h1>Not here</h1><p>That page "
                                         "does not exist.</p><a class=\"button\" href=\"%s\">All examples</a></header>"
                                         % SITE_URL, 0, "Page not found."), encoding="utf-8")

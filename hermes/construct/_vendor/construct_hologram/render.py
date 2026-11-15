@@ -14,6 +14,7 @@ import atexit
 import base64
 import json
 import os
+import re
 import shutil
 import socket
 import struct
@@ -112,6 +113,27 @@ def solid_payload(scene, geometry, phase_of=None, solid=None, glass=()):
             "pos": b64(pos), "nrm": b64(nrm), "sty": b64(sty), "pha": b64(pha), "idx": b64(idx)}
 
 
+def preview_tags(geometry):
+    """A built page's link preview: its title and its own one-line summary (Open Graph and Twitter). No picture and
+    no address: a page built here does not know where it will be published, and a platform ignores a relative
+    picture (the gallery adds both for its pages)."""
+    def e(v):
+        return str(v).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    title = geometry.get("title") or "Construct"
+    summary = " ".join(str(((geometry.get("subject") or {}).get("summary")) or "").split())
+    first = re.match(r"(.+?[.!?])(\s|$)", summary)
+    if first and len(first.group(1)) >= 40:
+        summary = first.group(1)
+    if len(summary) > 200:
+        summary = summary[:200].rsplit(" ", 1)[0].rstrip(",;:") + "\u2026"
+    tags = [("property", "og:site_name", "Construct"), ("property", "og:type", "website"), ("property", "og:title", title),
+            ("name", "twitter:card", "summary"), ("name", "twitter:title", title)]
+    if summary:
+        tags[3:3] = [("property", "og:description", summary)]
+        tags += [("name", "twitter:description", summary), ("name", "description", summary)]
+    return "".join('<meta %s="%s" content="%s">\n' % (k, n, e(v)) for k, n, v in tags)
+
+
 def build_html(geometry, asset_root=None, film=False, solid=None, extra=None, assets=None):
     """The construct page. `film` also embeds film mode (viewer/film.js) after the viewer; without it the page
     is the stock viewer, unchanged. `solid` (solid_payload) gives the page its solid view (S)."""
@@ -127,6 +149,7 @@ def build_html(geometry, asset_root=None, film=False, solid=None, extra=None, as
     fill = {"__TITLE__": title, "__GEOMETRY__": _script_json(geometry), "__ASSETS__": _script_json(assets),
             "__SOLID__": _script_json(solid), "__VIEWER__": viewer.replace("</script", "<\\/script")}
     html = re.sub("__(?:TITLE|GEOMETRY|ASSETS|SOLID|VIEWER)__", lambda m: fill[m.group(0)], template)
+    html = html.replace("</title>\n", "</title>\n" + preview_tags(geometry), 1)
     if film:  # a script of its own, right after the viewer's, so it runs before the viewer starts
         code = (VIEWER / "film.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
         mark = "\n</script>\n<script>\n  // the improvement rounds"

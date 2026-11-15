@@ -84,6 +84,11 @@ for the whole geometry). It stays read-only unless the user gives it a folder (`
 Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and
 `construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
 
+**Link previews.** The gallery's pages carry Open Graph and Twitter tags, so a shared link shows its picture:
+each example's hero, each world's still, the index's 2:1 hero, by absolute address and with their sizes, and each
+example's own one-line summary as the description. A page built with `construct build` carries its title and
+summary, and no picture, since it does not know where it will be published.
+
 **Fixes.** The renderer's headless browser removes its profile folder when it closes, and sweeps the ones killed
 runs left behind (64 folders, 103 MB, were found in one temporary folder).
 
