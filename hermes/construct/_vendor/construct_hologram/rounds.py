@@ -27,7 +27,7 @@ state), `record` refuses an answer when the packet changed, and a packet is answ
 be rewritten (a new answer needs a new packet).
 
 Files (the run's memory; every command saves them, so a usage limit loses at most one step):
-`state.json`, `ledger.json`, `rounds.md`, `checkpoints/round-NN/` (the scene, its artwork, its renders, the
+`state.json`, `ledger.json`, `rounds.md`, `metrics.json` (the run's time and rounds, for the project), `checkpoints/round-NN/` (the scene, its artwork, its renders, the
 critic's answer and the A/B key, which the critic never sees), `checkpoints/references/` (the reference pictures,
 kept for every later packet) and `packets/round-NN/` (each round's packet, kept).
 """
@@ -44,7 +44,7 @@ import time
 import zlib
 from pathlib import Path
 
-from . import tiers
+from . import metrics, tiers
 
 STATE = "state.json"
 LEDGER = "ledger.json"
@@ -89,6 +89,11 @@ def _save(folder, name, doc):
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(p)  # never half a file: a usage limit can stop any step
+    if name == STATE:   # the run's time and rounds, kept beside it so they travel with the construct
+        try:
+            metrics.record(folder)
+        except (OSError, ValueError, TypeError):
+            pass
 
 
 def state(folder):

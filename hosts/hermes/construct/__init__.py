@@ -24,7 +24,8 @@ SKILL_DESCRIPTION = ("Construct: research a thing and write one exact, checked d
 # The tools, schemas and commands live in the gateway's own process: an update on disk takes effect only when the
 # gateway restarts (closing the Desktop app does not restart it). Seen in a Sol run: files of one version on disk,
 # tools of an older one loaded. Each answer then says so.
-_INPROCESS = ("__init__.py", "tools.py", "schemas.py", "commands.py", "world_tools.py", "scene_edit.py", "runtime.py")
+_INPROCESS = ("__init__.py", "tools.py", "schemas.py", "commands.py", "world_tools.py", "scene_edit.py", "runtime.py",
+              "usage.py")
 
 
 def _stamp():

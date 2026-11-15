@@ -45,7 +45,7 @@ RUNTIME_MODULES = ["__init__.py", "__main__.py", "product.py", "hologram.py", "s
                    "audit.py", "diagnose.py", "params.py", "prompts.py", "render.py", "runner.py", "studio.py", "png.py",
                    "trace.py", "terrain.py", "tiers.py", "globe.py", "critic.py", "compare.py", "archkit.py", "rounds.py",
                    "film_audio.py", "procenv.py", "export.py", "printing.py", "plates.py", "kit.py", "freecad.py", "netlogo.py", "runfilm.py", "world.py",
-                   "fit.py", "history.py", "footprints.py", "dossier.py"]
+                   "fit.py", "history.py", "footprints.py", "dossier.py", "metrics.py"]
 DATA_FILES = ["construct.nls"]  # the NetLogo recorder, copied beside a model by `netlogo-instrument`
 FILM = ["construct-three.js"]  # film mode's optional three.js loader, shipped as runtime/film/
 VIEWER_FILES = ["hologram.js", "film.js", "reading.js", "history.js", "template.html"]

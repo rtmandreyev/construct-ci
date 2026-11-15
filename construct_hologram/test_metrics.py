@@ -1,0 +1,251 @@
+"""Per-project metrics: the engine's time record, the Hermes plugin's token and cost attribution, its labels, and the
+Desktop half's routes and hidden panel."""
+
+import importlib.util
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from . import metrics, rounds
+
+HERE = Path(__file__).resolve().parent
+PLUGIN = HERE.parent / "hosts" / "hermes" / "construct"
+
+
+def _load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+usage = _load(PLUGIN / "usage.py", "construct_usage_under_test")
+
+SESSIONS = ("create table sessions (id text primary key, parent_session_id text, model text, billing_provider text, "
+            "cost_status text, estimated_cost_usd real, actual_cost_usd real, input_tokens integer, output_tokens "
+            "integer, cache_read_tokens integer, cache_write_tokens integer, reasoning_tokens integer, started_at real, "
+            "last_activity_at real)")
+MESSAGES = "create table messages (id integer primary key, session_id text, tool_calls text)"
+
+
+def direct(name, **args):
+    return {"id": "c", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+
+
+def wrapped(*calls):
+    """A model that sends its calls through Hermes's wrapper call (seen in real sessions)."""
+    inner = {"calls": [{"name": n, "arguments": a} for n, a in calls]}
+    return {"id": "w", "type": "function", "function": {"name": "tool_call", "arguments": json.dumps(inner)}}
+
+
+def session(db, sid, parent=None, model="gpt-6.1-sol", provider="openai-codex", status="included", est=0.0,
+            new=1_000_000, cached=10_000_000, output=100_000):
+    db.execute("insert into sessions values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+               (sid, parent, model, provider, status, est, None, new, output, cached, 0, 0, 0.0, 0.0))
+
+
+def message(db, sid, *calls):
+    db.execute("insert into messages (session_id, tool_calls) values (?,?)", (sid, json.dumps(list(calls))))
+
+
+class EngineRecord(unittest.TestCase):
+    def test_rounds_write_their_time_beside_the_state_and_keep_a_hosts_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "builds" / "20261114-101500-ab12").mkdir(parents=True)
+            (folder / "builds" / "20261114-121500-cd34").mkdir()
+            (folder / "metrics.json").write_text(json.dumps({"tokens": {"new": 5}, "time": {"rounds": 99}}))
+            st = {"format": "construct-rounds", "tier": "masterpiece", "active_seconds": 1830.0, "critic_seconds": 600.0,
+                  "best_round": 3, "status": "stopped", "history": [{}, {}, {}, {}]}
+            rounds._save(folder, rounds.STATE, st)
+            doc = json.loads((folder / "metrics.json").read_text())
+            self.assertEqual(doc["format"], "construct-metrics")
+            self.assertEqual(doc["tokens"], {"new": 5})               # a host's numbers are kept
+            t = doc["time"]
+            self.assertEqual((t["rounds"], t["best_round"], t["builds"]), (4, 3, 2))   # the engine's are replaced
+            self.assertEqual((t["active_seconds"], t["critic_seconds"]), (1830.0, 600.0))
+            self.assertEqual(t["first_build"], "2026-11-14T10:15:00")
+            self.assertEqual(metrics.lines(doc)[:2], ["Rounds: 4 (best: round 3)", "Time: 31 min active, 10 min critic"])
+            # the plugin reads the folder the same way the engine does
+            self.assertEqual(usage.time_of(folder), {k: v for k, v in metrics.measure(folder).items()})
+
+    def test_other_files_never_write_metrics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rounds._save(tmp, rounds.LEDGER, {"items": []})
+            self.assertFalse((Path(tmp) / "metrics.json").exists())
+
+
+class Attribution(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmp.name) / "state.db"
+        self.prices = Path(self.tmp.name) / "prices.json"
+        self.prices.write_text(json.dumps({"date": "2026-09", "models": {
+            "gpt-6.1-sol": {"input": 2.0, "cached_input": 0.1, "output": 10.0, "date": "2026-09"}}}))
+        db = sqlite3.connect(self.db_path)
+        db.execute(SESSIONS)
+        db.execute(MESSAGES)
+        # the coordinator: two calls on the lamp (one direct, one wrapped) and one on the harbour world
+        session(db, "a")
+        message(db, "a", direct("construct_build", project="lamp"))
+        message(db, "a", wrapped(("construct_edit", {"project": "lamp"}), ("construct_world", {"world": "harbour", "op": "list"})))
+        session(db, "a-critic", parent="a")                  # a delegated critic: no Construct call of its own
+        session(db, "b", model="deepseek-flash", provider="deepseek", status="estimated", est=1.5)
+        message(db, "b", direct("construct_check", project="lamp"))
+        session(db, "c", model="grok-4.7", provider="xai-oauth", status="unknown")
+        message(db, "c", direct("construct_review", project="harbour"))
+        session(db, "d", model="gpt-6.1-sol", provider=None, status=None)   # an older record: no cost status
+        message(db, "d", direct("construct_inspect", project="harbour"))
+        session(db, "e")                                       # never used Construct
+        message(db, "e", direct("write_file", path="x"))
+        session(db, "f", model="mystery-model", provider="somewhere")
+        message(db, "f", direct("construct_build", project="kettle"))
+        db.commit()
+        db.close()
+
+    def tearDown(self):
+        usage._scans.clear()
+        self.tmp.cleanup()
+
+    def summary(self, project):
+        return usage.summarise(usage.attribute(self.db_path).get(project, []), hermes=False, prices=self.prices)
+
+    def test_sessions_belong_to_the_projects_their_calls_named(self):
+        owned = usage.attribute(self.db_path)
+        self.assertEqual(set(owned), {"lamp", "harbour", "kettle"})
+        lamp = {row["id"]: round(share, 3) for row, share in owned["lamp"]}
+        harbour = {row["id"]: round(share, 3) for row, share in owned["harbour"]}
+        self.assertEqual(lamp, {"a": 0.667, "a-critic": 0.667, "b": 1.0})          # the critic counts with its parent
+        self.assertEqual(harbour, {"a": 0.333, "a-critic": 0.333, "c": 1.0, "d": 1.0})
+        self.assertNotIn("e", {row["id"] for rows in owned.values() for row, _ in rows})
+
+    def test_a_split_never_counts_tokens_twice(self):
+        lamp, harbour = self.summary("lamp"), self.summary("harbour")
+        # a and its critic: 2M new tokens in all, split 2/3 and 1/3
+        self.assertEqual(lamp["tokens"]["new"] + harbour["tokens"]["new"], 2_000_000 + 1_000_000 * 3)
+        self.assertEqual(lamp["tokens"]["shared_sessions"], 2)
+        both = usage.summarise(usage.attribute(self.db_path)["lamp"] + usage.attribute(self.db_path)["harbour"],
+                               hermes=False, prices=self.prices)
+        self.assertEqual(both["tokens"]["new"], 5_000_000)
+        self.assertEqual(both["tokens"]["sessions"], 5)          # a session in both is counted once
+
+    def test_included_shows_a_dated_api_equivalent_and_paid_shows_dollars(self):
+        cost = self.summary("lamp")["cost"]
+        self.assertEqual(cost["paid_usd"], 1.5)
+        self.assertEqual(cost["included_sessions"], 2)
+        # 1M new at $2, 10M cached at $0.10, 100k output at $10 = $4.00 a session; two sessions at 2/3
+        self.assertAlmostEqual(cost["api_equivalent_usd"], 8.0 * 2 / 3, places=3)
+        words = usage.cost_lines(cost)
+        self.assertEqual(words[0], "Paid: $1.50 (estimated by Hermes)")
+        self.assertEqual(words[1], "Included in your subscription (2 sessions); API equivalent $5.33 at list prices dated 2026-09")
+
+    def test_unknown_stays_unknown(self):
+        cost = self.summary("harbour")["cost"]
+        self.assertEqual(cost["unknown_sessions"], 2)            # grok's "unknown" and the record with no status
+        self.assertEqual(sorted(cost["unknown_models"]), ["gpt-6.1-sol", "grok-4.7"])
+        self.assertIsNone(cost["paid_usd"])
+        line = usage.cost_lines(cost)[-1]
+        self.assertTrue(line.startswith("Unknown for 2 sessions"), line)
+        self.assertNotIn("$", line)
+
+    def test_no_list_price_means_no_figure(self):
+        cost = self.summary("kettle")["cost"]
+        self.assertEqual((cost["included_sessions"], cost["api_equivalent_usd"]), (1, None))
+        self.assertEqual(usage.cost_lines(cost), ["Included in your subscription (1 session); no list price known for an API equivalent"])
+
+    def test_the_shipped_price_list_is_dated_and_sourced(self):
+        doc = json.loads((PLUGIN / "prices.json").read_text())
+        self.assertTrue(doc["models"])
+        for model, row in doc["models"].items():
+            self.assertRegex(row["date"], r"^\d{4}-\d{2}", model)
+            self.assertTrue(row["source"].startswith("https://"), model)
+        p = usage.price("gpt-6.1-sol", "openai-codex", hermes=False)
+        self.assertEqual((p["date"], p["from"]), ("2026-09", "Construct's price list"))
+
+    def test_later_reads_take_only_new_messages(self):
+        usage.attribute(self.db_path)
+        first = usage._scans[str(self.db_path.resolve())]["last"]
+        db = sqlite3.connect(self.db_path)
+        session(db, "g")
+        message(db, "g", direct("construct_build", project="kettle"))
+        db.commit()
+        db.close()
+        owned = usage.attribute(self.db_path)
+        self.assertGreater(usage._scans[str(self.db_path.resolve())]["last"], first)
+        self.assertEqual(sorted(row["id"] for row, _ in owned["kettle"]), ["f", "g"])
+
+    def test_no_hermes_records_says_so(self):
+        out = usage.lines({"rounds": 2, "active_seconds": 600}, usage.summarise([]))
+        self.assertEqual(out[-1], "Tokens: none recorded (Hermes records them for its own sessions)")
+        self.assertEqual(usage.attribute(Path(self.tmp.name) / "missing.db"), {})
+
+
+class DesktopRoutes(unittest.TestCase):
+    """The backend's /metrics and /metrics-table on a data folder like Hermes's, and the panel staying hidden."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = self.root = Path(self.tmp.name) / "plugin-data" / "construct"
+        for name, title, scene, kind in (("harbour", "Harbour", "world.json", "world"), ("lamp", "Lamp", "scene.json", "construct")):
+            proj = root / "projects" / name
+            (proj / "builds" / "20261114-101500-ab12").mkdir(parents=True)
+            build = root / "shown" / name / "20261114-101500-ab12"
+            build.mkdir(parents=True)
+            (build / "card.json").write_text(json.dumps({"title": title, "kind": kind, "scene": str(proj / scene),
+                                                         "created": "2026-11-14T10:15:00"}))
+        (root / "projects" / "lamp" / "project.json").write_text(json.dumps({"for_world": "harbour"}))
+        (root / "projects" / "lamp" / "state.json").write_text(json.dumps({
+            "format": "construct-rounds", "active_seconds": 1200, "critic_seconds": 300, "best_round": 2,
+            "history": [{}, {}, {}]}))
+        db = sqlite3.connect(Path(self.tmp.name) / "state.db")   # <home>/state.db beside <home>/plugin-data
+        db.execute(SESSIONS)
+        db.execute(MESSAGES)
+        session(db, "a", model="unpriced-model")
+        message(db, "a", direct("construct_build", project="lamp"))
+        session(db, "b", model="grok-4.7", provider="xai-oauth", status="unknown", new=10)
+        message(db, "b", direct("construct_world", world="harbour", op="place"))
+        db.commit()
+        db.close()
+        self.api = _load(PLUGIN / "dashboard" / "plugin_api.py", "construct_api_metrics_under_test")
+
+    def tearDown(self):
+        self.api._usage()._scans.clear()
+        self.tmp.cleanup()
+
+    def test_a_world_shows_its_own_numbers_and_the_sum_with_its_constructs(self):
+        self.assertEqual(self.api._usage().state_db(self.root), (Path(self.tmp.name) / "state.db").resolve())
+        m = self.api.metrics(self.root, "harbour")
+        self.assertEqual(m["usage"]["tokens"]["sessions"], 1)
+        self.assertEqual(m["world"]["constructs"], 1)
+        self.assertEqual(m["world"]["time"]["rounds"], 3)
+        self.assertEqual(m["world"]["usage"]["tokens"]["new"], 1_000_010)
+        self.assertIn("Rounds: 3", m["world"]["lines"])
+        lamp = self.api.metrics(self.root, "lamp")
+        self.assertNotIn("world", lamp)
+        self.assertIn("Time: 20 min active, 5 min critic", lamp["lines"])
+
+    def test_the_table_has_a_row_for_each_project(self):
+        rows = {r["project"]: r for r in self.api.metrics_table(self.root)}
+        self.assertEqual(set(rows), {"harbour", "lamp"})
+        self.assertEqual((rows["harbour"]["constructs"], rows["harbour"]["sessions"]), (1, 2))
+        self.assertEqual(rows["lamp"]["unknown_sessions"], 0)
+        self.assertTrue(rows["harbour"]["cost"][-1].startswith("Unknown for 1 session: grok-4.7"))
+
+    def test_an_unknown_project_is_refused(self):
+        with self.assertRaises(self.api.NotFound):
+            self.api.metrics(self.root, "../etc")
+
+    def test_the_panel_is_hidden_behind_a_button(self):
+        js = (PLUGIN / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertIn("const [metricsOpen, setMetricsOpen] = useState(false)", js)      # closed by default
+        self.assertIn("metricsOpen ? jsx(MetricsPanel, { project }, 'metrics') : null", js)
+        self.assertIn("jsx(Folded, { title: 'Metrics', children: jsx(MetricsTable", js)  # the table is folded
+        self.assertIn("rest('/metrics?' + query({ project }))", js)
+        api = (PLUGIN / "dashboard" / "plugin_api.py").read_text(encoding="utf-8")
+        self.assertNotIn("@router.post", api)                                            # reading only
+
+
+if __name__ == "__main__":
+    unittest.main()

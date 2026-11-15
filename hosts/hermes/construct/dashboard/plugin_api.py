@@ -13,6 +13,8 @@ Routes (mounted at /api/plugins/construct/):
     GET /gallery                         the gallery's constructs by name (what a world can place, fetched on demand)
     GET /example-thumb?name=             one's still, as a data URL
     GET /tutorials                       the Learn page's tutorials (skills/construct/tutorials/*.md)
+    GET /metrics?project=                one project's time, rounds, tokens and cost (a world: with its constructs')
+    GET /metrics-table                   every project's, for the Constructs page's table (behind its Metrics button)
 
 Built pages are read from <data>/shown/<project>/, by ids that must match their patterns. A project's files are found
 through the index the plugin's tools write (shown/<project>/items.json), by item id, and only when the file lies in
@@ -475,6 +477,75 @@ def tutorials(base=HERE):
     return rows
 
 
+_usage_mod = []
+
+
+def _usage():
+    """usage.py beside the plugin (loaded by path: this file is loaded on its own, not as part of the package)."""
+    if not _usage_mod:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("construct_plugin_usage", HERE / "usage.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _usage_mod.append(mod)
+    return _usage_mod[0]
+
+
+def _world_members(rows, world):
+    return [r["project"] for r in rows if r.get("in_world") == world["title"] and not r.get("world")]
+
+
+def _measure(root, name, usage, owned):
+    return usage.time_of(Path(root) / "projects" / name), owned.get(name, [])
+
+
+def metrics(root, name, db_path=None):
+    """One project's metrics, live: its time and rounds from its folder, its tokens and cost from Hermes's session
+    records (read only). A world adds its constructs' (those made for it or placed in it) as a sum."""
+    _project_folder(root, name)
+    usage = _usage()
+    owned = usage.attribute(db_path or usage.state_db(root))
+    t, pairs = _measure(root, name, usage, owned)
+    own = usage.summarise(pairs)
+    out = {"project": name, "time": t, "usage": own, "lines": usage.lines(t, own)}
+    rows = projects(root)
+    row = next((r for r in rows if r["project"] == name), None)
+    if row and row.get("world"):
+        members = _world_members(rows, row)
+        times, all_pairs = [t], list(pairs)
+        for m in members:
+            mt, mp = _measure(root, m, usage, owned)
+            times.append(mt)
+            all_pairs += mp
+        total_t, total = usage.add_times(times), usage.summarise(all_pairs)
+        out["world"] = {"constructs": len(members), "time": total_t, "usage": total, "lines": usage.lines(total_t, total)}
+    return out
+
+
+def metrics_table(root, db_path=None):
+    """Every project's numbers in one table (a world's row with its constructs' added)."""
+    usage = _usage()
+    owned = usage.attribute(db_path or usage.state_db(root))
+    rows = projects(root)
+    out = []
+    for r in rows:
+        names = [r["project"]] + (_world_members(rows, r) if r.get("world") else [])
+        times, pairs = [], []
+        for n in names:
+            t, p = _measure(root, n, usage, owned)
+            times.append(t)
+            pairs += p
+        t, u = usage.add_times(times), usage.summarise(pairs)
+        k, c = u["tokens"], u["cost"]
+        out.append({"project": r["project"], "title": r["title"], "world": bool(r.get("world")),
+                    "constructs": len(names) - 1, "rounds": t["rounds"], "active_seconds": t["active_seconds"],
+                    "critic_seconds": t["critic_seconds"], "builds": t["builds"], "sessions": k["sessions"],
+                    "new": k["new"], "cached": k["cached"], "output": k["output"], "paid_usd": c["paid_usd"],
+                    "api_equivalent_usd": c["api_equivalent_usd"], "included_sessions": c["included_sessions"],
+                    "unknown_sessions": c["unknown_sessions"], "cost": usage.cost_lines(c)})
+    return out
+
+
 try:
     from fastapi import APIRouter, HTTPException
 except ImportError:   # outside Hermes (tests without FastAPI): the functions above still work
@@ -548,3 +619,11 @@ if APIRouter is not None:
     @router.get("/tutorials")
     def get_tutorials():
         return {"tutorials": tutorials()}
+
+    @router.get("/metrics")
+    def get_metrics(project: str):
+        return _answer(metrics, project)
+
+    @router.get("/metrics-table")
+    def get_metrics_table():
+        return {"rows": metrics_table(data_dir())}

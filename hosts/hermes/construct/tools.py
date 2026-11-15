@@ -11,7 +11,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import jobs, readback, runtime, schemas
+from . import jobs, readback, runtime, schemas, usage
 from .runtime import ConstructError
 
 log = logging.getLogger(__name__)
@@ -430,6 +430,16 @@ def _finish_build(rec, done, tail):
     return publish(f["slug"], f["build"], Path(f["out"]), f["scene"], tail)
 
 
+def _record_metrics(slug):
+    """The project's time, tokens and cost into its metrics.json (in the background; never fails a tool)."""
+    try:
+        folder = runtime.projects_root() / runtime.project_id(slug)
+        if folder.is_dir():
+            usage.record_later(folder, folder.name, usage.state_db(runtime.data_dir()))
+    except Exception:
+        pass
+
+
 def publish(slug, build_id, out, scene, tail="", kind="construct", extra_card=None):
     """A finished build (`out` holds construct.html and audit.json) put where chat and the Constructs page show it;
     the tool result with its MEDIA line. Other tools that make a construct page (a NetLogo run) end here too."""
@@ -450,6 +460,7 @@ def publish(slug, build_id, out, scene, tail="", kind="construct", extra_card=No
     card.update(extra_card or {})
     shown = runtime.show(slug, build_id, page, card, thumb=Path(out) / "thumb.png")
     runtime.prune(Path(out).parent)
+    _record_metrics(slug)
     loader = shown / "loader.html"
     full = shown / "construct.html"
     first = loader if _desktop_or_local() else full
@@ -1014,6 +1025,8 @@ def _finish_command(rec, done, tail):
            "output": tail.strip()[-6000:], "files": written[:LIST_CAP],
            "note": "exit 1 is Construct's own 'has problems' (read the output); 2 means a capture was not possible"}
     slug, sub = rec.get("project"), f["argv"][0]
+    if slug and sub == "rounds":
+        _record_metrics(slug)
     if slug and done.get("code") in (0, 1):
         kit_dir = _out_arg(f["argv"], folder) if sub == "kit" else None
         if kit_dir is not None and (kit_dir / "booklet.html").is_file():

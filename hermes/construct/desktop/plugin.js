@@ -4125,6 +4125,89 @@ function Head({ icon, title, meta, children }) {
   })
 }
 
+// ---------------------------------------------------------------------------- metrics (behind a button)
+
+// One project's numbers, small: the backend's lines ("Key: value"), a world's with its constructs' beside them.
+function MetricLines({ lines }) {
+  return jsx('div', { style: S.rows, children: (lines || []).flatMap((l, i) => {
+    const at = String(l).indexOf(': ')
+    return at > 0 && at < 14
+      ? [jsx('div', { style: S.key, children: l.slice(0, at) }, 'k' + i), jsx('div', { style: S.value, children: l.slice(at + 2) }, 'v' + i)]
+      : [jsx('div', { style: Object.assign({}, S.value, { gridColumn: '1 / -1' }), children: l }, 'l' + i)]
+  }) })
+}
+
+function MetricsPanel({ project }) {
+  const [m, setM] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let live = true
+    rest('/metrics?' + query({ project })).then(r => live && setM(r), err => live && setError(errorText(err)))
+    return () => { live = false }
+  }, [project])
+  const head = text => jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px 0', textTransform: 'uppercase', letterSpacing: '.08em' }), children: text })
+  return jsx('div', { style: { borderBottom: '1px solid var(--ui-stroke-secondary)' }, children:
+    error ? jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px' }), children: error })
+      : !m ? jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px' }), children: 'Reading the numbers…' })
+      : m.world ? jsxs('div', { children: [head('This world'), jsx(MetricLines, { lines: m.lines }),
+          head('With its ' + plural(m.world.constructs, 'construct')), jsx(MetricLines, { lines: m.world.lines })] })
+      : jsx(MetricLines, { lines: m.lines }) })
+}
+
+const METRIC_COLS = [['title', 'Construct'], ['rounds', 'Rounds'], ['active_seconds', 'Active'], ['critic_seconds', 'Critic'],
+  ['new', 'New'], ['cached', 'Cached'], ['output', 'Output'], ['cost', 'Cost']]
+
+function tokens(n) {
+  n = Number(n) || 0
+  return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n)
+}
+
+function costText(r) {
+  const out = []
+  if (r.paid_usd !== null && r.paid_usd !== undefined) out.push('$' + Number(r.paid_usd).toFixed(2))
+  if (r.included_sessions) out.push(r.api_equivalent_usd !== null && r.api_equivalent_usd !== undefined
+    ? 'included (≈$' + Number(r.api_equivalent_usd).toFixed(2) + ' API)' : 'included')
+  if (r.unknown_sessions) out.push('unknown')
+  return out.join(' + ') || '—'
+}
+
+// Every project's numbers, sortable by any column (a world's row adds its constructs'); opened from the Constructs
+// page's folded Metrics button only.
+function MetricsTable({ onOpen }) {
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState('')
+  const [sort, setSort] = useState({ key: 'active_seconds', down: true })
+  useEffect(() => {
+    let live = true
+    rest('/metrics-table').then(r => live && setRows(Array.isArray(r && r.rows) ? r.rows.filter(x => SLUG.test(String(x.project))) : []),
+      err => live && setError(errorText(err)))
+    return () => { live = false }
+  }, [])
+  if (error) return jsx('div', { style: S.meta, children: error })
+  if (!rows) return jsx('div', { style: S.meta, children: 'Reading the numbers…' })
+  const val = (r, k) => k === 'cost' ? (Number(r.paid_usd) || 0) + (Number(r.api_equivalent_usd) || 0) : k === 'title' ? String(r.title || '').toLowerCase() : Number(r[k]) || 0
+  const sorted = rows.slice().sort((a, b) => { const x = val(a, sort.key), y = val(b, sort.key); return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1) })
+  const cell = (text, right, title) => jsx('td', { title, style: { padding: '4px 10px 4px 0', borderTop: '1px solid var(--ui-stroke-secondary)', textAlign: right ? 'right' : 'left',
+    whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }, children: text })
+  const mins = s => { const m = Math.round((Number(s) || 0) / 60); return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm' }
+  return jsxs('div', { style: { overflowX: 'auto' }, children: [
+    jsx('table', { style: { borderCollapse: 'collapse', fontSize: 12, color: 'var(--ui-text-secondary)', width: '100%' }, children: [
+      jsx('thead', { children: jsx('tr', { children: METRIC_COLS.map(([k, label]) => jsx('th', {
+        onClick: () => setSort(s => ({ key: k, down: s.key === k ? !s.down : k !== 'title' })),
+        style: { textAlign: k === 'title' || k === 'cost' ? 'left' : 'right', padding: '0 10px 4px 0', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+          color: sort.key === k ? 'var(--ui-text-primary)' : 'var(--ui-text-tertiary)' },
+        children: label + (sort.key === k ? (sort.down ? ' ↓' : ' ↑') : '') }, k)) }) }, 'h'),
+      jsx('tbody', { children: sorted.map(r => jsx('tr', { children: [
+        jsx('td', { style: { padding: '4px 10px 4px 0', borderTop: '1px solid var(--ui-stroke-secondary)' }, children: jsx('span', {
+          style: { cursor: 'pointer', color: 'var(--ui-text-primary)' }, onClick: () => onOpen && onOpen(r.project),
+          children: r.title + (r.world && r.constructs ? ' (with ' + plural(r.constructs, 'construct') + ')' : '') }) }),
+        cell(r.rounds || '—', true), cell(mins(r.active_seconds), true), cell(mins(r.critic_seconds), true),
+        cell(r.sessions ? tokens(r.new) : '—', true), cell(r.sessions ? tokens(r.cached) : '—', true), cell(r.sessions ? tokens(r.output) : '—', true),
+        cell(costText(r), false, (r.cost || []).join('\n'))] }, r.project)) }, 'b')] }),
+    jsx('div', { style: Object.assign({}, S.meta, { marginTop: 6, whiteSpace: 'normal' }),
+      children: 'Tokens and cost come from Hermes\'s own session records; a subscription\'s use is included, with what it would cost at dated API list prices beside it. Hover a cost for its labels.' })] })
+}
+
 // ---------------------------------------------------------------------------- a page in a frame (constructs, kits)
 
 // Shows one page: the loader in a sandboxed frame, the page posted to it once both are there. `route` is the backend
@@ -4472,6 +4555,7 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
   const [picking, setPicking] = useState(false)
   const [selectNext, setSelectNext] = useState(drop && drop.select ? drop.select : null)   // a construct just placed: chosen once its build is shown
   const [full, setFull] = useState(false)               // the card over the whole window, inside Hermes
+  const [metricsOpen, setMetricsOpen] = useState(false)   // the small Metrics panel under the title (closed by default)
   const [choosing, setChoosing] = useState(false)       // a construct's card: choosing the world to drop it into
   // Finish: colours chosen by hand in the solid view; the part clicked, the colour and finish chosen, this part or its kind
   const [fin, setFin] = useState({ on: false, pick: null, color: '#888888', finish: 'paint', scope: 'one' })
@@ -4692,11 +4776,13 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
               children: 'Round ' + (builds.length - i) + ' of ' + builds.length + (b.build === build ? ' · this message' : '') }, b.build)) }, 'rounds') : null,
           latest && latest !== build && !chosen ? jsx('span', { style: S.chip, title: 'This message showed an earlier build; the card opens the newest',
             children: 'a newer build exists: showing it' }, 'newer') : null,
+          jsx(Button, { icon: 'graph', active: metricsOpen, title: 'Metrics: time, rounds, tokens and cost', onClick: () => setMetricsOpen(!metricsOpen) }, 'metrics'),
           jsx(Button, { label: full ? 'Exit full screen' : 'Full screen', icon: full ? 'screen-normal' : 'screen-full', active: full,
             title: full ? 'Back to the card (Esc)' : 'The whole window, inside Hermes', onClick: () => setFull(!full) }, 'full'),
           jsx(Button, { label: 'Open in browser', icon: 'link-external', disabled: !(card && card.page), onClick: () => openPath(card.page),
             title: 'Open the page in your browser' }, 'open')]
       }),
+      metricsOpen ? jsx(MetricsPanel, { project }, 'metrics') : null,
       // opened right after a drop-in: the world without it would load first, then again with it; wait for the new one
       follow && !follow.ready && drop && drop.job && follow.job === drop.job
         ? jsx('div', { style: { height: frameHeight, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center',
@@ -5460,6 +5546,7 @@ function ItemView({ project, item }) {
 
 function ProjectView({ row, onBack, backLabel, drop }) {
   const [open, setOpen] = useState({ kind: 'build', id: row.newest ? row.newest.build : null })
+  const [metricsOpen, setMetricsOpen] = useState(false)
   const [onlyNewest, setOnlyNewest] = useState(false)   // older builds just removed (Keep only the newest)
   const [pruning, setPruning] = useState(false)
   const builds = onlyNewest && row.newest ? row.builds.filter(b => b.build === row.newest.build) : row.builds
@@ -5493,7 +5580,10 @@ function ProjectView({ row, onBack, backLabel, drop }) {
           jsx('div', { style: { fontSize: 16, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: row.title }),
           jsx('span', { style: S.chip, children: row.project }),
           jsx('div', { style: S.meta, children: 'started ' + when(row.created) + ' · last ' + when(row.updated) }),
-          row.changed_since ? jsx('span', { style: S.chip, title: 'The scene was changed after its newest build: build it again to see the change', children: 'scene changed since the last build' }) : null] }),
+          row.changed_since ? jsx('span', { style: S.chip, title: 'The scene was changed after its newest build: build it again to see the change', children: 'scene changed since the last build' }) : null,
+          jsx('div', { style: S.grow }),
+          jsx(Button, { label: 'Metrics', icon: 'graph', active: metricsOpen, title: 'Time, rounds, tokens and cost', onClick: () => setMetricsOpen(!metricsOpen) })] }),
+      metricsOpen ? jsx('div', { style: Object.assign({}, S.card, { marginBottom: 12 }), children: jsx(MetricsPanel, { project: row.project }) }) : null,
       body,
       builds.length > 1 ? jsx('div', { style: { marginTop: 18, marginBottom: -12, display: 'flex', justifyContent: 'flex-end' },
         children: jsx(Button, { label: 'Keep only the newest', icon: 'trash', disabled: pruning,
@@ -5670,6 +5760,7 @@ function Projects({ focus }) {
       ...groups.map(([g, list]) => jsxs('div', { children: [head(g + ' (' + list.length + ')'), jsx('div', { style: GRID, children: list.map(tile) })] }, g)),
       ...Object.keys(parts).sort().map(w => jsx(Folded, { title: 'Made for ' + w + ' (' + parts[w].length + ')', children: jsx('div', { style: GRID, children: parts[w].map(tile) }) }, 'w' + w)),
       archived.length ? jsx(Folded, { title: 'Archived (' + archived.length + ')', children: jsx('div', { style: GRID, children: archived.map(tile) }) }, 'archived') : null,
+      jsx(Folded, { title: 'Metrics', children: jsx(MetricsTable, { onOpen: setOpen }) }, 'metrics'),
       head('Shipped constructs to start from'),
       jsx(Examples, { onOpen: project => { load(); setOpen(project) }, groups: allGroups })
     ]

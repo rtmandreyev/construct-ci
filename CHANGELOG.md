@@ -57,6 +57,14 @@ sources; `construct_edit` sets `analogy`. When the gateway still runs an older p
 answer says to restart it (`plugin_stale`). The skill no longer lets the agent write its own skills for Construct
 work: what it learns goes in the report.
 
+**Metrics for each project.** Every rounds run keeps `metrics.json` beside its state (rounds, the best round, active
+and critic time, builds), on every host. In Hermes it adds tokens (new, cached, output) and cost from Hermes's own
+session records, opened read only: a session counts for the projects its Construct calls named, a subagent with the
+session that started it. A subscription's use is labelled *included*, with its API equivalent at dated list prices
+beside it; paid use shows Hermes's dollars; *unknown* stays unknown. The Desktop half shows them only behind a button:
+a small panel on a card or a project (a world with the sum of its constructs), and a sortable table folded on the
+Constructs page. Other hosts record time and rounds only; no other application's logs are read.
+
 **The MCP server.** `construct_compile` answers with a summary (a 4.5 MB construct in under 400 KB; `inline: true`
 for the whole geometry). It stays read-only unless the user gives it a folder (`--workdir DIR`, or the Claude
 Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and

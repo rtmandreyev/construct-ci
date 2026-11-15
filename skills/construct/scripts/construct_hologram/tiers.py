@@ -63,7 +63,8 @@ USE = {"quick": "fast mode: bulk imports and simple archetypes (the parameter pa
        "standard": "fast mode: one entry, a generic subject or a simple object",
        "showcase": "fast mode for a richer subject: more references, more review rounds",
        "masterpiece": "a named subject whose likeness matters: rounds judged pairwise against the best, until two "
-                      "rounds without a win, every criterion 3, 12 rounds or the 2-hour ceiling",
+                      "rounds without a win (past the floor: every major axis 3, no major defect open), every "
+                      "criterion 3, 12 rounds or the 2-hour ceiling",
        "timeboxed": "only on request: masterpiece in 2 hours in all, the critic's time counted with the author's",
        "unbounded": "only on explicit request: the same rounds with only the stop rules (two rounds without a win, "
                     "or every criterion 3); no round cap, no time ceiling; many rounds and hours at a high token cost"}

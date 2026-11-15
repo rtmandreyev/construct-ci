@@ -173,6 +173,7 @@ class Plugin(unittest.TestCase):
     def test_package_is_complete(self):
         for rel in ("plugin.yaml", "__init__.py", "schemas.py", "tools.py", "jobs.py", "runtime.py", "child.py",
                     "templates/loader.html", "desktop/plugin.js", "dashboard/manifest.json", "dashboard/plugin_api.py",
+                    "usage.py", "prices.json",
                     "skills/construct/SKILL.md", "skills/construct/references/craft.md",
                     "skills/construct/references/trace-prompt.md", "README.md", "LICENSE", "NOTICE",
                     "examples/catalog.json", "examples/braun-sk4-knob/scene.json", "examples/kestrel-v2/scene.json",
