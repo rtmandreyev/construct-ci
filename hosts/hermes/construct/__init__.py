@@ -19,7 +19,8 @@ SKILL = HERE / "skills" / "construct" / "SKILL.md"
 SKILL_DESCRIPTION = ("Construct: research a thing and write one exact, checked description of it (named parts at real "
                      "sizes, how they fit, open and move, how each is known), then build from it with the construct_* "
                      "tools: a live hologram, glTF with joints, print, kit, CAD/STEP, films; edit by part id; NetLogo runs; "
-                     "tutorials.")
+                     "tutorials. Say 'make me a construct of …', 'make me a world of …', 'make me a measured world of …' "
+                     "or 'then and now: …'.")
 
 # The tools, schemas and commands live in the gateway's own process: an update on disk takes effect only when the
 # gateway restarts (closing the Desktop app does not restart it). Seen in a Sol run: files of one version on disk,
@@ -154,6 +155,7 @@ def _event(name, payload):
 def register(ctx):
     runtime.configure(config=ctx.get_config)
     jobs.set_reporters(post=ctx.post_message, event=_event)
+    _CTX[:] = [ctx]
     tools.set_surface(ctx.session_surface)
     handlers = dict(tools.HANDLERS, **netlogo_tools.HANDLERS, **world_tools.HANDLERS)
     for schema in schemas.TOOLS:
@@ -163,14 +165,30 @@ def register(ctx):
     ctx.register_hook("pre_tool_call", make_gate(ctx))
     ctx.register_skill("construct", SKILL, description=SKILL_DESCRIPTION,
                        frontmatter={"metadata": {"hermes": {"requires_tools": ["construct_start", "construct_build"]}}})
-    ctx.register_command("construct", _slash, description="Your constructs, the examples to start from, the tutorials, "
-                         "background jobs; open one on the Constructs page",
-                         args_hint="[open <project> | examples | learn [n] | jobs | worlds | undo <world>]")
+    ctx.register_command("construct", _slash, description="Start a construct or a world in a few words; your constructs, "
+                         "the examples to start from, the tutorials, background jobs",
+                         args_hint="[make|world|measured|then-and-now <it> | open <project> | examples | learn [n] | jobs | "
+                                   "worlds | undo <world>]")
     ctx.on_unload(jobs.stop_all)
 
 
 def _slash(raw_args="", **kwargs):
-    return commands.handle(raw_args, event=_event)
+    return commands.handle(raw_args, event=_event, inject=lambda text: _inject(text, kwargs.get("session_key")))
+
+
+_CTX = []
+
+
+def _inject(text, session_key=None):
+    """Send a short command's phrase as the user's message, which starts the turn; False when the host refuses (in
+    the gateway, unless plugins.entries.construct.allow_gateway_injection is set) or cannot."""
+    fn = getattr(_CTX[0], "inject_message", None) if _CTX else None
+    if fn is None:
+        return False
+    try:
+        return bool(fn(text, session_key=session_key) if session_key else fn(text))
+    except Exception:
+        return False
 
 
 def _runtime_present():

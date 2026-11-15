@@ -378,7 +378,7 @@ def world(args):
         if isinstance(res, dict):
             res.update(world=_summary(checked), refreshed=refreshed, skipped=skipped)
         return res
-    if op == "record":   # how the world is made (from the picture, or researched) and its sources: no rebuild
+    if op == "record":   # how the world is made (a world, or a measured world) and its sources: no rebuild
         if args.get("approach") is None and args.get("sources") is None:
             raise ConstructError("record takes approach {mode, place?, date?, fast?, data?} and/or sources [{id, kind, "
                                  "title, rights, ref?, date?, licence?, credit?}]")
@@ -387,7 +387,7 @@ def world(args):
         checked = _save_checked(path, doc, folder)
         _log(folder, before, {"op": "record", "by": "agent", "placement": "",
                               "args": {k: v for k, v in args.items() if k in ("approach", "sources")}})
-        return {"world": slug, "approach": (doc.get("authoring") or {}).get("approach"),
+        return {"world": slug, "approach": _approach((doc.get("authoring") or {}).get("approach")),
                 "sources": [x["id"] for x in doc.get("sources", [])], **_summary(checked),
                 "next": "kept in the world's record: later changes read it (op list) and keep its mode"}
     if op == "list":
@@ -396,7 +396,7 @@ def world(args):
             return {"world": slug, "title": doc["title"], "errors": got["errors"]}
         res = {"world": slug, "title": doc["title"], **_summary(got)}
         if (doc.get("authoring") or {}).get("approach"):   # the way it was made, chosen once: keep it
-            res["approach"] = doc["authoring"]["approach"]
+            res["approach"] = _approach(doc["authoring"]["approach"])
         if doc.get("sources"):
             res["sources"] = [{k: x.get(k) for k in ("id", "kind", "title", "credit", "licence") if x.get(k)} for x in doc["sources"]]
         if args.get("id"):
@@ -479,14 +479,25 @@ def world(args):
     return res
 
 
+APPROACH_OLD = {"picture": "standard", "researched": "measured"}   # the names before 1.4, read as the same
+
+
+def _approach(a):
+    """An approach block with an old mode name ("picture", "researched") read as the new one."""
+    if isinstance(a, dict) and a.get("mode") in APPROACH_OLD:
+        return dict(a, mode=APPROACH_OLD[a["mode"]])
+    return a
+
+
 def _record(doc, args):
     """approach into authoring.approach (merged), sources into sources (replaced by id, else added)."""
     a = args.get("approach")
     if a is not None:
         if not isinstance(a, dict):
-            raise ConstructError("approach is {mode: \"picture\" or \"researched\", place?, date?, fast?, data?, note?}")
+            raise ConstructError("approach is {mode: \"standard\" (a world) or \"measured\" (a measured world), place?, "
+                                 "date?, fast?, data?, note?}")
         auth = doc.setdefault("authoring", {})
-        auth["approach"] = dict(auth.get("approach") or {}, **a)
+        auth["approach"] = _approach(dict(auth.get("approach") or {}, **a))
     srcs = args.get("sources")
     if srcs is not None:
         if not isinstance(srcs, list) or not all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in srcs):

@@ -763,7 +763,7 @@ def audit(doc, g):
     if hist:
         notes.extend("evidence measure, %s: %s (%.2f; %s)" % (k, m["grade"], m["value"], history._axes_text(m))
                      for k, m in hist["measure"].items() if m)
-    for code, msg in history.approach_findings(doc, g["world"]["placements"]):   # Researched: measured data on the placements, or say none
+    for code, msg in history.approach_findings(doc, g["world"]["placements"]):   # a measured world: measured data on the placements, or say none
         warnings.append({"code": code, "part": None, "message": msg})
     b = g["bounds"]
     return {"ok": not errors, "errors": errors, "warnings": warnings, "counts": dict(g["counts"], placements=len(recs)),

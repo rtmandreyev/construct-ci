@@ -119,29 +119,31 @@ steps back one saved change, the agent's or the user's. Any world page does the 
 
 **Quality.** A world asked for from a picture or a description is made to a masterpiece's standard: each missing
 construct in its own subagent, in masterpiece rounds with a fresh critic each round, and the whole world judged
-against the picture at the end. In Hermes this takes an orchestrator subagent per construct, so it needs
+against the picture at the end. Every building is brought to that bar, seen from the main views or not, since a
+world is a sandbox whose buildings get moved: everything is placed first, and blocks are scaffolding, counted in the
+report until none is left. In Hermes this takes an orchestrator subagent per construct, so it needs
 `delegation.max_spawn_depth: 2` in Hermes's config. Say "fast" for one pass each, much quicker and cheaper.
 
-**A real place: from the picture, or researched.** When the agent recognises a real place (named in the request,
-or seen in the pictures), its plan names the place, which lets you check it recognised the right one, and offers
-two ways to make it, in the same message:
+**A real place: a world, or a measured world.** When the agent recognises a real place (named in the request,
+or seen in the pictures), its plan names the place, which lets you check it recognised the right one, and asks once:
+"A world, or a measured world (about an hour or two more, on the city's survey data)?"
 
-| | From the picture | Researched |
+| | A world ("make me a world of …") | A measured world ("make me a measured world of …") |
 | --- | --- | --- |
-| What it is | the workflow above: each building identified and researched by name, its size and shape worked out from the pictures | the same, plus open footprints, heights or a 3D city model and terrain (each licence recorded), and a short dossier per building |
+| What it is | the workflow above: the pictures set the look, each building identified and researched by name; what has no data (stalls, a tree) designed from the pictures | the same, plus open footprints, heights or a 3D city model and terrain (each licence recorded), and a short dossier per building |
 | Where each building stands | where the pictures put it | on its real footprint (`construct footprints`), its position verified with a band |
-| How parts are graded | inferred, honestly | by axis, as the T1 Samba is: size verified or traced where known, shape traced or inferred |
+| How parts are graded | the sizes the research found by their source (a published height verified), only the rest inferred; never all inferred | by axis, as the T1 Samba is: size verified or traced where known, shape traced or inferred |
 | What the critic judges against | the pictures | the pictures and the data: the data wins on size and position, the pictures on appearance |
 | The check | none | a held-out check when independent data exists (`calibrate`) |
 | The report (`construct explain world.json`) | how it was made, the world's measure, each building's grade, the licences | the same, with the check and what is unknown |
 
-The agent recommends Researched when open data probably exists, and either way can be **fast** (one pass per
-construct, a stated draft). Researched costs more, never by taking time from the rounds. If no usable data exists,
-it says so (`approach.data: "none"`) and goes on from the pictures. Say "only from the picture" (or "no research")
-or "researched" in the request to choose without the question; "from these photos" alone still gets it. A concept picture or an invented place gets no question. The choice is
-kept in the world, so later changes keep it. The `all-inferred` finding never fires in picture mode; in Researched,
-the world is warned when it holds measured data that no placement stands on (`all-inferred`), or records no data
-at all and does not say so (`researched-no-data`). The support check applies to both.
+Either can be **fast** (one pass per construct, a stated draft). A measured world costs more, never by taking time
+from the rounds. If no usable data exists, it says so (`approach.data: "none"`) and goes on from the pictures. Only
+"measured" or "not measured" in the request chooses without the question; "from these photos" or "make me a world
+of …" alone still gets it. A concept picture or an invented place gets no question: it is a world. A then and now of
+a place is always a measured world. The choice is kept in the world (`approach.mode`: `standard` or `measured`), so
+later changes keep it. In a measured world the world is warned when it holds measured data that no placement stands
+on (`all-inferred`), or records no data at all and does not say so (`measured-no-data`). The support check applies to both.
 
 **Pictures.** Pictures you attach are the reference: the agent copies them into the world's folder, records each
 as a source with its photographer's credit, and gives them to every critic. It asks before downloading any image.

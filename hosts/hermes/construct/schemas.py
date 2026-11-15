@@ -243,17 +243,19 @@ WORLD = _tool(
     "scratch projects made on the way (nothing is deleted). refresh {world, id?}: copy the placed constructs (one "
     "placement's, or all) in again from their own projects as they are now, after improving them, and rebuild; each "
     "placed construct is a copy, so a change to its project shows only after refresh. record {world, approach?, "
-    "sources?}: keep in the world how it is made (approach: {mode: picture or researched, place, date, fast?, data?}) "
+    "sources?}: keep in the world how it is made (approach: {mode: standard or measured, place, date, fast?, data?}) "
     "and its sources (the attached photos with their credit, the open datasets with their licence); new takes them "
     "too, and list shows them. construct_check checks a "
     "world; construct_export exports it whole (one glTF for Blender or a game engine, joints working).",
     {"op": {"type": "string", "enum": ["new", "place", "move", "remove", "list", "view", "tidy", "refresh", "record"]},
      "approach": {"type": "object", "description": "new or record: how a world of a real place is made, chosen once in "
-                                                   "the plan: {mode: \"picture\" (sizes and shapes from the pictures) or "
-                                                   "\"researched\" (open footprints, heights and a dossier per building as "
-                                                   "well), place: the place you recognised, date: when the pictures were "
-                                                   "taken, fast?: true for a draft, data?: \"none\" when research found no "
-                                                   "usable open data}."},
+                                                   "the plan: {mode: \"standard\" (a world: every building researched by "
+                                                   "name, found sizes graded by their source) or \"measured\" (a measured "
+                                                   "world: open footprints, heights and a dossier per building as well), "
+                                                   "place: the place you recognised, date: when the pictures were taken, "
+                                                   "fast?: true for a draft, data?: \"none\" when a measured world found no "
+                                                   "usable open data}; old records' \"picture\" and \"researched\" read as "
+                                                   "standard and measured."},
      "sources": {"type": "array", "items": {"type": "object"},
                  "description": "new or record: the world's sources, replaced by id, else added: {id, kind "
                                 "(reference_image for a photo, dataset for open data), title, rights (user_private for "

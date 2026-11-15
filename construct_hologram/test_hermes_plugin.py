@@ -669,16 +669,51 @@ class Plugin(unittest.TestCase):
         self.assertIn("once every building is detailed", text)
 
     def test_only_an_explicit_choice_skips_the_world_mode_question(self):
-        # a Sol run took "Make a Construct world from these photos" as a choice and never asked
+        # a Sol run took "Make a Construct world from these photos" as a choice and never asked; the owner then
+        # settled the names (2026-11-14): a world, or a measured world, and only "measured" / "not measured" choose
         text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()
-        part = " ".join(text[text.index("**Shortcuts"):text.index("**Keep the choice.**")].split())
-        for explicit in ("only from the picture", "just the picture", "no research", "picture mode", "researched",
-                         "research it"):
-            self.assertIn('"%s' % explicit, part.lower(), explicit)
-        for ordinary in ("from these photos", "from this picture", "make a world of this"):
+        part = " ".join(text[text.index('**Only "measured" or "not measured" chooses.**'):text.index("**Keep the choice.**")].split())
+        for explicit in ('"measured"', '"not measured"', '"make me a measured world of'):
+            self.assertIn(explicit, part.lower().replace("**", ""), explicit)
+        for ordinary in ("from these photos", "from this picture", "make a world of this", "make me a world of x"):
             self.assertIn(ordinary, part.lower())
         self.assertIn("is not a choice", part)
         self.assertIn("still gets the question", part)
+        whole = " ".join(text.split())
+        self.assertIn("A world, or a measured world (about an hour or two more, on <the city>'s survey data)?", whole)
+        self.assertIn("Then and now of a place is always a measured world", whole)
+        self.assertIn("the sizes that research finds are graded by their source", whole)
+        self.assertIn("**Never all inferred**", whole)
+        for old in ("From the picture", "Researched", "picture mode"):
+            self.assertNotIn(old, whole)
+
+    def test_short_commands_start_the_flagship_workflow(self):
+        phrases = ("make me a construct of", "make me a world of", "make me a measured world of", "then and now:")
+        text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()
+        front, body = text.split("---", 2)[1], text.split("---", 2)[2]
+        table = body[body.index("## Short commands"):body.index("## The tools")]
+        self.assertLess(body.index("## Short commands"), body.index("## The tools"))   # read first
+        for p in phrases:
+            self.assertIn(p, front)
+            self.assertIn(p, self.mod.SKILL_DESCRIPTION)
+            self.assertIn("**" + p + "**", table)
+        self.assertIn('"Go, or fast?"', table)
+        self.assertIn("The anchor is the word construct, world or a past state", " ".join(table.split()))
+        help_text = self.mod.commands.handle("")
+        for p in phrases:
+            self.assertIn(p, help_text)
+
+    def test_a_short_slash_command_sends_its_phrase_or_says_what_to_send(self):
+        sent = []
+        out = self.mod.commands.handle("world Prague's Old Town Square, go", inject=lambda t: sent.append(t) or True)
+        self.assertEqual(sent, ["make me a world of Prague's Old Town Square, go"])
+        self.assertEqual(out, "Starting: make me a world of Prague's Old Town Square, go")
+        refused = self.mod.commands.handle("then-and-now the Parthenon", inject=lambda t: False)
+        self.assertIn("Send this to start it: then and now: the Parthenon", refused)
+        self.assertIn("allow_gateway_injection", refused)
+        self.assertIn("make me a measured world of", self.mod.commands.handle("measured Dresden's Neumarkt"))
+        self.assertTrue(self.mod.commands.handle("make").startswith("Of what?"))
+        self.assertFalse(self.mod._inject("make me a construct of a lamp"))   # no host to send it: never raises
 
     def test_every_command_the_skill_names_is_allowed(self):
         # a Sol run met "unknown or unavailable subcommand 'explain'" on an install whose allow-list lagged the skill
@@ -700,10 +735,11 @@ class Plugin(unittest.TestCase):
                  "credit": "A photographer", "ref": "references/photo-1.jpg"}
         rec = self.call("construct_world", {"op": "record", "world": w, "sources": [photo],
                                             "approach": {"date": "June 2025"}})
-        self.assertEqual(rec["approach"], {"mode": "researched", "place": "A real square", "date": "June 2025"})
+        # made with the name before 1.4: kept as the same way, under its new name
+        self.assertEqual(rec["approach"], {"mode": "measured", "place": "A real square", "date": "June 2025"})
         self.assertEqual(rec["sources"], ["photo-1"])
         lst = self.call("construct_world", {"op": "list", "world": w})
-        self.assertEqual(lst["approach"]["mode"], "researched")
+        self.assertEqual(lst["approach"]["mode"], "measured")
         self.assertEqual(lst["sources"][0]["credit"], "A photographer")
         self.assertTrue(any("records no measured data" in str(x) for x in lst["warnings"]), lst["warnings"])
         self.assertIn("error", self.call("construct_world", {"op": "record", "world": w, "approach": {"mode": "photos"}}))

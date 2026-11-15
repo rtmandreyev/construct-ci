@@ -32,10 +32,13 @@ how it is known, and the result checked against a source held back. [docs/HISTOR
   check's result (or "no independent check"), the known defects per period with their reasons, the open questions.
 - **Worlds of real places.** Placements carry provenance (position, orientation, footprint, each with certainty,
   source and band), the world has its own evidence measure, and `construct footprints` stands constructs on open
-  footprints (GeoJSON or CityJSON). When the agent recognises a real place it names it and offers two ways in its
-  plan: **from the picture** (sizes from the pictures, honestly inferred) or **researched** (open footprints, heights
-  and a dossier per building, a held-out check where data allows); the choice is kept in the world, and
-  `construct explain world.json` writes its report with the licences.
+  footprints (GeoJSON or CityJSON). When the agent recognises a real place it names it and asks once in its plan:
+  **a world** (the pictures set the look, every building researched by name, the sizes found graded by their
+  source, never all inferred) or **a measured world** (open footprints, heights
+  and a dossier per building, a held-out check where data allows; then and now of a place is always measured). Only
+  "measured" or "not measured" chooses; the choice is kept in the world (`standard` or `measured`; records saying
+  `picture` or `researched` read as the same), and `construct explain world.json` writes its report with the
+  licences.
 
 **The flagship path by default.** A historical construct or a world of a real place is made to the standard of the
 flagship worlds: a plan with its honest cost (a construct to this standard takes 2 to 4 hours of active work and
@@ -46,8 +49,19 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   losing version that scored clearly higher is reported as contradicting the critic's pick.
 - **New findings in the check:** `unsupported-base` (a building's mass resting on nothing for most of its base;
   rays cast onto the real surfaces, eaves allowed to overhang), `all-inferred` (everything a guess though measured
-  evidence exists; never in picture mode), `survivors-unmeasured` (most of what survives, by volume, graded as a
-  guess though it was surveyed), and for a researched world `researched-no-data`.
+  evidence exists; never all inferred, in either kind of world), `survivors-unmeasured` (most of what survives, by volume, graded as a
+  guess though it was surveyed), and for a measured world `measured-no-data`.
+- **Every building to the same bar.** A world places everything first, then brings every building to the
+  masterpiece bar as its own construct, seen from the main views or not (a world is a sandbox); blocks are
+  scaffolding, counted in the report until none is left, and never lumped into one "context" construct. Cost is met
+  with time and the area chosen in the plan, never with lighter buildings. World rounds come after the detail.
+- **Conflicting figures never stop a run.** The agent applies the band rule itself (a band covering the readings,
+  endpoints named where known, the rest unclaimed) and says what it inferred.
+- **Short commands.** "make me a construct of …", "make me a world of …", "make me a measured world of …" and "then
+  and now: …" start the flagship workflow, with fast, masterpiece, "as it was in <date>", "no pictures" and go in
+  the same line; the plan still ends "Go, or fast?". In Hermes, `/construct make|world|measured|then-and-now <it>`
+  sends the phrase as your message where Hermes allows a command to (in the gateway only with
+  `plugins.entries.construct.allow_gateway_injection: true`), and otherwise prints it to send.
 - **Pictures are asked for.** On every path the agent asks before downloading any image, listing its author and
   licence; pictures the user attaches are copied into the project, credited, and given to every critic.
 

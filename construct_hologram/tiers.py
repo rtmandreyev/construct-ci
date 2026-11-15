@@ -86,29 +86,37 @@ RESEARCH = ("auto", "on", "off")  # the request: decide by the policy, or the us
 # looking: nothing verified from it), unavailable (no web tool in the host), off (the user said so)
 RESEARCH_RECORD = ("done", "not_needed", "skipped", "unavailable", "off")
 
-# How a world of a real place (and each construct made for it) is made: "picture", the buildings researched by name
-# with sizes and shapes worked out from the pictures (all inferred, honestly); or "researched", the same plus open
-# footprints, heights and city data, a short dossier per building and a held-out check where one exists. Chosen once
-# in the plan and kept in the world's record, so later changes keep it.
-APPROACH_MODES = ("picture", "researched")
+# How a world of a real place (and each construct made for it) is made: "standard" (a world), the pictures setting the
+# look, every building researched by name, sizes found by that research graded by their source and only the rest
+# inferred; or "measured" (a measured world), the same plus open footprints, heights and city data, a short dossier
+# per building and a held-out check where one exists. Chosen once in the plan and kept in the world's record, so
+# later changes keep it. Records written before 1.4 named them "picture" and "researched": read as the same.
+APPROACH_MODES = ("standard", "measured")
+APPROACH_OLD = {"picture": "standard", "researched": "measured"}
+
+
+def approach_mode(block):
+    """The mode of an `authoring.approach` block, old names read as the new ones; None when there is none."""
+    mode = block.get("mode") if isinstance(block, dict) else None
+    return APPROACH_OLD.get(mode, mode)
 APPROACH_KEYS = {"mode", "place", "date", "fast", "data", "note"}
 
 
 def check_approach(a, err, where):
     """An `authoring.approach` block: {mode, place?, date?, fast?, data?, note?}. err(path, message)."""
     if not isinstance(a, dict) or set(a) - APPROACH_KEYS or "mode" not in a:
-        err(where, "expected {mode: \"picture\" or \"researched\", place?, date?, fast?, data?, note?}")
+        err(where, "expected {mode: \"standard\" or \"measured\", place?, date?, fast?, data?, note?}")
         return
-    if a["mode"] not in APPROACH_MODES:
-        err(where + ".mode", "expected \"picture\" (sizes and shapes from the pictures) or \"researched\" (open data and "
-                             "a dossier per building as well)")
+    if approach_mode(a) not in APPROACH_MODES:
+        err(where + ".mode", "expected \"standard\" (a world: every building researched, found sizes graded by their "
+                             "source) or \"measured\" (a measured world: open survey data and a dossier per building as well)")
     for k, n in (("place", 160), ("date", 60), ("note", 400)):
         if k in a and not (isinstance(a[k], str) and 0 < len(a[k]) <= n):
             err(where + "." + k, "expected text of at most %d characters" % n)
     if "fast" in a and not isinstance(a["fast"], bool):
         err(where + ".fast", "expected true or false")
     if "data" in a and a["data"] not in ("found", "none"):
-        err(where + ".data", "expected \"found\" or \"none\" (researched, but no usable open data: say so)")
+        err(where + ".data", "expected \"found\" or \"none\" (measured, but no usable open data: say so)")
 # outstanding and good are an independent critic's verdicts; self-reviewed is the author's own
 OUTCOMES = ("outstanding", "good", "self-reviewed", "limit", "unreviewed")
 VERDICTS = ("outstanding", "good", "improve")

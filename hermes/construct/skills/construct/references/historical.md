@@ -182,7 +182,8 @@ The critic and the audit flag under-claims as hard as over-claims:
   verified dimension, or a drawing, survey or dataset among its sources). The grading then says nothing: a size from
   a measured dimension is verified, an outline fitted to a measured drawing traced, split as `{size, shape}` where
   they differ (as the T1 Samba does). A scene with no measured evidence is not flagged: everything inferred is honest
-  there; nor is a construct made for a world in picture mode (`authoring.approach.mode: "picture"`).
+  there. A construct made for a world is held to it like any other: the sizes its research found are graded by
+  their source, so never all inferred.
 - **`unsupported-base`** (a warning, architecture): a building's mass whose base is mostly in the air, measured on
   the real surfaces (rays cast down from its base onto the other parts, with an allowance for eaves and cornices that
   overhang). A lintel on two posts and an arch on its abutments pass; so does a roof whose underside meets its walls
@@ -314,14 +315,17 @@ is over-claiming. A failed check is reported, never fixed by retuning bands agai
 Dresden's own result (0 of 6) stays recorded as it was run, before these rules; like the 1% floor, they are validated
 on fresh sites, not on the figures already seen.
 
-### A real place without a past state: picture or researched (1.4)
+### A real place without a past state: a world or a measured world (1.4)
 
-A world of a real place records how it is made in `authoring.approach`: `{mode: "picture" | "researched", place,
-date, fast?, data?}` (`construct_world` op `record`; each construct made for it carries the same block). Picture
-mode is today's workflow, all inferred and honest: the `all-inferred` finding never fires there. Researched adds
-open footprints and heights, a dossier per building and a held-out check where data allows; the world audit warns
-`all-inferred` when it holds measured data that no placement stands on, and `researched-no-data` when it records no
-data and does not say so (`data: "none"`). Each researched construct's check prints its evidence measure, and
+A world of a real place records how it is made in `authoring.approach`: `{mode: "standard" | "measured", place,
+date, fast?, data?}` (`construct_world` op `record`; each construct made for it carries the same block; records
+written as `"picture"` and `"researched"` before the names were settled read as the same two). **A world**
+(standard) is the Stortorget workflow: the pictures set the look, every building is researched by name, the sizes
+that research finds are graded by their source and only the rest inferred, so `all-inferred` applies as anywhere.
+**A measured world** adds open footprints and heights, a dossier per building and a held-out check where data
+allows; the world audit warns `all-inferred` when it holds measured data that no placement stands on, and
+`measured-no-data` when it records no data and does not say so (`data: "none"`). A then and now of a place is
+always a measured world. Each measured construct's check prints its evidence measure, and
 `construct explain world.json` writes the world's report: how it was made, the world's measure, each building's
 grade, the check, what is unknown, the sources and licences. See [Worlds](WORLDS.md).
 

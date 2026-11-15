@@ -1,6 +1,8 @@
 """The /construct slash command: what is there to open, start from and learn, in a few lines, on every surface.
 
-    /construct                    the projects (newest first) and how to go on
+    /construct                    the short commands, the projects (newest first) and how to go on
+    /construct make <thing>       "make me a construct of <thing>" sent as your message (also: world, measured,
+                                  then-and-now); when the host does not let a command send it, the phrase to send
     /construct open <project>     one project: its newest build, kits and files (Hermes Desktop opens it on the
                                   Constructs page)
     /construct examples           the constructs the plugin ships, to start from
@@ -34,6 +36,13 @@ import re
 
 from . import jobs, runtime, world_tools
 
+SHORT = ("Say: \"make me a construct of <thing>\" · \"make me a world of <place>\" · \"make me a measured world of "
+         "<place>\" · \"then and now: <thing or place>\" (add fast, masterpiece, \"as it was in 1900\", \"no pictures\" "
+         "or go). Or /construct make|world|measured|then-and-now <it>.")
+# a short command's verb and the phrase it sends (the skill reads the phrase; nothing else differs)
+PHRASES = {"make": "make me a construct of %s", "world": "make me a world of %s",
+           "measured": "make me a measured world of %s", "measured-world": "make me a measured world of %s",
+           "then-and-now": "then and now: %s"}
 HELP = ("/construct: your constructs · /construct open <project> · /construct examples · /construct learn [n] · "
         "/construct jobs · /construct worlds · /construct undo <world>")
 
@@ -51,18 +60,31 @@ def _when(iso):
     return str(iso or "")[:16].replace("T", " ")
 
 
-def handle(raw_args="", event=None, **kwargs):
+def short(verb, rest, inject=None):
+    """A short command: its phrase sent as the user's message (the turn starts), or, when the host does not let a
+    command send one, the phrase to send."""
+    if not rest.strip():
+        return "Of what? /construct %s <%s>" % (verb, "place" if "world" in verb or verb == "measured" else "thing")
+    phrase = PHRASES[verb] % rest.strip()[:300]
+    if inject is not None and inject(phrase):
+        return "Starting: " + phrase
+    return ("Send this to start it: %s\n(For /construct to send it itself in Hermes Desktop or a messaging chat, set "
+            "plugins.entries.construct.allow_gateway_injection: true in Hermes's config.)" % phrase)
+
+
+def handle(raw_args="", event=None, inject=None, **kwargs):
     words = str(raw_args or "").split()
     verb = words[0].lower() if words else ""
+    if verb in PHRASES:
+        return short(verb, str(raw_args).strip()[len(words[0]):], inject)
     try:
         api = _plugin_api()
         root = runtime.data_dir()
         if verb in ("", "list", "projects"):
             rows = api.projects(root)
             if not rows:
-                return "No constructs yet. Ask for one (\"make a construct of a lighthouse\"), or start from an example: " \
-                       "/construct examples\n" + HELP
-            lines = ["Constructs (%d), newest first:" % len(rows)]
+                return "No constructs yet. " + SHORT + "\nOr start from an example: /construct examples\n" + HELP
+            lines = [SHORT, "Constructs (%d), newest first:" % len(rows)]
             for r in rows[:20]:
                 n = r.get("newest") or {}
                 bits = [r["project"], "\"%s\"" % r["title"], _when(r.get("updated"))]

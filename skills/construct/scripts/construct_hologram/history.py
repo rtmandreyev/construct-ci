@@ -836,10 +836,12 @@ DATA_KINDS = ("dataset", "measurement", "drawing")
 
 
 def approach_findings(doc, recs):
-    """A world made in Researched mode: its placements stand on measured data (a footprint, a surveyed position), or
-    it says the research found none. Picture mode asks nothing: sizes from pictures are honestly inferred."""
+    """A measured world: its placements stand on measured data (a footprint, a surveyed position), or it says the
+    research found none. A world (standard) is not asked for survey data; its constructs answer the audit's own
+    never-all-inferred rule."""
+    from . import tiers
     a = (doc.get("authoring") or {}).get("approach") or {}
-    if a.get("mode") != "researched":
+    if tiers.approach_mode(a) != "measured":
         return []
     data = [s["id"] for s in doc.get("sources", []) if s.get("kind") in DATA_KINDS]
     placed = [r["id"] for r in recs if "sky" not in r]
@@ -848,12 +850,12 @@ def approach_findings(doc, recs):
     if a.get("data") == "none":
         return []
     if not data and not measured:
-        return [("researched-no-data", "the world is Researched, but it records no measured data: no footprint, height "
+        return [("measured-no-data", "the world is a measured world, but it records no measured data: no footprint, height "
                  "or city dataset among its sources, no placement on a measured position. Record what you used "
                  "(construct_command footprints places constructs on open footprints), or, if none exists, set "
                  "authoring.approach.data to \"none\" and say so in the report")]
     if data and placed and not measured:
-        return [("all-inferred", "the world is Researched and holds measured data (%s), but no placement stands on it: "
+        return [("all-inferred", "the world is a measured world and holds measured data (%s), but no placement stands on it: "
                  "place each building on its footprint (construct_command footprints), with its position verified or "
                  "traced" % ", ".join(data[:4]))]
     return []
@@ -914,21 +916,23 @@ def world_audit(doc, g, add):
 
 
 def world_explain(doc, g, buildings, calibration=None, questions=None):
-    """A world's final report in a fixed outline: how it was made (from the picture, or researched), how sure the world
+    """A world's final report in a fixed outline: how it was made (a world, or a measured world), how sure the world
     and each building are, the check, what is unknown, and the sources with their licences. `buildings`: {construct:
     (title, measure or None)} for the constructs it places."""
+    from . import tiers
     a = (doc.get("authoring") or {}).get("approach") or {}
-    mode = a.get("mode")
+    mode = tiers.approach_mode(a)
     out = ["# %s: how it is known" % doc.get("title", doc.get("id", "the world")), ""]
     where = " of %s" % a["place"] if a.get("place") else ""
     when = " (%s)" % a["date"] if a.get("date") else ""
-    if mode == "researched":
-        out.append("Made **researched**%s%s: open footprints, heights and city data where they exist, a short dossier "
-                   "per building, the pictures for appearance.%s" % (where, when, (
+    if mode == "measured":
+        out.append("Made as **a measured world**%s%s: open footprints, heights and city data where they exist, a short "
+                   "dossier per building, the pictures for appearance.%s" % (where, when, (
                        " The research found no usable open data, so sizes come from the pictures." if a.get("data") == "none" else "")))
-    elif mode == "picture":
-        out.append("Made **from the picture**%s%s: each building identified and researched by name, its size and shape "
-                   "worked out from the pictures (inferred, and each part says so)." % (where, when))
+    elif mode == "standard":
+        out.append("Made as **a world**%s%s: the pictures set the look; each building identified and researched by "
+                   "name, the sizes that research found graded by their source, the rest worked out from the pictures "
+                   "(inferred, and each part says so)." % (where, when))
     if a.get("fast"):
         out.append("A **fast** draft: one pass per construct, no judged rounds.")
     out += ([""] if out[-1] else []) + ["## How sure the world is", ""]
@@ -962,7 +966,7 @@ def world_explain(doc, g, buildings, calibration=None, questions=None):
                 out.append("- %s: %s." % (r["key"], r["status"]))
     else:
         out.append("**No independent check**: %s." % (
-            "picture mode" if mode == "picture" else "no independent data was held out, or calibrate was not run"))
+            "a world, not a measured one" if mode == "standard" else "no independent data was held out, or calibrate was not run"))
     out += ["", "## What is unknown", ""]
     qs = [q.strip() for q in (questions or "").splitlines() if q.strip().startswith(("-", "*"))]
     out += qs[:12] or ["- None recorded."]

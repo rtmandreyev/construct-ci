@@ -1,6 +1,6 @@
 ---
 name: construct
-description: Research a thing and write one exact, checked description of it (named parts at real sizes, how they fit, open and move, how each is known); Construct builds from it a live hologram, a 3D model, a print, a kit, CAD and films, with the construct_* tools.
+description: Research a thing and write one exact, checked description of it (named parts at real sizes, how they fit, open and move, how each is known); Construct builds from it a live hologram, a 3D model, a print, a kit, CAD and films, with the construct_* tools. Say "make me a construct of …", "make me a world of …", "make me a measured world of …" or "then and now: …".
 ---
 
 # Construct
@@ -16,6 +16,25 @@ write graphics code and never choose colours.
 
 Work the loop below until the construct is *genuinely good*, accurate and beautiful, honest about what is known,
 alive without being noisy, or until the mode's limits are reached. Then deliver the best version so far.
+
+## Short commands
+
+| The user says | You start | Defaults |
+| --- | --- | --- |
+| **make me a construct of** *X* | one construct, the loop below | masterpiece for a named subject (fast for a generic one); research; a fresh delegated critic every round; periods only if *X* names a past state |
+| **make me a world of** *X* | a world (Worlds) | every building researched by name and brought to the same bar, the sizes found graded by their source; for a recognised real place the plan asks "A world, or a measured world?" |
+| **make me a measured world of** *X* | a measured world (Worlds) | the same, plus open survey data: real footprints and heights, a dossier per building, a held-out check, the report |
+| **then and now:** *X* | a historical construct (Then and now), or a historical world when *X* is a place | always measured; THEN as built (or the date named), and NOW |
+
+Close wordings count ("build me", "make a", "can you make"); case does not matter. The anchor is the word
+construct, world or a past state ("then and now", "as it was", "before 1993", "in 1900", "as built", "ruin",
+"rebuilt", "destroyed", "lost"): a "make me a …" with none of them is not for this skill unless it asks for a
+construct or a hologram. Words in the same line: **fast** or **draft** (one pass, said to be a draft),
+**masterpiece**, **as it was in <date>** (the THEN date), **no pictures** (no downloads; renders still happen),
+**go**. Nothing named ("make me a construct") gets one question: of what? Each answers with **the plan in one
+message**: the subject and what is built of it, the mode, the rounds, the check (for then and now), the honest cost,
+ending "Go, or fast?". With **go** in the first line, state the plan and start at once. In Hermes, `/construct
+make|world|measured|then-and-now <it>` sends the same phrase.
 
 ## The tools
 
@@ -235,14 +254,20 @@ too (`construct_start` lists them under `worlds`): `op: new` with `example` make
 10. **Exporting a world:** leave `materials` out. Export merges the constructs' own material maps; a hand-made map
     replaces them.
 
-**A real place: from the picture, or researched.** When you recognise a real place, named in the request or seen
-in the pictures (a square, a street, a quay), the plan (step 1 below) names it and offers two ways to make it.
-Naming it lets the user check that you recognised the right place. A concept picture or an invented place gets no
-question: build it from the picture.
+**A real place: a world, or a measured world.** When you recognise a real place, named in the request or seen in
+the pictures (a square, a street, a quay), the plan (step 1 below) names it and asks once which of the two it will
+be. Naming it lets the user check that you recognised the right place. A concept picture or an invented place gets
+no question: it is a world. **Then and now of a place is always a measured world**: no question.
 
-- **From the picture**: the workflow below, as it is. Each building identified and researched by name; its size and
-  shape worked out from the pictures and graded inferred, honestly (the check asks nothing more).
-- **Researched**: the same workflow, plus a research layer:
+- **A world** (the default, "make me a world of X"): the workflow below, the Stortorget way. The pictures set the
+  look and the composition, and every critic judges against them. Every building is identified and researched by
+  name, and **the sizes that research finds are graded by their source**, as the T1 Samba is: a listed building's
+  published height or width is `verified`, a figure read from a measured drawing `traced`, with the fact in the
+  part's `basis` (split `{"size": .., "shape": ..}` where size and shape are known differently). Only what is not
+  found is `inferred`; what has no data at all (the stalls, the tree, the decorations) is designed from the
+  pictures. **Never all inferred**: the check flags a construct whose parts are all guesses though its research
+  found measurements (`all-inferred`).
+- **A measured world** ("make me a measured world of X"): the same, plus open map and survey data:
   1. Identify the place and the date of the pictures (the season, the shop signs, scaffolding, a market).
   2. Find open data and record each set with its licence and credit (`construct_world` op `record`, `kind:
      "dataset"`): building footprints (the city's open data, the cadastre, OpenStreetMap), heights or a 3D city
@@ -272,25 +297,25 @@ question: build it from the picture.
   pictures; the report says so.
 
 **In the plan**, one message, not an extra stop: the place you recognised (and the part of it the pictures show),
-both ways with what each gives and its honest cost, **fast** for either (one pass per construct, said to be a
-draft), and your recommendation: **Researched** when the place is real and open data probably exists (most city
-centres publish footprints; OpenStreetMap covers most places). For example: "This is <the place>, <what the
-pictures show>. Researched (recommended: <the city> publishes open footprints and heights): each building on its
-real footprint at its measured height, a short dossier each, your photos for how it looks; From the picture: sizes
-and shapes from your photos, graded as guesses. Either can be fast, a draft. Which way?" Then **wait for the
-answer** before any building (a shortcut below answers it in advance). The research never takes
-time from the rounds: the masterpiece standard holds in both ways, so Researched costs more (about an hour or two
-more for the data and dossiers; an estimate).
+what each kind gives, **fast** for either (one pass per construct, said to be a draft), and the one question. For
+example: "This is <the place>, <what the pictures show>. A world: every building researched by name and matched to
+your photos. A measured world adds <the city>'s survey data: each building on its real footprint at its measured
+height, a short dossier each, a check against data held back. Either can be fast, a draft. A world, or a measured
+world (about an hour or two more, on <the city>'s survey data)?" Then **wait for the answer** before any building
+(a choice already in the request answers it, below). The survey data never takes time from the rounds: the
+masterpiece standard holds in both, so a measured world costs more (about an hour or two more for the data and
+dossiers; an estimate).
 
-**Shortcuts: only an explicit choice skips the question.** "Only from the picture", "just the picture", "no
-research" or "picture mode" picks From the picture; "researched", "research it" or "researched mode" picks
-Researched: name the place in the plan and go on without asking which way. **"From these photos", "from this
-picture" or "make a world of this" is not a choice**: it is how anyone describes the pictures they attached, so it
-still gets the question. When in doubt, ask.
+**Only "measured" or "not measured" chooses.** "Measured" in the request ("make me a measured world of …", "a
+measured world") picks a measured world; "not measured" picks a world: name the place in the plan and go on without
+asking. **"From these photos", "from this picture", "make a world of this" or "make me a world of X" is not a
+choice**: it is how anyone describes what they want and the pictures they attached, so it still gets the question.
+When in doubt, ask.
 
-**Keep the choice.** Record it in the world (`construct_world` op `new` or `record`: `approach: {mode: "picture" or
-"researched", place, date, fast?}`; `data: "none"` only in Researched) and in each builder's scene (`authoring.approach`, the same). Before changing
-the world later, read it (`op: list`) and keep its way.
+**Keep the choice.** Record it in the world (`construct_world` op `new` or `record`: `approach: {mode: "standard"
+(a world) or "measured", place, date, fast?}`; `data: "none"` only in a measured world) and in each builder's scene
+(`authoring.approach`, the same). Records made before 1.4 say "picture" and "researched": they mean the same two.
+Before changing the world later, read it (`op: list`) and keep its way.
 
 **Pictures the user attached** are the reference. Copy them into the world's project folder (`references/`, the
 file names kept), record each as a source (`construct_world` op `record`: `kind: "reference_image"`, `ref` its path,
@@ -367,7 +392,9 @@ it was built"), make it **to the flagship worlds' standard** (Rain Harbour, Stor
 for each construct, a fresh delegated critic every round, rounds to the stop rules. The historical layer (periods,
 honest grading, a held-out check) comes on top; it is never a lighter path. The construct carries **periods** (THEN,
 NOW, any dated period between) and says of every part how it stands in time. **Follow this checklist in order; do
-not skip a step, and say at the end which steps were done:**
+not skip a step, and say at the end which steps were done:** (A then and now of a place, a square or a street, is
+a **historical world**: a measured world (Worlds) with periods, each building its own historical construct through
+this checklist, each placement carrying its provenance.)
 
 1. **Plan, with a budget the user agrees to.** Before any research, say in a few lines: the subject and what you will
    build of it (the subject first; context such as ground and water minimal unless asked), the research, the
