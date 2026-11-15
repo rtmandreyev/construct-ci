@@ -134,6 +134,26 @@ class CalibrationMapValidation(unittest.TestCase):
                 self.assertEqual(proc.stdout, "")
 
 
+    def test_native_cli_malformed_auxiliary_json_names_the_input_without_traceback(self):
+        scratch = ROOT / ".local" / "tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            source, holdout, mapping = [Path(directory) / name for name in ("scene.json", "holdout.json", "map.json")]
+            source.write_text(json.dumps(self.doc))
+            for malformed, kind in ((mapping, "map"), (holdout, "holdout")):
+                holdout.write_text(json.dumps(self.holdout))
+                mapping.write_text(json.dumps({"check": extent()}))
+                malformed.write_text('{"check":')
+                proc = subprocess.run([sys.executable, "-m", "construct_hologram", "calibrate", str(source),
+                                       "--holdout", str(holdout), "--map", str(mapping)], cwd=ROOT,
+                                      capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 1)
+                self.assertIn("error: calibration " + kind, proc.stderr)
+                self.assertIn(str(malformed), proc.stderr)
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertEqual(proc.stdout, "")
+
+
 class CalibrationUncertainty(unittest.TestCase):
     def setUp(self):
         self.doc = ruin()
@@ -156,6 +176,15 @@ class CalibrationUncertainty(unittest.TestCase):
                                  "at": [x, 0.5, 0], "certainty": "inferred", "stage": 0,
                                  "history": {"state": "surviving", "band_m": band}})
         return doc
+
+    def test_missing_explicit_band_from_uncertainty_is_printed_not_hidden(self):
+        result = self.result(doc=ruin(), entry=dict(extent(), band_from="stylobate"))
+        row = result["checks"][0]
+        self.assertEqual(row["construct_band"], 0)
+        self.assertTrue(row["band_basis"].startswith("none"))
+        self.assertIn("requested by band_from stylobate", row["band_basis"])
+        self.assertIn("no band_m", "\n".join(history.format_calibration(result)))
+        self.assertIn("Uncertainty: none", history.explain(ruin(), scene.compile_scene(ruin()), result))
 
     def test_extent_aggregates_two_endpoints_not_maximum_or_interior_bands(self):
         row = self.row(doc=self.endpoints_doc(), entry=dict(extent(), parts="span-*"), value=20.25)

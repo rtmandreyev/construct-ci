@@ -1274,7 +1274,10 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
                     m["band_fact"], facts[m["band_fact"]].get("band_basis", "its band or tolerance"))
             elif "band_from" in m:
                 band, band_basis = _part_calibration_band(parts[m["band_from"]], facts)
-                band_basis = "explicit whole-measurement band_from %s: %s" % (m["band_from"], band_basis)
+                if not band_basis.startswith("none"):
+                    band_basis = "explicit whole-measurement band_from %s: %s" % (m["band_from"], band_basis)
+                else:
+                    band_basis += "; requested by band_from %s" % m["band_from"]
             unit = c.get("unit") or "m"
             scale = LENGTH_SCALE[unit]
             val, band = val / scale, band / scale

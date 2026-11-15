@@ -125,6 +125,14 @@ def _artwork_lines(s):
         sys.stdout.write("  note: %s\n" % note)
 
 
+def _json_input(path, kind):
+    """Name malformed/unreadable auxiliary input rather than exposing a decoder traceback."""
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise scene_mod.SceneError("%s %s: %s" % (kind, path, exc)) from exc
+
+
 def load(path):
     """A scene, or the scene a parameter document builds."""
     try:
@@ -854,8 +862,8 @@ def run(args):
         if args.command == "calibrate":
             from . import history
             s = load(args.scene)
-            res = history.calibrate(s, scene_mod.compile_scene(s), json.loads(Path(args.holdout).read_text()),
-                                    json.loads(Path(args.map).read_text()), args.hypothesis)
+            res = history.calibrate(s, scene_mod.compile_scene(s), _json_input(args.holdout, "calibration holdout"),
+                                    _json_input(args.map, "calibration map"), args.hypothesis)
             for line in history.format_calibration(res):
                 sys.stdout.write(line + "\n")
             if args.json:
