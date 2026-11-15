@@ -71,14 +71,16 @@ sources; `construct_edit` sets `analogy`. When the gateway still runs an older p
 answer says to restart it (`plugin_stale`). The skill no longer lets the agent write its own skills for Construct
 work: what it learns goes in the report.
 
-**Metrics for each project.** Every rounds run keeps `metrics.json` beside its state (rounds, the best round, active
-and critic time, builds), on every host. In Hermes it adds tokens (new, cached, output) and cost from Hermes's own
-session records, opened read only: a session counts for the projects its Construct calls named, a subagent with the
-session that started it. A subscription's use is labelled *included*, with its API equivalent at dated list prices
-beside it (the plugin's own price list; a model it does not list gets no figure, and no Hermes internal is
-read); paid use shows Hermes's dollars; *unknown* stays unknown. The Desktop half shows them only behind a button:
-a small panel on a card or a project (a world with the sum of its constructs), and a sortable table folded on the
-Constructs page. Other hosts record time and rounds only; no other application's logs are read.
+**Usage on every surface, opt-in.** `construct metrics <project> [--html]` shows a project's time and rounds and, for
+the hosts the user agreed to, its tokens (in, cached, out) and tool calls by host, model and role, on Hermes, Claude
+Code, Codex and Antigravity, with tokens per round and per accepted round, the builder and critic split, the largest
+consumers and any plan-quota share the user noted (`--note`). Reading is opt-in, host by host: nothing is read before
+the user says yes (`--usage on|off [--host X]`, stored in Construct's config); only usage numbers are read from this
+machine's own records, no conversation text is kept and nothing leaves the machine. A session counts when its
+working folder is the project's or when the project records it (`--session host:id`, `rounds record
+--critic-session`, for Antigravity critics and subagents). No dollars by default; `--estimate` adds an estimate at
+dated API list prices, never a bill. `rounds report`, `explain` and the MCP server's `construct_rounds report`
+print the one-line summary with the page; Hermes's Metrics panel uses the same reader.
 
 **The MCP server.** `construct_compile` answers with a summary (a 4.5 MB construct in under 400 KB; `inline: true`
 for the whole geometry). It stays read-only unless the user gives it a folder (`--workdir DIR`, or the Claude

@@ -301,20 +301,11 @@ function MetricsPanel({ project }) {
 }
 
 const METRIC_COLS = [['title', 'Construct'], ['rounds', 'Rounds'], ['active_seconds', 'Active'], ['critic_seconds', 'Critic'],
-  ['new', 'New'], ['cached', 'Cached'], ['output', 'Output'], ['cost', 'Cost']]
+  ['new', 'New'], ['cached', 'Cached'], ['output', 'Output'], ['tool_calls', 'Tool calls']]
 
 function tokens(n) {
   n = Number(n) || 0
   return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n)
-}
-
-function costText(r) {
-  const out = []
-  if (r.paid_usd !== null && r.paid_usd !== undefined) out.push('$' + Number(r.paid_usd).toFixed(2))
-  if (r.included_sessions) out.push(r.api_equivalent_usd !== null && r.api_equivalent_usd !== undefined
-    ? 'included (≈$' + Number(r.api_equivalent_usd).toFixed(2) + ' API)' : 'included')
-  if (r.unknown_sessions) out.push('unknown')
-  return out.join(' + ') || '—'
 }
 
 // Every project's numbers, sortable by any column (a world's row adds its constructs'); opened from the Constructs
@@ -331,7 +322,7 @@ function MetricsTable({ onOpen }) {
   }, [])
   if (error) return jsx('div', { style: S.meta, children: error })
   if (!rows) return jsx('div', { style: S.meta, children: 'Reading the numbers…' })
-  const val = (r, k) => k === 'cost' ? (Number(r.paid_usd) || 0) + (Number(r.api_equivalent_usd) || 0) : k === 'title' ? String(r.title || '').toLowerCase() : Number(r[k]) || 0
+  const val = (r, k) => k === 'title' ? String(r.title || '').toLowerCase() : Number(r[k]) || 0
   const sorted = rows.slice().sort((a, b) => { const x = val(a, sort.key), y = val(b, sort.key); return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1) })
   const cell = (text, right, title) => jsx('td', { title, style: { padding: '4px 10px 4px 0', borderTop: '1px solid var(--ui-stroke-secondary)', textAlign: right ? 'right' : 'left',
     whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }, children: text })
@@ -340,7 +331,7 @@ function MetricsTable({ onOpen }) {
     jsx('table', { style: { borderCollapse: 'collapse', fontSize: 12, color: 'var(--ui-text-secondary)', width: '100%' }, children: [
       jsx('thead', { children: jsx('tr', { children: METRIC_COLS.map(([k, label]) => jsx('th', {
         onClick: () => setSort(s => ({ key: k, down: s.key === k ? !s.down : k !== 'title' })),
-        style: { textAlign: k === 'title' || k === 'cost' ? 'left' : 'right', padding: '0 10px 4px 0', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+        style: { textAlign: k === 'title' ? 'left' : 'right', padding: '0 10px 4px 0', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
           color: sort.key === k ? 'var(--ui-text-primary)' : 'var(--ui-text-tertiary)' },
         children: label + (sort.key === k ? (sort.down ? ' ↓' : ' ↑') : '') }, k)) }) }, 'h'),
       jsx('tbody', { children: sorted.map(r => jsx('tr', { children: [
@@ -349,9 +340,9 @@ function MetricsTable({ onOpen }) {
           children: r.title + (r.world && r.constructs ? ' (with ' + plural(r.constructs, 'construct') + ')' : '') }) }),
         cell(r.rounds || '—', true), cell(mins(r.active_seconds), true), cell(mins(r.critic_seconds), true),
         cell(r.sessions ? tokens(r.new) : '—', true), cell(r.sessions ? tokens(r.cached) : '—', true), cell(r.sessions ? tokens(r.output) : '—', true),
-        cell(costText(r), false, (r.cost || []).join('\n'))] }, r.project)) }, 'b')] }),
+        cell(r.sessions ? String(r.tool_calls || 0) : '—', true)] }, r.project)) }, 'b')] }),
     jsx('div', { style: Object.assign({}, S.meta, { marginTop: 6, whiteSpace: 'normal' }),
-      children: 'Tokens and cost come from Hermes\'s own session records; a subscription\'s use is included, with what it would cost at dated API list prices beside it. Hover a cost for its labels.' })] })
+      children: 'Tokens and tool calls come from this machine\'s own host records, usage numbers only, for the hosts you agreed to (construct metrics --usage on|off --host <host>).' })] })
 }
 
 // ---------------------------------------------------------------------------- a page in a frame (constructs, kits)

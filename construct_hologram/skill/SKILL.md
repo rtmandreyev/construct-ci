@@ -163,6 +163,20 @@ if no browser is available, say so and deliver the HTML without captures.
    generated decoration, what you reviewed, and — if a limit stopped you — what the next
    improvement would be. Never call a generic reconstruction exact, and never present
    generated art as a real cover.
+8. **Usage, on every surface.** At the end of a run and in each rounds report, run
+   `python3 TOOLS metrics <project folder> --html` and give the user its one-line summary and
+   the link to `metrics.html` (`rounds report` prints the same line): tokens in, cached and out,
+   tool calls, per round and per accepted round, builder and critic, the largest consumers. It
+   is opt-in, host by host: the first time, it prints which files it would read for each host;
+   put that to the user in plain words (only usage numbers are read, nothing leaves the machine)
+   and store only what they agree to (`metrics --usage on --host claude-code`; `--usage off`
+   takes it back). Never read before a yes. No dollars unless the user asks (`--estimate`: an
+   estimate at API list prices, not a bill). A builder or critic run in a session of its own (an
+   Antigravity conversation started through agentapi, a subagent with its own session) is
+   recorded so it counts: `rounds record answer.json --critic-session antigravity:<conversation
+   id> --critic-session-model <model>`, or `metrics --session host:id --model <id> --role
+   builder|critic`. A plan-quota share the user reads on a host's own page goes in as `metrics
+   --note "Antigravity weekly Gemini quota: 6%" --note-host antigravity`.
 
 ## A construct that assembles across a track (film mode)
 
