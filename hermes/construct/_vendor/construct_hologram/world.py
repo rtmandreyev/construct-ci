@@ -50,7 +50,7 @@ TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "p
 PLACEMENT = {"id", "construct", "label", "at", "yaw", "rotate", "scale", "on", "floating", "sky", "note",
              "provenance", "periods"}
 SKY = {"diameter_m", "distance_m", "azimuth", "elevation", "spin", "of"}
-VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway"}
+VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway", "fit"}
 MAX_VIEWS = 48
 
 
@@ -175,7 +175,7 @@ def validate(doc):
             for i, v in enumerate(views):
                 vw = "world.presentation.views[%d]" % i
                 if not isinstance(v, dict) or set(v) - VIEW or not _ident(v.get("id")):
-                    err(vw, "expected {id, label?, target?, yaw?, pitch?, distance?, cutaway?} with a lowercase id")
+                    err(vw, "expected {id, label?, target?, yaw?, pitch?, distance?, cutaway?, fit?} with a lowercase id")
                     continue
                 if v["id"] in vids:
                     err(vw + ".id", "%r is named twice" % v["id"])
@@ -193,6 +193,11 @@ def validate(doc):
                         err(vw + "." + k, "expected %g..%g" % (lo, hi))
                 if "cutaway" in v and not isinstance(v["cutaway"], bool):
                     err(vw + ".cutaway", "expected true or false (whether the solid view cuts away what stands in front)")
+                if "fit" in v:
+                    if v["fit"] != "current-period":
+                        err(vw + ".fit", "expected 'current-period'")
+                    if isinstance(t, list) or "distance_m" in v:
+                        err(vw + ".fit", "current-period fit cannot be combined with a saved camera (point target or distance_m)")
     if "sources" in doc or "history" in doc or any(isinstance(p, dict) and ("provenance" in p or "periods" in p) for p in ps):
         from . import history
         history.world_validate(doc, err)
@@ -211,9 +216,7 @@ def _vec(v, lim):
 # ---------------------------------------------------------------------------- resolving
 
 def load(path):
-    p = Path(path)
-    doc = json.loads(p.read_text(encoding="utf-8"))
-    return doc
+    return _read_scene(path)
 
 
 def default_resolver(name, base_dir):
@@ -236,12 +239,13 @@ def default_resolver(name, base_dir):
 
 def _read_scene(path):
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
-    if is_world(doc):
-        return doc
-    from . import params
+    from . import params, rounds
     if params.is_params(doc):
         doc = params.expand(doc)
-    return doc
+    try:
+        return rounds.with_history(doc, path)
+    except rounds.RoundsError as exc:
+        raise WorldError(str(exc)) from exc
 
 
 # ---------------------------------------------------------------------------- transforms
@@ -279,8 +283,15 @@ _r = scene_mod._r
 
 # ---------------------------------------------------------------------------- compiling
 
-def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stack=(), _cache=None):
-    """The world as one geometry (the shape a construct compiles to, plus `world`). Raises WorldError."""
+def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stack=(), _cache=None, blind=False):
+    """The world as one geometry (the shape a construct compiles to, plus `world`). Raises WorldError.
+
+    Blind builds strip run history before compiling every child, including nested worlds, so neither
+    placement verdicts nor geometry hashes encode a sidecar timeline. The per-build cache is private.
+    """
+    from .critic import blind_scene
+    if blind:
+        doc = blind_scene(doc)
     errs = validate(doc)
     if errs:
         raise WorldError("\n".join(errs))
@@ -310,8 +321,11 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
             raise WorldError("placement %r: %s places itself" % (p["id"], p["construct"]))
         if key not in cache:
             src = _read_scene(path)
+            if blind:
+                src = blind_scene(src)
             if is_world(src):
-                g = compile_world(src, Path(path).parent, resolver, solid, _depth + 1, _stack + (key,), cache)
+                g = compile_world(src, Path(path).parent, resolver, solid, _depth + 1, _stack + (key,), cache,
+                                  blind=blind)
             else:
                 try:
                     g = scene_mod.compile_scene(src, solid=solid)
@@ -432,6 +446,31 @@ def _pre(pid, s):
     return s if s is None else "%s/%s" % (pid, s)
 
 
+def _locked_state(g, part, records):
+    """A child's selected state, carried through flattening without reinterpreting leaf period ids.
+
+    Only the containing world's placement periods remain switchable. Each world placed inside it is
+    selected at its own default, as are leaf constructs; an absent ancestor can never become a ghost.
+    """
+    from . import history
+    if g.get("world"):
+        own = g["world"]
+        locked = part.get("world_state")
+        if not own.get("history") and locked is None:
+            return None
+        period = history.default_period({"history": own.get("history")})
+        rec = records[part["placement"]]
+        placed = period is None or rec.get("periods") is None or period in rec["periods"]
+        return {"present": placed and (locked is None or locked["present"]),
+                "ghost": placed and bool(locked and locked["ghost"])}
+    if not g.get("history"):
+        return None
+    period, hyp = history.default_period(g), history.default_hypothesis(g)
+    h = part.get("history") or {}
+    return {"present": history.in_state(g, part, period, hyp),
+            "ghost": h.get("state") == "lost" and (not h.get("hypothesis") or hyp is None or h["hypothesis"] == hyp)}
+
+
 def _append(out, g, pid, xf, start, span, sky=False):
     po, so, mo, ao, jo = len(out.parts), len(out.styles), len(out.motions), len(out.arts), len(out.joints)
     out.index = getattr(out, "index", -1) + 1
@@ -481,10 +520,14 @@ def _append(out, g, pid, xf, start, span, sky=False):
     for i in range(0, len(P), 7):
         a = xf.p(P[i:i + 3])
         out.points.extend([_r(a[0]), _r(a[1]), _r(a[2]), P[i + 3], P[i + 4] + so, P[i + 5], ph(P[i + 6])])
+    records = {r["id"]: r for r in (g.get("world") or {}).get("placements", [])}
     for p in g["parts"]:
         q = dict(p)
         q["id"] = _pre(pid, p["id"])
         q["placement"] = pid
+        locked = _locked_state(g, p, records)
+        if locked is not None:
+            q["world_state"] = locked
         q["basis"] = [_pre(pid, x) for x in p.get("basis", [])]
         q["source"] = _pre(pid, p.get("source"))
         if p.get("analogy"):
@@ -1046,9 +1089,9 @@ def check(world_path, resolver=None):
 
 # ---------------------------------------------------------------------------- build and export
 
-def _compiled_all(doc, base_dir, resolver, solid):
+def _compiled_all(doc, base_dir, resolver, solid, blind=False):
     cache = {}
-    g = compile_world(doc, base_dir, resolver, solid, _cache=cache)
+    g = compile_world(doc, base_dir, resolver, solid, _cache=cache, blind=blind)
     return g, cache
 
 
@@ -1087,15 +1130,18 @@ def _glows(path, g, cache, resolver, solid):
     return out
 
 
-def build(world_path, out_dir, resolver=None, force=True):
+def build(world_path, out_dir, resolver=None, force=True, blind=False):
     """A world's page, like a construct's (construct.html, geometry.json, audit.json and audit.txt)."""
     from . import render
     path = Path(world_path)
     doc = load(path)
-    g, cache = _compiled_all(doc, path.parent, resolver, False)
+    if blind:
+        from .critic import blind_scene
+        doc = blind_scene(doc)
+    g, cache = _compiled_all(doc, path.parent, resolver, False, blind=blind)
     report = audit(doc, g)
     images, notes = _artwork(path, g, cache, resolver, False)
-    solid_g, _ = _compiled_all(doc, path.parent, resolver, True)
+    solid_g, _ = _compiled_all(doc, path.parent, resolver, True, blind=blind)
     # the solid view (S) in the colours an export gives: each placed construct's own finish map (materials())
     from . import export as export_mod
     try:
@@ -1162,8 +1208,67 @@ def materials(doc, base_dir, resolver=None):
     return {"materials": rules} if rules else None
 
 
+def _export_selection(doc, g, path, cache, resolver, period=None):
+    """Select the world's placements and each child's own default state, without changing placement transforms.
+
+    Compile first so removing an absent roof/support cannot move another placement. Nested worlds use their
+    own default period, just as in the viewer; a world's period never overrides its children's periods.
+    """
+    from . import history
+    selected = period or history.default_period(doc)
+    if period is not None and period not in history.period_ids(doc):
+        raise WorldError("no world period %r (it has %s)" % (period, ", ".join(map(str, history.period_ids(doc))) or "none"))
+    keep, placement_ids = set(), set()
+    for rec, child in _sources(path, g, cache, resolver, True):
+        if selected is not None and rec.get("periods") is not None and selected not in rec["periods"]:
+            continue
+        placement_ids.add(rec["id"])
+        if child.get("world"):
+            child_doc = _read_scene(child["_path"])
+            visible = _export_selection(child_doc, child, Path(child["_path"]), cache, resolver)
+            ids = {p["id"] for p in visible["parts"]}
+        else:
+            src = child["_scene"]
+            ids = {p["id"] for p in src["parts"] if history.in_state(
+                src, p, history.default_period(src), history.default_hypothesis(src))}
+        keep.update(_pre(rec["id"], pid) for pid in ids)
+
+    # Keep packed style/joint slots stable, but remap the part indices after removing invisible parts.
+    indices = {i: j for j, i in enumerate(i for i, p in enumerate(g["parts"]) if p["id"] in keep)}
+    out = dict(g)
+    out["styles"] = [list(st) for st in g["styles"]]
+    for st in out["styles"]:
+        st[6] = indices.get(int(st[6]), -1)
+    for key, stride, style_at in (("lines", 9, 6), ("fills", 15, 3), ("points", 7, 4)):
+        data = g[key]
+        out[key] = [x for i in range(0, len(data), stride)
+                    if int(g["styles"][int(data[i + style_at])][6]) in indices for x in data[i:i + stride]]
+    records = [dict(r, parts=sum(pid.startswith(r["id"] + "/") for pid in keep))
+               for r in g["world"]["placements"] if r["id"] in placement_ids]
+    stages = {i: j for j, i in enumerate(i for i, r in enumerate(g["world"]["placements"])
+                                       if r["id"] in placement_ids)}
+    out["parts"] = [dict(p, stage=stages[p["stage"]]) for p in g["parts"] if p["id"] in keep]
+    out["stages"] = [{"stage": i, "index": i} for i in range(len(records))]
+    for key in ("artwork", "labels", "annotations"):
+        out[key] = [a for a in g.get(key, []) if a["part"] in keep]
+    out["articulations"] = []
+    for a in g["articulations"]:
+        instances = [[indices[pi] if isinstance(pi, int) else pi, instance]
+                     for pi, instance in a.get("instances", [])
+                     if (pi in indices if isinstance(pi, int) else pi in keep)]
+        out["articulations"].append(dict(a, parts=[pid for pid in a["parts"] if pid in keep], instances=instances))
+    lo, hi = _bounds(out["parts"]) or ([0, 0, 0], [0, 0, 0])
+    out["bounds"] = dict(g["bounds"], min=lo, max=hi, center=[(lo[k] + hi[k]) / 2 for k in range(3)],
+                         radius=0.5 * math.sqrt(sum((hi[k] - lo[k]) ** 2 for k in range(3))))
+    out["counts"] = dict(g["counts"], lines=len(out["lines"]) // 9, triangles=len(out["fills"]) // 15,
+                         points=len(out["points"]) // 7, labels=len(out["labels"]),
+                         instances=sum(len(p["instances"]) for p in out["parts"]))
+    out["world"] = dict(g["world"], placements=records, period=selected)
+    return out
+
+
 def export(world_path, out, fmt=None, wire="edges", pose="closed", materials_path=None, merge=False,
-           colliders=False, pieces=False, resolver=None):
+           colliders=False, pieces=False, resolver=None, period=None):
     """The world as one 3D file: one glTF (.glb) a game engine or Blender opens whole, every placed construct
     under its placement's id, its joints working; or OBJ."""
     from . import export as export_mod
@@ -1172,8 +1277,12 @@ def export(world_path, out, fmt=None, wire="edges", pose="closed", materials_pat
     out = Path(out)
     fmt = fmt or out.suffix.lower().lstrip(".")
     g, cache = _compiled_all(doc, path.parent, resolver, True)
+    original_world = g["world"]
+    g = _export_selection(doc, g, path, cache, resolver, period)
     mats = materials_path if materials_path else materials(doc, path.parent, resolver)
-    images, notes = _artwork(path, g, cache, resolver, True)
+    # An absent first copy may own the shared artwork of a visible later copy. Resolve its image bytes
+    # through all original records, but only for the selected geometry's artwork requests.
+    images, notes = _artwork(path, dict(g, world=original_world), cache, resolver, True)
     art = {"images": images, "glow": _glows(path, g, cache, resolver, True), "notes": notes}
     if fmt == "glb":
         gdoc, binary, summary = export_mod.to_gltf(g, wire, pose, mats, None, merge, colliders, pieces, False, art)
@@ -1195,6 +1304,7 @@ def export(world_path, out, fmt=None, wire="edges", pose="closed", materials_pat
     else:
         raise WorldError("a world exports as .glb (glTF: Blender, Godot, Unity, Unreal, the web) or .obj")
     summary["placements"] = len(g["world"]["placements"])
+    summary["period"] = g["world"]["period"]
     summary["quality"] = export_mod.triangle_quality(g)
     if notes:
         summary["notes"] = summary.get("notes") or notes
@@ -1214,4 +1324,5 @@ def _world_nodes(gdoc, g):
                                                          "construct": r["construct"], "scale": r["scale"]}
     root = next((n for n in gdoc.get("nodes", []) if (n.get("extras") or {}).get("construct", {}).get("scene_sha256")), None)
     if root is not None:
-        root["extras"]["construct"]["world"] = {"placements": recs}
+        root["extras"]["construct"]["world"] = {"placements": recs,
+                                                 **({"period": g["world"]["period"]} if "period" in g["world"] else {})}

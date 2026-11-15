@@ -21,7 +21,8 @@
   const HV = window.HologramViewer, geo = window.HOLOGRAM_GEOMETRY;
   if (!HV || !geo) return;
   const W = geo.world;
-  const hasWorldHistory = W && (W.history || W.measure || (W.placements || []).some((r) => r.provenance));
+  const hasWorldHistory = W && (W.history || W.measure || (W.placements || []).some((r) => r.provenance) ||
+    geo.parts.some((p) => p.world_state));
   if (!geo.history && !hasWorldHistory) return;
   const q = new URLSearchParams(location.search);
   const P = HV.Hologram.prototype;
@@ -45,7 +46,10 @@
     hyp: pick(q.get("hypothesis") || (q.get("view") && (hyps.find((h) => q.get("view").split("-").includes(h.id)) || {}).id),
               hyps, H.default_hypothesis || (hyps[0] || {}).id),
     ghosts: q.get("ghosts") === "1",
-    epi: !W && q.get("order") !== "build",
+    // The compiler already supplies structural phases for buildings; do not re-rank them by evidence on load.
+    // Explicit URL choices override the scene's assembly setting; older buildings also default to structural.
+    epi: !W && (q.has("order") ? q.get("order") === "evidence" :
+      (((geo.animation || {}).assembly || {}).order || ((geo.subject || {}).category === "architecture" ? "structural" : "evidence")) === "evidence"),
     lens: null,
   };
 
@@ -55,6 +59,9 @@
     if (W) {
       const r = recOf[p.placement] || {};
       if (period && r.periods && !r.periods.includes(period)) return false;
+      // Flattening locks every descendant's own period/hypothesis and all intermediate placements.
+      // Never compare a leaf's local period ids with its containing world's ids.
+      if (p.world_state) return p.world_state.present;
       const own = r.history || {};
       if (h && own.default && h.periods && !h.periods.includes(own.default)) return false;
       if (h && h.hypothesis && own.default_hypothesis && h.hypothesis !== own.default_hypothesis) return false;
@@ -64,10 +71,28 @@
     if (period && h.periods && !h.periods.includes(period)) return false;
     return !(h.hypothesis && hyp && h.hypothesis !== hyp);
   }
+  function ghostPresent(p, period, hyp) {
+    const h = p.history || {};
+    if (!state.ghosts || h.state !== "lost") return false;
+    if (W) {
+      const r = recOf[p.placement] || {};
+      if (period && r.periods && !r.periods.includes(period)) return false;
+      if (p.world_state) return p.world_state.ghost;
+      hyp = (r.history || {}).default_hypothesis;
+    }
+    return !h.hypothesis || h.hypothesis === hyp;
+  }
+  // Share the shader's destination-state predicate with framing, not the ghost/transition draw predicate.
+  // This is installed before boot, so ?view=now with fit works on the very first captured frame too.
+  P.periodPresent = (p) => present(p, state.period, state.hyp);
+  P.periodPickable = (p) => present(p, state.period, state.hyp) || ghostPresent(p, state.period, state.hyp);
   const rankOf = (p) => (!W && H.parts && H.parts[p.id]) ? H.parts[p.id].rank : 1;
-  const floor = 0.02 * Math.max(...[0, 1, 2].map((k) => geo.bounds.max[k] - geo.bounds.min[k]), 1e-6);
+  const subjectBoxes = geo.parts.filter((p) => !p.context && !p.sky).flatMap((p) => p.instances);
+  const subjectSize = Math.max(...[0, 1, 2].map((k) => subjectBoxes.length ?
+    Math.max(...subjectBoxes.map((b) => b.max[k])) - Math.min(...subjectBoxes.map((b) => b.min[k])) : 0), 1e-6);
+  const floor = 0.02 * subjectSize;
   const volume = (p) => p.instances.reduce((v, b) => v + [0, 1, 2].reduce((m, k) => m * Math.max(b.max[k] - b.min[k], floor), 1), 0);
-  const vols = geo.parts.map((p) => (p.sky ? 0 : volume(p)));
+  const vols = geo.parts.map((p) => (p.sky || p.context ? 0 : volume(p)));
 
   // the sources each part rests on: a construct's, from the audit's ranks; a world's, from each placement's provenance
   const srcList = W ? (W.sources || []) : ((geo.provenance || {}).sources || []);
@@ -88,7 +113,7 @@
       const h = p.history || {};
       const a = present(p, from.period, from.hyp) ? 1 : 0, b = present(p, to.period, to.hyp) ? 1 : 0;
       const base = Math.min(...p.instances.map((x) => x.min[1]), Infinity);
-      const ghost = state.ghosts && h.state === "lost" && !b && (!h.hypothesis || h.hypothesis === to.hyp) ? 1 : 0;
+      const ghost = !b && ghostPresent(p, to.period, to.hyp) ? 1 : 0;
       out.set([a, b, STATE[h.state] || 0, rankOf(p), lit && lit.has(i) ? 1 : 0, isFinite(base) ? base : 0, ghost, 0], i * 8);
     });
     return out;
@@ -124,26 +149,28 @@
     const pts = {}, L = geo.lines;
     for (let i = 0; i < L.length; i += 9) {
       const st = geo.styles[L[i + 6]], p = st && st[6] >= 0 ? geo.parts[st[6]] : null;
-      if (!p || p.sky || !p.placement) continue;
+      if (!p || p.sky || !p.placement || !present(p, null, null)) continue;
       (pts[p.placement] = pts[p.placement] || []).push([L[i], L[i + 2]], [L[i + 3], L[i + 5]]);
     }
-    const style = {};
     W.placements.forEach((r) => {
       if (!pts[r.id]) return;
+      // Follow a part in the placement's own selected period, not an unowned environment style: an absent
+      // placement must leave no outline behind. A lost part in a different hypothesis must not hide its outline.
+      const pi = geo.parts.findIndex((p) => p.placement === r.id && present(p, null, null));
+      if (pi < 0) return;
       const pos = (r.provenance || {}).position;
       const kind = pos ? pos.certainty : "none";
-      if (!(kind in style)) {   // accent light: solid surveyed, dashed traced, dotted from photographs; faint when unstated
-        this.styles.push([0, kind === "none" ? 0.3 : 0.9, kind === "verified" ? 1.6 : 1.3, kind === "verified" ? 2.0 : 1.0,
-                          kind === "none" ? 2 : DASH[kind], 1, -1, -1, 0]);
-        style[kind] = this.styles.length - 1;
-      }
+      // accent light: solid surveyed, dashed traced, dotted from photographs; faint when unstated
+      this.styles.push([0, kind === "none" ? 0.3 : 0.9, kind === "verified" ? 1.6 : 1.3, kind === "verified" ? 2.0 : 1.0,
+                        kind === "none" ? 2 : DASH[kind], 1, pi, -1, 0]);
+      const si = this.styles.length - 1;
       // drawn a little outside the walls, so the evidence reads apart from the building's own base
       const hull0 = convexHull(pts[r.id]), m = 0.012 * this.R;
       const cx = hull0.reduce((s, p) => s + p[0], 0) / hull0.length, cz = hull0.reduce((s, p) => s + p[1], 0) / hull0.length;
       const hull = hull0.map(([x, z]) => { const d = Math.hypot(x - cx, z - cz) || 1; return [x + (x - cx) / d * m, z + (z - cz) / d * m]; });
       for (let i = 0; i < hull.length; i++) {
         const a = hull[i], c = hull[(i + 1) % hull.length];
-        lines.push(a[0], y, a[1], c[0], y, c[1], style[kind], 0, 0.02);
+        lines.push(a[0], y, a[1], c[0], y, c[1], si, 0, 0.02);
       }
     });
     this.allLines = new Float32Array(lines);
@@ -257,7 +284,11 @@
     const ghostB = el("button", "", "GHOSTS");
     ghostB.title = "keep what is lost in view, faint and dotted";
     ghostB.addEventListener("click", () => { state.ghosts = !state.ghosts; refresh(true); });
-    if (lostAny && periods.length > 1) top.appendChild(ghostB);
+    if (lostAny && (W || periods.length > 1)) top.appendChild(ghostB);
+    const fitB = el("button", "", "FIT PERIOD");
+    fitB.title = "frame only parts present in the current period and hypothesis, excluding ghosts";
+    fitB.addEventListener("click", () => fitPeriod());
+    top.appendChild(fitB);
     const orderB = el("button", "", "");
     orderB.title = "assemble in the order of evidence (what survives first, illustration last), or as it was built";
     orderB.addEventListener("click", () => { state.epi = !state.epi; refresh(true); window.HOLO.action("replay"); });
@@ -327,12 +358,27 @@
       document.body.setAttribute("data-period", state.period || "");
       document.body.setAttribute("data-hypothesis", state.hyp || "");
     }
-    // a scene view named after a period frames it (a ruin's few standing columns); leaving it, the whole again
-    const viewIds = new Set(((geo.presentation || {}).views || []).map((x) => x.id));
     // a change of period keeps the camera where the viewer left it: the parts sink and rise in place (a view named
     // after a period frames it only when the page is opened on it, ?view=now)
-    function setPeriod(id) { if (id === state.period) return; state.period = id; refresh(false); }
-    function setHyp(id) { if (id === state.hyp) return; state.hyp = id; refresh(false); }
+    function keepCamera() {
+      const tour = ((geo.animation || {}).camera || {}).tour || [];
+      if (!holo.userCamera && (holo.viewSpec(holo.opt.view).fit === "current-period" ||
+          tour.some((s) => holo.viewSpec(s.view).fit === "current-period"))) {
+        const c = holo.lastCamera || holo.cameraFor(holo.opt.view);
+        holo.userCamera = Object.assign({}, c, { target: c.target.slice() });
+      }
+    }
+    function setPeriod(id) { if (id === state.period) return; keepCamera(); state.period = id; refresh(false); }
+    function setHyp(id) { if (id === state.hyp) return; keepCamera(); state.hyp = id; refresh(false); }
+    function fitPeriod() {
+      if (!holo.framingBoxes(null, true, true).length) return false;
+      const c = holo.userCamera || holo.lastCamera || holo.cameraFor(holo.opt.view);
+      // A live fit frames the whole current period in the direction the person is looking, not a saved target.
+      holo.userCamera = holo.cameraFor(holo.opt.view, { fit: "current-period", target: null, distance_m: null,
+        distance: 1, yaw: c.yaw, pitch: c.pitch });
+      window.HOLO.kick();
+      return true;
+    }
 
     // the step being built, named while the construct assembles in the order of evidence
     const counts = [0, 0, 0, 0, 0, 0, 0];
@@ -366,7 +412,7 @@
       const r = canvas.getBoundingClientRect();
       const idx = {}; geo.parts.forEach((p, i) => { idx[p.id] = i; });
       const hit = holo.pickPart(e.clientX - r.left, e.clientY - r.top, r.width, r.height,
-                               (pi) => present(geo.parts[pi], state.period, state.hyp) || (state.ghosts && (geo.parts[pi].history || {}).state === "lost"));
+                               (pi) => present(geo.parts[pi], state.period, state.hyp) || ghostPresent(geo.parts[pi], state.period, state.hyp));
       const p = hit && geo.parts[idx[hit.id]];
       tip.textContent = p ? oneLine(p) : "";
       tip.style.display = p ? "block" : "none";
@@ -380,6 +426,7 @@
       period(id) { if (!periods.some((p) => p.id === id)) return false; setPeriod(id); return true; },
       hypothesis(id) { if (!hyps.some((h) => h.id === id)) return false; setHyp(id); return true; },
       ghosts(on) { state.ghosts = on === undefined ? !state.ghosts : !!on; refresh(true); return state.ghosts; },
+      fit: () => fitPeriod(),
       order(name) { state.epi = name === "evidence"; refresh(true); return state.epi ? "evidence" : "build"; },
       lens(sourceId) { const i = srcList.findIndex((s) => s.id === sourceId); state.lens = i >= 0 ? i : null; refresh(true); return i >= 0; },
       measure: (period) => measureFor(period || state.period),

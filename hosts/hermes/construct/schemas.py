@@ -39,7 +39,10 @@ START = _tool(
     "existing scene the user named (copied with its artwork). Then change the scene with construct_edit (or your file "
     "tools for a large rewrite) and run construct_check. Called with no source, it lists the shipped constructs (name, "
     "title, parts, one line each), the archetypes and their variants, the categories, and which outside programs "
-    "(browser, ffmpeg, FreeCAD, Blender) are available.",
+    "(browser, ffmpeg, FreeCAD, Blender) are available. For then and now, follow references/historical.md's checklist: "
+    "plan/budget, measured dossier, preregistration and sealed extraction by a separate agent, THEN/NOW and critic rounds, "
+    "frozen map/calibration, explain/report. The builder never writes or reads truth values before checking; audit "
+    "citations per key, record blindness/lineage and dated addenda, and separate blind/non-blind results.",
     {
         "title": {"type": "string", "maxLength": 120, "description": "The construct's title; also names the project."},
         "for_world": {"type": "string", "maxLength": 120, "description": "Building a piece of a world: the world's name or "
@@ -174,7 +177,10 @@ FILM = _tool(
     "construct_film",
     "Render a film (MP4) of the construct assembling, in the background: it returns a job_id at once; follow it with "
     "construct_job (a film takes minutes; about an hour for four minutes of music, so say so first). With a music "
-    "track, the build spans the track and moves with it (film mode). Needs a Chromium-family browser and ffmpeg.",
+    "track, the build spans the track and moves with it (film mode). Historical films first follow the then-and-now "
+    "checklist in references/historical.md: plan/budget, measured dossier, preregistration and sealed extraction by "
+    "a separate agent, THEN/NOW and rounds, frozen map/calibration, explain/report; the builder never writes or reads "
+    "truth values before checking. Needs a Chromium-family browser and ffmpeg.",
     dict(_TARGET,
          track={"type": "string", "description": "A music file (any format ffmpeg reads): measured, and laid under the film."},
          voice={"type": "string", "description": "With track: a vocal stem whose level drives the voice shimmer."},
@@ -215,7 +221,12 @@ COMMAND = _tool(
     "`construct` (a list, no shell), run in the project folder, so relative paths are the project's; it may write only "
     "inside the project or the plugin's data folder. Commands that call a model over the network (author, trace-image, "
     "--base-url, rounds run) are not run here: delegate the critic to a fresh subagent instead. Returns the exit code, "
-    "the output and the files written; a command that outlasts wait_seconds returns a job_id for construct_job.",
+    "the output and the files written; a command that outlasts wait_seconds returns a job_id for construct_job. "
+    "Then and now follows references/historical.md: plan/budget, measured dossier, preregister/sealed extraction by "
+    "a separate agent, THEN/NOW and rounds, frozen map/calibration, explain/report. The builder never writes or reads "
+    "truth values before checking; audit citations per key, record blindness/lineage and dated addenda, separate "
+    "blind/non-blind results. If rounds record rejects an answer, relay only the validator's message to the same "
+    "critic, once; a second rejection goes to a fresh critic with the unchanged packet and no earlier answer or coaching.",
     {"argv": {"type": "array", "items": {"type": "string", "maxLength": 4000}, "minItems": 1, "maxItems": 64,
               "description": "e.g. [\"compare\", \"scene.json\", \"--trace\", \"side.json\", \"--view\", \"side\", \"--record\"]"},
      "project": {"type": "string", "description": "The project to run in (its folder is the working folder)."},

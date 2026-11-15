@@ -235,6 +235,32 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    source `art`, `presentation`) and redraw with `--art art.json`; compute milestones from
    `run.jsonl` with a script. The scene's `data_lock` fact makes `check` refuse any data change.
 
+## Then and now: historical constructs (including films)
+
+Read the canonical [then-and-now checklist](references/historical.md)
+before researching a past state or a ruin. It applies to historical films and exports too. In order, skipping nothing:
+
+1. **Plan/budget:** subject, THEN date and NOW, minimal context, measured research, source pair, masterpiece
+   rounds and cost; wait for go unless given. Offer fast as a draft with all the check steps but no rounds.
+2. **Research dossier:** measured reports, plans and open data first; record dates, rights, dimensions,
+   tolerances, endpoints and questions. Audit every build source's citations for held-out figures, per key.
+3. **Pre-register/seal:** register source pair, lineage, endpoints and bands; keep append-only dated addenda.
+   A separate extraction agent writes `dossier/ground_truth.json`, runs `dossier import` to split it and gives
+   only sanitized `build/` inputs and a value-free manifest back. The builder never writes or reads truth values,
+   the unsplit dossier or `heldout/` before checking. Set quoted figures aside before exposure; otherwise mark
+   affected keys non-blind. Preserve `blind`, `blind_reason` and `lineage` per check. Without a usable pair,
+   say why with `--no-holdout`; build-value consistency checks are never independent validation.
+4. **Build THEN/NOW and rounds:** import sanitized evidence, model the actual ruin, grade size and shape
+   separately, check fit, show both periods; a fresh critic per round through the masterpiece stop rules/floor.
+5. **Map/check:** freeze scene, bands and `ground-truth/map.json` with endpoints, periods and unbuilt spans
+   before `calibrate --json ground-truth/calibration.json`. Never retune to pass; separate blind/non-blind/unknown.
+6. **Explain/deliver:** `explain` with calibration, import report, questions and known defects; give period grades,
+   results and lineage, open questions and completed steps. An early stop is a draft. A reconstruction is an
+   evidence-shaded hypothesis, not the scholarly record.
+
+On rejected critic JSON, relay only the validator's message to the same critic, once; a second rejection goes
+to a fresh critic on the unchanged sealed packet with no earlier answer or author coaching. Details: rounds reference.
+
 ## Pitfalls
 
 - **Inventing facts.** A year, an author, a label or a size the user did not give must not

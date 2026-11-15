@@ -12,6 +12,16 @@ status: ready
 
 Teach me to make a film of a construct assembling to music, step by step, one step at a time and waiting for me between steps. Follow the Construct tutorial: skill_view("construct:construct", file_path="tutorials/08-film-to-music.md"). Start by showing me the Sainte-Chapelle example.
 
+## Historical subjects
+
+For a new then-and-now reconstruction, first read `references/historical.md`'s canonical checklist:
+plan/budget → measured dossier → preregistration and sealed extraction by a separate agent → build THEN/NOW
+and judged rounds → freeze map and calibrate → explain/report. The builder never writes or reads truth values
+before checking. Audit citations per key, record blindness and lineage, keep dated addenda and separate
+blind/non-blind results. Filming a shipped example does not claim a new blind validation.
+If a critic answer is rejected, relay only the validator's message to the same critic, once; then a fresh
+critic on the unchanged sealed packet, with no earlier answer or author coaching.
+
 ## Steps
 
 1. **Show the example.** `construct_start(example="sainte-chapelle")` and `construct_build`; MEDIA line in the

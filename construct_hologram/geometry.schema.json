@@ -29,6 +29,17 @@
    "maxItems": 4,
    "description": "top-left, top-right, bottom-right, bottom-left as seen from outside; for a label the first edge is the direction the text runs"
   },
+  "scopeBounds": {
+   "type": ["object", "null"],
+   "additionalProperties": false,
+   "required": ["min", "max", "center", "radius"],
+   "properties": {
+    "min": {"$ref": "#/$defs/vec3"},
+    "max": {"$ref": "#/$defs/vec3"},
+    "center": {"$ref": "#/$defs/vec3"},
+    "radius": {"type": "number", "minimum": 0}
+   }
+  },
   "phase": {
    "type": "number",
    "minimum": 0,
@@ -656,16 +667,18 @@
    ],
    "additionalProperties": false
   },
+  "subject_bounds": {"$ref": "#/$defs/scopeBounds"},
+  "context_bounds": {"$ref": "#/$defs/scopeBounds"},
   "stages": {
    "type": "array",
-   "maxItems": 8,
+   "maxItems": 1024,
    "items": {
     "type": "object",
     "properties": {
      "stage": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 1023
      },
      "index": {
       "type": "integer",
@@ -728,9 +741,12 @@
      "stage": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 1023
      },
      "floating": {
+      "type": "boolean"
+     },
+     "context": {
       "type": "boolean"
      },
      "shape": {
@@ -812,6 +828,16 @@
          "decorative"
         ]
        }
+      }
+     },
+     "world_state": {
+      "type": "object",
+      "description": "Locked descendant selection after world flattening. The outer placement's periods remain switchable; absent inner placements and unselected hypotheses cannot ghost.",
+      "additionalProperties": false,
+      "required": ["present", "ghost"],
+      "properties": {
+       "present": {"type": "boolean"},
+       "ghost": {"type": "boolean"}
       }
      },
      "evidence": {
@@ -1344,6 +1370,10 @@
        "cutaway": {
         "type": "boolean",
         "description": "Optional: whether the solid view cuts away what stands between the eye and the view's target. Without it a construct's view cuts (when its target is small beside the whole), and a world's view only when it looks into something (its target or its camera stands under another placement's part)."
+       },
+       "fit": {
+        "enum": ["current-period"],
+        "description": "Optional explicit framing: fit only parts present in the selected period and hypothesis, excluding ghosts. In worlds, placement periods and each child's default period/hypothesis apply. A string target restricts the fit; saved point cameras cannot use fit. Period changes keep the camera unchanged until another explicit framing action."
        }
       }
      }

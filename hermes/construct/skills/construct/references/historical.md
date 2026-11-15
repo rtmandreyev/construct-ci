@@ -16,6 +16,104 @@ basis, each placement its source, and every number carries its error band.
 as Measured Light and solid, exports to glTF, OBJ, print, kit and FreeCAD, and places in worlds. Every export is
 made of one period (by default the construct's default period, usually THEN): `--period now` makes the ruin.
 
+## Then-and-now checklist (all hosts, including film)
+
+This is the canonical procedure; skills, prompts and adapters carry short reminders and link here (shipped as
+`references/historical.md`). Follow these six steps in order and report which were completed. A historical world
+is always a measured world, each building its own historical construct, with placement provenance. A film is a
+presentation of the same checked reconstruction, not an exemption from this procedure.
+
+1. **Plan and agree the budget.** Name the subject, the THEN date and NOW, minimal context, measured research,
+   masterpiece rounds (up to 12 and the time ceiling, with the masterpiece floor), the independent source pair
+   to seek and the cost (typically 2–4 active hours, possibly across usage windows). Wait for the user's go unless
+   already given. Offer fast as an explicitly labelled draft: every step and the check still apply, only rounds go.
+2. **Research the build dossier.** Prefer excavation/survey reports, measured plans, sections and open data before
+   photographs; record sources, rights, dates, dimensions, reading tolerances, endpoints and open questions. Ask
+   before downloading pictures. Inspect every build source's citations for the held-out publication, including
+   tables, notes, quoted figures and a common earlier plan. Audit contamination per key, not just per publication.
+3. **Pre-register and seal the extraction.** Choose the held-out source by identity before the builder sees its
+   values. Save `ground-truth/preregistration.md`: source pair and lineage, check keys, endpoints, measurement
+   definitions, proposed bands and exclusions, timestamp, builder identity and extractor identity. A **separate
+   extraction agent**, never the builder, reads the held-out publication, writes `dossier/ground_truth.json`,
+   runs `dossier import ... --build build/ --holdout heldout/holdout.json`, and checks the split. Its handoff gives
+   only paths, check keys, counts, contamination flags and diagnostics, **never held-out values**, previews or
+   excerpts. The builder never writes or reads truth values, the unsplit dossier, or `heldout/` while building;
+   it reads only the sanitized `build/` inputs and a value-free check manifest. A host without separate agents
+   must ask another person to perform extraction (or report no blind check), not simulate a separate identity in
+   the builder's conversation. Import is a splitter, not itself a seal if the builder already saw the input.
+4. **Import, build THEN and NOW, and run the rounds.** Build only from sanitized inputs, grade size and shape
+   separately at the strongest supported level, and carry sources and bands per part. NOW is the actual ruin,
+   including losses, fallen blocks and exposed foundations, not an intact slab. Show both periods, check fit,
+   and use one fresh independent critic per round until the stop rules. Two no-win rounds do not stop a
+   masterpiece below its floor; the cap and time ceiling still do. On validator rejection, use the critic-repair
+   rule below. Pause and resume at usage limits rather than calling an unfinished run done.
+5. **Freeze the map, then check.** Write `ground-truth/map.json` from the value-free manifest before `calibrate`:
+   name endpoints and periods; explicitly mark unbuilt spans. Freeze the scene, bands and map before unsealing.
+   Run `calibrate ... --json ground-truth/calibration.json` only at the check step. Never retune the construct
+   or bands to make held-out figures pass. Report blind, non-blind and unknown-status keys separately, plus
+   lineage, unmapped and deliberately unbuilt checks. Without a usable held-out source, record why with
+   `--no-holdout`; label comparisons with build values consistency checks, never independent validation.
+6. **Explain and deliver.** Run `explain` with calibration, import report, open questions and reasons for any
+   remaining fit defects; include each period's grade, the blind and non-blind results, lineage, unknowns and
+   which checklist steps were done. State that a reconstruction is an evidence-shaded hypothesis, not the
+   scholarly record. Deliver after a stop rule; an earlier stop is a draft with open defects. Film/export only
+   the selected period and keep its provenance and uncertainty in the accompanying report.
+
+### Sealing, contamination and dated addenda
+
+The extractor checks every build source's citations against the held-out publication. A citation alone is not
+proof every key is contaminated: identify the quoted or derived keys. Put those figures aside **before the
+builder reads them** (also remove derivative notes, dimensions and geometry). If the builder already read a
+quoted figure, used it, or cannot establish that it was excluded, record loss of blindness for that key. A later
+exclusion cannot make an exposed key blind again. Indirect exposure counts just like reading the held-out book.
+A source relationship and builder exposure are different facts: an unseen check may be blind yet share an
+original plan with the build; it must not then be described as independent.
+
+Keep pre-registration append-only. **Dated addenda** are allowed: each gives an ISO-8601 timestamp, author,
+affected keys, change, reason, and whether it was made before or after exposure to held-out values. Preserve the
+original registration and earlier results. A post-exposure addendum labels the affected result exploratory or
+non-blind; it never retroactively widens a band or rewrites the registered claim. Record accidental exposure as
+soon as it happens, even mid-build.
+
+### Per-check blindness and lineage metadata (implementation contract)
+
+The extractor puts metadata on each entry of `ground_truth.json`'s `checks`; dossier import must preserve it in
+`heldout/holdout.json`, and calibration must copy it to each result for `explain`. It is check metadata, not a
+scene fact or an import grade. Example (illustrative placeholders, not a measured result):
+
+```json
+{"key": "lower-diameter", "value": 1.0, "unit": "m", "tolerance": 0.01,
+ "source": "heldout-survey", "blind": true,
+ "blind_reason": "Builder used only the sanitized dossier; no quoted value was exposed",
+ "lineage": "The survey re-measured this diameter; no shared measurement identified"}
+```
+
+- `blind`: JSON boolean; `true` only when the builder never saw the held-out or quoted/derived value before
+  freezing the build and map. `false` means non-blind. Missing or invalid status is **unknown**, never silently
+  promoted to blind for legacy checks. Report unknown separately from explicit non-blind keys.
+- `blind_reason`: nonempty text explaining the exposure or the sealing basis per key. Record the citing build
+  source and affected figure when exposure occurred. This explanation must not disclose the value to the builder.
+- `lineage`: text naming the relationship between build and check sources (independent re-measurement, shared
+  original plan, quotation, or unknown), including the earlier source's identity where known. Missing lineage is
+  unknown, never the word "independent" by default. For example, a Staïs plate derived from Dörpfeld's plan is a
+  shared-origin comparison even if the builder never opened Staïs.
+
+`calibrate` and `explain` must keep inside/checked totals for **blind**, **non-blind**, and **unknown** groups
+separate (not just an aggregate 5/5). List each check's status, reason and lineage beside the numerical result;
+consistency checks are not independent validation. Neither blindness nor independence is inferred from a
+successful numerical match. The source pair, timestamps and dated addenda stay in the registration record.
+
+### Critic-repair rule (all rounds hosts)
+
+When `rounds record` or `--dry-run` rejects a critic answer (for example, a score below 3 without a defect of
+that criterion), relay **only the validator's message to the same critic, once**. The critic may correct its own
+answer using the unchanged sealed packet. Do not suggest a score, defect, fix or desired verdict, edit the
+answer yourself, or change the scene/packet to cure the answer. If the retry is rejected too, discard that
+unrecorded answer and give the unchanged packet to a **fresh critic** with no earlier answer or author commentary.
+If the original critic is unavailable, use a fresh critic directly; never impersonate its retry. Packet-integrity
+errors require restoring or regenerating a valid packet, not coaching a critic around the validator. A recorded
+verdict is never rewritten.
+
 ## What a historical construct adds
 
 ### Periods
@@ -128,8 +226,10 @@ Each part's rank, from its state, certainty, sources and band:
 6. lower-confidence inference (inferred, from one source or a stated fact);
 7. illustrative or design-dependent (decorative, or designed with nothing cited).
 
-The ranks drive the page's assembly (knowledge accumulating, step by step), the source lens and the measure's
-detail. `geometry.history.parts[id]` carries each part's state, periods, rank and sources.
+Buildings default to structural assembly: bottom-up part-base tiers finish columns before starting their
+entablature, independent of certainty. Set `animation.assembly.order` to `structural`, `evidence` (the epistemic
+narrative), or `build` (authored stages). Evidence ranks remain visible in provenance regardless of build order.
+`geometry.history.parts[id]` carries each part's state, periods, rank and sources.
 
 ### The evidence measure and its grade
 
@@ -139,8 +239,11 @@ The measure is computed by the audit, never claimed by the model. For each perio
   source documents, its analogy's strength, else its inferred shade), **size** and **shape** (by its certainty on
   that axis: verified 1, user-supplied 0.9, traced 0.75 (0.8 checked), analogy 0.65 / 0.5 / 0.35 by strength,
   inferred 0.4 / 0.3 / 0.2 / 0.1 by shade, decorative 0);
-- each axis is the mean over the parts **weighted by built volume** (each copy's box, every side at least 2% of the
-  construct's largest size so thin plates count);
+- Mark surroundings such as headland, terrain and water with part-level `context: true`. The subject and its
+  context have separate volume floors, evidence measures and tiny/thin scales. Context remains drawn and can
+  support the subject, but never dilutes its grade. The audit and report label context separately.
+- each axis is the mean over the subject parts **weighted by built volume** (each copy's box, every side at least 2% of the
+  subject's largest size so thin plates count);
 - a world adds **position**: each placement's position certainty (verified 1, traced 0.75, inferred 0.3, unstated
   0.1), weighted by the volume it holds;
 - the grade comes from the mean of the axes:
@@ -244,14 +347,17 @@ dossier is never passed through; `construct dossier import` re-grades every fact
 | analogy | a scholar's reconstruction: proportions, restorations, options, bounds | inferred |
 | inferred | derived: a computed value, an interpretation | inferred |
 
-- The rules read the source's kind and the dossier's note ("not a surviving measurement" counts as no measurement);
-  the site's import file sets a grade for every fact of a source, or for one fact, each with its reason. Every
-  imported fact keeps `dossier_certainty` and `dossier_tolerance`, so the re-grading stays visible, and carries its
-  `grade`, `grade_reason`, `quantity`, `band` and `band_basis`.
-- **Bands** come from the spread between the build's sources of one quantity (half the range), or from a survey
-  precision a note states; never from the rounding. A quantity with one source gets an assumed band by grade (0.5%,
-  1%, 3% or 5% of the value, more for a rounded reading), and `band_basis` says so. Upper and lower bounds are
-  inequalities: they never set a value or a spread.
+- **Explicit grades win over wording.** A fact's `grade` (with `grade_reason`), or explicit `traced`/`analogy`
+  certainty, is not changed by its note. A per-fact config override wins over the fact; a source grade supplies a
+  default. Older dossiers retain source-kind/note inference, but every note-driven change is listed in
+  `import-report.json`'s `note_driven_grades` and printed as a warning: set an explicit grade to resolve it.
+  Imported facts keep `dossier_certainty` and `dossier_tolerance`, plus `grade`, `grade_reason`, `quantity`, `band`
+  and `band_basis`.
+- **Bands** use the build-source spread (half the range), never narrower than the stated `reading_tolerance`
+  (or `tolerance`) and any survey precision in the note. Tolerances use the fact's unit; `band_m` uses metres.
+  Assumed grade bands (0.5%, 1%, 3% or 5%, more for rounded readings) are only a fallback when precision is absent.
+  Upper/lower bounds never set a value or a spread. Mark a reconstructed outline with
+  `reconstructed_outline: true`; reconstruction/analogy readings also receive the provisional floor automatically.
 - **A reconstructed outline's band is at least 1% of its length (PROVISIONAL).** The spread of the build's own
   sources can understate how far publications disagree: Corinth's stylobate band from Powell and Andrikou was
   ±0.08 m, and the held-out CCP length (Stillwell's) lay 0.52 m away. The floor was chosen **after** seeing that
@@ -281,12 +387,42 @@ construct dossier import dossier/ --config import.json --build build/ --holdout 
 construct dossier check build/ constructs/ --holdout heldout/holdout.json
 ```
 
+### Import config format (`dossier import --config import.json`)
+
+A JSON object, not an array. Unknown keys (including nested keys), formats, versions, override fact keys and
+source ids fail with a diagnostic. `format` and `version` may be omitted for old configs; when supplied they must
+be `construct-dossier-import` and `1`. The dependency-free schema is `dossier.config_schema()`.
+
+```json
+{
+  "format": "construct-dossier-import", "version": 1,
+  "holdout": {"truth_checks": true, "sources": ["modern-survey"]},
+  "qualifiers": ["option"],
+  "source_grades": {"historic-plan": {"grade": "traced", "reason": "Read from the measured plan"}},
+  "overrides": {
+    "stylobate-length": {
+      "grade": "traced", "reason": "Outline reading, not a printed dimension",
+      "quantity": "stylobate-length", "reading_tolerance": 0.02,
+      "reconstructed_outline": true, "band_m": 0.1, "band_reason": "Build-source spread"
+    }
+  }
+}
+```
+
+`holdout` additionally accepts string arrays `keys`, `patterns` (globs), `note_words`, and `keep`; `truth_checks`
+is boolean. `qualifiers` removes listed suffix qualifiers when grouping quantities. `source_grades` entries
+require `grade`, with optional `reason` and `reconstructed_outline`. `overrides` accepts precisely the fields
+shown above, all optional. Grades are `verified`, `traced`, `analogy`, `inferred`; tolerances/bands must be finite
+nonnegative numbers. Explicit bands cannot erase reading tolerance or the provisional reconstructed-outline floor.
+
 ## Calibration against the held-out truth
 
 **Find the independent pair first.** A ruin: an old excavation plan or report against a modern survey, the site's
 open GIS, photogrammetry or a re-measurement. A rebuilt structure: pre-destruction evidence against the rebuild's
 figures. A standing building: measured drawings against city 3D or LOD data. What is held back is chosen by source
-before its numbers are read, where possible. When none exists, the plan says so up front and the report says **no
+before the builder reads its numbers, through the separate extraction agent in the checklist above. A source
+pair is not automatically independent: record shared lineage and quoted figures per key. When none exists,
+the plan says so up front and the report says **no
 independent check**; a comparison with values the construct was built from is a consistency check, labelled so and
 never counted as the check (found in the Sol Corinth run, which reported "13 of 13" consistency checks and no
 holdout although an excavation report and a modern survey were both at hand).
@@ -295,12 +431,148 @@ holdout although an excavation report and a modern survey were both at hand).
 construct calibrate scene.json --holdout heldout/holdout.json --map ground-truth/map.json [--hypothesis id]
 ```
 
-At the ledger's ground-truth step, each held-out check is measured on the construct through a small map: a part's
-`extent` along an axis, the `distance` between two parts, or the `count` of copies standing in a period. Each
-measurement is compared with its band (the part's `band_m`, plus the truth's own tolerance). A check left
-deliberately unbuilt is mapped `not_built` and said, never counted either way; a check with no map is reported as
-unmapped. The bands are right when the truth falls inside them most of the time: wider is over-caution, narrower
-is over-claiming. A failed check is reported, never fixed by retuning bands against the held-out values.
+At the ledger's ground-truth step, measure each held-out check through a **frozen calibration map**, then compare
+it with the effective band below. Deliberately unbuilt and unmapped checks are reported, never counted either way.
+The bands are right when the truth falls inside them most of the time: wider is over-caution, narrower is
+over-claiming. A failed check is reported, never fixed by retuning bands against the held-out values.
+
+### Calibration map format
+
+`--map` reads a plain JSON object keyed by held-out check key, **not** an array, a scene, or a wrapper containing
+`checks`. Each value is a measurement object. Unknown check keys, unknown/inapplicable fields, wrong types,
+invalid axes/periods, and negative or nonfinite bands fail with a field path and a repair hint; the native CLI
+prints `error: calibration map['key']...` and exits 1, without a traceback. Validation runs before measuring,
+including entries whose endpoints are missing or whose span is unbuilt. An empty map is valid: every check is
+then reported as unmapped. There are no `format` or `version` fields on a map.
+
+Illustrative **map shapes**, not measured results (each key must exist in the actual held-out checks):
+
+```json
+{
+  "total-height": {
+    "measure": "extent", "parts": "column-*", "axis": "y", "period": "then",
+    "endpoints": "base of shaft to top of abacus"
+  },
+  "roof-underside": {
+    "measure": "level", "parts": "roof-*", "edge": "bottom", "period": "then",
+    "endpoints": "lowest built ground point to the roof underside", "band_m": 0.12
+  },
+  "front-interaxial": {
+    "measure": "distance", "parts": ["front-column-1", "front-column-2"], "axis": "x",
+    "period": "then", "endpoints": "first front column axis to second front column axis",
+    "band_fact": "front-interaxial-build-survey"
+  },
+  "standing-columns": {
+    "measure": "count", "parts": "column-standing-*", "period": "now",
+    "endpoints": "all column copies standing today"
+  },
+  "height-to-cross": {
+    "measure": "extent", "parts": "tower-*", "axis": "y", "period": "then",
+    "endpoints": "ground to the cross tip", "unbuilt": "the cross, absent from the build drawing"
+  },
+  "cella-width": {"measure": "not_built", "why": "The cella was deliberately not reconstructed"}
+}
+```
+
+These are **all** accepted fields; fields for one measurement are not accepted on another:
+
+| Field | Type and meaning | Used by |
+| --- | --- | --- |
+| `measure` | Required string: `extent`, `level`, `distance`, `count`, `not_built` | all |
+| `parts` | Required **one nonempty glob string**, e.g. `"column-*"`; lists are invalid | extent, level, count |
+| `parts` | Required **two-item JSON array of nonempty glob strings**, e.g. `["column-a", "column-b"]` | distance |
+| `axis` | Required `x`, `y` or `z` for extent; optional for distance (omit for straight-line 3D distance) | extent, distance |
+| `period` | Optional nonempty known scene period id; defaults to the scene's default period | all |
+| `endpoints` | Nonempty text defining exactly what is measured, registered before the run; for count, name the population | all; optional only for not_built |
+| `unbuilt` | Nonempty text naming the missing portion of the truth's span; the whole comparison is reported **not checked** | extent, level, distance, count |
+| `edge` | Optional `top` (default) or `bottom` | level |
+| `less` | Optional finite nonnegative number **in metres** subtracted from the geometric extent; default 0 | extent |
+| `band_m` | Optional finite nonnegative **whole-measurement** uncertainty in metres, including 0 | extent, level, distance |
+| `band_fact` | Optional nonempty exact key of a scene **length** fact for this measured quantity; uses its `band`, else `tolerance`, in that fact's unit | extent, level, distance |
+| `band_from` | Optional nonempty exact part id; explicitly adopts that part's band as the **whole-measurement** band (legacy escape hatch, not endpoint propagation) | extent, level |
+| `why` | Required nonempty text explaining why the entire check was deliberately left out | not_built |
+
+Choose **at most one** of `band_m`, `band_fact`, `band_from`. A referenced fact must have a finite nonnegative
+`band` or `tolerance`; counts and dates cannot supply a length band. Use a fact about the **same measurement**,
+not a diameter/height fact merely because the columns cite it. A fact supplies uncertainty, never the measured
+construct value. `band_from` is not accepted for distance: a shaft's size uncertainty does not measure spacing.
+The map deliberately has no free-form notes or per-entry hypothesis field: use `endpoints`/`why`, and choose a
+single scene hypothesis with `--hypothesis id` (otherwise the default hypothesis). Only copies present in the
+selected period and hypothesis enter the measurement.
+
+Measurement definitions and unchecked cases:
+
+- **Extent** is maximum minus minimum along the named world axis over all matching compiled copy boxes, minus
+  `less`. It is the union's bounding span, **not** the sum of the parts' dimensions. Use a glob rather than a list
+  for multiple parts. Rotated shapes use their compiled axis-aligned boxes.
+- **Level** is the highest top or lowest bottom of the matching boxes, minus the lowest built Y coordinate of
+  **all** parts present in that period/hypothesis (including context). It is not the part's own height and it does
+  not accept an axis: Y is up.
+- **Distance** is the distance between the centres of the **first matching compiled copy** on each side, in
+  compiled order. An axis gives the absolute separation on that axis; omitting it gives Euclidean distance.
+  Prefer exact unique part ids when you need specific column axes: a broad glob does not average the copies.
+- **Count** counts every matching compiled copy. The truth must be a nonnegative integer in unit `count` (or
+  omit the unit for a legacy count). Equality is exact; length bands and truth tolerance never soften a count.
+- No map entry means `unmapped`. A well-shaped measurement with **missing** `endpoints` is also explicitly
+  unmapped for legacy compatibility; supplied empty/non-text endpoints are invalid. `not_built` needs `why`, not
+  endpoints. `unbuilt` names a missing portion; neither it nor `not_built` is scored. No matching boxes for a
+  length measurement means `no parts`, unscored; no matches for count means a real count of zero.
+
+### Calibration uncertainty and units
+
+Freeze the uncertainty basis with the map **before unsealing values**. These are conservative absolute bands,
+not standard deviations: add endpoint uncertainty arithmetically (worst-case), never root-sum-square without an
+explicit statistical model. No percentage or minimum spacing band is invented by calibration.
+
+- **One box's extent:** use that part's `history.band_m` once, not twice. Without it, use the largest available
+  length-fact band/tolerance in **that part's** `basis`, converted to metres. Count/date facts do not contribute.
+- **Multi-part extent:** identify the boxes actually supplying the minimum and maximum endpoints and **add their
+  bands**. A larger band on an interior part does not set the whole span's uncertainty. When several boxes tie at
+  an endpoint, use the largest band among those endpoint candidates. Distinct repeated copies at opposite ends
+  contribute twice even if they share a part id. If the same box supplies both endpoints, count its band once.
+  The fallback to basis facts is resolved separately for each endpoint; one endpoint's `band_m` never suppresses
+  another endpoint's fact band. This assumes endpoint placement uncertainty is covered by those declared bands;
+  if a stack's component errors accumulate differently, register its propagated whole-height `band_m` or fact.
+- **Level:** propagate the named edge's and the built-ground endpoint's bands by the same addition/tie rule;
+  count a single box once when it supplies both. Register an explicit whole-measurement band when a datum is
+  fixed or its uncertainty follows a different model.
+- **Distance/spacing:** use **only** an explicit map `band_m` or `band_fact` for that spacing. Never borrow a
+  column's diameter, height, `history.band_m`, or unrelated basis band. If the spacing comes from two uncertain
+  axis positions, register their summed absolute endpoint bands as the spacing band; if directly surveyed,
+  register that spacing's stated precision. A 1% spacing band must be authored as the appropriate absolute
+  band on the map/fact; calibration does not use 1% of the shaft diameter. With no dedicated spacing band the
+  construct contribution is 0 and an actionable **missing-band diagnostic** is printed; a numeric match then
+  does not establish calibrated uncertainty. Missing endpoint bands are likewise diagnosed, never borrowed
+  from unrelated interior parts.
+- **Explicit whole-measurement bands:** `band_m`, `band_fact`, or the extent/level legacy `band_from` replace the
+  automatic endpoint calculation. Do not add them a second time per endpoint. They must already cover all
+  relevant size, placement and subtraction (`less`) uncertainty.
+
+Scene geometry, `history.band_m`, map `band_m`, and `less` are in **metres**. Truth values and truth `tolerance`
+use the truth check's `unit`: `m`, `mm`, `cm` or `km`; a missing unit means metres for legacy length checks.
+Referenced fact bands/tolerances use the **fact's** length unit. Calibration converts geometry and construct
+uncertainty into the truth's unit before comparing. Unsupported units, boolean/nonnumeric/nonfinite values and
+negative tolerances are errors, not silently treated as metres or zero.
+
+For every length check:
+
+```text
+construct_band = propagated or explicitly registered whole-measurement band, in the truth's unit
+band = effective_band = construct_band + truth_tolerance
+inside = abs(construct - truth) <= effective_band
+```
+
+The CLI and `explain` print that **total effective band**, including the truth tolerance, and show its construct
+and truth components. For example a registered ±0.10 m plus truth ±0.05 m prints
+`band ±0.15 m (construct 0.1 + truth tolerance 0.05)`, not ±0.10 m. JSON retains `construct_band`, the original
+`truth_tolerance`, `band`/`effective_band`, `band_unit`, `band_components: {construct, truth_tolerance, unit}`, and
+`band_basis`. Automatically propagated `endpoint_bands` identify endpoint parts, their `band_m` (always metres)
+and basis; explicit whole-measurement bands leave this array empty. For count the effective band and both
+applied components are 0; the original truth tolerance is retained but explicitly not applied. Measured values
+and differences are not rounded in JSON; textual differences preserve small offsets (e.g. **0.006 m**, not 0.01 m).
+Every result also retains its check source id, blindness, reason and lineage, printed **per check**, including
+unscored checks. Held-out does not by itself mean independent; shared-origin or exposed comparisons remain
+labelled as such.
 
 ### Three rules adopted after Dresden (owner, 2026-11-13)
 
@@ -374,8 +646,15 @@ hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on 
   of what is built"; in a world, "holds 31% of positions").
 - **One line per part** under the pointer: "west column 4 · lost · by analogy, same building · ±5 cm".
 - **The caption** names the period and, where parts compete, the hypothesis shown.
-- **A view named after a period** (`now`, `now-south`) opens the page on that period, framed: a still rendered
-  from it (`?view=now`) is the ruin. Switching periods afterwards never moves the camera.
+- **A view named after a period** (`now`, `now-south`) opens the page on that period. Add
+  `"fit": "current-period"` to its `presentation.views[]` entry to fit only parts present in the selected period
+  and hypothesis, excluding ghosts. For example: `{"id":"now", "yaw":31, "pitch":20, "fit":"current-period"}`.
+  An optional string `target` restricts the fit to that part/placement; existing target-only views are unchanged.
+  World fits respect placement periods and each child's default period/hypothesis. A saved point camera or
+  `distance_m` cannot combine with `fit`. Empty selections retain the camera (a finite neutral initial fallback).
+  The **FIT PERIOD** button, `HOLO.history.fit()` or `HOLO.action("fit-current-period")` explicitly reframes while
+  preserving the looking direction. Selecting a fit view again also reframes; ordinary period/hypothesis toggles
+  never move the camera, including during a camera tour.
 - **In a world**, every placement's footprint is drawn on the ground: solid where surveyed, dashed where traced,
   dotted where placed from photographs; the world assembles surveyed first.
 - URL parameters: `period`, `hypothesis`, `order=evidence|build`, `ghosts=1`. A host drives it through

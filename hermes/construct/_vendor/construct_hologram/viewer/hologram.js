@@ -220,7 +220,7 @@ layout(location=3) in float aStyle;
 layout(location=4) in vec2 aPhase;
 uniform float uInk;     // under-stroke pass
 uniform float uHidden;  // 1 front, <1 behind glass
-out vec4 vColor; out float vAcross; out float vHalf; out float vGlow; out float vDash; out float vPhase; out float vDashKind; out float vTip;
+out vec4 vColor; out float vAcross; out float vHalf; out float vGlow; out float vDash; out float vPhase; out float vDashKind; out float vTip; out float vHist;
 void main() {
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0;
@@ -228,6 +228,7 @@ void main() {
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
+  vHist = histVis(hA, hB);
   vec3 a = displaced(histMove(placed(moved(aA, sb.w, sd.x, gain), pr), hA, hB, sb.z), id),
        b = displaced(histMove(placed(moved(aB, sb.w, sd.x, gain), pr), hA, hB, sb.z), id + 0.5);
   gain *= placeGain(pr);
@@ -268,11 +269,11 @@ void main() {
 
   const LINE_FS = `#version 300 es
 precision highp float;
-in vec4 vColor; in float vAcross; in float vHalf; in float vGlow; in float vDash; in float vPhase; in float vDashKind; in float vTip;
+in vec4 vColor; in float vAcross; in float vHalf; in float vGlow; in float vDash; in float vPhase; in float vDashKind; in float vTip; in float vHist;
 uniform float uBuild; uniform float uDashScale;
 out vec4 o;
 void main() {
-  if (vPhase > uBuild + 0.0005) discard;
+  if (vHist <= 0.0 || vPhase > uBuild + 0.0005) discard;
   float reveal = smoothstep(vPhase - 0.0005, vPhase + 0.035, uBuild);
   float tip = uBuild < 1.0 ? exp(-pow((uBuild - vPhase) / 0.02, 2.0)) : 0.0;
   if (vDashKind > 0.5) {
@@ -294,7 +295,7 @@ void main() {
 layout(location=0) in vec3 aPos;
 layout(location=1) in float aStyle;
 layout(location=2) in float aPhase;
-out vec3 vWorld; out vec4 vTint; out float vPhase; out float vOcc;
+out vec3 vWorld; out vec4 vTint; out float vPhase; out float vOcc; out float vHist;
 void main() {
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0;
@@ -302,6 +303,7 @@ void main() {
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
   vec3 p = displaced(histMove(placed(moved(aPos, sb.w, sd.x, gain), pr), hA, hB, sb.z), float(gl_VertexID / 3));
+  vHist = histVis(hA, hB);
   gain *= placeGain(pr);
   vWorld = p; vPhase = histPhase(aPhase, hA, sb.z); vOcc = sc.x;
   float ev = eventGain(p, float(gl_VertexID / 3));
@@ -310,11 +312,12 @@ void main() {
 }`;
   const FILL_FS = `#version 300 es
 precision highp float;
-in vec3 vWorld; in vec4 vTint; in float vPhase; in float vOcc;
+in vec3 vWorld; in vec4 vTint; in float vPhase; in float vOcc; in float vHist;
 uniform vec3 uEye; uniform float uBuild; uniform vec3 uBase;
 out vec4 o;
 void main() {
-  if (vPhase > uBuild + 0.0005) discard;
+  // Zero alpha is not enough: even an invisible fill would still write depth.
+  if (vHist <= 0.0 || vPhase > uBuild + 0.0005) discard;
   float reveal = smoothstep(vPhase, vPhase + 0.06, uBuild);
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   float facing = abs(dot(n, normalize(uEye - vWorld)));
@@ -332,7 +335,7 @@ layout(location=1) in vec3 aNrm;
 layout(location=2) in float aStyle;
 layout(location=3) in float aPhase;
 uniform vec3 uLo; uniform vec3 uSpan; uniform float uFly; uniform float uReveal;
-out vec3 vWorld; out vec3 vNrm; out vec3 vBase; out float vPhase;
+out vec3 vWorld; out vec3 vNrm; out vec3 vBase; out float vPhase; out float vHist;
 void main() {
   vec4 sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0, g2 = 1.0;
@@ -342,7 +345,7 @@ void main() {
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
   vec3 p = histMove(placed(moved(p0, sb.w, sd.x, gain), pr), hA, hB, sb.z);
   float ph = histPhase(aPhase, hA, sb.z);
-  if (histVis(hA, hB) < 0.5) ph = 9.0;   // not in this period (or dimmed by the lens): not drawn
+  vHist = histVis(hA, hB);   // absence is independent of build progress, including buildTo overrides
   p.y += (1.0 - smoothstep(ph, ph + uReveal * 1.25, uBuild)) * uFly * uBounds.w;   // a piece drops into place
   vec3 q = placed(moved(p0 + aNrm * 0.01 * uBounds.w, sb.w, sd.x, g2), pr);   // the normal turns with its part
   vWorld = p; vNrm = q - p; vPhase = ph;
@@ -352,11 +355,12 @@ void main() {
 }`;
   const SOLID_FS = `#version 300 es
 precision highp float;
-in vec3 vWorld; in vec3 vNrm; in vec3 vBase; in float vPhase;
+in vec3 vWorld; in vec3 vNrm; in vec3 vBase; in float vPhase; in float vHist;
 uniform vec3 uEye; uniform float uBuild; uniform float uClear; uniform vec2 uHi; uniform float uReveal; uniform float uFrom;
 uniform float uCut;   // a cutaway: surfaces nearer the eye than this are not drawn (a wall between you and the room)
 out vec4 o;
 void main() {
+  if (vHist < 0.5) discard;   // no surface or depth for an absent part (or one dimmed by the lens)
   // a cutaway takes away walls and what stands between the eye and its subject, never the floor, road or ground
   // below the eye (a camera at street level would otherwise look down into a hole)
   if (uCut > 0.0 && distance(vWorld, uEye) < uCut && !(abs(normalize(vNrm).y) > 0.7 && vWorld.y < uEye.y - 0.05)) discard;
@@ -390,7 +394,7 @@ layout(location=2) in float aSize;
 layout(location=3) in float aStyle;
 layout(location=4) in float aShape;
 layout(location=5) in float aPhase;
-out vec4 vColor; out vec2 vUv; out float vShape; out float vPhase;
+out vec4 vColor; out vec2 vUv; out float vShape; out float vPhase; out float vHist;
 void main() {
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0; float id = float(gl_InstanceID);
@@ -398,6 +402,7 @@ void main() {
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
   vec3 p = histMove(placed(moved(aPos, sb.w, sd.x, gain), pr), hA, hB, sb.z);
+  vHist = histVis(hA, hB);
   gain *= placeGain(pr) * histVis(hA, hB);
   float drift = sc.w;
   float life = 1.0;
@@ -420,11 +425,11 @@ void main() {
 }`;
   const POINT_FS = `#version 300 es
 precision highp float;
-in vec4 vColor; in vec2 vUv; in float vShape; in float vPhase;
+in vec4 vColor; in vec2 vUv; in float vShape; in float vPhase; in float vHist;
 uniform float uBuild;
 out vec4 o;
 void main() {
-  if (vPhase > uBuild + 0.0005) discard;
+  if (vHist <= 0.0 || vPhase > uBuild + 0.0005) discard;
   float r = length(vUv), cov;
   if (vShape < 0.5) cov = smoothstep(0.42, 0.32, r) + 0.5 * exp(-r * r * 7.0);
   else if (vShape < 1.5) cov = smoothstep(0.1, 0.0, abs(r - 0.8)) + 0.12 * exp(-r * r * 3.0);
@@ -477,12 +482,15 @@ void main() {
   const ART_VS = COMMON + `
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec2 aUv;
-uniform float uSlot; uniform float uJointArt; uniform float uPhaseArt; uniform float uPlaceArt;
+uniform float uSlot; uniform float uJointArt; uniform float uPhaseArt; uniform float uPlaceArt; uniform float uPartArt;
 out vec2 vUv; out float vA;
 void main() {
   float gain = 1.0;
-  vec3 p = placed(moved(aPos, uSlot, uJointArt, gain), placeRow(uPlaceArt));
-  vUv = aUv; vA = uGlobalAlpha * smoothstep(uPhaseArt, uPhaseArt + 0.1, uBuild);
+  vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
+  if (uHistOn > 0.5 && uPartArt > -0.5) { hA = histA(uPartArt); hB = histB(uPartArt); }
+  vec3 p = histMove(placed(moved(aPos, uSlot, uJointArt, gain), placeRow(uPlaceArt)), hA, hB, uPartArt);
+  float ph = histPhase(uPhaseArt, hA, uPartArt);
+  vUv = aUv; vA = uGlobalAlpha * histVis(hA, hB) * smoothstep(ph, ph + 0.1, uBuild);
   gl_Position = uVP * vec4(p, 1.0);
 }`;
   const ART_FS = `#version 300 es
@@ -492,6 +500,7 @@ uniform sampler2D uTex; uniform float uTime; uniform vec2 uViewport;
 uniform vec2 uMask;   // x: 0 rectangle, 1 circle; y: the hole as a fraction of the radius
 uniform vec4 uText;   // rgb: the light the renderer sets text in; a: 1 for text
 void main() {
+  if (vA <= 0.0) discard;
   vec4 c = texture(uTex, vUv);
   float edge;
   if (uMask.x > 0.5) {
@@ -1070,6 +1079,7 @@ void main() {
     for (const [pi, p] of this.geo.parts.entries()) {
       if (p.sky || (p.shape === "points" && (p.role === "ornament" || p.certainty === "decorative"))) continue;
       if (keep && !keep(pi)) continue;
+      if (this.periodPickable && !this.periodPickable(p)) continue;
       const m = p.placement && this.arranging() ? this.placeMotion(p.placement, memo) : null;
       let ro = ray.o, rd = ray.d;
       if (m) {
@@ -1104,6 +1114,7 @@ void main() {
     const memo = {}, best = {};
     for (const p of this.geo.parts) {
       if (!p.placement || p.sky || !this.arrangeable(p.placement)) continue;
+      if (this.periodPickable && !this.periodPickable(p)) continue;
       if (p.shape === "points" && (p.role === "ornament" || p.certainty === "decorative")) continue;
       // the ray in the placement's frame as it was compiled (its motion undone)
       const m = this.arranging() ? this.placeMotion(p.placement, memo) : null;
@@ -1152,6 +1163,7 @@ void main() {
     let best = null;
     for (const p of this.geo.parts) {
       if (p.sky || !p.placement || skip.has(p.placement) || p.shape === "points") continue;
+      if (this.periodPresent && !this.periodPresent(p)) continue;
       const m = this.arranging() ? this.placeMotion(p.placement, memo) : null;
       let ro = ray.o, rd = ray.d;
       if (m) {
@@ -1268,9 +1280,24 @@ void main() {
     for (const p of ps) for (const b of p.instances) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], b.min[k]); hi[k] = Math.max(hi[k], b.max[k]); }
     return { c: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], r: 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) };
   };
-  Hologram.prototype.framingBoxes = function (partId, closed) {
+  Hologram.prototype.framingBoxes = function (partId, closed, currentPeriod) {
     // what a view must contain: every part's boxes, open too, except decorative clouds of points; `closed`:
     // the boxes as it stands, which the view is centred on (an opened door still fits, but does not pull it aside)
+    if (currentPeriod) {
+      // Never cache this selection: period/hypothesis switches change it, ghosts and transition remnants do not.
+      // Unlike stock world framing, all present placements count (an absent neighbour must not make one "far").
+      const boxes = [];
+      for (const p of this.geo.parts) {
+        if (p.sky || (this.periodPresent && !this.periodPresent(p))) continue;
+        if (partId ? !(p.id === partId || p.placement === partId || p.id.startsWith(partId + "/")) :
+          (p.shape === "points" && (p.role === "ornament" || p.certainty === "decorative"))) continue;
+        for (const b of p.instances) {
+          boxes.push([b.min, b.max]);
+          if (!closed && b.open_min) boxes.push([b.open_min, b.open_max]);
+        }
+      }
+      return boxes;
+    }
     if (!this._boxes) {
       this._boxes = {}; this._shut = {};
       const all = [], shut = [];
@@ -1321,18 +1348,21 @@ void main() {
     }
     return far.size < ids.length / 2 ? far : new Set();
   };
-  Hologram.prototype.cameraFor = function (id) {
+  Hologram.prototype.cameraFor = function (id, overrides) {
     // fit the silhouette as seen from this direction: project every box corner onto the camera's
     // axes and solve the distance that keeps all of them inside both fields of view, with margin
-    const v = this.viewSpec(id), fr = this.geo.presentation.framing, fov = 34;
+    const v = Object.assign({}, this.viewSpec(id), overrides), fr = this.geo.presentation.framing, fov = 34;
     if (Array.isArray(v.target) && v.distance_m) {   // a camera saved where someone left it
       return { target: v.target.slice(), yaw: v.yaw || 0, pitch: v.pitch || 0, dist: v.distance_m, fov, focus: v.distance_m * 0.5,
                cut: this.cutaway(v, v.target, v.distance_m, null) };
     }
-    const tid = v.target || (id === "hero" ? fr.target : null);
-    const boxes = this.framingBoxes(tid);
+    const tid = v.target || (!overrides && id === "hero" ? fr.target : null), currentPeriod = v.fit === "current-period";
+    const boxes = this.framingBoxes(tid, false, currentPeriod);
+    // An empty period/target must not silently frame absent geometry or produce infinite camera coordinates.
+    if (!boxes.length) return this.lastCamera ? Object.assign({}, this.lastCamera, { target: this.lastCamera.target.slice() }) :
+      { target: [0, 0, 0], yaw: v.yaw, pitch: v.pitch, dist: 1, fov, focus: 0.5, cut: false };
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (const [a, b] of this.framingBoxes(tid, true)) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a[k]); hi[k] = Math.max(hi[k], b[k]); }
+    for (const [a, b] of this.framingBoxes(tid, true, currentPeriod)) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a[k]); hi[k] = Math.max(hi[k], b[k]); }
     const target = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     const y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180;
     const back = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)];
@@ -1554,6 +1584,7 @@ void main() {
         if (!a.ready) continue;
         gl.uniform1f(u.uSlot, a.slot);
         gl.uniform1f(u.uJointArt, a.joint);
+        gl.uniform1f(u.uPartArt, g.parts.findIndex((p) => p.id === a.part));
         if (u.uPlaceArt) { const k = this.placeIndex()[String(a.part || "").split("/")[0]]; gl.uniform1f(u.uPlaceArt, k === undefined ? -1 : k); }
         gl.uniform1f(u.uPhaseArt, a.phase);
         gl.uniform2f(u.uMask, a.mask[0], a.mask[1]);
@@ -2012,6 +2043,8 @@ void main() {
       const { P, I, S } = mesh, o = ray.o, d = ray.d;
       let best = Infinity, bi = -1;
       for (let k = 0; k + 2 < I.length; k += 3) {
+        const st = holo.styles[S[I[k]]], pi = st ? st[6] : -1;
+        if (pi >= 0 && holo.periodPickable && !holo.periodPickable(geo.parts[pi])) continue;
         const a = I[k] * 3, b = I[k + 1] * 3, c = I[k + 2] * 3;
         const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2];
         const e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];
@@ -2302,6 +2335,7 @@ void main() {
         else if (name === "replay") { clock0 = performance.now(); frozen = null; paused = false; }
         else if (name === "skip") skip();
         else if (name === "home") { opt.view = "hero"; holo.userCamera = null; }
+        else if (name === "fit-current-period") { return !!(window.HOLO.history && window.HOLO.history.fit()); }
         else if (name === "keys") toggleKeys();
         else return false;
         kick(); return true;

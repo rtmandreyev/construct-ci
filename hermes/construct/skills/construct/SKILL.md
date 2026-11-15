@@ -164,6 +164,9 @@ show what each step makes, and wait for the user between steps.
    only when it beats the best so far. After every round, report in chat: the critic's top requests, what
    changed (ledger ids), won or lost, and the minutes. Stop when `record` says STOP. After an interruption run
    `rounds status` and redo only the step it names.
+   **Validator rejection:** relay only the validator's message to the same critic, once, on the unchanged sealed
+   packet. Never edit its answer, suggest scores/defects or coach it. If the retry is rejected, use a fresh critic
+   with the unchanged packet and no earlier answer or author commentary. See the rounds reference for integrity errors.
 7. **Finish it.** Write the construct's finish map, `scene.materials.json` beside its scene (`{"about": ...,
    "materials": [{"parts": ["body-*"], "name": "...", "color": "#rrggbb", "finish": "paint"}, ...]}`; finishes:
    paint, brushed, chrome, wood, rubber, plastic, glass, and light for what glows; a rule may set its own
@@ -217,7 +220,13 @@ in Blender, FreeCAD or a script to check it again. In Hermes Desktop a glTF open
 
 ## A film (only when asked)
 
-Keep the construct's own assembly at most 20 s, then `construct_film`: with `track` (a music file the user gave)
+Keep the construct's own assembly at most 20 s. For a historical film follow the canonical
+[then-and-now checklist](references/historical.md) first:
+plan/budget, measured dossier, pre-register and sealed extraction by a separate agent, THEN/NOW and rounds,
+frozen map and calibration, explain/report. The builder never writes or reads truth values before checking;
+audit citations per key, record blindness and lineage, preserve dated addenda and separate blind/non-blind
+results. A rejected critic answer gets only the validator's message to the same critic, once; then a fresh
+critic on the unchanged sealed packet. Then `construct_film`: with `track` (a music file the user gave)
 the build spans the track and moves with it; `camera: "steady"` keeps it all in view. It renders in the
 background at about 1-2 frames a second (about an hour for four minutes of music): say so before starting, then
 follow it with `construct_job`. When it is done, look at a few frames if you can (the build should visibly move on
@@ -394,7 +403,10 @@ honest grading, a held-out check) comes on top; it is never a lighter path. The 
 NOW, any dated period between) and says of every part how it stands in time. **Follow this checklist in order; do
 not skip a step, and say at the end which steps were done:** (A then and now of a place, a square or a street, is
 a **historical world**: a measured world (Worlds) with periods, each building its own historical construct through
-this checklist, each placement carrying its provenance.)
+this checklist, each placement carrying its provenance.) The canonical
+[then-and-now checklist](references/historical.md) is the source
+of truth, including sealed extraction, per-key blindness/lineage, dated addenda and the validator-only retry.
+Read it first; the six steps here are the Hermes-specific guide.
 
 1. **Plan, with a budget the user agrees to.** Before any research, say in a few lines: the subject and what you will
    build of it (the subject first; context such as ground and water minimal unless asked), the research, the
@@ -417,9 +429,21 @@ this checklist, each placement carrying its provenance.)
    - **a standing building:** measured drawings against the city's 3D or LOD data, or a survey against a cadastre.
 
    In the plan, name the kind of pair you will look for; as soon as the research shows which sources exist, choose
-   what is held back **by source, before reading its numbers** ("the 2007 survey's figures are the check"), and put
-   them in `dossier/ground_truth.json`, never in the construct. If you had read them first, say so in the report. Lineage between the
-   two does not cancel the check: say it in the report. Only if truly no independent source exists, say so in the
+   what is held back **by source, before reading its numbers** ("the 2007 survey's figures are the check").
+   **Seal extraction in a separate agent**, not the builder's conversation: that agent alone reads the held-out
+   publication and unsplit dossier, writes `dossier/ground_truth.json`, runs import and checks the split. The
+   builder never writes or reads truth values before the check; it receives only sanitized `build/` inputs and
+   a value-free manifest (keys, sources, endpoints, periods and contamination flags). The extractor returns paths,
+   counts and diagnostics, never values or excerpts. No separate agent available: use another person, or state
+   that no blind check was possible; don't role-play a separate extractor in the builder's context.
+   Inspect every build source's citations for the held-out publication, key by key. Quoted or derived figures
+   are set aside before the builder sees them; if already exposed, mark only the affected keys `blind: false`
+   with `blind_reason`. Record `lineage` separately: a shared original plan is not an independent re-measurement
+   even if unseen. An exposed key never becomes blind again merely by deleting it later.
+   Save `ground-truth/preregistration.md` before exposure (source pair, keys, endpoints, bands, exclusions,
+   timestamp and agent identities). Append-only **dated addenda** may refine it: timestamp, author, affected keys,
+   change/reason, pre- or post-exposure status; a post-exposure change is exploratory/non-blind, never a rewritten
+   registration. Only if truly no usable held-out source exists, say so in the
    plan message (step 1), give `--no-holdout "<why>"` to the import, and the report says **no independent check**.
    A comparison with values the construct was built from is a **consistency check**: label it so, never count it as
    the check's result. `dossier import` refuses a dossier that mentions a later rebuild or survey and holds nothing
@@ -481,19 +505,23 @@ instead of searching again, write each file as soon as it has content, and conti
   tell the user what you inferred, one line per figure ("Town Hall tower: built at 69.5 m, band 56.6 to 69.5 m,
   endpoints not given by any source"). Only a question whose answer changes what is built, and that no source can
   answer, goes to the user, and the work goes on around it.
-- `dossier/ground_truth.json`: `{what, checks: [{key, value, unit, tolerance, source}]}`, the later state's values
-  (step 3), each naming its `source`. The import holds out that source's fact of the key; another source's reading
-  of the same quantity (the pre-1993 span, a rounded table figure) stays in the build under its own key.
+- **Extractor-only** `dossier/ground_truth.json`: `{what, checks: [{key, value, unit, tolerance, source,
+  blind, blind_reason, lineage}]}`. The separate agent writes it; the builder never opens or authors this file.
+  `blind` is a JSON boolean (missing means unknown); `blind_reason` explains exposure/sealing and `lineage` names
+  source relationships as text. Import preserves these fields per check; see the canonical reference contract.
+  Another source's independent reading of the same quantity stays in the build under its own key only if it
+  does not quote or derive from the held-out figure.
 - `dossier/open_questions.md`: what the record does not settle, one `- ` line each, naming the sources.
 - **Pictures: ask before downloading any image.** List the openly licensed ones you found (Wikimedia Commons: CC
   BY, CC BY-SA, public domain) as links with author and licence; download only those the user picks, into
   `dossier/photos/` with `credits.json` (file, page, author, licence, date, viewpoint). Never use a picture whose
   licence you did not read. "No pictures" means no downloads: still render and review the construct.
 
-**B. Import:** `construct_command(argv=["dossier", "import", "dossier", "--build", "build", "--holdout",
-"heldout/holdout.json"], project=...)`. Read its output: how many facts were held out, and any WARNING. **Never read
-`heldout/` while building**; build only from `build/facts.json` and `build/sources.json` (every dossier source
-except those only the check cites, so a page no number came from can still back a part).
+**B. Import (extractor only):** the separate agent calls `construct_command(argv=["dossier", "import", "dossier",
+"--build", "build", "--holdout", "heldout/holdout.json"], project=...)`, checks the split and hands the builder
+only counts, paths and value-free diagnostics. The builder reads only `build/facts.json`, `build/sources.json`
+and the value-free check manifest: never `heldout/`, `dossier/ground_truth.json` or unsplit facts/notes. The
+extractor removes quoted/derived held-out figures from build inputs, or records non-blind keys if already seen.
 
 **C. The construct** (`construct_start` category architecture or object, then `construct_edit` or your file tools;
 copy `build/sources.json` and `build/facts.json` into the scene). Add `history: {periods: [{id: "then", label, date:
@@ -513,8 +541,10 @@ known. Exports take `period` (`construct_export(format="glb", period="now")`).
 **E. The check** (step 5): `{"arch-span": {"measure": "extent", "parts": "arch-original", "axis": "x", "period":
 "then", "endpoints": "springing to springing, at the intrados"}}`; `level` for a height above the ground, `count`
 for things standing, `unbuilt` when the check's span includes something you did not build, `not_built` for a check
-you cannot measure. Report the result as it is, inside or outside; never change bands or the construct after seeing
-it.
+you cannot measure. Freeze the scene, bands and map before this step, using the extractor's value-free manifest.
+Report blind, non-blind and unknown-status keys separately, each with `blind_reason` and `lineage`; missing
+metadata never implies blind or independent. Report the result as it is, inside or outside; never change bands
+or the construct after seeing it.
 
 **F. The final report** (step 6) has a fixed outline, which `explain` writes: how sure each period is (its grade and
 what survives and how the rest is known), the check's result, the open questions, and one line saying that a

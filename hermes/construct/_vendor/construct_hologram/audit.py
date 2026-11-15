@@ -93,6 +93,9 @@ def audit(scene, geometry):
     tol = max(0.001, 0.004 * radius)
     by_id = {p["id"]: p for p in parts}
     scene_parts = {p["id"]: p for p in scene["parts"]}
+    # Context stays physically present (it can support the subject), but never sets the subject's visual scale.
+    scope_bounds = {context: scene_mod.part_bounds([p for p in parts if bool(p.get("context")) == context])
+                    for context in (False, True)}
     source_kind = {s["id"]: s["kind"] for s in scene.get("sources", [])}
     facts_by_key = {f["key"]: f for f in scene.get("facts", [])}
 
@@ -161,7 +164,7 @@ def audit(scene, geometry):
             add(warnings, "decorative-identity", p["id"],
                 "a %s part is decorative: say so when delivering, it is not evidence." % p["role"])
     accuracy = scene["subject"]["accuracy"]
-    key_parts = [p for p in parts if p["role"] in ("mass", "identity")]
+    key_parts = [p for p in parts if not p.get("context") and p["role"] in ("mass", "identity")]
     backed = [p for p in key_parts if p["certainty"] in ("verified", "user_supplied", "traced", "analogy")]
     info["evidence_backed_key_parts"] = "%d of %d" % (len(backed), len(key_parts))
     # designed parts (inferred, citing nothing they were read from): those made to a requirement (what the user asked
@@ -261,9 +264,12 @@ def audit(scene, geometry):
     for n_p, p in enumerate(parts):
         b = p["instances"][0]
         diag = math.sqrt(sum((b["max"][k] - b["min"][k]) ** 2 for k in range(3)))
-        if diag < 0.015 * 2 * radius and p["shape"] not in ("marker", "points"):
+        scope = scope_bounds[bool(p.get("context"))]
+        scale = max(2 * scope["radius"], 1e-6) if scope else 1e-6
+        if diag < 0.015 * scale and p["shape"] not in ("marker", "points"):
             add(warnings, "tiny", p["id"],
-                "is %.1f%% of the object's size: it may vanish at the hero framing." % (100.0 * diag / (2 * radius)))
+                "is %.1f%% of the %s's size: it may vanish at the hero framing."
+                % (100.0 * diag / scale, "context" if p.get("context") else "object"))
         # glass named in the label but not in the id: everything past the light (the solid view, exports, prints,
         # kits) knows glass by its id, so it would come out as an opaque panel hiding what is behind it
         sp = scene_parts.get(p["id"], {})
@@ -289,7 +295,7 @@ def audit(scene, geometry):
     measured = [f["key"] for f in scene["facts"] if f.get("certainty") in ("verified", "user_supplied")
                 and f.get("unit") in ("m", "mm", "cm", "km") and isinstance(f.get("value"), (int, float))]
     drawn = [s["id"] for s in scene.get("sources", []) if s.get("kind") in scene_mod.SHAPE_EVIDENCE]
-    graded = [scene_mod.certainty_axes(sp) for sp in scene["parts"]]
+    graded = [scene_mod.certainty_axes(sp) for sp in scene["parts"] if not sp.get("context")]
     approach = tiers.approach_mode((scene.get("authoring") or {}).get("approach"))
     # never all inferred, in a world or a measured world alike: sizes the research found are graded by their source
     if len(graded) >= 10 and all(set(ax) <= {"inferred", "analogy", "decorative"} for ax in graded) and (measured or drawn) and \
@@ -302,6 +308,8 @@ def audit(scene, geometry):
         m = history.measure_scene(scene, geometry)
         if m:
             info["evidence_measure"] = m
+        if scope_bounds[True]:
+            info["context_evidence_measure"] = history.measure_scene(scene, geometry, context=True)
     for where, text, fact, said in stale_numbers(scene):
         add(warnings, "stale-number", None,
             "%s says %r, but the fact %s is %s%s: say the fact's value, or correct the fact."
@@ -336,9 +344,17 @@ def format_report(report):
         if m:
             out.append("  evidence measure, %s: %s (%.2f; %s)" % (period, m["grade"], m["value"], ", ".join(
                 "%s %.2f" % kv for kv in m["axes"].items())))
+    for period, m in ((i.get("history") or {}).get("context_measure") or {}).items():
+        if m:
+            out.append("  context evidence measure, %s (not included in subject): %s (%.2f; %s)" % (
+                period, m["grade"], m["value"], ", ".join("%s %.2f" % kv for kv in m["axes"].items())))
     m = i.get("evidence_measure")
     if m:
         out.append("  evidence measure: %s (%.2f; %s)" % (m["grade"], m["value"], ", ".join("%s %.2f" % kv for kv in m["axes"].items())))
+    m = i.get("context_evidence_measure")
+    if m:
+        out.append("  context evidence measure (not included in subject): %s (%.2f; %s)" % (
+            m["grade"], m["value"], ", ".join("%s %.2f" % kv for kv in m["axes"].items())))
     d = i.get("designed_parts") or {}
     if d.get("to_a_requirement"):
         out.append("  designed parts: %d to a requirement (%s), %d designed freely" % (
@@ -434,20 +450,25 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None):
     parts = {p["id"]: p for p in scene["parts"]}
 
     # ---- thickness: a mass or structure part that is a hairline barely renders
+    scope_sizes = {}
+    for context in (False, True):
+        b = scene_mod.part_bounds([p for p in geometry["parts"] if bool(p.get("context")) == context])
+        scope_sizes[context] = max(b["max"][k] - b["min"][k] for k in range(3)) if b else 1e-6
     for p in scene["parts"]:
         if p["role"] not in ("mass", "structure") or p.get("floating"):
             continue
         thin = _thickness(p)
-        if thin is None or thin >= THIN * size:
+        own_size = scope_sizes[bool(p.get("context"))]
+        if thin is None or thin >= THIN * own_size:
             continue
-        need = THIN * size
+        need = THIN * own_size
         what = {"tube": "radius %.4g m" % (need / 2), "cylinder": "radius %.4g m" % (need / 2),
                 "cone": "radii of %.4g m" % (need / 2), "torus": "minor radius %.4g m" % (need / 2),
                 "box": "%.4g m on its two thin sides" % need,
                 "curve": "a tube of radius %.4g m (a curve has no thickness)" % (need / 2)}.get(p["shape"]["type"], "%.4g m across" % need)
         add(warnings, "thin", p["id"],
             "is %s thick, a hairline next to the object's %.3g m: it will barely render. Use at least %s, "
-            "or give it role \"detail\" if it is meant to be fine." % ("%.4g m" % thin if thin else "zero", size, what))
+            "or give it role \"detail\" if it is meant to be fine." % ("%.4g m" % thin if thin else "zero", own_size, what))
 
     # ---- contact: a part whose real geometry comes near no other part's (and not the ground)
     geo = _part_geometry(scene)

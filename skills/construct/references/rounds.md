@@ -71,11 +71,16 @@ step:
    delegated task (in Hermes, one child a round fits its two-child budget), or direct model
    calls: `python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds run --base-url URL --model M --key-env VAR` (one conversation,
    part 1 answered before parts 2 and 3 are shown). Save its answer outside the packet folder.
-   The critic and the author do not talk until the answer is recorded: no questions, no
-   explanations, no second thoughts after a word from the author.
+   The critic and the author do not discuss the judgement: no questions, explanations or coaching.
+   The only pre-record contact allowed is the validator-only correction below.
 4. **`python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds record answer.json`.** `--dry-run` first checks the answer exactly as
-   `record` would and writes nothing: fix what it names (the critic's own extra notes, a
-   `notes` string or other keys beside its judgement, are kept, not refused). It refuses an answer when the packet changed
+   `record` would and writes nothing. **On validator rejection, relay only the validator's message to the
+   same critic, once**, using the unchanged sealed packet. Do not edit the answer yourself, suggest scores,
+   invent defects or add author commentary. If that retry is rejected, discard the unrecorded answer and give
+   the unchanged packet to a fresh critic with no earlier answer or commentary. If the original critic is
+   unavailable, use a fresh critic directly. Packet-integrity failures need a valid packet restored or
+   regenerated, not coaching around the validator. The critic's own extra notes (a `notes` string or other
+   keys beside its judgement) are kept, not refused. It refuses an answer when the packet changed
    after it was written (or is gone), and a packet is answered once: a recorded blind verdict is
    not rewritten (the checkpoint's `round.json` is read-only, its hash is in the round's history,
    and `rounds report` names a round whose answer was edited afterwards). A new answer needs a
@@ -139,7 +144,12 @@ At the first of:
 **The masterpiece floor** (masterpiece and timeboxed): the first rule does not stop the run while the best
 round scores below 3 on a major axis (silhouette, proportions, identity, depth, density, assembly,
 honesty) or a critical or major defect is open; the round cap and the time ceiling still do. The round's
-section says why it went on. When a version loses the pick although it scored clearly higher (2 or more
+section says why it went on. The floor is a quality condition, not permission to exceed a budget: a cap/time
+stop below the floor is reported **NOT MET; budget exhausted, not masterpiece completion**, with the best
+round and its open defects. `rounds extend MINUTES`, only at the person's request, can resume a legacy
+no-gain stop below this floor as well as a time-ceiling stop. It never raises the round cap, overrides a
+true all-3/no-gain quality stop, or resumes without time left in the extended budget. The log and status
+explain a legacy resumption. When a version loses the pick although it scored clearly higher (2 or more
 in all, no major axis lower), the log and the final report say the pick contradicted the scores.
 
 **Unbounded** keeps only the first two: no round cap and no time ceiling. The critic finds a
@@ -148,9 +158,18 @@ every round, so the user can stop it at any time.
 
 Then `python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds report` appends the final report to `rounds.md`: the best round, the
 curve, the minutes, the open defects and the known limits. Deliver the best round: it is the
-working scene, with its round history in `authoring.rounds`. `construct.html` shows the
-timeline, and `review` writes it as `rounds.png` for your own review. A critic's packet never holds it: its
-pictures are built from the scene without its rounds, verdicts or next steps, so the critic judges blind.
+working scene. The full history and decisions live outside it in `state.json`, `rounds.md` and the
+checkpoints; `rounds record` also saves a portable `<scene stem>.rounds.json` beside the scene (for example,
+`scene.rounds.json`). Keep that sidecar when copying or regenerating the scene. Its
+`construct-round-history` version 1 document holds `tier` and the compact `rounds` timeline (last 40 rounds,
+the same schema as `authoring.rounds`); the embedded scene copy remains for older hosts. File-based hosts
+load it with `rounds.with_history(doc, scene_path)` after expanding parameters and before compiling, so
+builds and reviews retain their timeline even after a generator rewrites the scene. Older runs without
+a sidecar recover from an adjacent `state.json` only if its scene path matches exactly; otherwise an
+embedded-only timeline continues to work. This overlay is presentation metadata, never a new judgement.
+`construct.html` shows the timeline, and `review` writes it as `rounds.png` for your own review. A critic's
+packet never holds it: its pictures are built from the scene without its rounds, verdicts or next steps,
+so the critic judges blind. Hosts must load the external history before stripping it for a blind packet.
 
 ## Resume (usage limits are expected)
 

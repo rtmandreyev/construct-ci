@@ -24,6 +24,39 @@ from . import tiers
 HERE = Path(__file__).resolve().parent
 CONTRACT = product.CONTRACT
 
+HISTORICAL = """# Then-and-now checklist (including historical films)
+
+Read the canonical procedure in `references/historical.md` (repository: `docs/HISTORICAL.md`).
+Follow all six steps in order and report which were done; a historical world is always measured.
+
+1. Plan and agree the budget: subject, THEN date, NOW, minimal context, measured research, source pair,
+   masterpiece rounds and cost. Wait for go unless given; fast is a labelled draft, with the check still required.
+2. Research a measured dossier: reports/plans/open data before photos; sources, dates, rights, dimensions,
+   tolerances, endpoints and questions. Audit every build source's citations for held-out figures per key.
+3. Pre-register and seal extraction: source pair, lineage, keys, endpoints, bands and exclusions, timestamp and
+   agent identities; preserve append-only dated addenda with reason, affected keys and pre/post-exposure status.
+   A separate extraction agent reads the held-out source, writes dossier/ground_truth.json, imports the split
+   and returns only sanitized build inputs, paths, keys, counts and value-free diagnostics. The builder never
+   writes or reads truth values, unsplit inputs or heldout/ before the check. No separate agent: another person
+   must extract, or report no blind check. Set quoted/derived figures aside before exposure; otherwise record
+   loss of blindness per key. Preserve blind (boolean; missing means unknown), blind_reason and lineage (text)
+   on every check. Shared original evidence is not automatically independent even if unseen.
+4. Import sanitized input, build THEN and NOW and run judged rounds: model the actual ruin, grade size/shape
+   separately, cite bands, check fit, show both periods, one fresh critic per round through the masterpiece
+   floor and stop rules. Pause/resume when a session ends early, never claim an unfinished run is done.
+5. Freeze scene, bands and map (endpoints, periods, unbuilt spans), then calibrate with JSON output. Never
+   retune to pass. Report blind/non-blind/unknown keys separately with lineage. No usable held-out source:
+   say why with --no-holdout; comparisons with build values are consistency checks, not independent validation.
+6. Explain and deliver: period grades, calibration, import report, known defects, questions, lineage and
+   completed steps. A reconstruction is an evidence-shaded hypothesis, not the scholarly record. Historical
+   films/exports select their period and keep the evidence report: filming is not a shortcut.
+
+Critic validator rejection: relay only the validator's message to the same critic, once, using the unchanged
+sealed packet. Never author the correction or suggest scores/defects. If the retry is rejected, discard the
+unrecorded answer and give the unchanged packet to a fresh critic, with no previous answer or author coaching.
+A recorded verdict is never rewritten. Post-exposure addenda are exploratory/non-blind, not retroactive validation.
+"""
+
 SYSTEM = """# Construct authoring rules ({contract})
 
 You describe one physical object (or a fictional one) so a renderer can draw it as a holographic construct.
@@ -72,6 +105,8 @@ You write data, never code.
   `next` what research would improve.
 - The user overrides either way ("research: on" / "research: off"); "off" is recorded as
   `"off"`.
+
+{historical}
 
 ## Effort: four modes, aim for genuinely good within the mode's limits
 
@@ -453,7 +488,8 @@ ROUND = """# One improvement round: one critic, three parts, in this order
 You are the round's one independent critic. Work through the parts in order and write each
 part's answer before you open the next: part 1 is your blind judgement, and it must not be
 shaped by the history in parts 2 and 3. Judge from this folder alone: do not write to the
-author or answer the author's messages until your answer is handed in, and do not change a file
+author or answer the author's messages until your answer is handed in, except for one correction prompted only
+by the validator's rejection message (not author coaching), and do not change a file
 of the packet (it is sealed; a changed packet is refused).
 
 **Part 1, this version alone.** Open `step-1/packet.md` and judge as it asks: scores, the
@@ -489,6 +525,11 @@ Answer with one JSON object, no prose:
 ```
 
 Leave `pairwise` out when the packet has no part 2 (the first version).
+
+If the validator rejects this unrecorded answer, the host may relay only its validator message to you once.
+Correct your own answer against the unchanged sealed packet; do not accept author suggestions for scores or
+defects. A second rejection requires a fresh critic with no earlier answer or commentary, never an author-edited
+answer. This exception permits correction, not negotiation; a recorded verdict is never rewritten.
 """
 
 
@@ -584,7 +625,8 @@ def build():
     scene_example.pop("animation", None)
     template = params_mod.template("book", "paperback")
     return {
-        "system.md": SYSTEM.format(contract=CONTRACT, tiers=tiers.table(), clock=tiers.clock_rule(),
+        "historical.md": HISTORICAL,
+        "system.md": SYSTEM.format(contract=CONTRACT, tiers=tiers.table(), clock=tiers.clock_rule(), historical=HISTORICAL,
                                    research=", ".join('"%s"' % r for r in tiers.RESEARCH_RECORD)),
         "params.md": PARAMS_INTRO.format(template=json.dumps(template, indent=2), describe=params_mod.describe(),
                                          example=json.dumps(golden, indent=2, ensure_ascii=False)),

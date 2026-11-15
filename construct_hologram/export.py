@@ -1254,6 +1254,9 @@ def to_gltf(g, wire="edges", pose="closed", materials=None, wire_radius=None, me
                           for a in arts],
         "motions": [{k: m[k] for k in ("part", "type", "period", "rpm", "degrees", "distance", "amount", "phase")}
                     for m in motions]}}
+    rounds = (g.get("provenance", {}).get("authoring") or {}).get("rounds")
+    if rounds:
+        nodes[root]["extras"]["construct"]["rounds"] = rounds
     if g.get("history"):   # a historical construct: the period and hypothesis this file is, its measure, each part's rank
         h = g["history"]
         nodes[root]["extras"]["construct"]["history"] = {

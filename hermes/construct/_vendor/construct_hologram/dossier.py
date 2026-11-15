@@ -9,13 +9,13 @@ publication, and its tolerance is the precision of the printed digits. A constru
 - `analogy`: a scholar's reconstruction (proportions, restorations, options, bounds);
 - `inferred`: anything else derived (a computed value, an interpretation).
 
-The rules read the source's kind and what the dossier's note says; a site's import file overrides any fact, with
-its reason. Every imported fact keeps the dossier's own `dossier_certainty` and `dossier_tolerance`, so the
-re-grading stays visible.
+Explicit fact grades (or traced/analogy certainty), source grades and per-fact config overrides take precedence
+over the legacy source-kind/note rules. Every legacy note-driven grade change is reported. Imported facts keep
+the dossier's own `dossier_certainty` and `dossier_tolerance`, so the re-grading stays visible.
 
-Bands come from the spread between sources of the same quantity (half the range), or a survey precision a note
-states ("±0.02 m"); never from the rounding. A quantity with one source gets an assumed band by grade, said so in
-`band_basis`. Upper and lower bounds are inequalities: they bound, they never set a value or a spread.
+Bands use a stated reading tolerance, survey precision ("±0.02 m") or the spread between build sources of the same
+quantity (half the range); assumptions by grade are only the fallback when none is stated. Reconstructed outlines
+have a provisional 1% minimum band. Upper and lower bounds are inequalities: they never set a value or a spread.
 
 The held-out set: every fact the site's ground truth checks against, or that the import file holds out (by key, key
 pattern or source), is written to a separate file the builder never reads; `check_build` fails when a held-out key
@@ -24,6 +24,7 @@ reaches the build input.
 
 import fnmatch
 import json
+import math
 import re
 from pathlib import Path
 
@@ -48,6 +49,74 @@ STATED = re.compile(r"±\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)\b")
 
 class DossierError(ValueError):
     pass
+
+
+def config_schema():
+    """JSON Schema for import configs; also used by the dependency-free validator below.
+
+    The format/version may be omitted for older configs, but are checked when present.
+    Tolerances are in the fact's unit; band_m is always in metres.
+    """
+    text = {"type": "string", "minLength": 1}
+    nonnegative = {"type": "number", "minimum": 0}
+    grading = {"grade": {"enum": list(GRADES)}, "reason": text,
+               "reconstructed_outline": {"type": "boolean"}}
+    override = dict(grading, quantity=text, band_m=nonnegative, band_reason=text,
+                    reading_tolerance=nonnegative)
+    strings = {"type": "array", "items": text}
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Construct dossier import config", "type": "object", "additionalProperties": False,
+        "properties": {
+            "format": {"enum": ["construct-dossier-import"]},
+            "version": {"type": "integer", "enum": [1]},
+            "holdout": {"type": "object", "additionalProperties": False,
+                        "properties": dict({k: strings for k in ("keys", "patterns", "sources", "note_words", "keep")},
+                                           truth_checks={"type": "boolean"})},
+            "qualifiers": strings,
+            "source_grades": {"type": "object", "additionalProperties": {
+                "type": "object", "additionalProperties": False, "required": ["grade"], "properties": grading}},
+            "overrides": {"type": "object", "additionalProperties": {
+                "type": "object", "additionalProperties": False, "properties": override}},
+        },
+    }
+
+
+def _validate(value, schema, path):
+    """Validate the small JSON Schema vocabulary used by config_schema, without extra packages."""
+    typ = schema.get("type")
+    good = {"object": isinstance(value, dict), "array": isinstance(value, list),
+            "string": isinstance(value, str), "boolean": isinstance(value, bool),
+            "number": isinstance(value, (int, float)) and not isinstance(value, bool),
+            "integer": isinstance(value, int) and not isinstance(value, bool)}
+    if typ and not good[typ]:
+        raise DossierError("%s: expected %s" % (path, typ))
+    if "enum" in schema and value not in schema["enum"]:
+        raise DossierError("%s: expected one of %s, got %r" % (path, schema["enum"], value))
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if not math.isfinite(value) or value < schema.get("minimum", -math.inf):
+            raise DossierError("%s: expected a finite number >= %s" % (path, schema.get("minimum", "-infinity")))
+    if isinstance(value, str) and len(value.strip()) < schema.get("minLength", 0):
+        raise DossierError("%s: expected nonempty text" % path)
+    if typ == "object" and isinstance(value, dict):
+        for key in schema.get("required", []):
+            if key not in value:
+                raise DossierError("%s.%s: required" % (path, key))
+        props = schema.get("properties", {})
+        for key, item in value.items():
+            rule = props.get(key, schema.get("additionalProperties", True))
+            if rule is False:
+                raise DossierError("%s.%s: unknown key" % (path, key))
+            if isinstance(rule, dict):
+                _validate(item, rule, "%s.%s" % (path, key))
+    elif typ == "array" and isinstance(value, list):
+        for i, item in enumerate(value):
+            _validate(item, schema["items"], "%s[%d]" % (path, i))
+
+
+def validate_config(config):
+    _validate(config, config_schema(), "config")
+    return config
 
 
 LATER = re.compile(r"\brebuil|\breconstructed\b|\breconstruction\b|\breopen|\brestor|\bre-?erect|\bresurvey|"
@@ -83,8 +152,25 @@ INTERPRETED = re.compile(r"\bassociat|\battribut|\binterpret|\bidentif(?:y|ied) 
 
 
 def grade(fact, kind):
-    """(grade, reason) for one dossier fact, by rule: the kind of its source (survey or excavation measurement, plan,
-    reconstruction, secondhand) and what the dossier's note says. No fact is graded by hand."""
+    """Explicit grade (or traced/analogy certainty) wins over free text.
+
+    Older dossiers without those fields retain the legacy rules. import_dossier reports
+    every legacy note-driven grade change instead of silently trusting a wording match.
+    """
+    if "grade" in fact:
+        if fact["grade"] not in GRADES:
+            raise DossierError("fact %s.grade: expected one of %s" % (fact.get("key"), GRADES))
+        if "grade_reason" in fact:
+            _validate(fact["grade_reason"], {"type": "string", "minLength": 1},
+                      "fact %s.grade_reason" % fact.get("key"))
+        return fact["grade"], fact.get("grade_reason") or "explicit dossier grade"
+    if fact.get("certainty") in ("traced", "analogy"):
+        return fact["certainty"], "explicit dossier certainty"
+    return _legacy_grade(fact, kind)
+
+
+def _legacy_grade(fact, kind):
+    """Compatibility rules for dossiers that predate explicit epistemic grades."""
     key = str(fact.get("key"))
     note = NEGATED.sub(" ", str(fact.get("note") or ""))   # "not a surviving measurement" says the opposite
     text = key + " " + note
@@ -177,16 +263,19 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
     that describes a later rebuild, restoration or survey but holds nothing out, unless `no_holdout` says why there
     is no independent check."""
     d = Path(dossier_dir)
-    config = config or {}
+    config = validate_config({} if config is None else config)
     sources = _load(d / "sources.json")
     facts = _load(d / "facts.json")
     truth = _load(d / "ground_truth.json", {})
     kind = {s["id"]: s.get("kind") for s in sources}
     ids = list(kind)
     over = config.get("overrides", {})
-    unknown = sorted(set(over) - {f["key"] for f in facts}) + sorted(set(config.get("source_grades", {})) - set(kind))
+    unknown = sorted(set(over) - {f["key"] for f in facts})
     if unknown:
-        raise DossierError("overrides name no fact: %s" % ", ".join(unknown))
+        raise DossierError("config.overrides names no fact: %s" % ", ".join(unknown))
+    unknown = sorted(set(config.get("source_grades", {})) - set(kind))
+    if unknown:
+        raise DossierError("config.source_grades names no source: %s" % ", ".join(unknown))
     hold = held_out(facts, sources, truth, config)
     later = later_state(facts, sources)
     if not hold and later and not no_holdout:
@@ -198,6 +287,9 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
             "and checked against them. If there is truly no independent check, say why: --no-holdout \"<why>\"."
             % ", ".join(later[:6]))
     out, held, rows = [], [], []
+    note_changes = []
+    outlines = set()
+    originals = {}
     is_held = {id(f): _held(f, hold, truth, config) for f in facts}
     # one fact per source: a key that several sources give, or that a kept fact shares with a check, takes its
     # source at the end (stylobate-length -> stylobate-length-powell), so the scene's keys stay unique and the build
@@ -214,20 +306,30 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
     for f in facts:
         g, why = grade(f, kind.get(f.get("source")))
         so = config.get("source_grades", {}).get(f.get("source"))   # every fact of one source, by the import file
-        if so and f.get("certainty") in ("verified", "user_supplied"):
+        explicit = "grade" in f or f.get("certainty") in ("traced", "analogy")
+        if so and not explicit and f.get("certainty") in ("verified", "user_supplied"):
             g, why = so["grade"], so.get("reason") or "set for its source by the import file"
+            explicit = True
         o = over.get(f["key"], {})
         if o.get("grade"):
-            if o["grade"] not in GRADES:
-                raise DossierError("override %s: grade %r" % (f["key"], o["grade"]))
             g, why = o["grade"], o.get("reason") or "set by the import file"
+            explicit = True
         q = dict(f)
+        # Import-only fields never leak into the scene's closed fact vocabulary.
+        outline = o.get("reconstructed_outline", f.get("reconstructed_outline",
+                        (so or {}).get("reconstructed_outline")))
+        if outline is not None and not isinstance(outline, bool):
+            raise DossierError("fact %s.reconstructed_outline: expected boolean" % f["key"])
+        q.pop("reconstructed_outline", None)
+        q.pop("reading_tolerance", None)
         if not str(q.get("unit") or "").strip():   # a count or a ratio written without a unit: the scene needs one
             q["unit"] = "count" if isinstance(q.get("value"), int) and not isinstance(q.get("value"), bool) else "ratio" \
                 if isinstance(q.get("value"), float) else "text"
         q["dossier_certainty"] = f.get("certainty")
         if "tolerance" in f:
             q["dossier_tolerance"] = q.pop("tolerance")
+        elif "reading_tolerance" in f:
+            q["dossier_tolerance"] = f["reading_tolerance"]
         q["grade"] = g
         q["grade_reason"] = why
         q["certainty"] = "verified" if g == "verified" else "inferred"
@@ -236,6 +338,16 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
         q["quantity"] = o.get("quantity") or quantity(f["key"], ids, config.get("qualifiers", []))
         if id(f) in renamed:
             q["dossier_key"], q["key"] = f["key"], renamed[id(f)]
+        legacy_outline = not explicit and g != "verified" and RECONSTRUCTED.search(
+            f["key"] + " " + str(f.get("note") or ""))
+        reconstructed = g == "analogy" or kind.get(f.get("source")) == "reconstruction" and g == "traced"
+        if outline is True or outline is None and (legacy_outline or reconstructed):
+            outlines.add(q["key"])
+        originals[q["key"]] = f
+        if not explicit:
+            baseline, _ = _legacy_grade(dict(f, note=""), kind.get(f.get("source")))
+            if baseline != g:
+                note_changes.append({"key": q["key"], "from": baseline, "to": g, "reason": why})
         (held if is_held[id(f)] else out).append(q)
         rows.append({"key": q["key"], "from": f.get("certainty"), "grade": g, "reason": why, "held_out": is_held[id(f)],
                      **({"dossier_key": f["key"]} if id(f) in renamed else {})})
@@ -248,28 +360,41 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
     for qty, vals in groups.items():
         spread = (max(v for v, _ in vals) - min(v for v, _ in vals)) / 2 if len(vals) > 1 else None
         for v, q in vals:
-            o = over.get(q["key"], {})
+            o = over.get(q.get("dossier_key", q["key"]), {})
             st = STATED.search(str(q.get("note") or ""))
+            original = originals[q["key"]]
+            tolerance = o.get("reading_tolerance", original.get("reading_tolerance", original.get("tolerance")))
+            if tolerance is not None:
+                _validate(tolerance, {"type": "number", "minimum": 0}, "fact %s.reading_tolerance" % q["key"])
+            stated = []
+            if tolerance is not None:
+                stated.append((tolerance * LENGTH[q["unit"]], "stated reading tolerance"))
+            if st:
+                stated.append((float(st.group(1)) * LENGTH[st.group(2)], "the survey precision its note states"))
             if "band_m" in o:
                 q["band"], q["band_basis"] = o["band_m"], o.get("band_reason", "set by the import file")
-            elif st:
-                q["band"], q["band_basis"] = float(st.group(1)) * LENGTH[st.group(2)], "the survey precision its note states"
             elif spread:
                 q["band"], q["band_basis"] = round(spread, 4), "half the spread of %d sources (%s)" % (
                     len(vals), ", ".join(sorted({x["source"] for _, x in vals})))
+            elif stated:
+                q["band"], q["band_basis"] = max(stated, key=lambda item: item[0])
             else:
                 rel, floor = ASSUMED[q["grade"]]
                 if ROUNDED.search(str(q.get("note") or "")):
                     rel, floor = rel * 3, floor * 3
                 q["band"] = round(max(rel * v, floor), 4)
                 q["band_basis"] = "assumed for one %s source: %g%% of the value, at least %g m" % (q["grade"], rel * 100, floor)
-            if q["grade_reason"].startswith("a reconstruction") and "band_m" not in o and OUTLINE_FLOOR * v > q["band"]:
+            # Neither a narrow spread nor a hand-set band may erase a stated tolerance.
+            for precision, basis in stated:
+                if precision > q["band"]:
+                    q["band"], q["band_basis"] = precision, q["band_basis"] + "; " + basis
+            if q["key"] in outlines:
                 # PROVISIONAL (owner, 2026-11-13): a reconstructed outline's band is at least 1% of its length. Chosen
                 # after Corinth's calibration missed (publications 0.52 m apart against a band of 0.08 m), so it is
                 # not calibrated until a fresh held-out check passes
-                q["band"] = round(OUTLINE_FLOOR * v, 4)
-                q["band_basis"] = "provisional floor, not yet calibrated: 1%% of a reconstructed outline (%s)" % q["band_basis"]
-            q["band"] = round(q["band"] / LENGTH[q["unit"]], 6) if q["unit"] != "m" else q["band"]
+                q["band"] = max(OUTLINE_FLOOR * abs(v), q["band"])
+                q["band_basis"] = "provisional floor, not yet calibrated: 1%% of a reconstructed outline; %s" % q["band_basis"]
+            q["band"] /= LENGTH[q["unit"]]
     used = {q.get("source") for q in out}
     only_held = ({q.get("source") for q in held} | {c.get("source") for c in truth.get("checks", [])}) - used
     report = {"facts": len(facts), "imported": len(out), "held_out": len(held),
@@ -277,9 +402,12 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
               "dossier_verified": sum(1 for f in facts if f.get("certainty") == "verified"),
               "rows": rows, "holdout_rule": config.get("holdout", {}), "truth_checks": len(truth.get("checks", [])),
               "renamed": len(renamed),
+              "note_driven_grades": note_changes,
               **({"no_holdout": no_holdout} if no_holdout and not hold else {}),
               "warnings": ([] if hold else ["NOTHING IS HELD OUT: the result cannot be checked against an independent "
-                                            "source (%s)" % (no_holdout or "no ground_truth.json")])}
+                                            "source (%s)" % (no_holdout or "no ground_truth.json")]) + [
+                  "legacy note-driven grade for %s: %s -> %s (%s); set an explicit grade" % (
+                      c["key"], c["from"], c["to"], c["reason"]) for c in note_changes]}
     # every source but those only the held-out check cites: a museum page no number came from still backs a part
     return {"sources": [s for s in sources if s["id"] not in only_held],
             "facts": out, "holdout": {"what": truth.get("what"), "facts": held,
