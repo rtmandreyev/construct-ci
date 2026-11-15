@@ -489,8 +489,8 @@ class Dossier(unittest.TestCase):
         self.assertEqual(by["stylobate-length-andrikou-upper-bound"]["bound"], "upper")
         self.assertNotIn("band", by["stylobate-length-andrikou-upper-bound"])
         self.assertAlmostEqual(by["dome-height"]["band"], 0.02)                    # a stated survey precision
-        self.assertIn("assumed", by["cella-length-plan"]["band_basis"])            # one source: said to be assumed
-        self.assertGreater(by["cella-length-plan"]["band"], 0.005)
+        self.assertIn("stated reading tolerance", by["cella-length-plan"]["band_basis"])
+        self.assertEqual(by["cella-length-plan"]["band"], 0.005)                    # supplied tolerance, not an assumed band
 
     def test_the_ground_truth_is_held_out_and_a_leak_fails(self):
         from construct_hologram import dossier
@@ -743,7 +743,7 @@ class StrangersPath(unittest.TestCase):
         cal = history.calibrate(s, g, {"checks": [{"key": "len", "value": 20.03, "unit": "m"}]},
                                 {"len": {"measure": "extent", "parts": "stylobate", "axis": "x", "endpoints": "edge to edge"}})
         text = history.explain(s, g, cal, "- The roof's pitch: two reconstructions disagree.\n")
-        for heading in ("## How sure each period is", "## The check against an independent source", "## Open questions"):
+        for heading in ("## How sure each period is", "## The held-out check", "## Open questions"):
             self.assertIn(heading, text)
         self.assertIn("**As built (c. 540 BC): Well documented**", text)
         self.assertIn("2 survive", text)
