@@ -21,7 +21,8 @@
   const HV = window.HologramViewer, geo = window.HOLOGRAM_GEOMETRY;
   if (!HV || !geo) return;
   const W = geo.world;
-  const hasWorldHistory = W && (W.history || W.measure || (W.placements || []).some((r) => r.provenance));
+  const hasWorldHistory = W && (W.history || W.measure || (W.placements || []).some((r) => r.provenance) ||
+    geo.parts.some((p) => p.world_state));
   if (!geo.history && !hasWorldHistory) return;
   const q = new URLSearchParams(location.search);
   const P = HV.Hologram.prototype;
@@ -58,6 +59,9 @@
     if (W) {
       const r = recOf[p.placement] || {};
       if (period && r.periods && !r.periods.includes(period)) return false;
+      // Flattening locks every descendant's own period/hypothesis and all intermediate placements.
+      // Never compare a leaf's local period ids with its containing world's ids.
+      if (p.world_state) return p.world_state.present;
       const own = r.history || {};
       if (h && own.default && h.periods && !h.periods.includes(own.default)) return false;
       if (h && h.hypothesis && own.default_hypothesis && h.hypothesis !== own.default_hypothesis) return false;
@@ -73,6 +77,7 @@
     if (W) {
       const r = recOf[p.placement] || {};
       if (period && r.periods && !r.periods.includes(period)) return false;
+      if (p.world_state) return p.world_state.ghost;
       hyp = (r.history || {}).default_hypothesis;
     }
     return !h.hypothesis || h.hypothesis === hyp;
@@ -80,6 +85,7 @@
   // Share the shader's destination-state predicate with framing, not the ghost/transition draw predicate.
   // This is installed before boot, so ?view=now with fit works on the very first captured frame too.
   P.periodPresent = (p) => present(p, state.period, state.hyp);
+  P.periodPickable = (p) => present(p, state.period, state.hyp) || ghostPresent(p, state.period, state.hyp);
   const rankOf = (p) => (!W && H.parts && H.parts[p.id]) ? H.parts[p.id].rank : 1;
   const subjectBoxes = geo.parts.filter((p) => !p.context && !p.sky).flatMap((p) => p.instances);
   const subjectSize = Math.max(...[0, 1, 2].map((k) => subjectBoxes.length ?
@@ -278,7 +284,7 @@
     const ghostB = el("button", "", "GHOSTS");
     ghostB.title = "keep what is lost in view, faint and dotted";
     ghostB.addEventListener("click", () => { state.ghosts = !state.ghosts; refresh(true); });
-    if (lostAny && periods.length > 1) top.appendChild(ghostB);
+    if (lostAny && (W || periods.length > 1)) top.appendChild(ghostB);
     const fitB = el("button", "", "FIT PERIOD");
     fitB.title = "frame only parts present in the current period and hypothesis, excluding ghosts";
     fitB.addEventListener("click", () => fitPeriod());

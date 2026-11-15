@@ -1079,6 +1079,7 @@ void main() {
     for (const [pi, p] of this.geo.parts.entries()) {
       if (p.sky || (p.shape === "points" && (p.role === "ornament" || p.certainty === "decorative"))) continue;
       if (keep && !keep(pi)) continue;
+      if (this.periodPickable && !this.periodPickable(p)) continue;
       const m = p.placement && this.arranging() ? this.placeMotion(p.placement, memo) : null;
       let ro = ray.o, rd = ray.d;
       if (m) {
@@ -1113,6 +1114,7 @@ void main() {
     const memo = {}, best = {};
     for (const p of this.geo.parts) {
       if (!p.placement || p.sky || !this.arrangeable(p.placement)) continue;
+      if (this.periodPickable && !this.periodPickable(p)) continue;
       if (p.shape === "points" && (p.role === "ornament" || p.certainty === "decorative")) continue;
       // the ray in the placement's frame as it was compiled (its motion undone)
       const m = this.arranging() ? this.placeMotion(p.placement, memo) : null;
@@ -1161,6 +1163,7 @@ void main() {
     let best = null;
     for (const p of this.geo.parts) {
       if (p.sky || !p.placement || skip.has(p.placement) || p.shape === "points") continue;
+      if (this.periodPresent && !this.periodPresent(p)) continue;
       const m = this.arranging() ? this.placeMotion(p.placement, memo) : null;
       let ro = ray.o, rd = ray.d;
       if (m) {
@@ -2040,6 +2043,8 @@ void main() {
       const { P, I, S } = mesh, o = ray.o, d = ray.d;
       let best = Infinity, bi = -1;
       for (let k = 0; k + 2 < I.length; k += 3) {
+        const st = holo.styles[S[I[k]]], pi = st ? st[6] : -1;
+        if (pi >= 0 && holo.periodPickable && !holo.periodPickable(geo.parts[pi])) continue;
         const a = I[k] * 3, b = I[k + 1] * 3, c = I[k + 2] * 3;
         const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2];
         const e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];

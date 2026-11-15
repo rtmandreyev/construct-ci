@@ -830,6 +830,16 @@
        }
       }
      },
+     "world_state": {
+      "type": "object",
+      "description": "Locked descendant selection after world flattening. The outer placement's periods remain switchable; absent inner placements and unselected hypotheses cannot ghost.",
+      "additionalProperties": false,
+      "required": ["present", "ghost"],
+      "properties": {
+       "present": {"type": "boolean"},
+       "ghost": {"type": "boolean"}
+      }
+     },
      "evidence": {
       "type": "integer",
       "minimum": 1,

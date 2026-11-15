@@ -161,9 +161,9 @@ def build_html(geometry, asset_root=None, film=False, solid=None, extra=None, as
         html = html.replace(mark, "\n</script>\n<script>\n" + extra.replace("</script", "<\\/script")
                             + "\n</script>\n<script>\n  // the improvement rounds")
     w = geometry.get("world") or {}
-    if geometry.get("history") or w.get("history") or w.get("measure"):
-        # historical mode (viewer/history.js): periods, hypotheses, the evidence order, the grade and the source lens;
-        # only for a construct or world with a history, every other page is the stock viewer, unchanged
+    if geometry.get("history") or w.get("history") or w.get("measure") or any(
+            p.get("world_state") is not None for p in geometry.get("parts", [])):
+        # Descendant selections need the same visibility pass even when the containing world has no history.
         code = (VIEWER / "history.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
         mark = "\n</script>\n<script>\n  // the improvement rounds"
         assert html.count(mark) == 1

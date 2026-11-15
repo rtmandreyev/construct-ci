@@ -446,6 +446,31 @@ def _pre(pid, s):
     return s if s is None else "%s/%s" % (pid, s)
 
 
+def _locked_state(g, part, records):
+    """A child's selected state, carried through flattening without reinterpreting leaf period ids.
+
+    Only the containing world's placement periods remain switchable. Each world placed inside it is
+    selected at its own default, as are leaf constructs; an absent ancestor can never become a ghost.
+    """
+    from . import history
+    if g.get("world"):
+        own = g["world"]
+        locked = part.get("world_state")
+        if not own.get("history") and locked is None:
+            return None
+        period = history.default_period({"history": own.get("history")})
+        rec = records[part["placement"]]
+        placed = period is None or rec.get("periods") is None or period in rec["periods"]
+        return {"present": placed and (locked is None or locked["present"]),
+                "ghost": placed and bool(locked and locked["ghost"])}
+    if not g.get("history"):
+        return None
+    period, hyp = history.default_period(g), history.default_hypothesis(g)
+    h = part.get("history") or {}
+    return {"present": history.in_state(g, part, period, hyp),
+            "ghost": h.get("state") == "lost" and (not h.get("hypothesis") or hyp is None or h["hypothesis"] == hyp)}
+
+
 def _append(out, g, pid, xf, start, span, sky=False):
     po, so, mo, ao, jo = len(out.parts), len(out.styles), len(out.motions), len(out.arts), len(out.joints)
     out.index = getattr(out, "index", -1) + 1
@@ -495,10 +520,14 @@ def _append(out, g, pid, xf, start, span, sky=False):
     for i in range(0, len(P), 7):
         a = xf.p(P[i:i + 3])
         out.points.extend([_r(a[0]), _r(a[1]), _r(a[2]), P[i + 3], P[i + 4] + so, P[i + 5], ph(P[i + 6])])
+    records = {r["id"]: r for r in (g.get("world") or {}).get("placements", [])}
     for p in g["parts"]:
         q = dict(p)
         q["id"] = _pre(pid, p["id"])
         q["placement"] = pid
+        locked = _locked_state(g, p, records)
+        if locked is not None:
+            q["world_state"] = locked
         q["basis"] = [_pre(pid, x) for x in p.get("basis", [])]
         q["source"] = _pre(pid, p.get("source"))
         if p.get("analogy"):
