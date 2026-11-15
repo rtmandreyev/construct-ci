@@ -832,7 +832,9 @@ COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "pr
             "netlogo-instrument", "netlogo-compare", "netlogo-plates", "netlogo-film", "prompts",
             # historical mode (docs/HISTORICAL.md): one period as a plain construct, a dossier into build input, the
             # check against a held-out source, a world placed on surveyed footprints
-            "period", "dossier", "calibrate", "footprints", "explain"}
+            "period", "dossier", "calibrate", "footprints", "explain",
+            # a long run's pictures shrunk to previews (every scene, answer and reference kept)
+            "compact"}
 NETWORK = {"author": "it drafts with a model over the network", "trace-image": "it sends images to a model over the network"}
 # what Construct's parser makes of a command line (whole option names only), by the argument it sets
 WRITES = {"out": "--out", "output": "--output", "overlay": "--overlay", "into": "--into", "glb": "--glb", "csv": "--csv",
@@ -987,6 +989,9 @@ def command(args):
             if isinstance(v, str) and v and not runtime.inside(where(v), roots):
                 raise ConstructError("%s reads %s, outside the project and the plugin's data folder; put it inside the "
                                      "project (a relative path)" % (sub, v))
+    if sub == "compact" and not runtime.inside(where(values.get("folder") or "."), roots):
+        raise ConstructError("compact changes files in %s, outside the projects and the plugin's data folder"
+                             % values.get("folder"))
     if isinstance(scene_arg, str) and not runtime.inside(where(scene_arg), roots):
         raise ConstructError("%s writes beside the scene; copy %s into a project first (construct_start from_path)" %
                              (sub, scene_arg))

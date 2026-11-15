@@ -30,7 +30,9 @@ step:
 | `rounds.md` | one section per round, appended: what changed, the critic's requests, won or lost |
 | `checkpoints/round-NN/` | that round's scene, its artwork (the files its `assets` name), its renders, the critic's answer, the A/B key (never shown to the critic) |
 | `checkpoints/references/` | the reference pictures, kept for every later packet |
-| `packets/round-NN/` | that round's packet, kept after `record` |
+| `packets/round-NN/` | that round's packet, kept after `record` (its renders as small previews once recorded) |
+| `metrics.json` | the run's time and rounds, for the project |
+| `compacted.json` | each render turned into a preview: its original size and sha256 (texts, scenes, answers and references are never touched; the best round's renders stay whole; `rounds record --keep-renders` keeps all; `construct compact --dry-run <folder>` sizes an older run first) |
 
 ## One round
 

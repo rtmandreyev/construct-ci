@@ -85,6 +85,14 @@ for the whole geometry). It stays read-only unless the user gives it a folder (`
 Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and
 `construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
 
+**Long runs stay small.** Once a round is recorded, `rounds record` turns its packet's renders and the renders of every
+checkpoint but the best round's into JPEG previews of the same base name (longest side 800 px), with ffmpeg or the
+headless browser; every scene, answer, score, ledger, packet text and reference stays, and `compacted.json` keeps
+each original's size and hash (`--keep-renders` turns it off). `construct compact [--dry-run] <folder>` does an
+existing run, a project or a folder of projects at once, and also keeps the newest builds and review whole while
+older ones keep previews and drop their page and geometry when a kept scene rebuilds them. On a copy of a Prague
+building run (12 rounds) it went from 482 MB to 199 MB.
+
 **Link previews.** The gallery's pages carry Open Graph and Twitter tags, so a shared link shows its picture:
 each example's hero, each world's still, the index's 2:1 hero, by absolute address and with their sizes, and each
 example's own one-line summary as the description. A page built with `construct build` carries its title and

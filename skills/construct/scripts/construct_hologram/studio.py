@@ -272,7 +272,7 @@ def _rounds(args):
                     raise rounds.RoundsError("no round packet waiting: `construct rounds packet` first")
                 answer = rounds.run(st["packet"], base, model, os.environ.get(key_env) if key_env else None,
                                     log=lambda m: sys.stdout.write(m + "\n"))
-            e = rounds.record(folder, answer, rounds.scene_of(folder), model)
+            e = rounds.record(folder, answer, rounds.scene_of(folder), model, compact=not args.keep_renders)
             st = rounds.state(folder)
             if st["tier"] in ("masterpiece", "timeboxed", "unbounded") or e["stop"]:
                 sys.stdout.write(rounds.summary(e) + "\n")
@@ -417,6 +417,9 @@ def add_commands(sub):
     p.add_argument("--request-file", help="start/packet: read the request from this text file (a long request)")
     p.add_argument("--out", help="packet: the packet folder (default: packets/round-NN/ in the run's folder, kept)")
     p.add_argument("--dry-run", action="store_true", help="record: check the answer as record would; write nothing")
+    p.add_argument("--keep-renders", action="store_true", help="record: keep every render full size (by default the "
+                                                                "recorded rounds' packets and the checkpoints that are "
+                                                                "not the best keep small previews: construct compact)")
     p.add_argument("--base-url", help="run the round's critic as direct model calls (default: $CONSTRUCT_CRITIC_BASE_URL)")
     p.add_argument("--model")
     p.add_argument("--key-env")
@@ -713,6 +716,13 @@ def add_commands(sub):
     p.add_argument("--cells", type=int, default=240, help="the fit check's voxels along the longest side (40 to 600; "
                                                           "more is finer and slower, and drops grid artefacts)")
     p.add_argument("--out", help="write the report here as well")
+    p = sub.add_parser("compact", help="shrink a long run's pictures: recorded packets' and non-best checkpoints' renders "
+                                       "become small previews; older builds and reviews drop what can be built again; "
+                                       "every scene, answer, ledger and reference stays")
+    p.add_argument("folder", nargs="?", default=".", help="a project or run folder, or a folder of projects")
+    p.add_argument("--dry-run", action="store_true", help="change nothing: say what would go and about how much is saved")
+    p.add_argument("--keep-builds", type=int, default=3, help="the newest builds kept whole (default 3)")
+    p.add_argument("--keep-reviews", type=int, default=1, help="the newest reviews kept whole (default 1)")
     p = sub.add_parser("calibrate", help="a historical construct against its held-out ground truth: how often the truth "
                                          "falls inside the bands (docs/HISTORICAL.md)")
     p.add_argument("scene")
@@ -756,7 +766,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "period", "footprints", "dossier", "calibrate", "explain")
+            "period", "footprints", "dossier", "calibrate", "explain", "compact")
 
 
 def state(args):
@@ -822,6 +832,16 @@ def run(args):
             if args.out:
                 _write(args.out, text, True)
             sys.stdout.write(text)
+            return 0
+        if args.command == "compact":
+            from . import compact
+            if args.keep_builds < 0 or args.keep_reviews < 0:
+                raise scene_mod.SceneError("--keep-builds and --keep-reviews are 0 or more")
+            try:
+                reports = compact.compact_tree(args.folder, args.dry_run, args.keep_builds, args.keep_reviews)
+            except compact.CompactError as exc:
+                raise scene_mod.SceneError(str(exc))
+            sys.stdout.write(compact.format_report(reports, args.dry_run) + "\n")
             return 0
         if args.command == "calibrate":
             from . import history

@@ -123,6 +123,10 @@ version and the best so far, then for the status of the earlier defects. `rounds
 The run lives in its folder: `state.json`, the defect list (`ledger.json`), `rounds.md` (one
 section per round), `metrics.json` (the run's time, rounds and builds, which a host may add its own numbers
 to: the Hermes plugin adds tokens and cost), `checkpoints/round-NN/` (the scene and its artwork) and `packets/round-NN/`.
+Once a round is recorded, its packet's renders and the checkpoints' renders (except the best round's) become small
+JPEG previews of the same base name, listed with their original size and hash in `compacted.json`
+(`rounds record --keep-renders` keeps them whole; `construct compact [--dry-run] <folder>` does an existing run, a
+project or a folder of projects, older builds and reviews too).
 References and the request given once are kept for every later packet. `rounds status` says where a run is after any
 interruption, and `rounds pause` marks a break. The full procedure is in
 [`skill/references/rounds.md`](../construct_hologram/skill/references/rounds.md).

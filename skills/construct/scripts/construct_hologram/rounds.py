@@ -27,7 +27,8 @@ state), `record` refuses an answer when the packet changed, and a packet is answ
 be rewritten (a new answer needs a new packet).
 
 Files (the run's memory; every command saves them, so a usage limit loses at most one step):
-`state.json`, `ledger.json`, `rounds.md`, `metrics.json` (the run's time and rounds, for the project), `checkpoints/round-NN/` (the scene, its artwork, its renders, the
+`state.json`, `ledger.json`, `rounds.md`, `metrics.json` (the run's time and rounds, for the project), `checkpoints/round-NN/` (the scene, its artwork, its renders (a preview once the round is recorded and is not the
+best: compact.py), the
 critic's answer and the A/B key, which the critic never sees), `checkpoints/references/` (the reference pictures,
 kept for every later packet) and `packets/round-NN/` (each round's packet, kept).
 """
@@ -698,8 +699,10 @@ def check(folder, answer):
         n, "; its scene hash has a slip, which record corrects" if slip else "")
 
 
-def record(folder, answer, scene_path=None, model=None, now=None):
-    """Judge the round from the critic's answer; returns the round's summary dict."""
+def record(folder, answer, scene_path=None, model=None, now=None, compact=True):
+    """Judge the round from the critic's answer; returns the round's summary dict. With `compact` (the default), the
+    recorded rounds' packets and the checkpoints that are not the best keep small previews of their renders
+    (compact.py: every text file, scene, answer and reference stays as it is)."""
     from . import critic
     st, n, rd, doc, led, key, sealed, slip = _checked(folder, answer)
     if sealed:
@@ -861,7 +864,13 @@ def record(folder, answer, scene_path=None, model=None, now=None):
     if scene_path:
         sc.setdefault("authoring", {"tier": st["tier"], "research": "unavailable"})["rounds"] = timeline(st)
         Path(scene_path).write_text(_scene_text(sc), encoding="utf-8")
-    return dict(entry, stop=stop, restored=restored, best_round=st["best_round"])
+    out = dict(entry, stop=stop, restored=restored, best_round=st["best_round"])
+    if compact:
+        from . import compact as compact_mod
+        done = compact_mod.after_record(folder)
+        if done and done.get("saved"):
+            out["compacted"] = {"files": done["files"], "saved_bytes": done["saved"]}
+    return out
 
 
 def timeline(st):
