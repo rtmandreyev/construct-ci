@@ -220,7 +220,7 @@ layout(location=3) in float aStyle;
 layout(location=4) in vec2 aPhase;
 uniform float uInk;     // under-stroke pass
 uniform float uHidden;  // 1 front, <1 behind glass
-out vec4 vColor; out float vAcross; out float vHalf; out float vGlow; out float vDash; out float vPhase; out float vDashKind; out float vTip;
+out vec4 vColor; out float vAcross; out float vHalf; out float vGlow; out float vDash; out float vPhase; out float vDashKind; out float vTip; out float vHist;
 void main() {
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0;
@@ -228,6 +228,7 @@ void main() {
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
+  vHist = histVis(hA, hB);
   vec3 a = displaced(histMove(placed(moved(aA, sb.w, sd.x, gain), pr), hA, hB, sb.z), id),
        b = displaced(histMove(placed(moved(aB, sb.w, sd.x, gain), pr), hA, hB, sb.z), id + 0.5);
   gain *= placeGain(pr);
@@ -268,11 +269,11 @@ void main() {
 
   const LINE_FS = `#version 300 es
 precision highp float;
-in vec4 vColor; in float vAcross; in float vHalf; in float vGlow; in float vDash; in float vPhase; in float vDashKind; in float vTip;
+in vec4 vColor; in float vAcross; in float vHalf; in float vGlow; in float vDash; in float vPhase; in float vDashKind; in float vTip; in float vHist;
 uniform float uBuild; uniform float uDashScale;
 out vec4 o;
 void main() {
-  if (vPhase > uBuild + 0.0005) discard;
+  if (vHist <= 0.0 || vPhase > uBuild + 0.0005) discard;
   float reveal = smoothstep(vPhase - 0.0005, vPhase + 0.035, uBuild);
   float tip = uBuild < 1.0 ? exp(-pow((uBuild - vPhase) / 0.02, 2.0)) : 0.0;
   if (vDashKind > 0.5) {
@@ -294,7 +295,7 @@ void main() {
 layout(location=0) in vec3 aPos;
 layout(location=1) in float aStyle;
 layout(location=2) in float aPhase;
-out vec3 vWorld; out vec4 vTint; out float vPhase; out float vOcc;
+out vec3 vWorld; out vec4 vTint; out float vPhase; out float vOcc; out float vHist;
 void main() {
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0;
@@ -302,6 +303,7 @@ void main() {
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
   vec3 p = displaced(histMove(placed(moved(aPos, sb.w, sd.x, gain), pr), hA, hB, sb.z), float(gl_VertexID / 3));
+  vHist = histVis(hA, hB);
   gain *= placeGain(pr);
   vWorld = p; vPhase = histPhase(aPhase, hA, sb.z); vOcc = sc.x;
   float ev = eventGain(p, float(gl_VertexID / 3));
@@ -310,11 +312,12 @@ void main() {
 }`;
   const FILL_FS = `#version 300 es
 precision highp float;
-in vec3 vWorld; in vec4 vTint; in float vPhase; in float vOcc;
+in vec3 vWorld; in vec4 vTint; in float vPhase; in float vOcc; in float vHist;
 uniform vec3 uEye; uniform float uBuild; uniform vec3 uBase;
 out vec4 o;
 void main() {
-  if (vPhase > uBuild + 0.0005) discard;
+  // Zero alpha is not enough: even an invisible fill would still write depth.
+  if (vHist <= 0.0 || vPhase > uBuild + 0.0005) discard;
   float reveal = smoothstep(vPhase, vPhase + 0.06, uBuild);
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   float facing = abs(dot(n, normalize(uEye - vWorld)));
@@ -332,7 +335,7 @@ layout(location=1) in vec3 aNrm;
 layout(location=2) in float aStyle;
 layout(location=3) in float aPhase;
 uniform vec3 uLo; uniform vec3 uSpan; uniform float uFly; uniform float uReveal;
-out vec3 vWorld; out vec3 vNrm; out vec3 vBase; out float vPhase;
+out vec3 vWorld; out vec3 vNrm; out vec3 vBase; out float vPhase; out float vHist;
 void main() {
   vec4 sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0, g2 = 1.0;
@@ -342,7 +345,7 @@ void main() {
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
   vec3 p = histMove(placed(moved(p0, sb.w, sd.x, gain), pr), hA, hB, sb.z);
   float ph = histPhase(aPhase, hA, sb.z);
-  if (histVis(hA, hB) < 0.5) ph = 9.0;   // not in this period (or dimmed by the lens): not drawn
+  vHist = histVis(hA, hB);   // absence is independent of build progress, including buildTo overrides
   p.y += (1.0 - smoothstep(ph, ph + uReveal * 1.25, uBuild)) * uFly * uBounds.w;   // a piece drops into place
   vec3 q = placed(moved(p0 + aNrm * 0.01 * uBounds.w, sb.w, sd.x, g2), pr);   // the normal turns with its part
   vWorld = p; vNrm = q - p; vPhase = ph;
@@ -352,11 +355,12 @@ void main() {
 }`;
   const SOLID_FS = `#version 300 es
 precision highp float;
-in vec3 vWorld; in vec3 vNrm; in vec3 vBase; in float vPhase;
+in vec3 vWorld; in vec3 vNrm; in vec3 vBase; in float vPhase; in float vHist;
 uniform vec3 uEye; uniform float uBuild; uniform float uClear; uniform vec2 uHi; uniform float uReveal; uniform float uFrom;
 uniform float uCut;   // a cutaway: surfaces nearer the eye than this are not drawn (a wall between you and the room)
 out vec4 o;
 void main() {
+  if (vHist < 0.5) discard;   // no surface or depth for an absent part (or one dimmed by the lens)
   // a cutaway takes away walls and what stands between the eye and its subject, never the floor, road or ground
   // below the eye (a camera at street level would otherwise look down into a hole)
   if (uCut > 0.0 && distance(vWorld, uEye) < uCut && !(abs(normalize(vNrm).y) > 0.7 && vWorld.y < uEye.y - 0.05)) discard;
@@ -390,7 +394,7 @@ layout(location=2) in float aSize;
 layout(location=3) in float aStyle;
 layout(location=4) in float aShape;
 layout(location=5) in float aPhase;
-out vec4 vColor; out vec2 vUv; out float vShape; out float vPhase;
+out vec4 vColor; out vec2 vUv; out float vShape; out float vPhase; out float vHist;
 void main() {
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0; float id = float(gl_InstanceID);
@@ -398,6 +402,7 @@ void main() {
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
   vec3 p = histMove(placed(moved(aPos, sb.w, sd.x, gain), pr), hA, hB, sb.z);
+  vHist = histVis(hA, hB);
   gain *= placeGain(pr) * histVis(hA, hB);
   float drift = sc.w;
   float life = 1.0;
@@ -420,11 +425,11 @@ void main() {
 }`;
   const POINT_FS = `#version 300 es
 precision highp float;
-in vec4 vColor; in vec2 vUv; in float vShape; in float vPhase;
+in vec4 vColor; in vec2 vUv; in float vShape; in float vPhase; in float vHist;
 uniform float uBuild;
 out vec4 o;
 void main() {
-  if (vPhase > uBuild + 0.0005) discard;
+  if (vHist <= 0.0 || vPhase > uBuild + 0.0005) discard;
   float r = length(vUv), cov;
   if (vShape < 0.5) cov = smoothstep(0.42, 0.32, r) + 0.5 * exp(-r * r * 7.0);
   else if (vShape < 1.5) cov = smoothstep(0.1, 0.0, abs(r - 0.8)) + 0.12 * exp(-r * r * 3.0);
@@ -477,12 +482,15 @@ void main() {
   const ART_VS = COMMON + `
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec2 aUv;
-uniform float uSlot; uniform float uJointArt; uniform float uPhaseArt; uniform float uPlaceArt;
+uniform float uSlot; uniform float uJointArt; uniform float uPhaseArt; uniform float uPlaceArt; uniform float uPartArt;
 out vec2 vUv; out float vA;
 void main() {
   float gain = 1.0;
-  vec3 p = placed(moved(aPos, uSlot, uJointArt, gain), placeRow(uPlaceArt));
-  vUv = aUv; vA = uGlobalAlpha * smoothstep(uPhaseArt, uPhaseArt + 0.1, uBuild);
+  vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
+  if (uHistOn > 0.5 && uPartArt > -0.5) { hA = histA(uPartArt); hB = histB(uPartArt); }
+  vec3 p = histMove(placed(moved(aPos, uSlot, uJointArt, gain), placeRow(uPlaceArt)), hA, hB, uPartArt);
+  float ph = histPhase(uPhaseArt, hA, uPartArt);
+  vUv = aUv; vA = uGlobalAlpha * histVis(hA, hB) * smoothstep(ph, ph + 0.1, uBuild);
   gl_Position = uVP * vec4(p, 1.0);
 }`;
   const ART_FS = `#version 300 es
@@ -492,6 +500,7 @@ uniform sampler2D uTex; uniform float uTime; uniform vec2 uViewport;
 uniform vec2 uMask;   // x: 0 rectangle, 1 circle; y: the hole as a fraction of the radius
 uniform vec4 uText;   // rgb: the light the renderer sets text in; a: 1 for text
 void main() {
+  if (vA <= 0.0) discard;
   vec4 c = texture(uTex, vUv);
   float edge;
   if (uMask.x > 0.5) {
@@ -1554,6 +1563,7 @@ void main() {
         if (!a.ready) continue;
         gl.uniform1f(u.uSlot, a.slot);
         gl.uniform1f(u.uJointArt, a.joint);
+        gl.uniform1f(u.uPartArt, g.parts.findIndex((p) => p.id === a.part));
         if (u.uPlaceArt) { const k = this.placeIndex()[String(a.part || "").split("/")[0]]; gl.uniform1f(u.uPlaceArt, k === undefined ? -1 : k); }
         gl.uniform1f(u.uPhaseArt, a.phase);
         gl.uniform2f(u.uMask, a.mask[0], a.mask[1]);

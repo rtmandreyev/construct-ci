@@ -1162,8 +1162,67 @@ def materials(doc, base_dir, resolver=None):
     return {"materials": rules} if rules else None
 
 
+def _export_selection(doc, g, path, cache, resolver, period=None):
+    """Select the world's placements and each child's own default state, without changing placement transforms.
+
+    Compile first so removing an absent roof/support cannot move another placement. Nested worlds use their
+    own default period, just as in the viewer; a world's period never overrides its children's periods.
+    """
+    from . import history
+    selected = period or history.default_period(doc)
+    if period is not None and period not in history.period_ids(doc):
+        raise WorldError("no world period %r (it has %s)" % (period, ", ".join(map(str, history.period_ids(doc))) or "none"))
+    keep, placement_ids = set(), set()
+    for rec, child in _sources(path, g, cache, resolver, True):
+        if selected is not None and rec.get("periods") is not None and selected not in rec["periods"]:
+            continue
+        placement_ids.add(rec["id"])
+        if child.get("world"):
+            child_doc = _read_scene(child["_path"])
+            visible = _export_selection(child_doc, child, Path(child["_path"]), cache, resolver)
+            ids = {p["id"] for p in visible["parts"]}
+        else:
+            src = child["_scene"]
+            ids = {p["id"] for p in src["parts"] if history.in_state(
+                src, p, history.default_period(src), history.default_hypothesis(src))}
+        keep.update(_pre(rec["id"], pid) for pid in ids)
+
+    # Keep packed style/joint slots stable, but remap the part indices after removing invisible parts.
+    indices = {i: j for j, i in enumerate(i for i, p in enumerate(g["parts"]) if p["id"] in keep)}
+    out = dict(g)
+    out["styles"] = [list(st) for st in g["styles"]]
+    for st in out["styles"]:
+        st[6] = indices.get(int(st[6]), -1)
+    for key, stride, style_at in (("lines", 9, 6), ("fills", 15, 3), ("points", 7, 4)):
+        data = g[key]
+        out[key] = [x for i in range(0, len(data), stride)
+                    if int(g["styles"][int(data[i + style_at])][6]) in indices for x in data[i:i + stride]]
+    records = [dict(r, parts=sum(pid.startswith(r["id"] + "/") for pid in keep))
+               for r in g["world"]["placements"] if r["id"] in placement_ids]
+    stages = {i: j for j, i in enumerate(i for i, r in enumerate(g["world"]["placements"])
+                                       if r["id"] in placement_ids)}
+    out["parts"] = [dict(p, stage=stages[p["stage"]]) for p in g["parts"] if p["id"] in keep]
+    out["stages"] = [{"stage": i, "index": i} for i in range(len(records))]
+    for key in ("artwork", "labels", "annotations"):
+        out[key] = [a for a in g.get(key, []) if a["part"] in keep]
+    out["articulations"] = []
+    for a in g["articulations"]:
+        instances = [[indices[pi] if isinstance(pi, int) else pi, instance]
+                     for pi, instance in a.get("instances", [])
+                     if (pi in indices if isinstance(pi, int) else pi in keep)]
+        out["articulations"].append(dict(a, parts=[pid for pid in a["parts"] if pid in keep], instances=instances))
+    lo, hi = _bounds(out["parts"]) or ([0, 0, 0], [0, 0, 0])
+    out["bounds"] = dict(g["bounds"], min=lo, max=hi, center=[(lo[k] + hi[k]) / 2 for k in range(3)],
+                         radius=0.5 * math.sqrt(sum((hi[k] - lo[k]) ** 2 for k in range(3))))
+    out["counts"] = dict(g["counts"], lines=len(out["lines"]) // 9, triangles=len(out["fills"]) // 15,
+                         points=len(out["points"]) // 7, labels=len(out["labels"]),
+                         instances=sum(len(p["instances"]) for p in out["parts"]))
+    out["world"] = dict(g["world"], placements=records, period=selected)
+    return out
+
+
 def export(world_path, out, fmt=None, wire="edges", pose="closed", materials_path=None, merge=False,
-           colliders=False, pieces=False, resolver=None):
+           colliders=False, pieces=False, resolver=None, period=None):
     """The world as one 3D file: one glTF (.glb) a game engine or Blender opens whole, every placed construct
     under its placement's id, its joints working; or OBJ."""
     from . import export as export_mod
@@ -1172,8 +1231,12 @@ def export(world_path, out, fmt=None, wire="edges", pose="closed", materials_pat
     out = Path(out)
     fmt = fmt or out.suffix.lower().lstrip(".")
     g, cache = _compiled_all(doc, path.parent, resolver, True)
+    original_world = g["world"]
+    g = _export_selection(doc, g, path, cache, resolver, period)
     mats = materials_path if materials_path else materials(doc, path.parent, resolver)
-    images, notes = _artwork(path, g, cache, resolver, True)
+    # An absent first copy may own the shared artwork of a visible later copy. Resolve its image bytes
+    # through all original records, but only for the selected geometry's artwork requests.
+    images, notes = _artwork(path, dict(g, world=original_world), cache, resolver, True)
     art = {"images": images, "glow": _glows(path, g, cache, resolver, True), "notes": notes}
     if fmt == "glb":
         gdoc, binary, summary = export_mod.to_gltf(g, wire, pose, mats, None, merge, colliders, pieces, False, art)
@@ -1195,6 +1258,7 @@ def export(world_path, out, fmt=None, wire="edges", pose="closed", materials_pat
     else:
         raise WorldError("a world exports as .glb (glTF: Blender, Godot, Unity, Unreal, the web) or .obj")
     summary["placements"] = len(g["world"]["placements"])
+    summary["period"] = g["world"]["period"]
     summary["quality"] = export_mod.triangle_quality(g)
     if notes:
         summary["notes"] = summary.get("notes") or notes
@@ -1214,4 +1278,5 @@ def _world_nodes(gdoc, g):
                                                          "construct": r["construct"], "scale": r["scale"]}
     root = next((n for n in gdoc.get("nodes", []) if (n.get("extras") or {}).get("construct", {}).get("scene_sha256")), None)
     if root is not None:
-        root["extras"]["construct"]["world"] = {"placements": recs}
+        root["extras"]["construct"]["world"] = {"placements": recs,
+                                                 **({"period": g["world"]["period"]} if "period" in g["world"] else {})}

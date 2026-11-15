@@ -1308,7 +1308,8 @@ def run(args):
             from . import world as world_mod, export as export_mod
             try:
                 s = world_mod.export(args.scene, args.out, args.format, args.wire, args.pose, args.materials,
-                                     args.merge, args.colliders, {None: False, "loose": True}.get(args.pieces, args.pieces))
+                                     args.merge, args.colliders, {None: False, "loose": True}.get(args.pieces, args.pieces),
+                                     period=args.period)
             except (world_mod.WorldError, export_mod.ExportError, scene_mod.SceneError) as exc:
                 sys.stderr.write("export: %s\n" % exc)
                 return 1
