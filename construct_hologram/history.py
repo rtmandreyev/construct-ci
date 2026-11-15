@@ -379,6 +379,20 @@ def sources_of(scene, part):
     return out
 
 
+def basis_sources(scene, part):
+    """The sources a part counts only through the facts in its `basis` ([{source, fact}]): they count toward its
+    rank like its own (a measured basis is evidence), and are listed so the count is never hidden (found in a Corinth
+    run: roof tiles reached rank 4 through a basis fact's source alone)."""
+    facts = {f["key"]: f for f in scene.get("facts", [])}
+    own = {part.get("source")} | set((part.get("history") or {}).get("sources", []))
+    out = []
+    for b in part.get("basis", []):
+        s = facts.get(b, {}).get("source")
+        if s and s not in own and s not in [x["source"] for x in out]:
+            out.append({"source": s, "fact": b})
+    return out
+
+
 def rank(scene, part, evidence=None, size_m=None):
     """The part's step (1..7) in the epistemic order: what is there first, then what is documented, then each
     weaker kind of reconstruction."""
@@ -498,6 +512,9 @@ def report(scene, geometry):
         out["parts"][gp["id"]] = {"state": state_of(sp), "periods": member_periods(scene, sp),
                                   "rank": rank(scene, sp, gp.get("evidence"), size_m),
                                   "sources": sources_of(scene, sp)}
+        via = basis_sources(scene, sp)
+        if via:
+            out["parts"][gp["id"]]["via_basis"] = via
     for p in period_ids(scene):
         out["measure"][p] = measure_scene(scene, geometry, p, hyp)
     if any(p.get("context") for p in scene["parts"]):
@@ -1333,16 +1350,21 @@ RANK_WORDS = {1: ("survives", "survive"), 2: ("comes from measured or documented
               7: ("is illustrative (designed where nothing says)", "are illustrative (designed where nothing says)")}
 
 
-def fit_defects(scene, cells=240):
+def fit_defects(scene, cells=240, hidden=None):
     """What pokes through what, per period (the default hypothesis), measured on the solids: [(period, issue)]. A
-    part of another period or hypothesis is never in the same solid, so mutually exclusive versions do not count."""
+    part of another period or hypothesis is never in the same solid, so mutually exclusive versions do not count.
+    With a list as `hidden`, the parts almost wholly inside another ("buried": not a defect, a solid never shows
+    them) are put in it, once each."""
     from . import fit as fit_mod
-    out = []
+    out, seen = [], set()
     for p in periods(scene) or [{"id": None}]:
         sc = select(scene, p["id"])
         for i in fit_mod.check(sc, cells=cells)["issues"]:
             if i["code"] in ("pokes", "crosses-glass", "open"):
                 out.append((p["id"], i))
+            elif i["code"] == "buried" and hidden is not None and i["parts"][0] not in seen:
+                seen.add(i["parts"][0])
+                hidden.append((p["id"], i))
     return out
 
 
@@ -1359,7 +1381,7 @@ def _defect_lines(defects, reasons):
     return lines
 
 
-def explain(scene, geometry, calibration=None, questions=None, no_holdout=None, defects=None, reasons=None):
+def explain(scene, geometry, calibration=None, questions=None, no_holdout=None, defects=None, reasons=None, hidden=None):
     """The builder's final report, in a fixed outline: how sure each period is, what survives and how the rest is
     known, the held-out check with exposure and lineage, the open questions. Plain words, numbers, no hedges."""
     rep = geometry["history"]
@@ -1423,6 +1445,11 @@ def explain(scene, geometry, calibration=None, questions=None, no_holdout=None, 
             if unexplained:
                 out += ["", "**Not done:** %d defect%s open without a reason. Fix each, or say why it stays in "
                         "`defects.md` (one `- <part id>: <reason>` line each)." % (len(unexplained), "" if len(unexplained) == 1 else "s")]
+        if hidden:   # the fit check's "buried": shown, so the report and the check say the same, but not a defect
+            out += ["", "Hidden inside another part (not a defect: a solid never shows them, a print or kit leaves them "
+                        "out): " + "; ".join("%s inside %s%s" % (i["parts"][0], i["parts"][1], " (%s)" % pe if pe else "")
+                                             for pe, i in hidden[:24]) +
+                    ("; and %d more" % (len(hidden) - 24) if len(hidden) > 24 else "") + "."]
     out += ["", "## Open questions", ""]
     qs = [q.strip() for q in (questions or "").splitlines() if q.strip().startswith(("-", "*"))]
     out += qs[:12] or ["- None recorded."]

@@ -455,6 +455,11 @@ def summary(result):
         "  the dossier called %d verified (read in the source); imported as %s" % (
             r["dossier_verified"], ", ".join("%d %s" % (n, g) for g, n in r["grades"].items() if n))]
     lines += ["  WARNING: " + w for w in r.get("warnings", [])]
+    if r["held_out"] == 0 and not any("NOTHING IS HELD OUT" in w for w in r.get("warnings", [])):
+        # said now, at the start, not first at `calibrate` after the rounds (found in a Corinth run: 0 of 0 at the end)
+        lines.append("  WARNING: NOTHING TO CALIBRATE AGAINST: no fact is held out%s, so the final check will be 0 of 0. "
+                     "If an independent source exists (a later survey, the site's GIS, a rebuild's figures), add it "
+                     "now, before the rounds." % (" (%s)" % r["no_holdout"] if r.get("no_holdout") else ""))
     if r["dossier_verified"] == 0 and r["facts"]:
         lines.append("  WARNING: no fact is marked verified: a number read in a cited source is \"verified\" in the "
                      "dossier (the import re-grades it); \"inferred\" is for what you worked out")

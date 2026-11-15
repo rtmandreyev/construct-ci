@@ -54,6 +54,19 @@ step:
 
    The critic writes part 1 before it opens part 2. Its blind judgement never sees the history.
 
+   Part 2 also comes as one picture, `step-2/sheet-AB.png`: one view a row, A always in the left
+   column and B in the right, labelled on every panel. `rounds record` sends an answer back once
+   when its vote is named by none of its own criteria and differences while the other version is;
+   relay only that message to the same critic. For a host that asks before every file read,
+   `rounds packet --compact` gives a packet the critic reads in three files: `packet.md` (every
+   text, the ledger included), `sheet-1.png` (part 1's pictures with the references) and
+   `sheet-2-AB.png`.
+
+   **A critic with no workspace** (Antigravity's agentapi starts a conversation with none) must
+   not write its answer outside one: the host stops to ask. It returns the JSON in its reply, or
+   writes it inside the project; you save it as `answer.json` and record it, with its session:
+   `rounds record answer.json --critic-session antigravity:<conversation id>`.
+
    The packet holds only what the critic judges by: the renders, the reference pictures and the
    user's request (`--request`, in the user's words, or `--request-file request.txt` for a long
    one; without it, none). `--reference` takes pictures only (png, jpg, webp, gif) or links:

@@ -174,6 +174,54 @@ def pause(folder, now=None):
     return st
 
 
+def holdout_note(scene_path, folder=None):
+    """For a then-and-now scene, a line when there is nothing to calibrate against (no held-out file beside it, or
+    one with no checks), so the person hears it at the start of the rounds, not first at `calibrate`."""
+    doc = _load(Path(scene_path).parent, Path(scene_path).name, None) if Path(scene_path).is_file() else None
+    if not isinstance(doc, dict) or not (doc.get("history") or {}).get("periods"):
+        return None
+    places = [Path(scene_path).resolve().parent] + ([Path(folder).resolve()] if folder else [])
+    places += [p.parent for p in places]
+    found = next((p / "heldout" / "holdout.json" for p in places if (p / "heldout" / "holdout.json").is_file()), None)
+    checks = None
+    if found:
+        try:
+            got = json.loads(found.read_text(encoding="utf-8"))
+            checks = got.get("checks") if isinstance(got, dict) else None
+        except (OSError, ValueError):
+            checks = None
+    if found and isinstance(checks, list) and checks:
+        return None
+    return ("nothing to calibrate against: %s, so the final check will be 0 of 0. If an independent source exists (a "
+            "later survey, the site's GIS, a rebuild's figures), add it to the dossier and import again before the "
+            "rounds" % ("%s holds no checks" % found if found else "no heldout/holdout.json beside the scene"))
+
+
+def extend_rounds(folder, rounds, now=None):
+    """More rounds, at the person's explicit request, for a run stopped on its round cap: the cap is raised by that
+    many rounds and the run resumes (the time ceiling and the quality stops still apply). Time alone never raises a
+    cap (`extend` refuses it)."""
+    st = state(folder)
+    if not (isinstance(rounds, int) and not isinstance(rounds, bool) and 1 <= rounds <= 12):
+        raise RoundsError("extend by 1 to 12 rounds")
+    if st["status"] == "stopped" and not re.match(r"the \d+-round cap\b", str(st.get("stop", ""))):
+        raise RoundsError("the run stopped on %s: only a run stopped on its round cap takes more rounds"
+                          % st.get("stop"))
+    if not st.get("max_rounds"):
+        raise RoundsError("this run has no round cap to raise")
+    st["max_rounds"] = int(st["max_rounds"]) + rounds
+    if st["status"] == "stopped":
+        st["status"] = "running"
+        st.pop("stop", None)
+    st["extension_reason"] = "%d more round%s at the person's request: the cap is now %d" % (
+        rounds, "" if rounds == 1 else "s", st["max_rounds"])
+    st["last_step_at"] = time.time() if now is None else now
+    _save(folder, STATE, st)
+    with open(Path(folder, LOG), "a", encoding="utf-8") as f:
+        f.write("\n**%s.** The time ceiling and the quality stops still apply.\n" % st["extension_reason"].capitalize())
+    return st
+
+
 def extend(folder, minutes, now=None):
     """Add requested working time, or resume an old no-gain stop below the masterpiece floor.
 
@@ -458,7 +506,97 @@ def _packet_dir(folder, scene_path, n, out):
     return p
 
 
-def packet(folder, scene_path, references=(), request=None, out=None, browser=None, seed=None, now=None):
+def contact_sheet(out_png, panels, cols=2, browser=None, box=(640, 400)):
+    """One picture of labelled panels in a grid ([(label, image path)]), drawn by the headless browser; True when
+    written. A or B on every panel of a pair sheet, the left column always A (found in a Corinth run: a critic read a
+    four-column A|B|A|B grid the wrong way and voted for the version it had just praised the other)."""
+    import base64
+    import html as html_mod
+    from . import render
+    if not panels:
+        return False
+    w, h = box
+    rows = (len(panels) + cols - 1) // cols
+    cells = []
+    for label, path in panels:
+        p = Path(path)
+        kind = "jpeg" if p.suffix.lower() in (".jpg", ".jpeg") else "png"
+        data = base64.b64encode(p.read_bytes()).decode("ascii")
+        cells.append('<figure><figcaption>%s</figcaption><img src="data:image/%s;base64,%s"></figure>' % (
+            html_mod.escape(label), kind, data))
+    page = ("<!doctype html><html><head><meta charset=utf-8><style>html,body{margin:0;background:#0b0710;color:#f1e9f7;"
+            "font:600 18px -apple-system,Arial,sans-serif}main{display:grid;grid-template-columns:repeat(%d,%dpx);gap:8px;"
+            "padding:8px}figure{margin:0}figcaption{height:26px;line-height:26px;padding-left:4px}img{display:block;"
+            "width:%dpx;height:%dpx;object-fit:contain;background:#050205}</style></head><body><main>%s</main><script>"
+            "Promise.all([...document.images].map(i=>i.decode().catch(()=>0))).then(()=>document.body.setAttribute("
+            "'data-ready','1'))</script></body></html>" % (cols, w, w, h, "".join(cells)))
+    tmp = Path(tempfile.mkdtemp(prefix="construct-sheet-"))
+    try:
+        (tmp / "sheet.html").write_text(page, encoding="utf-8")
+        b = render.Browser(cols * (w + 8) + 8, rows * (h + 34) + 8, browser=browser, gpu=False)
+        try:
+            b.open((tmp / "sheet.html").as_uri())
+            b.shot(out_png)
+        finally:
+            b.close()
+        return True
+    except Exception:   # no browser, or it failed: the separate pictures still carry the same views
+        return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
+    """A packet a critic reads in three files, for hosts that ask before every file read: packet.md holds every
+    text (the round's instructions, part 1's packet, the ledger), sheet-1.png part 1's pictures with the
+    references, sheet-2-AB.png the pairs. The step folders stay, for the record; the critic need not open them."""
+    from . import prompts
+    one = Path(pk_dir, "step-1")
+    pics = [(Path(p).stem, p) for p in sorted((one / "renders").glob("*.png"))]
+    pics += [("reference · " + Path(p).stem, p) for p in sorted((one / "references").glob("*"))
+             if Path(p).suffix.lower() in PICTURES]
+    made1 = contact_sheet(Path(pk_dir, "sheet-1.png"), pics, 3, browser)
+    two = Path(pk_dir, "step-2", "sheet-AB.png")
+    made2 = False
+    if pairs and two.is_file():
+        shutil.copyfile(two, Path(pk_dir, "sheet-2-AB.png"))
+        made2 = True
+    part1 = (one / "packet.md").read_text(encoding="utf-8") if (one / "packet.md").is_file() else ""
+    items = json.dumps({"items": [{k: i[k] for k in ("id", "title", "criterion", "severity", "status")} for i in shown]},
+                       indent=1, ensure_ascii=False)
+    text = [prompts.build()["round.md"], "", "## This packet, in three files", "",
+            "- scene_sha256 `%s`" % digest,
+            "- This file holds every text: part 1's packet (below), and the ledger for part 3 (at the end).",
+            "- `sheet-1.png`: part 1's pictures (this version alone), each labelled, with the references labelled "
+            "\"reference\"%s." % ("" if made1 else " (not made here: open step-1/renders/ instead)"),
+            "- `sheet-2-AB.png`: part 2, one view a row, **A in the left column, B in the right**, labelled on every "
+            "panel." if made2 else "- Part 2: none: this is the first version, leave `pairwise` out.",
+            "", "## Part 1: this version's packet", "", part1.replace("renders/", "sheet-1.png: ").replace(
+                "references/", "sheet-1.png: reference "), "", "## Part 3: the ledger", "", "```json", items, "```", ""]
+    Path(pk_dir, "packet.md").write_text("\n".join(text), encoding="utf-8")
+
+
+def vote_contradiction(answer):
+    """A pairwise vote its own lines do not support: the winner is named by no criterion and no difference, while
+    the other version is (the round-11 Corinth critic praised B in its prose and voted A). Blind: it never needs
+    the key. Returns a sentence, or None."""
+    pw = answer.get("pairwise") if isinstance(answer, dict) else None
+    if not isinstance(pw, dict) or pw.get("winner") not in ("A", "B"):
+        return None
+    w = pw["winner"]
+    o = "B" if w == "A" else "A"
+    crit = pw.get("criteria") if isinstance(pw.get("criteria"), dict) else {}
+    diffs = [d for d in pw.get("differences") or [] if isinstance(d, dict)]
+    for_w = sum(1 for v in crit.values() if v == w) + sum(1 for d in diffs if d.get("better") == w)
+    for_o = sum(1 for v in crit.values() if v == o) + sum(1 for d in diffs if d.get("better") == o)
+    if for_w == 0 and for_o > 0:
+        return ("the vote is %s, but every criterion and difference that names a version favours %s (%d of them): "
+                "check the pictures again (A is always the left column) and correct the winner or the lines"
+                % (w, o, for_o))
+    return None
+
+
+def packet(folder, scene_path, references=(), request=None, out=None, browser=None, seed=None, now=None, compact=False):
     """Check the scene in and write the round's one-critic packet. Returns (packet folder, key). The references and
     the request are the run's kept ones unless new ones are given (see _inputs)."""
     from . import critic, diagnose
@@ -522,10 +660,15 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
             two.mkdir(parents=True, exist_ok=True)
             views = sorted({Path(r).name for r in one["renders"]} & {Path(r).name for r in other["renders"]})
             old_is = "B" if new_is == "A" else "A"
+            sheet = []
             for v in views:  # the same picture in other bytes, under a name that says nothing
                 tag = "%04x" % rng.getrandbits(16)
                 _reencode(Path(pk_dir, "step-1", "renders", v), two / ("%s-%s-%s" % (new_is, tag, v)), rng)
                 _reencode(Path(tmp, "renders", v), two / ("%s-%s-%s" % (old_is, tag, v)), rng)
+                name = Path(v).stem
+                sheet += [("A · " + name, two / ("A-%s-%s" % (tag, v))), ("B · " + name, two / ("B-%s-%s" % (tag, v)))]
+            # one picture of the pairs: each row one view, A always left, B always right, labelled on every panel
+            contact_sheet(two / "sheet-AB.png", sheet, 2, browser)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         _save(rd, "key.json", key)
@@ -536,13 +679,18 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
                                                      for i in shown]})
     from . import prompts
     pairs = [] if key is None else views
+    sheet_ab = Path(pk_dir, "step-2", "sheet-AB.png")
     Path(pk_dir, "packet.md").write_text(prompts.build()["round.md"] + "\n## This packet\n\n- scene_sha256 `%s`\n"
                                           "- part 1: step-1/packet.md (this version alone; the references are in "
                                           "step-1/references/)\n- part 2: %s\n"
                                           "- part 3: step-3/ledger.json (%d items)\n" % (
-                                              digest, "step-2/: A-*.png and B-*.png, the same views (%s)" % ", ".join(pairs)
+                                              digest, "step-2/: A-*.png and B-*.png, the same views (%s)%s" % (
+                                                  ", ".join(pairs), "; all of them in step-2/sheet-AB.png, one view a "
+                                                  "row, A in the left column, B in the right" if sheet_ab.is_file() else "")
                                               if pairs else "none: this is the first version, leave `pairwise` out",
                                               len(shown)), encoding="utf-8")
+    if compact:
+        _compact_packet(pk_dir, digest, pairs, shown, browser)
     st = state(folder)
     st["packet"] = str(pk_dir)
     st["packet_sha256"] = _seal(pk_dir)   # sealed: `record` refuses an answer if it changed
@@ -716,7 +864,10 @@ def check(folder, answer):
     RoundsError with every problem; returns a line saying it would be accepted (never the verdict: the pair stays
     blind until it is recorded)."""
     answer = json.loads(json.dumps(answer))
-    _, n, _, _, _, _, _, slip = _checked(folder, answer)
+    st, n, _, _, _, _, _, slip = _checked(folder, answer)
+    vote = vote_contradiction(answer)
+    if vote and n not in st.get("vote_returned", []):
+        raise RoundsError("record would send this answer back once: " + vote)
     return "the answer is valid: `rounds record` would accept it for round %d%s (dry run: nothing written)" % (
         n, "; its scene hash has a slip, which record corrects" if slip else "")
 
@@ -727,6 +878,12 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True, 
     (compact.py: every text file, scene, answer and reference stays as it is)."""
     from . import critic
     st, n, rd, doc, led, key, sealed, slip = _checked(folder, answer)
+    vote = vote_contradiction(answer)
+    if vote and n not in st.get("vote_returned", []):   # sent back once, like any rejected answer
+        st.setdefault("vote_returned", []).append(n)
+        _save(folder, STATE, st)
+        raise RoundsError("sent back once: %s. Relay only this message to the same critic; an answer that keeps the "
+                          "same vote is then recorded as given, the contradiction noted in the log" % vote)
     if sealed:
         st.setdefault("answered", []).append("%d:%s" % (n, sealed))
     if (rd / "round.json").exists():
@@ -843,6 +1000,7 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True, 
              "tie": key is not None and answer["pairwise"]["winner"] == "same", "hash_slip": slip,
              "improvements": [d["evidence"][:160] for d in improvements][:4],
              "regressions": [d["evidence"][:160] for d in regressions][:4], "ledger": line, "added": added,
+             "vote_contradiction": vote,
              "moved": moved, "answer_sha256": answered}
     if not won and key is not None:   # the pick and the scores disagree: the losing version scored higher
         best = next((h for h in st["history"] if h["round"] == st["best_round"]), None)
@@ -1026,6 +1184,8 @@ def _write_log(folder, e, led, stop):
         lines.append("Known limits: " + ", ".join(limits))
     if e.get("contradiction"):
         lines.append("The pick contradicts the scores: %s. Read both answers: the next round should settle it." % e["contradiction"])
+    if e.get("vote_contradiction"):
+        lines.append("The vote contradicted the critic's own lines and was kept after being sent back once: %s." % e["vote_contradiction"])
     if e.get("floor_continues"):
         lines.append("Not stopped after two rounds without a win: %s; rounds and time remain, so the run goes on." % e["floor"])
     if e.get("floor_report"):

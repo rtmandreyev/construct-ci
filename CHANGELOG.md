@@ -87,6 +87,17 @@ for the whole geometry). It stays read-only unless the user gives it a folder (`
 Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and
 `construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
 
+**From the Corinth run on Gemini 4 Hydrogen.** A pairwise packet also carries `step-2/sheet-AB.png`, one view a row,
+A always in the left column and B in the right, labelled on every panel; `rounds record` sends an answer back once
+when its vote is named by none of its own criteria and differences while the other version is (then keeps it,
+noted). `rounds packet --compact` gives a critic three files to read (one text, two contact sheets) for hosts that
+ask before every file read. A then-and-now run with nothing held out says so at `dossier import` and `rounds
+start`, not first at `calibrate`. `rounds extend --rounds N` raises the cap of a run stopped on it, when asked;
+time alone still never does. A source a part counts only through a basis fact is listed with it (`via_basis`).
+`rounds change --dir run D3 "..."` works with `--dir` first. `explain` lists buried parts as hidden inside another
+part, not as defects, so it and `check --fit` agree. The skills say a critic with no workspace (an agentapi
+conversation) returns its JSON in its reply.
+
 **Long runs stay small.** Once a round is recorded, `rounds record` turns its packet's renders and the renders of every
 checkpoint but the best round's into JPEG previews of the same base name (longest side 800 px), with ffmpeg or the
 headless browser; every scene, answer, score, ledger, packet text and reference stays, and `compacted.json` keeps

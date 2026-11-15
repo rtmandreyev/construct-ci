@@ -1482,7 +1482,10 @@ def _round_answer(folder, n, win=True, fixed=(), inexpressible=(), scores=None, 
         diffs = [{"better": new, "criterion": "proportions", "parts": ["body"], "evidence": "lower"}]
         if regress:
             diffs.append({"better": old, "criterion": "identity", "parts": ["body"], "evidence": "lost the seam"})
-        ans["pairwise"] = {"winner": new if win else old, "criteria": {k: "same" for k in tiers.CRITERIA}, "differences": diffs}
+        crit = {k: "same" for k in tiers.CRITERIA}
+        if not win:   # a lost round's own lines name the version it voted for (else `record` sends it back once)
+            crit["silhouette"] = old
+        ans["pairwise"] = {"winner": new if win else old, "criteria": crit, "differences": diffs}
     led = rounds.ledger(folder)
     items = [i for i in led["items"] if i["status"] != "known-limit"]
     ans["reconcile"] = {"items": [{"id": i["id"], "status": "fixed" if i["id"] in fixed else "inexpressible"

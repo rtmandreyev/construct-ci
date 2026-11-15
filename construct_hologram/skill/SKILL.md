@@ -175,7 +175,9 @@ if no browser is available, say so and deliver the HTML without captures.
    Antigravity conversation started through agentapi, a subagent with its own session) is
    recorded so it counts: `rounds record answer.json --critic-session antigravity:<conversation
    id> --critic-session-model <model>`, or `metrics --session host:id --model <id> --role
-   builder|critic`. A plan-quota share the user reads on a host's own page goes in as `metrics
+   builder|critic`. A critic with no workspace (an agentapi conversation) returns its JSON in its
+   reply or writes inside the project, never outside it; you save it as `answer.json`. A host that
+   asks before every file read gets `rounds packet --compact` (three files). A plan-quota share the user reads on a host's own page goes in as `metrics
    --note "Antigravity weekly Gemini quota: 6%" --note-host antigravity`.
 
 ## A construct that assembles across a track (film mode)

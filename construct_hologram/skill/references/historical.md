@@ -221,7 +221,9 @@ Each part's rank, from its state, certainty, sources and band:
 2. directly measured or documented historical evidence (both axes `verified` or `user_supplied`);
 3. high-confidence reconstruction: traced, with a tight band (within 5% of the part's largest size);
 4. reconstruction supported by several indirect sources (traced with a wider band; or inferred from two or more
-   sources);
+   sources). The sources counted are the part's own, its `history.sources`, its analogy's, and those of the facts
+   in its `basis`; a source counted only through a basis fact is listed in the compiled part as `via_basis`
+   (`{source, fact}`), so a rank it raises is never hidden;
 5. by analogy (the weaker axis is `analogy`);
 6. lower-confidence inference (inferred, from one source or a stated fact);
 7. illustrative or design-dependent (decorative, or designed with nothing cited).

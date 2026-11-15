@@ -252,6 +252,9 @@ def _rounds(args):
                     if st["tier"] == "timeboxed" else "active time") if st.get("limit_seconds") else
                 "stops only after 2 rounds without a win (or every criterion 3): no round cap, no time ceiling, so "
                 "report every round and let the user stop it"))
+            note = rounds.holdout_note(a[0], folder if args.dir != "." else None)
+            if note:
+                sys.stdout.write("WARNING: " + note + "\n")
         elif args.action == "change":
             if len(a) != 2:
                 raise rounds.RoundsError("usage: construct rounds change D3 \"what changed\"")
@@ -260,7 +263,7 @@ def _rounds(args):
                 sorted({c["ledger"] for c in st["changes"]}))))
         elif args.action == "packet":
             scene = rounds.scene_of(folder)
-            pk, key = rounds.packet(folder, scene, args.reference, request, args.out)
+            pk, key = rounds.packet(folder, scene, args.reference, request, args.out, compact=args.compact)
             sys.stdout.write("round packet: %s (part 1 this version%s, part 3 the ledger)\nGive it to ONE fresh critic "
                              "started in that folder, or `construct rounds run --base-url ...`; then:\n"
                              "  construct rounds record answer.json\n" % (pk, "" if key is None else ", part 2 the pair"))
@@ -293,9 +296,13 @@ def _rounds(args):
                 sys.stdout.write(rounds.summary(e) + "\n")
             else:
                 sys.stdout.write("round %d recorded (%s); details in rounds.md\n" % (e["round"], "kept" if e["kept"] else "reverted"))
+        elif args.action == "extend" and args.rounds is not None:   # more rounds past the cap, asked for by the person
+            st = rounds.extend_rounds(folder, args.rounds)
+            sys.stdout.write("extended: %s; round %d is next\n" % (st["extension_reason"], st["round"]))
         elif args.action == "extend":   # more working time, when the person asks for it
             if len(a) != 1 or not a[0].isdigit():
-                raise rounds.RoundsError("usage: construct rounds extend MINUTES (asked for by the person)")
+                raise rounds.RoundsError("usage: construct rounds extend MINUTES, or extend --rounds N for a run stopped "
+                                         "on its round cap (asked for by the person)")
             st = rounds.extend(folder, int(a[0]))
             sys.stdout.write("extended: the ceiling is now %d minutes; round %d is next\n" % (st["limit_seconds"] // 60, st["round"]))
             if st.get("extension_reason"):
@@ -445,6 +452,11 @@ def add_commands(sub):
     p.add_argument("--request-file", help="start/packet: read the request from this text file (a long request)")
     p.add_argument("--out", help="packet: the packet folder (default: packets/round-NN/ in the run's folder, kept)")
     p.add_argument("--dry-run", action="store_true", help="record: check the answer as record would; write nothing")
+    p.add_argument("--compact", action="store_true", help="packet: a packet the critic reads in three files (packet.md "
+                                                           "with every text, sheet-1.png, sheet-2-AB.png), for hosts "
+                                                           "that ask before each file read")
+    p.add_argument("--rounds", type=int, help="extend: raise the round cap of a run stopped on it by this many rounds "
+                                                "(1 to 12, asked for by the person)")
     p.add_argument("--critic-session", help="record: the critic's own session, host:id (antigravity:<conversation id>, "
                                             "claude-code:<session id>, codex:<id>, hermes:<id>), so its tokens count "
                                             "toward the project")
@@ -873,14 +885,15 @@ def run(args):
             cal = json.loads(Path(args.calibration).read_text()) if args.calibration else None
             qs = Path(args.questions).read_text() if args.questions and Path(args.questions).exists() else None
             ir = json.loads(Path(args.import_report).read_text()) if args.import_report and Path(args.import_report).exists() else {}
-            defects = None if args.no_fit else history.fit_defects(s, max(40, min(600, args.cells)))
+            hidden = []
+            defects = None if args.no_fit else history.fit_defects(s, max(40, min(600, args.cells)), hidden)
             reasons = {}
             if args.defects and Path(args.defects).exists():   # "- part-id: why it stays" lines
                 for line in Path(args.defects).read_text().splitlines():
                     m = re.match(r"\s*[-*]\s*([^:]+):\s*(.+)", line)
                     if m:
                         reasons[m.group(1).strip()] = m.group(2).strip()
-            text = history.explain(s, scene_mod.compile_scene(s), cal, qs, ir.get("no_holdout"), defects, reasons)
+            text = history.explain(s, scene_mod.compile_scene(s), cal, qs, ir.get("no_holdout"), defects, reasons, hidden)
             if args.out:
                 _write(args.out, text, True)
             sys.stdout.write(text)
