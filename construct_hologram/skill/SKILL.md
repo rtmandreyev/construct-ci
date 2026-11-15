@@ -169,6 +169,13 @@ if no browser is available, say so and deliver the HTML without captures.
 Only when the user asks for a film or video of a construct assembling to music, or hands you a
 track for it ("make a construct of X that assembles across this track"). Otherwise ignore this.
 
+**Historical subject?** First read the canonical [then-and-now checklist](references/historical.md):
+plan/budget → measured dossier → pre-register and sealed extraction by a separate agent → build THEN/NOW and
+judged rounds → freeze map and calibrate → explain/report. The builder never writes or reads truth values before
+the check. Audit citations per key, record blindness and lineage, preserve dated addenda, and separate
+blind/non-blind results. Film is not a shortcut around the checklist. A rejected critic answer gets only the
+validator's message to the same critic, once; then a fresh critic on the unchanged sealed packet.
+
 1. **Author the construct as usual**, with the loop above. Keep its own assembly short (at most 20 s);
    the film sets the long one.
 2. **Measure the track:** `python3 TOOLS audio track.wav --out audio.json` (add `--voice vocals.wav`
@@ -294,14 +301,31 @@ first version made and checked by software, not yet built by a person; print one
 ## A historical reconstruction (historical mode)
 
 Only when the user asks for a ruin in its states, a place as it stood at a date, or a historical reconstruction
-by name: it costs more research and time than a construct. **In order, skipping nothing:** say the plan and its cost
-and wait for a go; research the dossier; hold out the values measured on any later rebuild or survey
-(`dossier/ground_truth.json`: `dossier import` refuses a dossier that mentions one and holds nothing out, unless
-`--no-holdout "<why>"`); import; build THEN and NOW; write `ground-truth/map.json` (each check's endpoints) before
-`calibrate --json ground-truth/calibration.json`; finish with `explain scene.json --calibration ... --questions
-dossier/open_questions.md`, whose fixed outline (each period's grade, the check, the open questions) is your report. A source-based reconstruction, every claim marked by
-how it is known. First a dossier (sources with their rights, published dimensions as facts with a `tolerance`,
-plans, openly licensed photographs, the open questions), then the construct:
+by name. Read the canonical [then-and-now checklist](references/historical.md)
+first; it applies to films too. **In order, skipping nothing:**
+
+1. **Plan/budget:** name the subject, THEN date, NOW, minimal context, source pair, masterpiece cost and rounds;
+   wait for go (unless given). Fast is a labelled draft with every check step, only no rounds.
+2. **Research dossier:** measured reports/plans before photos; sources, dates, rights, dimensions, tolerances,
+   endpoints and open questions. Audit every build source's citations for held-out figures, per key.
+3. **Pre-register/seal:** register source pair, endpoints and bands before exposure; allow append-only dated
+   addenda. A separate extraction agent writes `dossier/ground_truth.json`, imports the split, and hands back
+   only sanitized build inputs and a value-free check manifest. The builder never writes or reads truth values
+   or the unsplit dossier before checking. Record `blind`, `blind_reason` and `lineage` per check; set quoted
+   figures aside before exposure, otherwise mark the affected keys non-blind. No independent pair: say why and
+   use `--no-holdout`, never call build-value consistency checks independent validation.
+4. **Build THEN/NOW and rounds:** import sanitized input; model the actual ruin, grade size/shape separately,
+   check fit, show both periods; one fresh critic per round until the stop rules and masterpiece floor.
+5. **Map/check:** freeze scene, bands and `ground-truth/map.json` (endpoints, periods, unbuilt spans) before
+   `calibrate --json ground-truth/calibration.json`. Never retune to pass; separate blind/non-blind/unknown results.
+6. **Explain/deliver:** `explain scene.json --calibration ... --questions dossier/open_questions.md` with the
+   import report and known defects; report period grades, results and lineage, open questions and completed steps.
+   An earlier stop is a draft, not a finished masterpiece. A reconstruction is an evidence-shaded hypothesis,
+   never the scholarly record.
+
+On rejected critic JSON, relay only the validator's message to the same critic, once; a second rejection goes
+to a fresh critic with the unchanged sealed packet and no previous answer or author coaching (see rounds).
+The historical layer records:
 - `history.periods`, earliest first: THEN (the named date, "c. 540 BC"), any dated period between, NOW last
   (what survives today). Every part says `history.state`: `surviving`, `lost`, `restored` or `later`; a lost or
   restored part carries `band_m`, its error band from its source's precision.

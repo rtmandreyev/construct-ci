@@ -69,11 +69,16 @@ step:
    Once written, the packet is sealed: its files are read-only and its hash is in `state.json`.
 3. **The critic.** Give a fresh critic the packet folder and nothing else: a subagent, one
    delegated task (in Hermes, one child a round fits its two-child budget). Save its answer outside the packet folder.
-   The critic and the author do not talk until the answer is recorded: no questions, no
-   explanations, no second thoughts after a word from the author.
+   The critic and the author do not discuss the judgement: no questions, explanations or coaching.
+   The only pre-record contact allowed is the validator-only correction below.
 4. **`construct rounds record answer.json`.** `--dry-run` first checks the answer exactly as
-   `record` would and writes nothing: fix what it names (the critic's own extra notes, a
-   `notes` string or other keys beside its judgement, are kept, not refused). It refuses an answer when the packet changed
+   `record` would and writes nothing. **On validator rejection, relay only the validator's message to the
+   same critic, once**, using the unchanged sealed packet. Do not edit the answer yourself, suggest scores,
+   invent defects or add author commentary. If that retry is rejected, discard the unrecorded answer and give
+   the unchanged packet to a fresh critic with no earlier answer or commentary. If the original critic is
+   unavailable, use a fresh critic directly. Packet-integrity failures need a valid packet restored or
+   regenerated, not coaching around the validator. The critic's own extra notes (a `notes` string or other
+   keys beside its judgement) are kept, not refused. It refuses an answer when the packet changed
    after it was written (or is gone), and a packet is answered once: a recorded blind verdict is
    not rewritten (the checkpoint's `round.json` is read-only, its hash is in the round's history,
    and `rounds report` names a round whose answer was edited afterwards). A new answer needs a

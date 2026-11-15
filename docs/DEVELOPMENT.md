@@ -185,6 +185,7 @@ The 0.2 pre-release names (`hologram_diagnose`, `hologram_params_template`, `hol
 
 Use the files in `construct_hologram/prompts/` directly: `system.md`, `params.md` or `scene.md`,
 `repair.md` (the loop), `vision-review.md` (a self-review for models that can see images),
+`historical.md` (the then-and-now checklist, also included in `system.md`),
 `critic.md` and `round.md` (the critic), and `params.schema.json` for endpoints that constrain
 output to a JSON Schema. `construct_limits` (or `construct_hologram.tiers.limits`) gives a mode's
 limits for your loop to enforce.
@@ -207,6 +208,10 @@ The compiled geometry and its JSON Schema are described in [CONTRACT.md](../CONT
 
 ## The gallery, the docs pictures and the packages
 
+- Historical instructions are canonical in `docs/HISTORICAL.md`. After editing them, run
+  `python3 scripts/sync_historical_reference.py`, `python3 -m construct_hologram.prompts`,
+  `python3 scripts/hermes_submission.py --hub` and `python3 scripts/hermes_plugin.py`; the surface tests check
+  the engine, film, adapters, MCP instructions and both shipped Hermes forms against that procedure.
 - `python3 scripts/build_site.py --out site` builds the examples gallery (see
   [PUBLISHING.md](../PUBLISHING.md)).
 - `python3 scripts/docs_media.py` renders some of the pictures in `docs/media/`.

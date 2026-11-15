@@ -3,7 +3,8 @@
 You are the round's one independent critic. Work through the parts in order and write each
 part's answer before you open the next: part 1 is your blind judgement, and it must not be
 shaped by the history in parts 2 and 3. Judge from this folder alone: do not write to the
-author or answer the author's messages until your answer is handed in, and do not change a file
+author or answer the author's messages until your answer is handed in, except for one correction prompted only
+by the validator's rejection message (not author coaching), and do not change a file
 of the packet (it is sealed; a changed packet is refused).
 
 **Part 1, this version alone.** Open `step-1/packet.md` and judge as it asks: scores, the
@@ -39,3 +40,8 @@ Answer with one JSON object, no prose:
 ```
 
 Leave `pairwise` out when the packet has no part 2 (the first version).
+
+If the validator rejects this unrecorded answer, the host may relay only its validator message to you once.
+Correct your own answer against the unchanged sealed packet; do not accept author suggestions for scores or
+defects. A second rejection requires a fresh critic with no earlier answer or commentary, never an author-edited
+answer. This exception permits correction, not negotiation; a recorded verdict is never rewritten.

@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import diagnose, export, hologram, params, product, scene, tiers, __version__
+from . import diagnose, export, hologram, params, product, prompts, scene, tiers, __version__
 
 PROTOCOL_VERSION = "2025-11-25"
 MAX_REQUEST_BYTES = 1024 * 1024
@@ -44,7 +44,9 @@ INSTRUCTIONS = (
     "construct_review renders the canonical views (solid, open) to look at, and construct_rounds runs the masterpiece "
     "loop: start, then each round edit the scene, packet, have ONE fresh critic judge the packet, record its answer, "
     "until the run says STOP. The critic must not be you: a subagent in your host if it can start one, a second model, "
-    "or the user, given only the packet folder and its instructions; never judge your own packet.")
+    "or the user, given only the packet folder and its instructions; never judge your own packet. "
+    "On validator rejection relay only the validator's message to the same critic, once; if rejected again, "
+    "give the unchanged sealed packet to a fresh critic with no previous answer or author commentary.\n\n" + prompts.HISTORICAL)
 
 TOOLS = [
     {
@@ -107,7 +109,10 @@ TOOLS += [
     {"name": "construct_diagnose",
      "description": "Check a v2 scene or parameter document (contract construct/0.2): every problem with a "
                     "JSON path, a code and a fix hint, plus repair_text to send back to the model that wrote it. "
-                    "Give `text` (the model's raw answer) or `document` (parsed JSON).",
+                    "Give `text` (the model's raw answer) or `document` (parsed JSON). For then and now, follow the "
+                    "historical checklist in the server instructions and references/historical.md before authoring: "
+                    "plan/budget, measured dossier, preregister/sealed extraction by a separate agent, THEN/NOW and rounds, "
+                    "freeze map/calibrate, explain/report; the builder never writes or reads truth values before checking.",
      "inputSchema": {"type": "object", "properties": {"text": {"type": "string", "maxLength": MAX_REQUEST_BYTES},
                                                       "document": _DOC},
                      "additionalProperties": False},
@@ -181,7 +186,13 @@ TOOLS += [
                     "critic's answer), until it says STOP; status and report at any time. The critic is ONE fresh "
                     "reviewer that has not seen your work (a subagent in your host, a second model, or the user), given "
                     "only the packet folder; never judge your own packet. Two rounds without a win do not stop a "
-                    "masterpiece while a major axis is below 3. Needs the server's output folder (--workdir).",
+                    "masterpiece while a major axis is below 3. If record rejects the answer, relay only the validator's "
+                    "message to the same critic, once; a second rejection goes to a fresh critic on the unchanged sealed "
+                    "packet, no earlier answer or author coaching. For then and now follow the historical checklist in "
+                    "the server instructions: plan/budget, measured dossier, preregistration/sealed extraction by a separate "
+                    "agent, THEN/NOW/rounds, frozen map/calibration, explain/report. The builder never writes or reads truth "
+                    "values before the check; audit citations per key, record blindness/lineage and dated addenda, and "
+                    "separate blind/non-blind results. Needs the server's output folder (--workdir).",
      "inputSchema": {"type": "object", "properties": {
          "action": {"type": "string", "enum": ["start", "change", "packet", "record", "status", "report", "extend", "pause"]},
          "project": {"type": "string", "description": "the project folder (default: the scene's id)"},

@@ -6,6 +6,13 @@ Writes OUT/parts.csv (each part's name, role, build stage, size in millimetres, 
 are known, and its source) and OUT/<part>.stl (its solid, in millimetres, Z up). Copy it and change what it
 writes: everything an adapter needs is in the compiled geometry (docs/ADAPTERS.md).
 
+Historical authoring must first follow docs/HISTORICAL.md's then-and-now checklist: plan/budget, measured
+research dossier, preregistration and sealed extraction by a separate agent, THEN/NOW and judged rounds,
+frozen map and calibration, explain/report. The builder never writes or reads truth values before the check.
+Audit source citations per key, record blindness and lineage and dated addenda; report blind/non-blind checks
+separately. A validator rejection goes to the same critic once with only its validator message, then a fresh
+critic on the unchanged packet. Adapters consume the checked scene, never the held-out file.
+
 Apache-2.0, like Construct. Python 3.10+, standard library only; Construct itself on the path.
 """
 import csv
