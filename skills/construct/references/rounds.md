@@ -147,7 +147,8 @@ every round, so the user can stop it at any time.
 Then `python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds report` appends the final report to `rounds.md`: the best round, the
 curve, the minutes, the open defects and the known limits. Deliver the best round: it is the
 working scene, with its round history in `authoring.rounds`. `construct.html` shows the
-timeline, and `review` writes it as `rounds.png`.
+timeline, and `review` writes it as `rounds.png` for your own review. A critic's packet never holds it: its
+pictures are built from the scene without its rounds, verdicts or next steps, so the critic judges blind.
 
 ## Resume (usage limits are expected)
 

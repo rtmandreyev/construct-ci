@@ -89,7 +89,11 @@ each example's hero, each world's still, the index's 2:1 hero, by absolute addre
 example's own one-line summary as the description. A page built with `construct build` carries its title and
 summary, and no picture, since it does not know where it will be published.
 
-**Fixes.** The renderer's headless browser removes its profile folder when it closes, and sweeps the ones killed
+**Fixes.** **The critic's packet is blind again**: since the rounds loop began, `rounds packet` included the
+review still `rounds.png`, which draws the run's whole history (each round kept or reverted, the best, the minutes,
+the previous critic's top requests). A packet now holds no timeline picture, and its renders are built from the
+scene without its rounds, verdicts and next steps, so no still can show them; the author's own review keeps it.
+The renderer's headless browser removes its profile folder when it closes, and sweeps the ones killed
 runs left behind (64 folders, 103 MB, were found in one temporary folder).
 
 ## 1.3.2 — 2026-11-13

@@ -469,7 +469,7 @@ def _url(html_path, **params):
 SHEETS = ("assembly", "views", "life", "motion", "provenance")
 
 
-def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS, browser=None):
+def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS, browser=None, rounds=True):
     """Capture the review set: contact sheets (assembly, views, life, motion, provenance),
     a still of the reduced-motion state, a still of each of the scene's own views, the solid
     view and a labelled hero once assembled and opened. Returns the written paths."""
@@ -505,8 +505,9 @@ def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS,
             p = out / "solid.png"
             b.shot(p)
             written.append(str(p))
-        if b.evaluate("JSON.stringify(((HOLOGRAM_GEOMETRY.provenance || {}).authoring || {}).rounds || [])") != "[]":
-            # the improvement rounds' timeline, over the still (`construct rounds` recorded them)
+        if rounds and b.evaluate("JSON.stringify(((HOLOGRAM_GEOMETRY.provenance || {}).authoring || {}).rounds || [])") != "[]":
+            # the improvement rounds' timeline, over the still (`construct rounds` recorded them): the author's own
+            # review only, never a critic's packet (it lists every round, its result and the last critic's requests)
             b.open(_url(html_path, motion="reduced", ui=0, capture=1, rounds=1))
             p = out / "rounds.png"
             b.shot(p)

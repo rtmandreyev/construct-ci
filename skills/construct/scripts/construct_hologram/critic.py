@@ -21,6 +21,7 @@ author can never write those outcomes without it (the audit's `self-graded`).
 """
 
 import json
+import shutil
 from pathlib import Path
 
 from . import tiers
@@ -189,6 +190,20 @@ def check_views(doc, refs):
                           % (", ".join(repr(v) for v in unknown), ", ".join(list(VIEWS) + sorted(known - set(VIEWS)))))
 
 
+# what a scene records of its own making: earlier rounds, critics' verdicts, comparisons, the author's next steps.
+# A critic judges blind, so none of it reaches a packet, in a picture or in text.
+HISTORY_KEYS = ("rounds", "critic", "compare", "outcome", "next", "review_rounds")
+
+
+def blind_scene(doc):
+    """The scene a critic's renders are built from: its authoring without the run's history (the same object when
+    there is nothing to remove, or for a world, whose constructs are read from its own folder)."""
+    a = doc.get("authoring") if isinstance(doc, dict) else None
+    if doc.get("format") == "construct-world" or not isinstance(a, dict) or not set(a) & set(HISTORY_KEYS):
+        return doc
+    return dict(doc, authoring={k: v for k, v in a.items() if k not in HISTORY_KEYS})
+
+
 def packet(scene_path, out_dir, references=(), request=None, width=1280, height=800, browser=None, summary=True):
     """Render what the critic looks at and write packet.md / packet.json; returns the packet dict.
 
@@ -207,11 +222,22 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
         scene["authoring"] = doc["authoring"]
     check_views(doc, parse_references(references))   # before the (slow) build
     build_dir = out / "build"
-    studio.build(str(scene_path), str(build_dir))
+    blind = blind_scene(doc)
+    if blind is doc:   # nothing to hide (or a world, built from its own folder)
+        studio.build(str(scene_path), str(build_dir))
+    else:   # built from a copy without the run's history, its artwork read from the scene's own folder
+        copy = out / "build-scene" / Path(scene_path).name
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_text(json.dumps(blind, ensure_ascii=False), encoding="utf-8")
+        try:
+            studio.build(str(copy), str(build_dir), asset_root=str(Path(scene_path).resolve().parent))
+        finally:
+            shutil.rmtree(copy.parent, ignore_errors=True)
     html = studio.page_in(build_dir)
     refs = parse_references(references)
     views = sorted({v for v, _ in refs if v and v != "hero"} | {"front", "side", "top"})
-    shots = render.review(html, str(renders), width, height, sheets=("views", "assembly"), browser=browser)
+    shots = render.review(html, str(renders), width, height, sheets=("views", "assembly"), browser=browser,
+                          rounds=False)
     shots += render.stills(html, str(renders), views, width, height, browser=browser)
     names = {Path(p).name for p in shots}
     pairs = [{"view": v or "hero", "reference": r, "render": "renders/%s" % ("hero.png" if (v or "hero") == "hero"

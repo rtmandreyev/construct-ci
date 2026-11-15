@@ -3066,6 +3066,44 @@ class BrowserProfiles(unittest.TestCase):
             shutil.rmtree(old, ignore_errors=True)
 
 
+class BlindPackets(unittest.TestCase):
+    """A critic's packet carries none of the run's history: no timeline picture, and a page built without the
+    rounds, verdicts and next steps the scene records, so no still can show them."""
+
+    def test_the_packet_page_holds_no_history_and_asks_for_no_timeline(self):
+        from unittest import mock
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        doc.setdefault("authoring", {"tier": "masterpiece", "research": "not_needed"})
+        doc["authoring"]["rounds"] = [{"round": 1, "result": "baseline", "minutes": 3.0, "changes": [],
+                                       "summary": "SECRET-ROUND-ONE"},
+                                      {"round": 2, "result": "kept", "minutes": 4.0, "changes": ["D1"],
+                                       "summary": "SECRET-ROUND-TWO"}]
+        doc["authoring"]["next"] = ["SECRET-NEXT-STEP"]
+        seen = {}
+
+        def review(html, out, *a, **kw):
+            seen["rounds"] = kw.get("rounds", True)
+            seen["page"] = Path(html).read_text(encoding="utf-8")
+            return []
+        with tempfile.TemporaryDirectory() as d:
+            scene_path = Path(d, "cd.json")
+            scene_path.write_text(json.dumps(doc))
+            with mock.patch.object(render, "review", review), mock.patch.object(render, "stills", lambda *a, **k: []):
+                pk = critic.packet(str(scene_path), str(Path(d, "pk")), summary=False)
+            self.assertIs(seen["rounds"], False)                     # the timeline still is never asked for
+            for marker in ("SECRET-ROUND-ONE", "SECRET-ROUND-TWO", "SECRET-NEXT-STEP"):
+                self.assertNotIn(marker, seen["page"])               # nor is the history in the page a still is taken of
+                for f in Path(d, "pk").rglob("*"):
+                    if f.is_file() and f.suffix in (".md", ".json", ".html"):
+                        self.assertNotIn(marker, f.read_text(encoding="utf-8"), f)
+            self.assertEqual(pk["scene_sha256"], tiers.critic_hash(doc))   # the answer still binds the real scene
+            self.assertFalse(Path(d, "pk", "build-scene").exists())
+            self.assertIn("SECRET-ROUND-ONE", scene_path.read_text())     # the scene itself is untouched
+        plain = {"format": "construct-scene", "authoring": {"tier": "fast", "research": "done"}}
+        self.assertIs(critic.blind_scene(plain), plain)               # nothing to hide: built from the file as it is
+        self.assertEqual(set(critic.blind_scene(doc)["authoring"]) & set(critic.HISTORY_KEYS), set())
+
+
 @unittest.skipUnless(render.find_browser() and os.environ.get("HOLOGRAM_SKIP_CAPTURE") != "1",
                      "no Chromium-family browser (or HOLOGRAM_SKIP_CAPTURE=1)")
 class Capture(unittest.TestCase):
@@ -3119,7 +3157,15 @@ class Capture(unittest.TestCase):
             self.assertTrue(Path(d, "checkpoints", "round-03", "hero.png").exists())
             studio.build(str(scene_path), str(Path(d, "out")))
             paths = render.review(str(Path(d, "out", "construct.html")), str(Path(d, "out", "review")), 640, 400, sheets=())
-            self.assertIn("rounds.png", {Path(p_).name for p_ in paths})
+            self.assertIn("rounds.png", {Path(p_).name for p_ in paths})   # the author's own review keeps the timeline
+            # a critic never sees it: no packet holds the round timeline, by name or in a pair, from round 2 on, when
+            # the working scene carries it (Sol found rounds.png in its packets, the whole history drawn on it)
+            self.assertTrue(json.loads(scene_path.read_text())["authoring"]["rounds"])
+            for folder in (Path(d, "pk1"), Path(d, "pk2"), Path(d, "packets", "round-03")):
+                names = [p_.name for p_ in folder.rglob("*")]
+                self.assertFalse([n_ for n_ in names if "rounds" in n_ and n_.endswith(".png")], folder)
+                self.assertFalse(any(n_.endswith("timeline.json") and "rounds" in Path(folder, n_).read_text()
+                                     for n_ in names if n_.endswith(".json") and Path(folder, n_).exists()), folder)
 
 
     def test_review_produces_non_empty_images(self):
