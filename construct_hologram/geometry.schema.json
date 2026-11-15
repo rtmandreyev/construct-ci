@@ -29,6 +29,17 @@
    "maxItems": 4,
    "description": "top-left, top-right, bottom-right, bottom-left as seen from outside; for a label the first edge is the direction the text runs"
   },
+  "scopeBounds": {
+   "type": ["object", "null"],
+   "additionalProperties": false,
+   "required": ["min", "max", "center", "radius"],
+   "properties": {
+    "min": {"$ref": "#/$defs/vec3"},
+    "max": {"$ref": "#/$defs/vec3"},
+    "center": {"$ref": "#/$defs/vec3"},
+    "radius": {"type": "number", "minimum": 0}
+   }
+  },
   "phase": {
    "type": "number",
    "minimum": 0,
@@ -656,16 +667,18 @@
    ],
    "additionalProperties": false
   },
+  "subject_bounds": {"$ref": "#/$defs/scopeBounds"},
+  "context_bounds": {"$ref": "#/$defs/scopeBounds"},
   "stages": {
    "type": "array",
-   "maxItems": 8,
+   "maxItems": 1024,
    "items": {
     "type": "object",
     "properties": {
      "stage": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 1023
      },
      "index": {
       "type": "integer",
@@ -728,9 +741,12 @@
      "stage": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 1023
      },
      "floating": {
+      "type": "boolean"
+     },
+     "context": {
       "type": "boolean"
      },
      "shape": {

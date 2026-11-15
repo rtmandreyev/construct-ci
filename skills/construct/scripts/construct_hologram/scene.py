@@ -678,7 +678,7 @@ _SHAPE_KEYS = {
     "marker": {"type", "sprite", "size_px"},
 }
 PART_KEYS = {"id", "label", "role", "shape", "at", "rotate", "scale", "certainty", "basis", "source",
-             "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy"}
+             "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy", "context"}
 PART_REQUIRED = {"id", "role", "shape", "certainty", "stage"}
 
 
@@ -989,6 +989,8 @@ def _validate_into(c, scene):
             motions += count
         if "floating" in p and not isinstance(p["floating"], bool):
             c.err(w + ".floating", "expected true or false")
+        if "context" in p and not isinstance(p["context"], bool):
+            c.err(w + ".context", "expected true or false (surroundings, not part of the subject)")
         if "artwork" in p:
             _artwork_check(c, p, asset_ids, slots, w + ".artwork")
     if instances > MAX_INSTANCES:
@@ -1202,7 +1204,9 @@ def _animation_check(c, an, pr):
     if not c.keys(an, {"assembly", "idle", "camera", "reduced_motion"}, set(), w):
         return
     asm = an.get("assembly", {})
-    if c.keys(asm, {"style", "seconds", "interference"}, set(), w + ".assembly"):
+    if c.keys(asm, {"style", "seconds", "interference", "order"}, set(), w + ".assembly"):
+        if "order" in asm:
+            c.choice(asm["order"], ("structural", "evidence", "build"), w + ".assembly.order")
         if "style" in asm:
             c.choice(asm["style"], ASSEMBLY, w + ".assembly.style")
         if "seconds" in asm:
@@ -1731,6 +1735,25 @@ def cross_section(p):
     return None
 
 
+def part_bounds(parts):
+    """Bounds of compiled parts, including every transformed repeat/mirror copy; None for an empty scope."""
+    boxes = [b for p in parts for b in p.get("instances", [])]
+    if not boxes:
+        return None
+    lo = [min(b["min"][k] for b in boxes) for k in range(3)]
+    hi = [max(b["max"][k] for b in boxes) for k in range(3)]
+    return {"min": lo, "max": hi, "center": [(lo[k] + hi[k]) / 2 for k in range(3)],
+            "radius": 0.5 * math.sqrt(sum((hi[k] - lo[k]) ** 2 for k in range(3)))}
+
+
+def assembly_order(scene):
+    """Buildings assemble structurally; other historical subjects retain the optional evidence narrative.
+    `build` explicitly preserves authored stages. Evidence ranks never change the structural geometry phases."""
+    default = "structural" if scene["subject"]["category"] == "architecture" else (
+        "evidence" if isinstance(scene.get("history"), dict) else "build")
+    return ((scene.get("animation") or {}).get("assembly") or {}).get("order", default)
+
+
 def compile_scene(scene, solid=False):
     """Validate and compile; raises SceneError listing every problem.
 
@@ -1803,6 +1826,8 @@ def compile_scene(scene, solid=False):
                  "joint": joint_of.get(part["id"], -1)}
         if isinstance(part["certainty"], dict):
             pinfo["certainty_axes"] = {"size": part["certainty"]["size"], "shape": part["certainty"]["shape"]}
+        if "context" in part:
+            pinfo["context"] = part["context"]
         if part.get("analogy"):
             pinfo["analogy"] = {"of": part["analogy"]["of"], "strength": part["analogy"]["strength"]}
         if historical:
@@ -1811,7 +1836,7 @@ def compile_scene(scene, solid=False):
         if level is not None:
             pinfo["evidence"] = level
         sprite_px = part["shape"].get("size_px", 5 if part["shape"]["type"] == "points" else 9)
-        for inst_i, (xf, phase, mirrored, carry) in enumerate(_instances(part)):
+        for inst_i, (xf, motion_phase, mirrored, carry) in enumerate(_instances(part)):
             slot = -1
             if part.get("motion"):
                 mo = part["motion"]
@@ -1832,7 +1857,7 @@ def compile_scene(scene, solid=False):
                                 "rpm": mo.get("rpm", 0.0), "degrees": mo.get("degrees", 0.0),
                                 "distance": mo.get("distance", 0.0), "period": mo.get("period", 1.0),
                                 "amount": mo.get("amount", 0.0),
-                                "phase": (mo.get("phase", 0.0) + phase) % 1.0, "part": part["id"]})
+                                "phase": (mo.get("phase", 0.0) + motion_phase) % 1.0, "part": part["id"]})
             inst_lines = [(xf(a), xf(b), cls) for a, b, cls in mesh.lines]
             # a mirror turns a surface inside out: its copy's triangles are wound back the other way round
             inst_tris = ([(xf(a), xf(c), xf(b)) if mirrored else (xf(a), xf(b), xf(c)) for a, b, c in mesh.tris]
@@ -1863,17 +1888,34 @@ def compile_scene(scene, solid=False):
             pinfo["motion"] = dict(part["motion"])
         part_out.append(pinfo)
 
-    # build phase: within its stage, a point's height decides when it appears (bottom-up)
+    # Structural tiers finish lower-based parts before starting higher ones (foundations, shafts, capitals,
+    # entablature, roof), regardless of their certainty or authored stages. This is a deterministic visual
+    # construction order, not an engineering support solver. Explicit `order: build` keeps authored stages.
+    order = assembly_order(scene)
+    structural = order == "structural" or (order == "evidence" and scene["subject"]["category"] == "architecture")
+    build_stage = {p["id"]: p["stage"] for p in scene["parts"]}
+    if structural:
+        levels = {p["id"]: (0, 0.0) if p.get("context") else
+                  (1, min((b["min"][1] for b in p["instances"]), default=0.0)) for p in part_out}
+        tier_index = {level: i for i, level in enumerate(sorted(set(levels.values())))}
+        build_stage = {pid: tier_index[level] for pid, level in levels.items()}
+        stages = sorted(set(build_stage.values()))
+        stage_index = {s: i for i, s in enumerate(stages)}
+        for p in part_out:
+            p["stage"] = build_stage[p["id"]]
+
+    # build phase: within its tier/stage, a point's height decides when it appears (bottom-up)
     yr = {}
     for pi, part, ls, ts, ps, slot, st in built:
-        s = part["stage"]
-        ys = [p[1] for a, b, _ in ls for p in (a, b)] + [p[1] for p, _ in ps]
+        s = build_stage[part["id"]]
+        ys = [p[1] for a, b, _ in ls for p in (a, b)] + [p[1] for p, _ in ps] + [p[1] for t in ts for p in t]
         if ys:
             lo, hi = yr.get(s, (math.inf, -math.inf))
             yr[s] = (min(lo, min(ys)), max(hi, max(ys)))
     nst = max(1, len(stages))
 
-    def phase(stage, y):
+    def phase(part_id, y):
+        stage = build_stage[part_id]
         lo, hi = yr.get(stage, (0.0, 1.0))
         f = 0.0 if hi - lo < 1e-9 else (y - lo) / (hi - lo)
         return round((stage_index[stage] + 0.82 * f) / nst, 4)
@@ -1934,14 +1976,14 @@ def compile_scene(scene, solid=False):
             for a, b, cls in ls:
                 si = style_of(pi, cls, slot, st, "line")
                 lines.extend([_r(a[0]), _r(a[1]), _r(a[2]), _r(b[0]), _r(b[1]), _r(b[2]), si,
-                              phase(part["stage"], a[1]), phase(part["stage"], b[1])])
+                              phase(part["id"], a[1]), phase(part["id"], b[1])])
         for tri in ts:
             si = style_of(pi, 0, slot, st, "fill", part)
             for p in tri:
-                fills.extend([_r(p[0]), _r(p[1]), _r(p[2]), si, phase(part["stage"], p[1])])
+                fills.extend([_r(p[0]), _r(p[1]), _r(p[2]), si, phase(part["id"], p[1])])
         for p, shape in ps:
             si = style_of(pi, 0, slot, st, "point")
-            points.extend([_r(p[0]), _r(p[1]), _r(p[2]), st[7], si, shape, phase(part["stage"], p[1])])
+            points.extend([_r(p[0]), _r(p[1]), _r(p[2]), st[7], si, shape, phase(part["id"], p[1])])
         art = part.get("artwork")
         if art and part["id"] not in art_done:
             art_done.add(part["id"])
@@ -1954,7 +1996,7 @@ def compile_scene(scene, solid=False):
                             "inner_ratio": _r(art.get("inner_radius", 0.0) / half) if half else 0.0,
                             "certainty": overall_certainty(part), "motion_slot": slot,
                             "joint": joint_of.get(part["id"], -1),
-                            "phase": phase(part["stage"], min(c[1] for c in corners))})
+                            "phase": phase(part["id"], min(c[1] for c in corners))})
 
     n_lines, n_tris, n_points = len(lines) // 9, len(fills) // 15, len(points) // 7
     max_tris = MAX_SOLID_TRIS if solid else MAX_TRIS
@@ -1973,7 +2015,6 @@ def compile_scene(scene, solid=False):
 
     anns = []
     by_id = {p["id"]: p for p in part_out}
-    stage_of = {p["id"]: p["stage"] for p in scene["parts"]}
     for a in scene.get("annotations", []):
         inst = by_id[a["part"]]["instances"][0]
         anchor = [(inst["min"][k] + inst["max"][k]) / 2 for k in range(3)]
@@ -1983,7 +2024,7 @@ def compile_scene(scene, solid=False):
         anns.append({"id": a["id"], "text": a["text"], "part": a["part"], "anchor": at, "joint": inst["joint"],
                      "certainty": a.get("certainty", overall_certainty(by_id[a["part"]])),
                      # when the build reaches the point it names: the label waits for its part
-                     "phase": round(phase(stage_of[a["part"]], min(at[1], inst["max"][1])), 6)})
+                     "phase": round(phase(a["part"], min(at[1], inst["max"][1])), 6)})
 
     facts = {f["key"]: f for f in scene["facts"]}
     labels = []
@@ -2009,7 +2050,7 @@ def compile_scene(scene, solid=False):
                        "role": lb.get("role", "decorative" if field is None else "meta"),
                        "align": lb.get("align", "center"), "orientation": orient,
                        "motion_slot": inst["motion_slot"], "joint": inst["joint"],
-                       "phase": phase(part["stage"], min(c[1] for c in q))})
+                       "phase": phase(part["id"], min(c[1] for c in q))})
 
     anchors = _anchors(scene, parts_by_id, by_id, lo, hi)
     open_lo, open_hi = list(lo), list(hi)
@@ -2061,6 +2102,9 @@ def compile_scene(scene, solid=False):
     }
     if historical:   # its periods, hypotheses, each part's rank and the measure per period (history.py)
         out["history"] = history_mod.report(scene, out)
+    if any(p.get("context") for p in part_out):
+        out["subject_bounds"] = part_bounds([p for p in part_out if not p.get("context")])
+        out["context_bounds"] = part_bounds([p for p in part_out if p.get("context")])
     return out
 
 
@@ -2127,7 +2171,7 @@ def _normal_animation(scene):
     asm, idle, cam = an.get("assembly", {}), an.get("idle", {}), an.get("camera", {})
     return {
         "assembly": {"style": asm.get("style", "ceremony"), "seconds": asm.get("seconds", 6.0),
-                     "interference": asm.get("interference", True)},
+                     "interference": asm.get("interference", True), "order": assembly_order(scene)},
         "idle": {"life": idle.get("life", "alive"), "events": list(idle.get("events", ["scan", "sweep", "shimmer"])),
                  "cadence": list(idle.get("cadence", [5, 11])), "strength": idle.get("strength", 0.6)},
         "camera": {"drift": cam.get("drift", 6.0), "breathe": cam.get("breathe", 0.03),
@@ -2267,6 +2311,11 @@ def reframe(geometry, frame="z-up"):
             inst["min"], inst["max"] = box(inst["min"], inst["max"])
             if "open_min" in inst:
                 inst["open_min"], inst["open_max"] = box(inst["open_min"], inst["open_max"])
+    for key in ("subject_bounds", "context_bounds"):
+        if g.get(key):
+            b = g[key]
+            b["min"], b["max"] = box(b["min"], b["max"])
+            b["center"] = p(b["center"])
     lo, hi = box(g["bounds"]["min"], g["bounds"]["max"])
     olo, ohi = box(g["bounds"]["open_min"], g["bounds"]["open_max"])
     g["bounds"] = {"min": lo, "max": hi, "center": p(g["bounds"]["center"]), "radius": g["bounds"]["radius"],

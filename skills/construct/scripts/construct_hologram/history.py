@@ -459,13 +459,18 @@ def measure_parts(rows):
     return {"axes": out, "value": mean, "grade": grade(mean), "weight_m3": round(total, 3)}
 
 
-def measure_scene(scene, geometry, period=None, hypothesis=None):
-    """The construct's evidence measure for one period (and hypothesis), from its compiled parts."""
+def measure_scene(scene, geometry, period=None, hypothesis=None, context=False):
+    """Evidence for the subject (default) or explicitly declared context, never a mixture.
+    Each scope has its own size floor so terrain cannot inflate the weights of thin subject parts."""
+    from . import scene as scene_mod
     parts = {p["id"]: p for p in scene["parts"]}
-    b = geometry["bounds"]
+    scoped = [gp for gp in geometry["parts"] if bool(parts.get(gp["id"], {}).get("context")) == context]
+    b = scene_mod.part_bounds(scoped)
+    if b is None:
+        return None
     floor = FLOOR_SHARE * max(b["max"][k] - b["min"][k] for k in range(3))
     rows = []
-    for gp in geometry["parts"]:
+    for gp in scoped:
         sp = parts.get(gp["id"])
         if sp is None or not in_state(scene, sp, period, hypothesis):
             continue
@@ -494,6 +499,8 @@ def report(scene, geometry):
                                   "sources": sources_of(scene, sp)}
     for p in period_ids(scene):
         out["measure"][p] = measure_scene(scene, geometry, p, hyp)
+    if any(p.get("context") for p in scene["parts"]):
+        out["context_measure"] = {p: measure_scene(scene, geometry, p, hyp, context=True) for p in period_ids(scene)}
     return out
 
 
@@ -555,11 +562,13 @@ def audit(scene, geometry, add, errors, warnings, info):
             add(errors, "overclaim", sp["id"], "a decorative part cannot be surviving: what survives is evidence")
     measured = [f["key"] for f in scene.get("facts", []) if f.get("certainty") == "verified" and f.get("unit") in LENGTH_UNITS
                 and isinstance(f.get("value"), (int, float))]
-    standing = [sp for sp in scene["parts"] if state_of(sp) == "surviving" and "decorative" not in _axes(sp)]
+    standing = [sp for sp in scene["parts"] if not sp.get("context") and state_of(sp) == "surviving" and
+                "decorative" not in _axes(sp)]
     guessed = [sp["id"] for sp in standing if _axes(sp)[0] in ("inferred", "analogy")]
     # by built volume: a measured shaft outweighs its proportioned capital, abacus and flutes, which may stay inferred
-    b = geometry["bounds"]
-    floor = FLOOR_SHARE * max(b["max"][k] - b["min"][k] for k in range(3))
+    from . import scene as scene_mod
+    b = scene_mod.part_bounds([gp for gp in geometry["parts"] if not gp.get("context")])
+    floor = FLOOR_SHARE * max(b["max"][k] - b["min"][k] for k in range(3)) if b else 0.0
     vol = {gp["id"]: volume(gp["instances"], floor) for gp in geometry["parts"]}
     total = sum(vol.get(sp["id"], 0.0) for sp in standing)
     share = sum(vol.get(pid, 0.0) for pid in guessed) / total if total > 0 else 0.0
@@ -573,6 +582,8 @@ def audit(scene, geometry, add, errors, warnings, info):
                                          ", ".join(guessed[:5])))
     rep = report(scene, geometry)
     info["history"] = {"measure": rep["measure"], "ranks": _rank_counts(rep), "default": rep["default"]}
+    if "context_measure" in rep:
+        info["history"]["context_measure"] = rep["context_measure"]
     claim = scene["history"].get("claim")
     if claim is None:
         add(warnings, "no-claim", None, "the construct claims no grade: state the grade the audit computes (%s)" %
@@ -806,14 +817,18 @@ def placement_rank(p):
     return {"verified": 0, "traced": 1, "inferred": 2}.get(pv["certainty"], 3) if pv else 3
 
 
-def world_measure(doc, g, period=None):
+def world_measure(doc, g, period=None, context=False):
     """The world's measure per axis (identity, size, shape, position), weighted by built volume, over the placements
     standing in `period` and each construct's default period and hypothesis."""
     recs = {r["id"]: r for r in g["world"]["placements"]}
-    b = g["bounds"]
+    from . import scene as scene_mod
+    scoped = [gp for gp in g["parts"] if bool(gp.get("context")) == context and not gp.get("sky")]
+    b = scene_mod.part_bounds(scoped)
+    if b is None:
+        return None
     floor = FLOOR_SHARE * max(1e-6, min(max(b["max"][k] - b["min"][k] for k in range(3)), 100.0))
     rows = []
-    for gp in g["parts"]:
+    for gp in scoped:
         r = recs.get(gp.get("placement"))
         if r is None or gp.get("sky"):
             continue
@@ -912,7 +927,10 @@ def world_audit(doc, g, add):
     elif measures and hist:   # a world without periods has nowhere to claim a grade: its report states it
         add("no-claim", None, "the world claims no grade: state the grade the audit computes (%s)" % ", ".join(
             "%s: %s" % (k, m["grade"]) for k, m in measures.items() if m), False)
-    return {"measure": measures}
+    result = {"measure": measures}
+    if any(gp.get("context") for gp in g["parts"]):
+        result["context_measure"] = {p or "world": world_measure(doc, g, p, context=True) for p in pids}
+    return result
 
 
 def world_explain(doc, g, buildings, calibration=None, questions=None):
@@ -939,6 +957,10 @@ def world_explain(doc, g, buildings, calibration=None, questions=None):
     m = world_measure(doc, g)
     if m:
         out.append("- **The world: %s** (%.2f of 1; %s)." % (m["grade"], m["value"], _axes_text(m)))
+    context = world_measure(doc, g, context=True)
+    if context:
+        out.append("- **Context (not included in the subject): %s** (%.2f of 1; %s)." % (
+            context["grade"], context["value"], _axes_text(context)))
     recs = [r for r in g["world"]["placements"] if "sky" not in r]
     seen = set()
     for r in recs:
@@ -955,15 +977,19 @@ def world_explain(doc, g, buildings, calibration=None, questions=None):
                                          ("%s (%.2f; size %.2f, shape %.2f)" % (bm["grade"], bm["value"], bm["axes"]["size"],
                                                                                 bm["axes"]["shape"])) if bm else "no measure",
                                          where_from))
-    out += ["", "## The check against an independent source", ""]
+    out += ["", "## The held-out check", ""]
     if calibration and calibration.get("checks"):
         out.append("%d of %d checks fall inside the bands." % (calibration["inside"], calibration["checked"]))
+        out.extend(_blindness_summary(calibration["checks"]))
+        out.append("Held-out does not establish independence; source lineage and builder exposure are separate. "
+                   "Comparisons with build values are consistency checks, not independent validation.")
         for r in calibration["checks"]:
             if r["status"] == "checked":
                 out.append("- %s: the source gives %s, the world %s (band ±%s): %s." % (
                     r["key"], r["truth"], r["construct"], r["band"], "inside" if r["inside"] else "outside"))
             else:
                 out.append("- %s: %s." % (r["key"], r["status"]))
+            out.append("  " + _check_lineage(r))
     else:
         out.append("**No independent check**: %s." % (
             "a world, not a measured one" if mode == "standard" else "no independent data was held out, or calibrate was not run"))
@@ -982,6 +1008,42 @@ def world_explain(doc, g, buildings, calibration=None, questions=None):
 # ---------------------------------------------------------------------------- calibration against held-out truth
 
 AXIS = {"x": 0, "y": 1, "z": 2}
+BLINDNESS_GROUPS = ("blind", "non-blind", "unknown")
+
+
+def _blindness(check):
+    """Exposure is explicit boolean metadata, never inferred from a holdout or a numerical match."""
+    value = check.get("blind")
+    return ("blind" if value else "non-blind") if isinstance(value, bool) else "unknown"
+
+
+def _blindness_totals(rows):
+    totals = {}
+    for group in BLINDNESS_GROUPS:
+        members = [r for r in rows if _blindness(r) == group]
+        checked = [r for r in members if r["status"] == "checked"]
+        inside = sum(bool(r["inside"]) for r in checked)
+        totals[group] = {"checked": len(checked), "inside": inside,
+                         "rate": round(inside / len(checked), 3) if checked else None,
+                         "keys": [r["key"] for r in members],
+                         "unmapped": [r["key"] for r in members if r["status"] != "checked"]}
+    return totals
+
+
+def _blindness_summary(rows):
+    totals = _blindness_totals(rows)
+    return ["%s: %d of %d checked inside the bands%s." % (
+        group.capitalize(), totals[group]["inside"], totals[group]["checked"],
+        "; %d not checked" % len(totals[group]["unmapped"]) if totals[group]["unmapped"] else "")
+        for group in BLINDNESS_GROUPS]
+
+
+def _check_lineage(check):
+    def text(key):
+        value = check.get(key)
+        return value.strip() if isinstance(value, str) and value.strip() else "unknown"
+    return "Blindness: %s; reason: %s; lineage: %s." % (
+        _blindness(check), text("blind_reason"), text("lineage"))
 
 
 def _boxes(geometry, pattern, period, scene, hypothesis):
@@ -1006,7 +1068,8 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
     for c in holdout.get("checks", []):
         m = mapping.get(c["key"])
         row = {"key": c["key"], "truth": c["value"], "unit": c.get("unit"), "truth_tolerance": c.get("tolerance", 0),
-               "source": c.get("source")}
+               "source": c.get("source"), "blind": c.get("blind") if isinstance(c.get("blind"), bool) else None,
+               "blind_reason": c.get("blind_reason"), "lineage": c.get("lineage"), "blindness": _blindness(c)}
         if not m:
             rows.append(dict(row, status="unmapped"))
             continue
@@ -1071,6 +1134,7 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
     inside = sum(1 for r in checked if r["inside"])
     return {"hypothesis": hypothesis, "checks": rows, "checked": len(checked), "inside": inside,
             "rate": round(inside / len(checked), 3) if checked else None,
+            "blindness": _blindness_totals(rows),
             "unmapped": [r["key"] for r in rows if r["status"] != "checked"]}
 
 
@@ -1078,7 +1142,10 @@ def format_calibration(rep):
     out = ["calibration%s: %s of %s held-out checks inside their bands%s" % (
         " (%s)" % rep["hypothesis"] if rep["hypothesis"] else "", rep["inside"], rep["checked"],
         " (%.0f%%)" % (100 * rep["rate"]) if rep["rate"] is not None else "")]
+    out.extend("  " + line for line in _blindness_summary(rep["checks"]))
+    out.append("  Held-out does not establish independence; source lineage and builder exposure are separate.")
     for r in rep["checks"]:
+        out.append("  %s: %s" % (r["key"], _check_lineage(r)))
         if r["status"] != "checked":
             out.append("  %-40s %s" % (r["key"], r["status"]))
             continue
@@ -1127,7 +1194,7 @@ def _defect_lines(defects, reasons):
 
 def explain(scene, geometry, calibration=None, questions=None, no_holdout=None, defects=None, reasons=None):
     """The builder's final report, in a fixed outline: how sure each period is, what survives and how the rest is
-    known, the check against an independent source, the open questions. Plain words, numbers, no hedges."""
+    known, the held-out check with exposure and lineage, the open questions. Plain words, numbers, no hedges."""
     rep = geometry["history"]
     parts = {p["id"]: p for p in scene["parts"]}
     out = ["# %s: then and now" % scene["title"], "", "## How sure each period is", ""]
@@ -1135,7 +1202,8 @@ def explain(scene, geometry, calibration=None, questions=None, no_holdout=None, 
         m = rep["measure"].get(p["id"])
         if not m:
             continue
-        here = [pid for pid in rep["parts"] if in_state(scene, parts[pid], p["id"], rep.get("default_hypothesis"))]
+        here = [pid for pid in rep["parts"] if not parts[pid].get("context") and
+                in_state(scene, parts[pid], p["id"], rep.get("default_hypothesis"))]
         counts = {}
         for pid in here:
             counts[rep["parts"][pid]["rank"]] = counts.get(rep["parts"][pid]["rank"], 0) + 1
@@ -1143,26 +1211,35 @@ def explain(scene, geometry, calibration=None, questions=None, no_holdout=None, 
         out.append("- **%s%s: %s** (%.2f of 1; identity %.2f, size %.2f, shape %.2f). Of its %d parts, %s." % (
             p.get("label", p["id"]), " (%s)" % p["date"] if p.get("date") and p.get("kind") != "now" else "",
             m["grade"], m["value"], m["axes"]["identity"], m["axes"]["size"], m["axes"]["shape"], len(here), how))
+    for p in periods(scene):
+        m = rep.get("context_measure", {}).get(p["id"])
+        if m:
+            out.append("- **%s context (not included in the subject): %s** (%.2f of 1; %s)." % (
+                p.get("label", p["id"]), m["grade"], m["value"], _axes_text(m)))
     hyps = scene["history"].get("hypotheses") or []
     if hyps:
         out += ["", "Where scholars disagree, the construct carries %d reconstructions; it shows %s by default (%s)." % (
             len(hyps), next((h["label"] for h in hyps if h["id"] == rep.get("default_hypothesis")), hyps[0]["label"]),
             "; ".join("%s: %s confidence" % (h["label"], h["confidence"]) for h in hyps))]
-    out += ["", "## The check against an independent source", ""]
+    out += ["", "## The held-out check", ""]
     if calibration and calibration.get("checks"):
         c = calibration
         out.append("%d of %d checks fall inside the construct's bands%s." % (
             c["inside"], c["checked"], " (%.0f%%)" % (100 * c["rate"]) if c.get("rate") is not None else ""))
+        out.extend(_blindness_summary(c["checks"]))
+        out.append("Held-out does not establish independence; source lineage and builder exposure are separate. "
+                   "Comparisons with build values are consistency checks, not independent validation.")
         for r in c["checks"]:
             if r["status"] == "checked":
                 unit = " %s" % r["unit"] if r.get("unit") and r["unit"] != "count" else ""
-                diff = ("%.2f%s off" % (abs(r["difference"]), unit)) if "difference" in r else "a count"
+                diff = ("%g%s off" % (abs(r["difference"]), unit)) if "difference" in r else "a count"
                 out.append("- %s%s: the source gives %s%s, the construct %s%s (%s; band ±%s%s): %s." % (
                     r["key"], " (%s)" % r["endpoints"] if r.get("endpoints") else "", r["truth"], unit, r["construct"],
                     unit, diff, r["band"], unit,
                     "inside" if r["inside"] else "outside"))
             else:
                 out.append("- %s: %s." % (r["key"], r["status"]))
+            out.append("  " + _check_lineage(r))
     else:   # a consistency check against values the build used is not a check: it is never counted as one
         out.append("**No independent check**: %s. A comparison with values the construct was built from is a "
                    "consistency check, not this one." % (no_holdout.rstrip(".") if no_holdout else
