@@ -122,7 +122,8 @@ In Blender, the Construct add-on imports a `world.json` or the `.glb` with its b
 ## 7. A world from a picture, in masterpiece mode
 
 Attach a picture (a photo of a real place, a concept painting, a sketch) and ask for a world from it. A world is made
-to be used as it is, so every construct made for it is made to a masterpiece's standard unless you say **fast**.
+to be used as it is, and it is a sandbox (you can move and rearrange its buildings), so every construct made for it
+is made to a masterpiece's standard, seen from the main views or not, unless you say **fast**.
 
 What a good request says, from the two below:
 
@@ -139,16 +140,23 @@ What a good request says, from the two below:
 What happens:
 
 1. **The plan.** Hermes lists what the picture holds and what exists already, and decides the constructs worth
-   making: each distinct thing once, placed as often as needed (one market stall placed 41 times).
-2. **The constructs.** Each new construct is built by its own subagent, in masterpiece rounds: a build, a packet of
+   making: each distinct thing once, placed as often as needed (one market stall placed 41 times). It says how many
+   buildings that is and roughly how long; if that is more than you want, it offers a smaller area, never lighter
+   buildings.
+2. **Everything placed first.** Each building stands on its footprint at its height as a block, and the world's
+   check is clean. The blocks are scaffolding: the report counts them until none is left. Figures that disagree
+   between sources (three heights for one tower) never stop the work: Hermes builds the best-documented one with a
+   band covering the others and tells you what it inferred.
+3. **The constructs.** Every building, and every new construct, is built by its own subagent, in masterpiece
+   rounds: a build, a packet of
    review pictures, a fresh critic, a recorded verdict, the fixes, until the stop rules (12 rounds; two in a row that
-   do not beat the best, once nothing major is left; two hours of the builder's own time). The hero pieces get the full loop; small repeated
+   do not beat the best, once nothing major is left; two hours of the builder's own time). Every building gets the full loop; only small repeated
    props a shorter one. Several builders run at once.
-3. **The world.** The constructs are placed at real size, then the world itself runs masterpiece rounds against the
+4. **The world.** Once every building is detailed, the world itself runs masterpiece rounds against the
    picture: one fresh critic a round judges the world's views beside the picture, and a round that loses puts the
    world and its constructs back. If a run stops at its time ceiling while still improving, you can give it more:
    `rounds extend 90`.
-4. **The hand-over.** The world in the chat, live; what the last critic still found, word for word; what is
+5. **The hand-over.** The world in the chat, live; what the last critic still found, word for word; what is
    documented and what is inferred.
 
 Plan for a long run: each world below took most of a day of model time.

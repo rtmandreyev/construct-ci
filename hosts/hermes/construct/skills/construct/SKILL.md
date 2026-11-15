@@ -248,7 +248,9 @@ question: build it from the picture.
      "dataset"`): building footprints (the city's open data, the cadastre, OpenStreetMap), heights or a 3D city
      model, terrain.
   3. A short dossier per building, in its builder's brief: address, listing, measured drawings, published sizes
-     (height, eaves, width).
+     (height, eaves, width). Figures that disagree get the band rule (then and now, A: a band covering the
+     readings, endpoints named where known, what no source names left unclaimed) and a line to the user; never a
+     stop.
   4. Each building on its real footprint: save the footprints in the world's folder (`data/footprints.geojson`),
      then `construct_command(argv=["footprints", "world.json", "data/footprints.geojson", "--match",
      "<placement>=<feature id>", "--source", "<id>", "--source-title", "<the dataset>", "--licence", "<its
@@ -297,21 +299,31 @@ critic (`rounds start world.json --reference <each photo>`), and give each build
 building. Ask who took them if the user has not said. If you can see the pictures but have no file path for them,
 ask the user for the files before the rounds: the critic needs them on disk.
 
-**A world from a description or pictures: masterpiece by default.** A world is made to be used as it is (a game
-level, a set, a background for a film), so every construct made for it is made to a masterpiece's standard unless
-the user says **fast** (then one pass each, and the world says so).
+**A world from a description or pictures: masterpiece by default, every building to the same bar.** A world is
+made to be used as it is (a game level, a set, a background for a film), and it is a sandbox: the user moves and
+rearranges its buildings. So every construct made for it is made to a masterpiece's standard, seen from the main
+views or not, unless the user says **fast** (then one pass each, and the world says so). **First place everything**
+(each building on its footprint at its height, a block standing in for it, the world check clean), **then bring
+every building to the bar**, each its own construct with its dossier and rounds. Blocks and massing are scaffolding,
+never delivered as finished: the report counts the buildings still scaffold until there are none. Never lump
+several buildings into one "context" construct (seen in a run: some 46 buildings as blocks of one to five parts in
+two context constructs). Cost is handled by time (the run pauses and resumes across usage windows from its records)
+and by the area the user picks in the plan, never by lowering the standard.
 1. **Plan.** List what the picture or brief holds and what exists already: the user's projects, `construct_start`'s
    list and the gallery (`construct_world` places a gallery construct by name; reuse a finished construct as it is).
    Decide the few constructs worth making: each distinct object once (a sign used three times is one construct,
-   placed three times), and only what the user asked for. Say the plan and its cost before starting (how many
-   constructs, masterpiece rounds each, roughly how long: a world to this standard takes many hours and several
-   usage windows; Rain Harbour ran about 17 with builders working at once) and offer fast. For a real place the
-   same message names it and offers its two ways (above).
+   placed three times), and only what the user asked for. Say the plan and its cost before starting: the
+   **building count** (every building its own construct, masterpiece rounds each), the props, and roughly how long
+   (a masterpiece construct takes about 2 to 4 hours of active work; a world to this standard takes many hours and
+   several usage windows; Rain Harbour ran about 17 with builders working at once). If that is more than the user
+   wants, offer a smaller area (one side of the square, one street), never lighter buildings; offer fast. For a
+   real place the same message names it and offers its two ways (above).
 2. **Build each missing construct in its own subagent, in masterpiece mode,** with `delegate_task`, never a new
    `hermes chat` process: a delegated child runs on the model the user chose, a spawned `hermes chat` on Hermes's
    default (seen in a run: a world's coordinator fell to another model). If a separate process is truly needed, pass
    the session's model and provider to it explicitly and confirm the child session's model from its record before
-   it works. `delegate_task(role="orchestrator")`,
+   it works. Confirm a child's model **once**, from its session record when it starts, then trust it: never write
+   or re-run model audits (scripts that recheck every session's model) during production. `delegate_task(role="orchestrator")`,
    one construct each, several at once. Give each: what it is, its real size, how it stands in the world (on the
    ground, hung from a wall, on a table), the evidence that concerns it (the picture's region, references), and the
    instruction to run the masterpiece loop in full: `rounds start --mode masterpiece`, a defect ledger, ONE fresh
@@ -319,8 +331,8 @@ the user says **fast** (then one pass each, and the world says so).
    the critic's last verdict and what it could not settle. Orchestrator children need Hermes's
    `delegation.max_spawn_depth: 2`; if a builder cannot delegate its critic, it returns its packet folder after
    each round and you run that critic yourself.
-   **Spend the rounds where they show.** The hero pieces (the subject the picture is about, the landmark
-   buildings, a hero vehicle) run the full masterpiece loop; small repeated props (a bollard, a bin, a lamp) run
+   **Every building runs the full loop.** Every building and every hero piece (the subject the picture is about,
+   a hero vehicle) runs the full masterpiece loop; only small repeated props (a bollard, a bin, a lamp) run
    masterpiece rounds with a lower cap (`rounds start scene.json --mode masterpiece --max-rounds 4`): they are seen
    small and many times.
 3. **One project per construct, and the world's name on it.** Each builder calls `construct_start` with `for_world`
@@ -329,7 +341,8 @@ the user says **fast** (then one pass each, and the world says so).
    `construct_world` op `tidy` (`projects: [...]`); nothing is deleted.
 4. **Text and signs say something real.** Lettering on signs, screens and plates is real, legible words that fit
    the place (a shop name, a street, a price), never letter-shaped noise copied from a generated picture.
-5. Place them as above, then **run the world itself through masterpiece rounds**, as a construct is run:
+5. Place them as above, then, **once every building is detailed** (not while blocks remain: a world critic only
+   flags the blocks again), **run the world itself through masterpiece rounds**, as a construct is run:
    `rounds start world.json --mode masterpiece --reference <the picture>`, then each round `rounds packet`, ONE
    fresh critic (`delegate_task`) on the packet against the picture (composition, scale, what is missing, the
    world's named views), `rounds record`, and the fixes it asks for: placements and views yourself, a construct's
@@ -431,6 +444,16 @@ instead of searching again, write each file as soon as it has content, and conti
   you never pick the final grade yourself); `inferred` only for what you worked out (say how in the note). Where
   sources disagree, one fact per source under the same key: the import appends each source's id
   (`stylobate-length-table`, `stylobate-length-survey`), so the scene's keys stay unique.
+- **Conflicting figures never stop the work.** Sources that disagree (a tower given as 69.5, 59 and 56.6 m, none
+  naming its endpoints) are the normal case: apply the band rule yourself and carry on, never ask the user to settle
+  it. Keep each reading as its own fact with its source; build from the best documented (a survey or measured
+  drawing over a secondhand figure; the one that names its endpoints), with a band that covers every reading (the
+  import sets it from their spread). Name the endpoints where a source gives them (to the parapet, to the cross,
+  from the street or the plinth); where readings differ because they measure to different points (a spire's tip, a
+  flagpole), build what you can name and leave the rest unclaimed (`unbuilt` in the check). In your next message,
+  tell the user what you inferred, one line per figure ("Town Hall tower: built at 69.5 m, band 56.6 to 69.5 m,
+  endpoints not given by any source"). Only a question whose answer changes what is built, and that no source can
+  answer, goes to the user, and the work goes on around it.
 - `dossier/ground_truth.json`: `{what, checks: [{key, value, unit, tolerance, source}]}`, the later state's values
   (step 3), each naming its `source`. The import holds out that source's fact of the key; another source's reading
   of the same quantity (the pre-1993 span, a rounded table figure) stays in the build under its own key.

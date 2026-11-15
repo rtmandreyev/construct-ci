@@ -652,6 +652,21 @@ class Plugin(unittest.TestCase):
         self.assertIn("never a new `hermes chat` process", text)
         self.assertIn("pass the session's model and provider", text)
         self.assertIn("never a spawned `hermes chat`", text)
+        # then it audited every session's model again between steps with scripts of its own
+        self.assertIn("Confirm a child's model **once**", text)
+        self.assertIn("never write or re-run model audits", text)
+
+    def test_a_world_is_never_stopped_by_figures_or_left_in_blocks(self):
+        # Prague: the agent stopped to ask about three tower heights, then delivered ~46 buildings as blocks in two
+        # "context" constructs
+        text = " ".join((self.pkg / "skills" / "construct" / "SKILL.md").read_text().split())
+        self.assertIn("Conflicting figures never stop the work.", text)
+        self.assertIn("a band that covers every reading", text)
+        self.assertIn("then bring every building to the bar", text)
+        self.assertIn("Blocks and massing are scaffolding, never delivered as finished", text)
+        self.assertIn('Never lump several buildings into one "context" construct', text)
+        self.assertIn("never by lowering the standard", text)
+        self.assertIn("once every building is detailed", text)
 
     def test_only_an_explicit_choice_skips_the_world_mode_question(self):
         # a Sol run took "Make a Construct world from these photos" as a choice and never asked
