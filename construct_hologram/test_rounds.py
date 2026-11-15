@@ -132,6 +132,19 @@ class RoundRegression(unittest.TestCase):
         with self.assertRaises(rounds.RoundsError):
             rounds.extend(self.folder, 60)
 
+    def test_all_three_scores_do_not_bypass_open_major_defect_floor_or_cap(self):
+        st = rounds.state(self.folder)
+        st["max_rounds"] = 2
+        rounds._save(self.folder, rounds.STATE, st)
+        defects = [{"rank": 1, "severity": "major", "criterion": "assembly", "parts": ["body"],
+                    "problem": "A major assembly defect remains", "fix": "Repair the support order"}]
+        first = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3), defects=defects)
+        self.assertIsNone(first["stop"])
+        second = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3), defects=defects)
+        self.assertIn("2-round cap", second["stop"])
+        self.assertIn("Masterpiece floor: NOT MET", rounds.summary(second))
+        self.assertIn("Budget exhausted, not masterpiece completion", rounds.summary(second))
+
     def test_no_gain_floor_does_not_override_either_time_ceiling(self):
         for tier in ("masterpiece", "timeboxed"):
             with self.subTest(tier=tier):

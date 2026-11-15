@@ -856,7 +856,7 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True):
     floor = _floor(st, led) if st["tier"] in FLOOR_TIERS else None
     if floor:
         entry["floor"] = floor
-    if won and all(v == 3 for v in scores.values()):
+    if won and all(v == 3 for v in scores.values()) and not floor:
         stop = "every criterion at 3"
     elif st["no_gain"] >= NO_GAIN and not floor:
         stop = "%d rounds in a row did not beat round %d" % (NO_GAIN, st["best_round"])

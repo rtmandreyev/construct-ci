@@ -1468,7 +1468,7 @@ def _round_answer(folder, n, win=True, fixed=(), inexpressible=(), scores=None, 
     rd = Path(folder, "checkpoints", "round-%02d" % n)
     doc = json.loads((rd / "scene.json").read_text())
     sc = scores or dict({k: 3 for k in tiers.CRITERIA}, proportions=2)
-    defects = defects or [{"rank": 1, "severity": "major", "criterion": "proportions", "parts": ["body"],
+    defects = defects if defects is not None else [{"rank": 1, "severity": "major", "criterion": "proportions", "parts": ["body"],
                            "problem": "too tall", "fix": "lower it"},
                           {"rank": 2, "severity": "minor", "criterion": "identity", "parts": ["body"],
                            "problem": "plain", "fix": "add a seam"}]
@@ -1954,7 +1954,7 @@ class Rounds(unittest.TestCase):
         r.tick(st, st["last_step_at"] + 5 * 3600)  # a usage limit: five hours that do not count
         self.assertAlmostEqual(st["active_seconds"], 600, delta=1)
         _check_in(self.d, self.doc)
-        ans = _round_answer(self.d, 1, scores={k: 3 for k in tiers.CRITERIA})
+        ans = _round_answer(self.d, 1, scores={k: 3 for k in tiers.CRITERIA}, defects=[])
         e = r.record(self.d, ans, self.scene)
         self.assertEqual(e["stop"], "every criterion at 3")
         self.assertEqual(st["limit_seconds"], 7200)  # the 2-hour safety stop on active time
