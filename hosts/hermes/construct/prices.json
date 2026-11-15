@@ -1,5 +1,5 @@
 {
-  "about": "API list prices in US dollars per million tokens, used only when Hermes's own pricing table has none for a model. A subscription's use is shown as included; these give the API-equivalent figure beside it, dated. Add a model with its date and source; never guess one.",
+  "about": "API list prices in US dollars per million tokens, the plugin's only source of list prices (it reads no Hermes internals; Hermes's own dollar figures come from its session records). A subscription's use is shown as included; these give the API-equivalent figure beside it, dated. Base rates (requests under any long-context tier). A model not listed gets no API-equivalent figure. Add one with its date and source; never guess one.",
   "date": "2026-09",
   "models": {
     "gpt-6.1-sol": {"input": 2.00, "cached_input": 0.10, "cache_write": 2.50, "output": 10.00, "date": "2026-09",

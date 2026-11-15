@@ -110,7 +110,7 @@ class Attribution(unittest.TestCase):
         self.tmp.cleanup()
 
     def summary(self, project):
-        return usage.summarise(usage.attribute(self.db_path).get(project, []), hermes=False, prices=self.prices)
+        return usage.summarise(usage.attribute(self.db_path).get(project, []), prices=self.prices)
 
     def test_sessions_belong_to_the_projects_their_calls_named(self):
         owned = usage.attribute(self.db_path)
@@ -127,7 +127,7 @@ class Attribution(unittest.TestCase):
         self.assertEqual(lamp["tokens"]["new"] + harbour["tokens"]["new"], 2_000_000 + 1_000_000 * 3)
         self.assertEqual(lamp["tokens"]["shared_sessions"], 2)
         both = usage.summarise(usage.attribute(self.db_path)["lamp"] + usage.attribute(self.db_path)["harbour"],
-                               hermes=False, prices=self.prices)
+                               prices=self.prices)
         self.assertEqual(both["tokens"]["new"], 5_000_000)
         self.assertEqual(both["tokens"]["sessions"], 5)          # a session in both is counted once
 
@@ -161,8 +161,18 @@ class Attribution(unittest.TestCase):
         for model, row in doc["models"].items():
             self.assertRegex(row["date"], r"^\d{4}-\d{2}", model)
             self.assertTrue(row["source"].startswith("https://"), model)
-        p = usage.price("gpt-6.1-sol", "openai-codex", hermes=False)
+        p = usage.price("gpt-6.1-sol")
         self.assertEqual((p["date"], p["from"]), ("2026-09", "Construct's price list"))
+
+    def test_no_hermes_internal_is_imported(self):
+        # `hermes plugins validate` warned on agent.usage_pricing, which is not a documented plugin API: prices come
+        # only from state.db's own columns and the plugin's price list
+        import ast
+        tree = ast.parse((PLUGIN / "usage.py").read_text(encoding="utf-8"))
+        names = {a.name.split(".")[0] for n_ in ast.walk(tree) if isinstance(n_, ast.Import) for a in n_.names}
+        names |= {(n_.module or "").split(".")[0] for n_ in ast.walk(tree) if isinstance(n_, ast.ImportFrom)}
+        self.assertEqual(names - {"json", "os", "re", "sqlite3", "threading", "time", "collections", "pathlib"}, set())
+        self.assertNotIn("usage_pricing", (PLUGIN / "usage.py").read_text(encoding="utf-8"))
 
     def test_later_reads_take_only_new_messages(self):
         usage.attribute(self.db_path)

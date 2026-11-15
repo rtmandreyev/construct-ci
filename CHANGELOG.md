@@ -75,7 +75,8 @@ work: what it learns goes in the report.
 and critic time, builds), on every host. In Hermes it adds tokens (new, cached, output) and cost from Hermes's own
 session records, opened read only: a session counts for the projects its Construct calls named, a subagent with the
 session that started it. A subscription's use is labelled *included*, with its API equivalent at dated list prices
-beside it; paid use shows Hermes's dollars; *unknown* stays unknown. The Desktop half shows them only behind a button:
+beside it (the plugin's own price list; a model it does not list gets no figure, and no Hermes internal is
+read); paid use shows Hermes's dollars; *unknown* stays unknown. The Desktop half shows them only behind a button:
 a small panel on a card or a project (a world with the sum of its constructs), and a sortable table folded on the
 Constructs page. Other hosts record time and rounds only; no other application's logs are read.
 

@@ -9,8 +9,9 @@ records them for every host. Tokens and cost come from Hermes's own session reco
 - Cost keeps Hermes's own status. "included" (a subscription) costs nothing per token; beside it stands what the same
   tokens would cost at the API's list prices, labelled as that and dated. "estimated" and "actual" are Hermes's own
   dollar figures. "unknown" stays unknown: no figure is made up for it.
-- A list price comes from Hermes's own bundled pricing table when it has one, otherwise from prices.json beside this
-  file. Every API-equivalent figure names the date of the prices it used.
+- A list price comes only from prices.json beside this file (never from Hermes's internals: no documented plugin API
+  gives its pricing table). A model it does not list gets no API-equivalent figure, and says so. Every figure names
+  the date of the prices it used.
 
 Nothing here writes to Hermes, and nothing reads any other application's records.
 """
@@ -28,8 +29,6 @@ PRICES = Path(__file__).with_name("prices.json")
 METRICS = "metrics.json"
 BUILD = re.compile(r"^(\d{8})-(\d{6})-[0-9a-f]{4}$")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
-# a subscription route and the API whose list prices it mirrors
-API_PROVIDER = {"openai-codex": "openai"}
 PAID = ("estimated", "actual")
 _SESSION_COLS = ("id", "parent_session_id", "model", "billing_provider", "cost_status", "estimated_cost_usd",
                  "actual_cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
@@ -184,36 +183,16 @@ def attribute(db_path):
 
 # ---------------------------------------------------------------------------- prices and cost
 
-def _hermes_price(model, provider):
-    """A list price from Hermes's own bundled pricing table (no network): per million tokens, with its version."""
-    try:
-        from agent import usage_pricing as up
-        entry = up._lookup_official_docs_pricing(up.BillingRoute(provider=provider, model=model))
-    except Exception:   # an older or newer Hermes, or outside Hermes (tests)
-        return None
-    if not entry or not entry.input_cost_per_million or entry.output_cost_per_million is None:
-        return None
-    rate = lambda v, default: float(v) if v is not None else default
-    inp = float(entry.input_cost_per_million)
-    return {"input": inp, "cached_input": rate(entry.cache_read_cost_per_million, inp),
-            "cache_write": rate(entry.cache_write_cost_per_million, inp), "output": float(entry.output_cost_per_million),
-            "date": entry.pricing_version or "Hermes's bundled prices", "from": "Hermes"}
-
-
 def price_list(path=PRICES):
     doc = _read(path) or {}
     return doc if isinstance(doc.get("models"), dict) else {"models": {}}
 
 
-def price(model, billing_provider, hermes=True, path=PRICES):
-    """What a million tokens of this model cost at the API's list prices, and the date of those prices; None when
-    no price is known (then no API-equivalent figure is shown)."""
+def price(model, path=PRICES):
+    """What a million tokens of this model cost at the API's list prices, from the plugin's own dated price list,
+    and the date of those prices; None when the list has no price (then no API-equivalent figure is shown)."""
     if not model:
         return None
-    provider = API_PROVIDER.get(billing_provider, billing_provider)
-    found = _hermes_price(model, provider) if hermes and provider else None
-    if found:
-        return found
     doc = price_list(path)
     row = doc["models"].get(model)
     if not isinstance(row, dict) or not isinstance(row.get("input"), (int, float)) or not isinstance(row.get("output"), (int, float)):
@@ -228,7 +207,7 @@ def _status(row):
     return status if status in PAID + ("included", "unknown") else "unknown"
 
 
-def summarise(pairs, hermes=True, prices=PRICES):
+def summarise(pairs, prices=PRICES):
     """Tokens and cost of (session, share) pairs: a project's, or a world's with its constructs'."""
     tok = {"new": 0.0, "cached": 0.0, "cache_write": 0.0, "output": 0.0, "reasoning": 0.0}
     cost = {"paid_usd": None, "paid_status": [], "included_sessions": 0, "api_equivalent_usd": None,
@@ -257,7 +236,7 @@ def summarise(pairs, hermes=True, prices=PRICES):
                 cost["paid_status"].append(status)
         elif status == "included":
             cost["included_sessions"] += first
-            p = price(row.get("model"), row.get("billing_provider"), hermes=hermes, path=prices)
+            p = price(row.get("model"), path=prices)
             if p is None:
                 cost["unpriced_sessions"] += first
                 continue
