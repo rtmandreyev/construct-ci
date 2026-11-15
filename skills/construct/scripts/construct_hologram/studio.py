@@ -32,7 +32,7 @@ from . import audit as audit_mod
 from . import diagnose as diagnose_mod
 from . import params as params_mod
 from . import product as product_mod
-from . import hologram, procenv, render, scene as scene_mod
+from . import hologram, procenv, render, rounds, scene as scene_mod
 
 STARTER = {
     "object": ("A starter object", "object", [
@@ -136,19 +136,25 @@ def load(path):
             raise scene_mod.SceneError("%s is nested too deeply to read (thousands of brackets inside each other)" % path)
         raise scene_mod.SceneError(str(exc).replace("sheet", "file"))
     if params_mod.is_params(doc):
-        return params_mod.expand(doc)
-    return doc
+        doc = params_mod.expand(doc)
+    try:
+        return rounds.with_history(doc, path)
+    except rounds.RoundsError as exc:
+        raise scene_mod.SceneError(str(exc)) from exc
 
 
 def build(scene_path, out_dir, asset_root=None, v1=False, force=True, frame="y-up", palette=None, identity=None,
-          film=False, resolver=None):
+          film=False, resolver=None, blind=False):
     if _is_world_file(scene_path):   # a world: constructs placed together, each kept whole (world.py)
         from . import world as world_mod
         try:
-            return world_mod.build(scene_path, out_dir, resolver=resolver, force=force)
+            return world_mod.build(scene_path, out_dir, resolver=resolver, force=force, blind=blind)
         except world_mod.WorldError as exc:
             raise scene_mod.SceneError(str(exc))
     scene = load(scene_path)
+    if blind:
+        from .critic import blind_scene
+        scene = blind_scene(scene)
     geometry = scene_mod.compile_scene(scene)
     if palette or identity:  # the person's choice, never the model's
         geometry["presentation"]["style_hint"].update(
@@ -283,6 +289,8 @@ def _rounds(args):
                 raise rounds.RoundsError("usage: construct rounds extend MINUTES (asked for by the person)")
             st = rounds.extend(folder, int(a[0]))
             sys.stdout.write("extended: the ceiling is now %d minutes; round %d is next\n" % (st["limit_seconds"] // 60, st["round"]))
+            if st.get("extension_reason"):
+                sys.stdout.write(st["extension_reason"] + ". The round cap and time ceiling still apply.\n")
         elif args.action == "pause":
             rounds.pause(folder)
             sys.stdout.write("paused: the time until the next command is not counted; resume with `construct rounds "
@@ -1470,7 +1478,7 @@ def run(args):
                                     sound_start=args.start)
             sys.stdout.write("wrote %s\n" % out)
             return 0
-    except scene_mod.SceneError as exc:
+    except (scene_mod.SceneError, rounds.RoundsError) as exc:
         sys.stderr.write("error: %s\n" % exc)
         return 1
     except render.CaptureError as exc:

@@ -1,0 +1,246 @@
+"""Focused regressions for legacy floor stops and generator-safe round timelines."""
+
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from . import critic, diagnose, render, rounds, scene, tiers
+from .test_scene import _check_in, _round_answer, base
+
+
+class RoundRegression(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.path = self.folder / "scene.json"
+        self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+        self.path.write_text(json.dumps(self.doc), encoding="utf-8")
+        rounds.start(self.path, folder=self.folder, now=100)
+
+    def record(self, win=True, **kwargs):
+        n = rounds.state(self.folder)["round"]
+        _check_in(self.folder, self.doc)
+        return rounds.record(self.folder, _round_answer(self.folder, n, win=win, **kwargs),
+                             self.path, compact=False)
+
+    def legacy_stop(self, **over):
+        st = rounds.state(self.folder)
+        st.update(status="stopped", stop="2 rounds in a row did not beat round 1", no_gain=2,
+                  round=4, active_seconds=600, critic_seconds=1200)
+        st.update(over)
+        rounds._save(self.folder, rounds.STATE, st)
+        return st
+
+    def test_extend_legacy_no_gain_below_axis_floor_preserves_history_and_counters(self):
+        self.record()
+        led = rounds.ledger(self.folder)
+        for item in led["items"]:
+            if not item.get("medium"):
+                item["status"] = "fixed"  # the score alone, not an open major defect, holds the floor
+        rounds._save(self.folder, rounds.LEDGER, led)
+        before = self.legacy_stop()
+        after = rounds.extend(self.folder, 30, now=99999)
+        self.assertEqual((after["status"], after["round"], after["best_round"], after["no_gain"]),
+                         ("running", 4, 1, 2))
+        self.assertNotIn("stop", after)
+        self.assertEqual(after["limit_seconds"], 9000)
+        self.assertEqual(after["active_seconds"], 600)
+        self.assertEqual(after["last_step_at"], 99999)
+        self.assertEqual(after["history"], before["history"])
+        self.assertIn("Resumed legacy no-gain stop below the masterpiece floor", after["extension_reason"])
+        self.assertIn("proportions", after["extension_reason"])
+        self.assertIn("Resumed legacy", rounds.status(self.folder, now=99999))
+        self.assertIn("round cap and time ceiling still apply", (self.folder / rounds.LOG).read_text())
+        e = self.record(win=False)
+        self.assertIsNone(e["stop"])  # no-gain stays >= 2, but the floor still prevents that stop
+        self.assertTrue(e["floor_continues"])
+
+    def test_extend_legacy_no_gain_with_major_defect_but_no_low_major_axis(self):
+        scores = dict.fromkeys(tiers.CRITERIA, 3)
+        scores["composition"] = 2
+        defects = [{"rank": 1, "severity": "major", "criterion": "composition", "parts": ["body"],
+                    "problem": "important feature clipped", "fix": "frame the whole feature"}]
+        self.record(scores=scores, defects=defects)
+        self.legacy_stop(tier="timeboxed")
+        st = rounds.extend(self.folder, 10)
+        self.assertEqual(st["status"], "running")
+        self.assertIn("open major defects: D1", st["extension_reason"])
+
+    def test_extend_refuses_correct_no_gain_stop_and_all_three_stop(self):
+        fine = dict(scores=dict({k: 3 for k in tiers.CRITERIA}, composition=2), defects=[
+            {"rank": 1, "severity": "minor", "criterion": "composition", "parts": ["body"],
+             "problem": "slightly off centre", "fix": "frame it"}])
+        self.record(scores=fine["scores"], defects=fine["defects"])
+        self.record(win=False, scores=fine["scores"], defects=fine["defects"])
+        e = self.record(win=False, scores=fine["scores"], defects=fine["defects"])
+        self.assertIn("did not beat", e["stop"])
+        self.assertIn("Masterpiece floor: met", rounds.report(self.folder))
+        before = (self.folder / rounds.STATE).read_bytes()
+        with self.assertRaisesRegex(rounds.RoundsError, "more time does not change"):
+            rounds.extend(self.folder, 30)
+        self.assertEqual((self.folder / rounds.STATE).read_bytes(), before)
+        st = rounds.state(self.folder)
+        st.update(status="running", no_gain=0)
+        rounds._save(self.folder, rounds.STATE, st)
+        e = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3),
+                        fixed=tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium")))
+        self.assertEqual(e["stop"], "every criterion at 3")
+        with self.assertRaisesRegex(rounds.RoundsError, "more time does not change"):
+            rounds.extend(self.folder, 30)
+
+    def test_extend_legacy_no_gain_does_not_override_unbounded_stop_or_cap(self):
+        self.record()
+        for over, message in [({"tier": "unbounded"}, "more time does not change"),
+                              ({"max_rounds": 3}, "round cap is already reached")]:
+            with self.subTest(over=over):
+                st = self.legacy_stop()
+                st.update(tier="masterpiece", max_rounds=12)
+                st.update(over)
+                rounds._save(self.folder, rounds.STATE, st)
+                before = (self.folder / rounds.STATE).read_bytes()
+                with self.assertRaisesRegex(rounds.RoundsError, message):
+                    rounds.extend(self.folder, 30)
+                self.assertEqual((self.folder / rounds.STATE).read_bytes(), before)
+
+    def test_extend_requires_enough_time_and_counts_critic_only_in_timeboxed(self):
+        self.record()
+        self.legacy_stop(tier="timeboxed", active_seconds=7000, critic_seconds=1000)
+        with self.assertRaisesRegex(rounds.RoundsError, "still exhausted"):
+            rounds.extend(self.folder, 1)
+        st = rounds.extend(self.folder, 20)
+        self.assertEqual(st["limit_seconds"], 8400)
+        self.legacy_stop(tier="masterpiece", active_seconds=7000, critic_seconds=100000, limit_seconds=7200)
+        self.assertEqual(rounds.extend(self.folder, 1)["status"], "running")
+
+    def test_below_floor_cap_reports_budget_not_completion_even_without_no_gain(self):
+        st = rounds.state(self.folder)
+        st["max_rounds"] = 2
+        rounds._save(self.folder, rounds.STATE, st)
+        self.record()
+        e = self.record()  # pairwise wins throughout: the cap must still report the low score
+        self.assertIn("2-round cap", e["stop"])
+        self.assertFalse(e["floor_continues"])
+        for text in (rounds.summary(e), rounds.report(self.folder), rounds.status(self.folder),
+                     (self.folder / rounds.LOG).read_text()):
+            self.assertIn("Masterpiece floor: NOT MET", text)
+            self.assertIn("Budget exhausted, not masterpiece completion", text)
+            self.assertIn("proportions", text)
+            self.assertNotIn("rounds and time remain", text)
+        with self.assertRaises(rounds.RoundsError):
+            rounds.extend(self.folder, 60)
+
+    def test_no_gain_floor_does_not_override_either_time_ceiling(self):
+        for tier in ("masterpiece", "timeboxed"):
+            with self.subTest(tier=tier):
+                st = rounds.state(self.folder)
+                st.update(tier=tier, status="running", active_seconds=7200 if tier == "masterpiece" else 100,
+                          critic_seconds=7200, no_gain=0)
+                rounds._save(self.folder, rounds.STATE, st)
+                e = self.record()
+                self.assertIn("ceiling", e["stop"])
+                self.assertIn("Masterpiece floor: NOT MET", rounds.summary(e))
+                self.assertNotIn("rounds and time remain", e["floor"])
+
+    def test_record_persists_sidecar_and_regeneration_keeps_timeline(self):
+        self.record()
+        self.record(win=False)
+        full = rounds.state(self.folder)
+        sidecar = rounds.history_path(self.path)
+        saved = json.loads(sidecar.read_text())
+        expected = rounds.timeline(full)
+        self.assertEqual(saved, {"format": "construct-round-history", "version": 1,
+                                 "tier": "masterpiece", "rounds": expected})
+        self.path.write_text(json.dumps(self.doc))  # a generator removes all authoring metadata
+        before = self.path.read_bytes()
+        loaded = rounds.with_history(self.doc, self.path)
+        self.assertEqual(loaded["authoring"]["rounds"], expected)
+        self.assertNotIn("authoring", self.doc)  # the overlay is in-memory only
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(rounds.state(self.folder)["history"], full["history"])
+        self.assertEqual(loaded["authoring"]["tier"], "masterpiece")
+        self.assertTrue(diagnose.diagnose(loaded)["ok"])
+        geo = scene.compile_scene(loaded)
+        self.assertEqual(geo["provenance"]["authoring"]["rounds"], expected)
+        html, _ = render.build_html(geo)
+        self.assertIn(expected[0]["summary"], html)
+        self.assertNotIn("rounds", critic.blind_scene(loaded)["authoring"])
+
+    def test_sidecar_wins_over_stale_embedded_history_but_preserves_other_authoring(self):
+        self.record()
+        doc = dict(self.doc, authoring={"tier": "masterpiece", "research": "not_needed",
+                                      "next": ["keep this"], "rounds": []})
+        loaded = rounds.with_history(doc, self.path)
+        self.assertEqual(loaded["authoring"]["rounds"], rounds.timeline(rounds.state(self.folder)))
+        self.assertEqual(loaded["authoring"]["next"], ["keep this"])
+        self.assertEqual(loaded["authoring"]["research"], "not_needed")
+        self.assertEqual(doc["authoring"]["rounds"], [])
+
+    def test_legacy_state_recovers_history_only_for_its_exact_scene(self):
+        self.record()
+        rounds.history_path(self.path).unlink()
+        st = rounds.state(self.folder)
+        # Early records may lack optional timeline details.
+        st["history"][0].pop("baseline")
+        st["history"][0].pop("changes")
+        st["history"][0].pop("minutes")
+        rounds._save(self.folder, rounds.STATE, st)
+        self.assertEqual(rounds.with_history(self.doc, self.path)["authoring"]["rounds"], rounds.timeline(st))
+        self.assertIs(rounds.with_history(self.doc, self.folder / "unrelated.json"), self.doc)
+        self.assertIs(rounds.with_history(self.doc, self.folder / "checkpoints" / "round-01" / "scene.json"), self.doc)
+        self.assertFalse(rounds.history_path(self.path).exists())  # reading a legacy run does not write it
+
+    def test_embedded_only_legacy_scene_is_unchanged_and_sidecar_is_portable(self):
+        self.record()
+        dest = self.folder / "copied"
+        dest.mkdir()
+        target = dest / "renamed.json"
+        target.write_text(json.dumps(self.doc))
+        embedded = json.loads(self.path.read_text())
+        self.assertIs(rounds.with_history(embedded, target), embedded)
+        shutil.copyfile(rounds.history_path(self.path), rounds.history_path(target))
+        self.assertEqual(rounds.with_history(self.doc, target)["authoring"]["rounds"],
+                         rounds.timeline(rounds.state(self.folder)))
+
+    def test_separate_run_folder_and_record_without_scene_rewrite_still_save_sidecar(self):
+        run = self.folder / "separate-run"
+        source = self.folder / "generated" / "other.json"
+        source.parent.mkdir()
+        source.write_text(json.dumps(self.doc))
+        rounds.start(source, folder=run)
+        before = source.read_bytes()
+        _check_in(run, self.doc)
+        rounds.record(run, _round_answer(run, 1), compact=False)
+        self.assertEqual(source.read_bytes(), before)
+        self.assertTrue(rounds.history_path(source).is_file())
+        self.assertEqual(rounds.with_history(self.doc, source)["authoring"]["rounds"],
+                         rounds.timeline(rounds.state(run)))
+
+    def test_invalid_sidecar_fails_with_diagnostic_instead_of_silently_losing_history(self):
+        path = rounds.history_path(self.path)
+        for value in ([1], {"format": "wrong", "version": 1},
+                      {"format": "construct-round-history", "version": 1, "rounds": [{"round": 1, "result": "invented"}]}):
+            with self.subTest(value=value):
+                path.write_text(json.dumps(value))
+                with self.assertRaisesRegex(rounds.RoundsError, "round history"):
+                    rounds.with_history(self.doc, self.path)
+        path.write_text("{broken")
+        with self.assertRaisesRegex(rounds.RoundsError, "cannot read round history"):
+            rounds.with_history(self.doc, self.path)
+
+    def test_full_state_history_is_not_truncated_to_page_limit(self):
+        st = rounds.state(self.folder)
+        st["history"] = [{"round": i, "kept": True, "baseline": i == 1, "minutes": 1, "changes": [],
+                          "requests": ["round %d" % i]} for i in range(1, 46)]
+        rounds._save(self.folder, rounds.STATE, st)
+        rounds._save_history(self.folder, st)
+        self.assertEqual(len(rounds.state(self.folder)["history"]), 45)
+        compact = rounds.with_history(self.doc, self.path)["authoring"]["rounds"]
+        self.assertEqual(len(compact), 40)
+        self.assertEqual((compact[0]["round"], compact[-1]["round"]), (6, 45))
+
+
+if __name__ == "__main__":
+    unittest.main()

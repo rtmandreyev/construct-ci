@@ -144,7 +144,12 @@ At the first of:
 **The masterpiece floor** (masterpiece and timeboxed): the first rule does not stop the run while the best
 round scores below 3 on a major axis (silhouette, proportions, identity, depth, density, assembly,
 honesty) or a critical or major defect is open; the round cap and the time ceiling still do. The round's
-section says why it went on. When a version loses the pick although it scored clearly higher (2 or more
+section says why it went on. The floor is a quality condition, not permission to exceed a budget: a cap/time
+stop below the floor is reported **NOT MET; budget exhausted, not masterpiece completion**, with the best
+round and its open defects. `rounds extend MINUTES`, only at the person's request, can resume a legacy
+no-gain stop below this floor as well as a time-ceiling stop. It never raises the round cap, overrides a
+true all-3/no-gain quality stop, or resumes without time left in the extended budget. The log and status
+explain a legacy resumption. When a version loses the pick although it scored clearly higher (2 or more
 in all, no major axis lower), the log and the final report say the pick contradicted the scores.
 
 **Unbounded** keeps only the first two: no round cap and no time ceiling. The critic finds a
@@ -153,9 +158,18 @@ every round, so the user can stop it at any time.
 
 Then `python3 TOOLS rounds report` appends the final report to `rounds.md`: the best round, the
 curve, the minutes, the open defects and the known limits. Deliver the best round: it is the
-working scene, with its round history in `authoring.rounds`. `construct.html` shows the
-timeline, and `review` writes it as `rounds.png` for your own review. A critic's packet never holds it: its
-pictures are built from the scene without its rounds, verdicts or next steps, so the critic judges blind.
+working scene. The full history and decisions live outside it in `state.json`, `rounds.md` and the
+checkpoints; `rounds record` also saves a portable `<scene stem>.rounds.json` beside the scene (for example,
+`scene.rounds.json`). Keep that sidecar when copying or regenerating the scene. Its
+`construct-round-history` version 1 document holds `tier` and the compact `rounds` timeline (last 40 rounds,
+the same schema as `authoring.rounds`); the embedded scene copy remains for older hosts. File-based hosts
+load it with `rounds.with_history(doc, scene_path)` after expanding parameters and before compiling, so
+builds and reviews retain their timeline even after a generator rewrites the scene. Older runs without
+a sidecar recover from an adjacent `state.json` only if its scene path matches exactly; otherwise an
+embedded-only timeline continues to work. This overlay is presentation metadata, never a new judgement.
+`construct.html` shows the timeline, and `review` writes it as `rounds.png` for your own review. A critic's
+packet never holds it: its pictures are built from the scene without its rounds, verdicts or next steps,
+so the critic judges blind. Hosts must load the external history before stripping it for a blind packet.
 
 ## Resume (usage limits are expected)
 

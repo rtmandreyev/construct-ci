@@ -37,6 +37,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import stat
 import sys
@@ -174,22 +175,43 @@ def pause(folder, now=None):
 
 
 def extend(folder, minutes, now=None):
-    """More working time for a run, when the person asks: a run stopped by its time ceiling (and only by that: the
-    round cap and two rounds without a win still stand) runs on from where it stopped, with `minutes` more."""
+    """Add requested working time, or resume an old no-gain stop below the masterpiece floor.
+
+    An extension never raises the round cap or bypasses a genuine quality stop. Legacy no-gain
+    stops may resume only while the floor is unmet and the extended budget has time and rounds left.
+    """
     st = state(folder)
-    if not (isinstance(minutes, (int, float)) and 1 <= minutes <= 600):
+    if not (isinstance(minutes, (int, float)) and not isinstance(minutes, bool) and 1 <= minutes <= 600):
         raise RoundsError("extend by 1 to 600 minutes")
-    if st["status"] == "stopped" and "ceiling" not in str(st.get("stop", "")):
-        raise RoundsError("the run stopped on %s, which more time does not change" % st.get("stop"))
-    st["limit_seconds"] = (st.get("limit_seconds") or 0) + int(minutes * 60)
+    limit = (st.get("limit_seconds") or 0) + int(minutes * 60)
+    reason = None
     if st["status"] == "stopped":
+        stop = str(st.get("stop", ""))
+        floor = _floor(st, ledger(folder)) if st["tier"] in FLOOR_TIERS else None
+        legacy_no_gain = re.fullmatch(r"\d+ rounds in a row did not beat round \d+", stop)
+        if legacy_no_gain and floor:
+            reason = "Resumed legacy no-gain stop below the masterpiece floor: %s" % floor
+        elif "ceiling" not in stop:
+            raise RoundsError("the run stopped on %s, which more time does not change" % st.get("stop"))
+        if st.get("max_rounds") and st["round"] > st["max_rounds"]:
+            raise RoundsError("the %d-round cap is already reached; more time does not raise it" % st["max_rounds"])
+        used = st.get("active_seconds", 0) + (st.get("critic_seconds", 0) if st["tier"] in tiers.IN_ALL else 0)
+        if used >= limit:
+            raise RoundsError("the extended time ceiling is still exhausted; request enough time to continue")
         st["status"] = "running"
         st.pop("stop", None)
+    st["limit_seconds"] = limit
+    if reason:
+        st["extension_reason"] = reason
+    else:
+        st.pop("extension_reason", None)
     st["last_step_at"] = time.time() if now is None else now   # the time it stood stopped is not counted
     _save(folder, STATE, st)
     with open(Path(folder, LOG), "a", encoding="utf-8") as f:
         f.write("\n**Extended by %d minutes at the person's request: the ceiling is now %d minutes.**\n"
                 % (minutes, st["limit_seconds"] // 60))
+        if reason:
+            f.write(reason + ". The round cap and time ceiling still apply.\n")
     return st
 
 
@@ -831,7 +853,7 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True):
             st["contradictions"] = st.get("contradictions", 0) + 1
     st["history"].append(entry)
     stop = None
-    floor = _floor(st, led) if st["no_gain"] >= NO_GAIN and st["tier"] in FLOOR_TIERS else None
+    floor = _floor(st, led) if st["tier"] in FLOOR_TIERS else None
     if floor:
         entry["floor"] = floor
     if won and all(v == 3 for v in scores.values()):
@@ -849,8 +871,13 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True):
     st.pop("packet_at", None)
     if stop:
         st.update({"status": "stopped", "stop": stop})
+    entry["floor_continues"] = bool(floor and not stop and st["no_gain"] >= NO_GAIN)
+    entry["floor_report"] = _floor_report(st, led)
     _write_log(folder, entry, led, stop)
     _save(folder, STATE, dict(st, step="recorded"))
+    # State holds the full history; the adjacent sidecar is its portable page/export timeline.
+    # Both survive a generator replacing scene.json (the embedded timeline remains a legacy mirror).
+    _save_history(folder, st, scene_path)
     # the working scene is now the judged version (kept) or the best one (reverted), with the critic's
     # record bound to it and the round history (the timeline in construct.html and review)
     if won:
@@ -873,11 +900,63 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True):
     return out
 
 
+def history_path(scene_path):
+    """The portable timeline beside a scene; no absolute paths or generator edits are needed."""
+    return Path(scene_path).with_suffix(".rounds.json")
+
+
+def _save_history(folder, st, scene_path=None):
+    target = Path(scene_path) if scene_path is not None else Path(folder, st["scene"])
+    path = history_path(target)
+    _save(path.parent, path.name, {"format": "construct-round-history", "version": 1,
+                                  "tier": st["tier"], "rounds": timeline(st)})
+
+
+def with_history(doc, scene_path):
+    """Overlay a file's external round timeline without mutating its generated scene.
+
+    File-based hosts call this after loading/expanding a scene or world, before compiling it.
+    The sidecar wins over embedded authoring.rounds. Legacy runs without a sidecar recover from
+    adjacent state.json only when its scene path matches exactly; embedded-only scenes still work.
+    This reads only fixed adjacent files, never a path supplied by a sidecar. Critic packets must
+    still strip authoring as before; checkpoint scenes have no sidecar of their own.
+    """
+    if not isinstance(doc, dict):
+        return doc
+    path = history_path(scene_path)
+    try:
+        if path.exists():
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(saved, dict) or saved.get("format") != "construct-round-history" or saved.get("version") != 1:
+                raise RoundsError("%s: expected construct-round-history version 1" % path)
+            history, tier = saved.get("rounds"), saved.get("tier", "masterpiece")
+        else:
+            source = Path(scene_path).resolve()
+            legacy = _load(source.parent, STATE, None)
+            if not (isinstance(legacy, dict) and legacy.get("format") == "construct-rounds"
+                    and isinstance(legacy.get("scene"), str)
+                    and Path(source.parent, legacy["scene"]).resolve() == source):
+                return doc
+            history, tier = timeline(legacy), legacy.get("tier", "masterpiece")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise RoundsError("cannot read round history beside %s: %s" % (scene_path, exc)) from exc
+    from . import scene as scene_mod
+    c = scene_mod._Check()
+    tiers.check(c, {"tier": tier, "research": "unavailable", "rounds": history}, set(), [])
+    if c.items:
+        raise RoundsError("invalid round history beside %s: %s" % (
+            scene_path, "; ".join(i["message"] for i in c.items)))
+    authoring = doc.get("authoring", {})
+    if not isinstance(authoring, dict):   # leave malformed scene data for its ordinary validator
+        return doc
+    return dict(doc, authoring={"tier": tier, "research": "unavailable", **authoring, "rounds": history})
+
+
 def timeline(st):
     """The compact round history a page shows: round, kept or not, minutes, what changed."""
-    return [{"round": h["round"], "result": "baseline" if h["baseline"] else "kept" if h["kept"] else "reverted",
-             "minutes": h["minutes"], "changes": sorted({c["ledger"] for c in h["changes"]})[:8],
-             "summary": _summary_line(h)} for h in st["history"]][-40:]
+    return [{"round": h["round"], "result": "baseline" if h.get("baseline", h["round"] == 1) else "kept" if h["kept"] else "reverted",
+             "minutes": h.get("minutes", 0), "changes": sorted({c["ledger"] for c in h.get("changes", [])})[:8],
+             "summary": _summary_line(h)} for h in st.get("history", [])][-40:]
 
 
 def _summary_line(h):
@@ -890,14 +969,29 @@ def _summary_line(h):
 def _floor(st, led):
     """Why a masterpiece run goes on after two rounds without a win, or None: the best round below 3 on a major
     axis, or a critical or major defect open (the cap and the time ceilings still end it)."""
-    best = next((h for h in st["history"] if h["round"] == st["best_round"]), None)
-    low = [k for k in FLOOR_AXES if best and best["scores"].get(k, 3) < 3]
+    best = next((h for h in st.get("history", []) if h["round"] == st.get("best_round")), None)
+    low = [k for k in FLOOR_AXES if best and best.get("scores", {}).get(k, 3) < 3]
     open_major = [i["id"] for i in led["items"] if i["status"] in ("open", "regressed")
                   and i.get("severity") in ("critical", "major") and not i.get("medium")]
     if not low and not open_major:
         return None
-    return "the masterpiece floor: round %d is below 3 on %s%s; rounds and time remain, so the run goes on" % (
-        st["best_round"], ", ".join(low) or "no major axis", ("; open major defects: " + ", ".join(open_major[:6])) if open_major else "")
+    return "the masterpiece floor: round %s is below 3 on %s%s" % (
+        st.get("best_round"), ", ".join(low) or "no major axis", ("; open major defects: " + ", ".join(open_major[:6])) if open_major else "")
+
+
+def _floor_report(st, led):
+    """Quality and budget are separate: reaching a cap is not reaching the floor."""
+    if st.get("tier") not in FLOOR_TIERS:
+        return None
+    if not st.get("best_round"):
+        return "Masterpiece floor: not assessed (no judged best round)."
+    floor = _floor(st, led)
+    if not floor:
+        return "Masterpiece floor: met."
+    stop = str(st.get("stop", ""))
+    budget = st.get("status") == "stopped" and ("cap" in stop or "ceiling" in stop)
+    return "Masterpiece floor: NOT MET — %s.%s" % (
+        floor, " Budget exhausted, not masterpiece completion; deliver the best round with its open defects." if budget else "")
 
 
 def _write_log(folder, e, led, stop):
@@ -924,8 +1018,10 @@ def _write_log(folder, e, led, stop):
         lines.append("Known limits: " + ", ".join(limits))
     if e.get("contradiction"):
         lines.append("The pick contradicts the scores: %s. Read both answers: the next round should settle it." % e["contradiction"])
-    if e.get("floor") and not stop:
-        lines.append("Not stopped after two rounds without a win: %s." % e["floor"])
+    if e.get("floor_continues"):
+        lines.append("Not stopped after two rounds without a win: %s; rounds and time remain, so the run goes on." % e["floor"])
+    if e.get("floor_report"):
+        lines.append(e["floor_report"])
     if stop:
         lines.append("**Stopped: %s.**" % stop)
     with open(Path(folder, LOG), "a", encoding="utf-8") as f:
@@ -947,8 +1043,10 @@ def summary(e):
         out.append("Worse than round %d: %s" % (e["against"], "; ".join(r[:100] for r in e["regressions"])))
     if e.get("contradiction"):
         out.append("The pick contradicts the scores: %s." % e["contradiction"])
-    if e.get("floor") and not e["stop"]:
-        out.append("Not stopped: %s." % e["floor"])
+    if e.get("floor_continues"):
+        out.append("Not stopped: %s; rounds and time remain, so the run goes on." % e["floor"])
+    if e["stop"] and e.get("floor_report"):
+        out.append(e["floor_report"])
     out.append("STOP: %s. `construct rounds report` writes the final report." % e["stop"] if e["stop"]
                else "Next: round %d, at most %d ledger items." % (e["round"] + 1, MAX_ITEMS))
     return "\n".join(out)
@@ -975,6 +1073,11 @@ def status(folder, now=None):
              "Round %d, step %s; best round %s; %.1f active minutes, critic %.1f minutes%s." % (
                  st["round"], st["step"], st["best_round"], st["active_seconds"] / 60, critic_s / 60, ceiling),
              "Ledger: %s." % ", ".join("%d %s" % (sum(1 for i in led["items"] if i["status"] == s), s) for s in STATUSES)]
+    floor_report = _floor_report(st, led)
+    if floor_report:
+        lines.append(floor_report)
+    if st.get("extension_reason"):
+        lines.append(st["extension_reason"] + ". The round cap and time ceiling still apply.")
     if st["status"] == "running":
         lines.append("Next: " + nxt.get(st["step"], "continue"))
     return "\n".join(lines)
@@ -989,6 +1092,9 @@ def report(folder):
                  st["best_round"], st.get("stop", st["status"]), st["active_seconds"] / 60,
                  st.get("critic_seconds", 0.0) / 60, len(st["history"])), "",
              "| round | result | minutes | min score | sum |", "|---|---|---|---|---|"]
+    floor_report = _floor_report(st, led)
+    if floor_report:
+        lines[3:3] = [floor_report, ""]
     for h in st["history"]:
         lines.append("| %d | %s | %.1f | %d | %d |" % (h["round"], "baseline" if h["baseline"] else "kept" if h["kept"]
                                                     else "reverted", h["minutes"], min(h["scores"].values()),

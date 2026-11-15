@@ -211,9 +211,7 @@ def _vec(v, lim):
 # ---------------------------------------------------------------------------- resolving
 
 def load(path):
-    p = Path(path)
-    doc = json.loads(p.read_text(encoding="utf-8"))
-    return doc
+    return _read_scene(path)
 
 
 def default_resolver(name, base_dir):
@@ -236,12 +234,13 @@ def default_resolver(name, base_dir):
 
 def _read_scene(path):
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
-    if is_world(doc):
-        return doc
-    from . import params
+    from . import params, rounds
     if params.is_params(doc):
         doc = params.expand(doc)
-    return doc
+    try:
+        return rounds.with_history(doc, path)
+    except rounds.RoundsError as exc:
+        raise WorldError(str(exc)) from exc
 
 
 # ---------------------------------------------------------------------------- transforms
@@ -279,8 +278,15 @@ _r = scene_mod._r
 
 # ---------------------------------------------------------------------------- compiling
 
-def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stack=(), _cache=None):
-    """The world as one geometry (the shape a construct compiles to, plus `world`). Raises WorldError."""
+def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stack=(), _cache=None, blind=False):
+    """The world as one geometry (the shape a construct compiles to, plus `world`). Raises WorldError.
+
+    Blind builds strip run history before compiling every child, including nested worlds, so neither
+    placement verdicts nor geometry hashes encode a sidecar timeline. The per-build cache is private.
+    """
+    from .critic import blind_scene
+    if blind:
+        doc = blind_scene(doc)
     errs = validate(doc)
     if errs:
         raise WorldError("\n".join(errs))
@@ -310,8 +316,11 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
             raise WorldError("placement %r: %s places itself" % (p["id"], p["construct"]))
         if key not in cache:
             src = _read_scene(path)
+            if blind:
+                src = blind_scene(src)
             if is_world(src):
-                g = compile_world(src, Path(path).parent, resolver, solid, _depth + 1, _stack + (key,), cache)
+                g = compile_world(src, Path(path).parent, resolver, solid, _depth + 1, _stack + (key,), cache,
+                                  blind=blind)
             else:
                 try:
                     g = scene_mod.compile_scene(src, solid=solid)
@@ -1046,9 +1055,9 @@ def check(world_path, resolver=None):
 
 # ---------------------------------------------------------------------------- build and export
 
-def _compiled_all(doc, base_dir, resolver, solid):
+def _compiled_all(doc, base_dir, resolver, solid, blind=False):
     cache = {}
-    g = compile_world(doc, base_dir, resolver, solid, _cache=cache)
+    g = compile_world(doc, base_dir, resolver, solid, _cache=cache, blind=blind)
     return g, cache
 
 
@@ -1087,15 +1096,18 @@ def _glows(path, g, cache, resolver, solid):
     return out
 
 
-def build(world_path, out_dir, resolver=None, force=True):
+def build(world_path, out_dir, resolver=None, force=True, blind=False):
     """A world's page, like a construct's (construct.html, geometry.json, audit.json and audit.txt)."""
     from . import render
     path = Path(world_path)
     doc = load(path)
-    g, cache = _compiled_all(doc, path.parent, resolver, False)
+    if blind:
+        from .critic import blind_scene
+        doc = blind_scene(doc)
+    g, cache = _compiled_all(doc, path.parent, resolver, False, blind=blind)
     report = audit(doc, g)
     images, notes = _artwork(path, g, cache, resolver, False)
-    solid_g, _ = _compiled_all(doc, path.parent, resolver, True)
+    solid_g, _ = _compiled_all(doc, path.parent, resolver, True, blind=blind)
     # the solid view (S) in the colours an export gives: each placed construct's own finish map (materials())
     from . import export as export_mod
     try:

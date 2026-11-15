@@ -21,7 +21,6 @@ author can never write those outcomes without it (the audit's `self-graded`).
 """
 
 import json
-import shutil
 from pathlib import Path
 
 from . import tiers
@@ -197,9 +196,9 @@ HISTORY_KEYS = ("rounds", "critic", "compare", "outcome", "next", "review_rounds
 
 def blind_scene(doc):
     """The scene a critic's renders are built from: its authoring without the run's history (the same object when
-    there is nothing to remove, or for a world, whose constructs are read from its own folder)."""
+    there is nothing to remove). World builds apply this to every resolved child as well."""
     a = doc.get("authoring") if isinstance(doc, dict) else None
-    if doc.get("format") == "construct-world" or not isinstance(a, dict) or not set(a) & set(HISTORY_KEYS):
+    if not isinstance(a, dict) or not set(a) & set(HISTORY_KEYS):
         return doc
     return dict(doc, authoring={k: v for k, v in a.items() if k not in HISTORY_KEYS})
 
@@ -209,7 +208,7 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
 
     Renders: the hero, the views and assembly sheets, and a still from each reference's view. Without a request, the
     scene's own summary stands for it, unless `summary` is false (a rounds critic sees only the user's words)."""
-    from . import diagnose, params, render, studio
+    from . import diagnose, params, render, rounds, studio
     out = Path(out_dir)
     renders = out / "renders"
     renders.mkdir(parents=True, exist_ok=True)
@@ -220,19 +219,15 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
     scene = params.expand(doc) if params.is_params(doc) else doc
     if params.is_params(doc) and doc.get("authoring"):
         scene["authoring"] = doc["authoring"]
+    try:
+        scene = blind_scene(rounds.with_history(scene, scene_path))
+    except rounds.RoundsError as exc:
+        raise CriticError(str(exc)) from exc
     check_views(doc, parse_references(references))   # before the (slow) build
     build_dir = out / "build"
-    blind = blind_scene(doc)
-    if blind is doc:   # nothing to hide (or a world, built from its own folder)
-        studio.build(str(scene_path), str(build_dir))
-    else:   # built from a copy without the run's history, its artwork read from the scene's own folder
-        copy = out / "build-scene" / Path(scene_path).name
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        copy.write_text(json.dumps(blind, ensure_ascii=False), encoding="utf-8")
-        try:
-            studio.build(str(copy), str(build_dir), asset_root=str(Path(scene_path).resolve().parent))
-        finally:
-            shutil.rmtree(copy.parent, ignore_errors=True)
+    # Strip after the external overlay, including every world child. Building in place keeps artwork,
+    # material maps and relative child paths anchored to their original files, without copying sidecars.
+    studio.build(str(scene_path), str(build_dir), blind=True)
     html = studio.page_in(build_dir)
     refs = parse_references(references)
     views = sorted({v for v, _ in refs if v and v != "hero"} | {"front", "side", "top"})
@@ -256,7 +251,8 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
             pk["identity"] += [{"feature": n["text"], "parts": [n["part"]]} for n in scene.get("annotations", [])
                                if not n["id"].startswith("legend-")]
     from . import history
-    if history.is_historical(scene):   # a historical construct: its states and how each part is known, for the provenance pass
+    if history.is_historical(scene) or scene.get("format") == "construct-world":
+        # Worlds keep their own placement sources and the children's namespaced facts in the compiled geometry.
         geo = json.loads((build_dir / "geometry.json").read_text(encoding="utf-8"))
         pk["history"] = history_brief(scene, geo)
     (out / "packet.json").write_text(json.dumps(pk, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -264,10 +260,70 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
     return pk
 
 
+# UTF-8 bytes of the JSON provenance payload (not the rubric, request, references or renders). Reserve room for
+# keys and omission counts. Independent section budgets keep a large bibliography from crowding out all facts.
+HISTORY_BRIEF_MAX_BYTES = 48_000
+_HISTORY_BUDGETS = {"periods": 3000, "hypotheses": 3000, "claim": 1000, "measure": 4000,
+                    "reconstructed": 8000, "sources": 10_000, "facts": 14_000, "placements": 3000}
+
+
+def _history_json(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _bounded_history(brief):
+    """Keep whole records, never cut a citation, value, grade or identifier mid-field. Count omissions explicitly.
+
+    Oversized records are skipped, not a reason to hide every smaller record that follows. No source's date or
+    fact's grade is guessed from prose. The same bounded object feeds packet.json and packet.md/model calls.
+    """
+    out = dict(brief)
+    omitted = dict(brief.get("omitted", {}))
+    for key, budget in _HISTORY_BUDGETS.items():
+        value = brief.get(key)
+        if isinstance(value, list):
+            kept, size = [], 2  # JSON brackets, then comma-space separators
+            for row in value:
+                cost = len(_history_json(row).encode("utf-8")) + (2 if kept else 0)
+                if size + cost <= budget:
+                    kept.append(row)
+                    size += cost
+            out[key] = kept
+            if len(value) > len(kept):
+                omitted[key] = omitted.get(key, 0) + len(value) - len(kept)
+        elif value is not None and len(_history_json(value).encode("utf-8")) > budget:
+            out[key] = None
+            omitted[key] = omitted.get(key, 0) + 1
+    out["omitted"] = omitted
+    out["budget_bytes"] = HISTORY_BRIEF_MAX_BYTES
+    return out
+
+
+def _evidence_brief(sources, facts):
+    # Keep the import grade distinct from certainty: traced/analogy dossier facts can have certainty=inferred.
+    source_keys = ("id", "title", "kind", "ref", "date", "rights", "licence", "credit", "note", "placement")
+    fact_keys = ("key", "value", "unit", "certainty", "grade", "source", "tolerance", "date", "note",
+                 "grade_reason", "band", "band_basis", "bound", "quantity", "readings", "requirement",
+                 "dossier_key", "dossier_certainty", "dossier_tolerance", "placement")
+    return {"sources": [{k: s[k] for k in source_keys if k in s} for s in sources],
+            "facts": [{k: f[k] for k in fact_keys if k in f} for f in facts]}
+
+
 def history_brief(scene, geo):
-    """What a historical construct's critic checks in its provenance pass: the periods, the hypotheses, each lost,
-    restored or later part with its certainty, band, sources and analogy, and the measure the audit computed."""
-    h, rep = scene["history"], geo["history"]
+    """The critic's bounded provenance record: citations (date includes publication year), graded facts, periods,
+    hypotheses, reconstructed parts and the audit measure. A world includes placement provenance and namespaced
+    child citations/facts, without copying authoring history or earlier critics' verdicts."""
+    h = scene.get("history") or {}
+    if scene.get("format") == "construct-world":
+        rep = geo["world"]
+        pv = geo.get("provenance") or {}
+        return _bounded_history({
+            "kind": "world", "periods": h.get("periods", []), "hypotheses": [], "claim": h.get("claim"),
+            "measure": rep.get("measure", {}),
+            "placements": [{k: p[k] for k in ("id", "title", "periods", "provenance", "history") if k in p}
+                           for p in rep["placements"]],
+            **_evidence_brief(scene.get("sources", []) + pv.get("sources", []), pv.get("facts", []))})
+    rep = geo["history"]
     rows, groups = [], {}
     for p in scene["parts"]:
         ph = p.get("history") or {}
@@ -275,6 +331,9 @@ def history_brief(scene, geo):
             continue
         r = {"part": p["id"], "state": ph.get("state"), "certainty": p["certainty"], "rank": rep["parts"][p["id"]]["rank"],
              "sources": rep["parts"][p["id"]]["sources"]}
+        for k in ("basis", "source"):
+            if k in p:
+                r[k] = p[k]
         for k in ("band_m", "hypothesis", "alternatives"):
             if k in ph:
                 r[k] = ph[k]
@@ -288,10 +347,11 @@ def history_brief(scene, geo):
             r = dict(r, parts=[r.pop("part")])
             groups[key] = r
             rows.append(r)
-    return {"periods": [{k: x.get(k) for k in ("id", "label", "date", "kind")} for x in h["periods"]],
-            "hypotheses": h.get("hypotheses", []), "claim": h.get("claim"), "measure": rep["measure"],
-            "surviving": sum(1 for p in scene["parts"] if (p.get("history") or {}).get("state", "surviving") == "surviving"),
-            "reconstructed": rows}
+    return _bounded_history({
+        "periods": [{k: x.get(k) for k in ("id", "label", "date", "kind")} for x in h["periods"]],
+        "hypotheses": h.get("hypotheses", []), "claim": h.get("claim"), "measure": rep["measure"],
+        "surviving": sum(1 for p in scene["parts"] if (p.get("history") or {}).get("state", "surviving") == "surviving"),
+        "reconstructed": rows, **_evidence_brief(scene.get("sources", []), scene.get("facts", []))})
 
 
 def _run_brief(scene):
@@ -335,7 +395,8 @@ def packet_text(pk):
                                                                        json.dumps(cnt["values"])))
     hb = pk.get("history")
     if hb:
-        lines += ["", "## The provenance pass (a historical construct)", "",
+        hb = _bounded_history(hb)  # also bound older packets passed directly to run()/packet_text()
+        lines += ["", "## The provenance pass (%s)" % ("a world" if hb.get("kind") == "world" else "a historical construct"), "",
                   "Judge how each part is known as hard as how it looks. Under-claims are defects exactly as over-claims "
                   "are: a part marked inferred when a cited plan or survey gives it, a band wider than its source's "
                   "precision, an analogy weaker than the comparable it names, a grade claimed below what the evidence "
@@ -343,10 +404,23 @@ def packet_text(pk):
                   "an analogy to a building that does not match, THEN drawn as if equally certain everywhere. Where "
                   "scholars disagree, the part names the alternative and its source. Write numbers, not hedges.",
                   "- Periods: " + json.dumps(hb["periods"], ensure_ascii=False),
-                  "- Hypotheses: " + (json.dumps(hb["hypotheses"], ensure_ascii=False) if hb["hypotheses"] else "none"),
-                  "- Claimed grade: %s; the audit's measure: %s" % (json.dumps(hb["claim"]), json.dumps(hb["measure"])),
-                  "- %d parts survive; the reconstructed, restored, later and competing parts:" % hb["surviving"]]
-        lines += ["  - " + json.dumps(r, ensure_ascii=False) for r in hb["reconstructed"]]
+                  "- Hypotheses: " + (json.dumps(hb["hypotheses"], ensure_ascii=False) if hb["hypotheses"] else "none shown"),
+                  "- Claimed grade: %s; the audit's measure: %s" % (json.dumps(hb["claim"]), _history_json(hb["measure"]))]
+        lines.append("- Sources (date records the publication year/date when supplied): " +
+                     _history_json(hb.get("sources", [])))
+        lines.append("- Scene facts (certainty and, where imported, grade are distinct; absent grades are not inferred): " +
+                     _history_json(hb.get("facts", [])))
+        if "reconstructed" in hb:
+            lines.append("- %d parts survive; the reconstructed, restored, later and competing evidence rows shown:" % hb["surviving"])
+            lines += ["  - " + _history_json(r) for r in hb["reconstructed"]]
+        if "placements" in hb:
+            lines.append("- Placement provenance: " + _history_json(hb["placements"]))
+        if hb["omitted"]:
+            lines.append("- TRUNCATED provenance: omitted whole records/sections by category: " +
+                         _history_json(hb["omitted"]) + ". This is not the complete evidence record; do not treat "
+                         "omitted evidence as absent or endorse claims that depend on it.")
+        lines.append("- Provenance budget: %d UTF-8 bytes of JSON payload; citations, values and grades are never cut mid-field."
+                     % hb["budget_bytes"])
     lines.append("- Renders: " + ", ".join(pk["renders"]))
     return "\n".join(lines) + "\n"
 
