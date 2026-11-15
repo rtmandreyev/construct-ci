@@ -646,8 +646,15 @@ hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on 
   of what is built"; in a world, "holds 31% of positions").
 - **One line per part** under the pointer: "west column 4 · lost · by analogy, same building · ±5 cm".
 - **The caption** names the period and, where parts compete, the hypothesis shown.
-- **A view named after a period** (`now`, `now-south`) opens the page on that period, framed: a still rendered
-  from it (`?view=now`) is the ruin. Switching periods afterwards never moves the camera.
+- **A view named after a period** (`now`, `now-south`) opens the page on that period. Add
+  `"fit": "current-period"` to its `presentation.views[]` entry to fit only parts present in the selected period
+  and hypothesis, excluding ghosts. For example: `{"id":"now", "yaw":31, "pitch":20, "fit":"current-period"}`.
+  An optional string `target` restricts the fit to that part/placement; existing target-only views are unchanged.
+  World fits respect placement periods and each child's default period/hypothesis. A saved point camera or
+  `distance_m` cannot combine with `fit`. Empty selections retain the camera (a finite neutral initial fallback).
+  The **FIT PERIOD** button, `HOLO.history.fit()` or `HOLO.action("fit-current-period")` explicitly reframes while
+  preserving the looking direction. Selecting a fit view again also reframes; ordinary period/hypothesis toggles
+  never move the camera, including during a camera tour.
 - **In a world**, every placement's footprint is drawn on the ground: solid where surveyed, dashed where traced,
   dotted where placed from photographs; the world assembles surveyed first.
 - URL parameters: `period`, `hypothesis`, `order=evidence|build`, `ghosts=1`. A host drives it through

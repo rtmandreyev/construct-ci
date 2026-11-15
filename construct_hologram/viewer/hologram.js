@@ -1277,9 +1277,24 @@ void main() {
     for (const p of ps) for (const b of p.instances) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], b.min[k]); hi[k] = Math.max(hi[k], b.max[k]); }
     return { c: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], r: 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) };
   };
-  Hologram.prototype.framingBoxes = function (partId, closed) {
+  Hologram.prototype.framingBoxes = function (partId, closed, currentPeriod) {
     // what a view must contain: every part's boxes, open too, except decorative clouds of points; `closed`:
     // the boxes as it stands, which the view is centred on (an opened door still fits, but does not pull it aside)
+    if (currentPeriod) {
+      // Never cache this selection: period/hypothesis switches change it, ghosts and transition remnants do not.
+      // Unlike stock world framing, all present placements count (an absent neighbour must not make one "far").
+      const boxes = [];
+      for (const p of this.geo.parts) {
+        if (p.sky || (this.periodPresent && !this.periodPresent(p))) continue;
+        if (partId ? !(p.id === partId || p.placement === partId || p.id.startsWith(partId + "/")) :
+          (p.shape === "points" && (p.role === "ornament" || p.certainty === "decorative"))) continue;
+        for (const b of p.instances) {
+          boxes.push([b.min, b.max]);
+          if (!closed && b.open_min) boxes.push([b.open_min, b.open_max]);
+        }
+      }
+      return boxes;
+    }
     if (!this._boxes) {
       this._boxes = {}; this._shut = {};
       const all = [], shut = [];
@@ -1330,18 +1345,21 @@ void main() {
     }
     return far.size < ids.length / 2 ? far : new Set();
   };
-  Hologram.prototype.cameraFor = function (id) {
+  Hologram.prototype.cameraFor = function (id, overrides) {
     // fit the silhouette as seen from this direction: project every box corner onto the camera's
     // axes and solve the distance that keeps all of them inside both fields of view, with margin
-    const v = this.viewSpec(id), fr = this.geo.presentation.framing, fov = 34;
+    const v = Object.assign({}, this.viewSpec(id), overrides), fr = this.geo.presentation.framing, fov = 34;
     if (Array.isArray(v.target) && v.distance_m) {   // a camera saved where someone left it
       return { target: v.target.slice(), yaw: v.yaw || 0, pitch: v.pitch || 0, dist: v.distance_m, fov, focus: v.distance_m * 0.5,
                cut: this.cutaway(v, v.target, v.distance_m, null) };
     }
-    const tid = v.target || (id === "hero" ? fr.target : null);
-    const boxes = this.framingBoxes(tid);
+    const tid = v.target || (!overrides && id === "hero" ? fr.target : null), currentPeriod = v.fit === "current-period";
+    const boxes = this.framingBoxes(tid, false, currentPeriod);
+    // An empty period/target must not silently frame absent geometry or produce infinite camera coordinates.
+    if (!boxes.length) return this.lastCamera ? Object.assign({}, this.lastCamera, { target: this.lastCamera.target.slice() }) :
+      { target: [0, 0, 0], yaw: v.yaw, pitch: v.pitch, dist: 1, fov, focus: 0.5, cut: false };
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (const [a, b] of this.framingBoxes(tid, true)) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a[k]); hi[k] = Math.max(hi[k], b[k]); }
+    for (const [a, b] of this.framingBoxes(tid, true, currentPeriod)) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a[k]); hi[k] = Math.max(hi[k], b[k]); }
     const target = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     const y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180;
     const back = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)];
@@ -2312,6 +2330,7 @@ void main() {
         else if (name === "replay") { clock0 = performance.now(); frozen = null; paused = false; }
         else if (name === "skip") skip();
         else if (name === "home") { opt.view = "hero"; holo.userCamera = null; }
+        else if (name === "fit-current-period") { return !!(window.HOLO.history && window.HOLO.history.fit()); }
         else if (name === "keys") toggleKeys();
         else return false;
         kick(); return true;

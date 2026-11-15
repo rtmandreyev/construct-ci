@@ -1360,6 +1360,10 @@
        "cutaway": {
         "type": "boolean",
         "description": "Optional: whether the solid view cuts away what stands between the eye and the view's target. Without it a construct's view cuts (when its target is small beside the whole), and a world's view only when it looks into something (its target or its camera stands under another placement's part)."
+       },
+       "fit": {
+        "enum": ["current-period"],
+        "description": "Optional explicit framing: fit only parts present in the selected period and hypothesis, excluding ghosts. In worlds, placement periods and each child's default period/hypothesis apply. A string target restricts the fit; saved point cameras cannot use fit. Period changes keep the camera unchanged until another explicit framing action."
        }
       }
      }

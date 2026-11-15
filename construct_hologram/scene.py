@@ -1168,7 +1168,7 @@ def _presentation_check(c, pr, part_ids):
         views = []
     for i, v in enumerate(views):
         vw = "%s.views[%d]" % (w, i)
-        if c.keys(v, {"id", "label", "yaw", "pitch", "distance", "target", "cutaway"}, {"id", "yaw", "pitch"}, vw):
+        if c.keys(v, {"id", "label", "yaw", "pitch", "distance", "target", "cutaway", "fit"}, {"id", "yaw", "pitch"}, vw):
             if c.ident(v.get("id"), vw + ".id"):
                 if v["id"] in seen:
                     c.err(vw + ".id", "duplicate %r" % v["id"])
@@ -1181,6 +1181,8 @@ def _presentation_check(c, pr, part_ids):
                 c.num(v["distance"], vw + ".distance", 0.1, 5)
             if "target" in v and v["target"] not in part_ids:
                 c.err(vw + ".target", "unknown part %r" % v["target"])
+            if "fit" in v:
+                c.choice(v["fit"], ("current-period",), vw + ".fit")
             if "cutaway" in v and not isinstance(v["cutaway"], bool):
                 c.err(vw + ".cutaway", "expected true or false")
     at = pr.get("atmosphere", {})

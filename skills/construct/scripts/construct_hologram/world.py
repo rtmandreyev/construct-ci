@@ -50,7 +50,7 @@ TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "p
 PLACEMENT = {"id", "construct", "label", "at", "yaw", "rotate", "scale", "on", "floating", "sky", "note",
              "provenance", "periods"}
 SKY = {"diameter_m", "distance_m", "azimuth", "elevation", "spin", "of"}
-VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway"}
+VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway", "fit"}
 MAX_VIEWS = 48
 
 
@@ -175,7 +175,7 @@ def validate(doc):
             for i, v in enumerate(views):
                 vw = "world.presentation.views[%d]" % i
                 if not isinstance(v, dict) or set(v) - VIEW or not _ident(v.get("id")):
-                    err(vw, "expected {id, label?, target?, yaw?, pitch?, distance?, cutaway?} with a lowercase id")
+                    err(vw, "expected {id, label?, target?, yaw?, pitch?, distance?, cutaway?, fit?} with a lowercase id")
                     continue
                 if v["id"] in vids:
                     err(vw + ".id", "%r is named twice" % v["id"])
@@ -193,6 +193,11 @@ def validate(doc):
                         err(vw + "." + k, "expected %g..%g" % (lo, hi))
                 if "cutaway" in v and not isinstance(v["cutaway"], bool):
                     err(vw + ".cutaway", "expected true or false (whether the solid view cuts away what stands in front)")
+                if "fit" in v:
+                    if v["fit"] != "current-period":
+                        err(vw + ".fit", "expected 'current-period'")
+                    if isinstance(t, list) or "distance_m" in v:
+                        err(vw + ".fit", "current-period fit cannot be combined with a saved camera (point target or distance_m)")
     if "sources" in doc or "history" in doc or any(isinstance(p, dict) and ("provenance" in p or "periods" in p) for p in ps):
         from . import history
         history.world_validate(doc, err)

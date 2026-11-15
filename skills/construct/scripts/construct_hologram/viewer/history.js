@@ -77,6 +77,9 @@
     }
     return !h.hypothesis || h.hypothesis === hyp;
   }
+  // Share the shader's destination-state predicate with framing, not the ghost/transition draw predicate.
+  // This is installed before boot, so ?view=now with fit works on the very first captured frame too.
+  P.periodPresent = (p) => present(p, state.period, state.hyp);
   const rankOf = (p) => (!W && H.parts && H.parts[p.id]) ? H.parts[p.id].rank : 1;
   const subjectBoxes = geo.parts.filter((p) => !p.context && !p.sky).flatMap((p) => p.instances);
   const subjectSize = Math.max(...[0, 1, 2].map((k) => subjectBoxes.length ?
@@ -276,6 +279,10 @@
     ghostB.title = "keep what is lost in view, faint and dotted";
     ghostB.addEventListener("click", () => { state.ghosts = !state.ghosts; refresh(true); });
     if (lostAny && periods.length > 1) top.appendChild(ghostB);
+    const fitB = el("button", "", "FIT PERIOD");
+    fitB.title = "frame only parts present in the current period and hypothesis, excluding ghosts";
+    fitB.addEventListener("click", () => fitPeriod());
+    top.appendChild(fitB);
     const orderB = el("button", "", "");
     orderB.title = "assemble in the order of evidence (what survives first, illustration last), or as it was built";
     orderB.addEventListener("click", () => { state.epi = !state.epi; refresh(true); window.HOLO.action("replay"); });
@@ -345,12 +352,27 @@
       document.body.setAttribute("data-period", state.period || "");
       document.body.setAttribute("data-hypothesis", state.hyp || "");
     }
-    // a scene view named after a period frames it (a ruin's few standing columns); leaving it, the whole again
-    const viewIds = new Set(((geo.presentation || {}).views || []).map((x) => x.id));
     // a change of period keeps the camera where the viewer left it: the parts sink and rise in place (a view named
     // after a period frames it only when the page is opened on it, ?view=now)
-    function setPeriod(id) { if (id === state.period) return; state.period = id; refresh(false); }
-    function setHyp(id) { if (id === state.hyp) return; state.hyp = id; refresh(false); }
+    function keepCamera() {
+      const tour = ((geo.animation || {}).camera || {}).tour || [];
+      if (!holo.userCamera && (holo.viewSpec(holo.opt.view).fit === "current-period" ||
+          tour.some((s) => holo.viewSpec(s.view).fit === "current-period"))) {
+        const c = holo.lastCamera || holo.cameraFor(holo.opt.view);
+        holo.userCamera = Object.assign({}, c, { target: c.target.slice() });
+      }
+    }
+    function setPeriod(id) { if (id === state.period) return; keepCamera(); state.period = id; refresh(false); }
+    function setHyp(id) { if (id === state.hyp) return; keepCamera(); state.hyp = id; refresh(false); }
+    function fitPeriod() {
+      if (!holo.framingBoxes(null, true, true).length) return false;
+      const c = holo.userCamera || holo.lastCamera || holo.cameraFor(holo.opt.view);
+      // A live fit frames the whole current period in the direction the person is looking, not a saved target.
+      holo.userCamera = holo.cameraFor(holo.opt.view, { fit: "current-period", target: null, distance_m: null,
+        distance: 1, yaw: c.yaw, pitch: c.pitch });
+      window.HOLO.kick();
+      return true;
+    }
 
     // the step being built, named while the construct assembles in the order of evidence
     const counts = [0, 0, 0, 0, 0, 0, 0];
@@ -398,6 +420,7 @@
       period(id) { if (!periods.some((p) => p.id === id)) return false; setPeriod(id); return true; },
       hypothesis(id) { if (!hyps.some((h) => h.id === id)) return false; setHyp(id); return true; },
       ghosts(on) { state.ghosts = on === undefined ? !state.ghosts : !!on; refresh(true); return state.ghosts; },
+      fit: () => fitPeriod(),
       order(name) { state.epi = name === "evidence"; refresh(true); return state.epi ? "evidence" : "build"; },
       lens(sourceId) { const i = srcList.findIndex((s) => s.id === sourceId); state.lens = i >= 0 ? i : null; refresh(true); return i >= 0; },
       measure: (period) => measureFor(period || state.period),
