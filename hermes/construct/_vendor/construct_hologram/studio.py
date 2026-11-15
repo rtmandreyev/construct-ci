@@ -286,7 +286,8 @@ def _rounds(args):
                     raise rounds.RoundsError("no round packet waiting: `construct rounds packet` first")
                 answer = rounds.run(st["packet"], base, model, os.environ.get(key_env) if key_env else None,
                                     log=lambda m: sys.stdout.write(m + "\n"))
-            e = rounds.record(folder, answer, rounds.scene_of(folder), model, compact=not args.keep_renders)
+            e = rounds.record(folder, answer, rounds.scene_of(folder), model, compact=not args.keep_renders,
+                              critic_session=args.critic_session, critic_model=args.critic_session_model)
             st = rounds.state(folder)
             if st["tier"] in ("masterpiece", "timeboxed", "unbounded") or e["stop"]:
                 sys.stdout.write(rounds.summary(e) + "\n")
@@ -307,10 +308,21 @@ def _rounds(args):
             sys.stdout.write(rounds.status(folder) + "\n")
         else:
             sys.stdout.write(rounds.report(folder))
+            sys.stdout.write(usage_line(folder) + "\n")
     except (rounds.RoundsError, OSError) as exc:
         sys.stderr.write("rounds: %s\n" % exc)
         return 1
     return 0
+
+
+def usage_line(folder):
+    """The run's usage in one line, with metrics.html written beside it (or why it was not read)."""
+    from . import usage
+    try:
+        m, page = usage.write(folder, html=True)
+    except (OSError, ValueError) as exc:
+        return "Usage: not written (%s)" % exc
+    return usage.one_line(m["usage"], page, off=m.get("off"))
 
 
 def page_in(folder):
@@ -433,6 +445,11 @@ def add_commands(sub):
     p.add_argument("--request-file", help="start/packet: read the request from this text file (a long request)")
     p.add_argument("--out", help="packet: the packet folder (default: packets/round-NN/ in the run's folder, kept)")
     p.add_argument("--dry-run", action="store_true", help="record: check the answer as record would; write nothing")
+    p.add_argument("--critic-session", help="record: the critic's own session, host:id (antigravity:<conversation id>, "
+                                            "claude-code:<session id>, codex:<id>, hermes:<id>), so its tokens count "
+                                            "toward the project")
+    p.add_argument("--critic-session-model", help="record: the model of that session, when its host does not record it "
+                                                  "(Antigravity)")
     p.add_argument("--keep-renders", action="store_true", help="record: keep every render full size (by default the "
                                                                 "recorded rounds' packets and the checkpoints that are "
                                                                 "not the best keep small previews: construct compact)")
@@ -732,6 +749,24 @@ def add_commands(sub):
     p.add_argument("--cells", type=int, default=240, help="the fit check's voxels along the longest side (40 to 600; "
                                                           "more is finer and slower, and drops grid artefacts)")
     p.add_argument("--out", help="write the report here as well")
+    p = sub.add_parser("metrics", help="a project's time, rounds and tokens on every host (Hermes, Claude Code, Codex, "
+                                       "Antigravity), read only from this machine's own records, with an estimate at "
+                                       "API list prices: metrics.json and, with --html, metrics.html")
+    p.add_argument("folder", nargs="?", default=".", help="the project (or run) folder")
+    p.add_argument("--html", action="store_true", help="also write metrics.html, a small page to open")
+    p.add_argument("--session", action="append", default=[], metavar="HOST:ID",
+                   help="record a session this project ran elsewhere (antigravity:<conversation id>, "
+                        "claude-code:<session id>, codex:<id>, hermes:<id>); repeatable")
+    p.add_argument("--model", help="the model of the --session (Antigravity records none)")
+    p.add_argument("--role", choices=("builder", "critic"), help="what the --session did")
+    p.add_argument("--note", help="a figure read on a host's own page (\"Antigravity weekly Gemini quota: 6%%\")")
+    p.add_argument("--note-host", choices=("hermes", "claude-code", "codex", "antigravity"), help="the host of --note")
+    p.add_argument("--json", action="store_true", help="print the numbers as JSON")
+    p.add_argument("--usage", choices=("on", "off"), help="store the user's answer: whether the hosts' records may be "
+                                                          "read (all hosts, or those given with --host); ask first")
+    p.add_argument("--host", action="append", default=[], choices=("hermes", "claude-code", "codex", "antigravity"),
+                   help="the host --usage applies to (repeatable; default: every host)")
+    p.add_argument("--estimate", action="store_true", help="also show an estimate at API list prices (never a bill)")
     p = sub.add_parser("compact", help="shrink a long run's pictures: recorded packets' and non-best checkpoints' renders "
                                        "become small previews; older builds and reviews drop what can be built again; "
                                        "every scene, answer, ledger and reference stays")
@@ -782,7 +817,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "period", "footprints", "dossier", "calibrate", "explain", "compact")
+            "period", "footprints", "dossier", "calibrate", "explain", "compact", "metrics")
 
 
 def state(args):
@@ -830,6 +865,7 @@ def run(args):
                 if args.out:
                     _write(args.out, text, True)
                 sys.stdout.write(text)
+                sys.stdout.write("\n" + usage_line(Path(args.scene).resolve().parent) + "\n")
                 return 0
             s = load(args.scene)
             if not history.is_historical(s):
@@ -848,6 +884,32 @@ def run(args):
             if args.out:
                 _write(args.out, text, True)
             sys.stdout.write(text)
+            sys.stdout.write("\n" + usage_line(Path(args.scene).resolve().parent) + "\n")
+            return 0
+        if args.command == "metrics":
+            from . import usage
+            folder = Path(args.folder)
+            if not folder.is_dir():
+                raise scene_mod.SceneError("%s is not a folder" % folder)
+            try:
+                if args.usage:
+                    usage.set_consent(args.usage == "on", args.host or None)
+                for s in args.session:
+                    host, sid = usage.parse_session(s)
+                    usage.add_session(folder, host, sid, args.model, args.role)
+                if args.note:
+                    usage.add_note(folder, args.note, args.note_host)
+                m, page = usage.write(folder, html=args.html, estimate=args.estimate)
+            except (ValueError, OSError) as exc:
+                raise scene_mod.SceneError(str(exc))
+            if args.json:
+                sys.stdout.write(json.dumps({k: m[k] for k in ("time", "usage", "notes", "lines", "consent")}, indent=1) + "\n")
+                return 0
+            sys.stdout.write("\n".join(m["lines"]) + "\n" + usage.one_line(m["usage"], page or folder / usage.METRICS,
+                                                                           args.estimate, m.get("off")) + "\n")
+            unasked = [h for h, ok in m["consent"].items() if not ok]
+            if unasked and not m.get("off"):   # the question the agent puts to the user, host by host
+                sys.stdout.write("\n" + usage.ask_text(unasked) + "\n")
             return 0
         if args.command == "compact":
             from . import compact

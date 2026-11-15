@@ -46,7 +46,13 @@ INSTRUCTIONS = (
     "until the run says STOP. The critic must not be you: a subagent in your host if it can start one, a second model, "
     "or the user, given only the packet folder and its instructions; never judge your own packet. "
     "On validator rejection relay only the validator's message to the same critic, once; if rejected again, "
-    "give the unchanged sealed packet to a fresh critic with no previous answer or author commentary.\n\n" + prompts.HISTORICAL)
+    "give the unchanged sealed packet to a fresh critic with no previous answer or author commentary. Pass the "
+    "critic's own session to record as critic_session (antigravity:<conversation id>, claude-code:<session id>) so "
+    "its tokens count. At the end of a run, construct_rounds report prints a one-line usage summary (tokens and tool "
+    "calls, for the hosts the user agreed to; no dollars) and writes metrics.html in the project: give the user both. "
+    "Reading a host's records is opt-in: before the first time, ask the user which hosts may be read (only usage "
+    "numbers, nothing leaves the machine); a host with a shell stores the yes with `construct metrics --usage on "
+    "--host <host>`.\n\n" + prompts.HISTORICAL)
 
 TOOLS = [
     {
@@ -206,6 +212,9 @@ TOOLS += [
          "item": {"type": "string", "description": "change: the ledger item id (D3)"},
          "what": {"type": "string", "description": "change: what changed, in a line"},
          "answer": {"type": "object", "description": "record: the critic's answer (construct-round JSON)"},
+         "critic_session": {"type": "string", "description": "record: the critic's own session as host:id "
+                                                             "(antigravity:<conversation id>, claude-code:<session id>), "
+                                                             "so its tokens count toward the project"},
          "minutes": {"type": "integer", "minimum": 1, "maximum": 600, "description": "extend: more minutes"}},
                      "required": ["action"], "additionalProperties": False},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False, "idempotentHint": False}},
@@ -677,6 +686,8 @@ def _rounds(wd, folder, args):
         path = answers / ("answer-%d.json" % (len(list(answers.glob("answer-*.json"))) + 1))
         path.write_text(json.dumps(args["answer"], indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         argv.append(str(path))
+        if isinstance(args.get("critic_session"), str) and args["critic_session"].strip():
+            argv += ["--critic-session", args["critic_session"].strip()[:200]]
     elif action == "extend":
         argv.append(str(int(args.get("minutes") or 60)))
     code, out, err = _run(folder, argv)

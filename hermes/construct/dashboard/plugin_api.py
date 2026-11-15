@@ -495,29 +495,39 @@ def _world_members(rows, world):
     return [r["project"] for r in rows if r.get("in_world") == world["title"] and not r.get("world")]
 
 
-def _measure(root, name, usage, owned):
-    return usage.time_of(Path(root) / "projects" / name), owned.get(name, [])
+def _measure(root, name, usage, owned, db):
+    """A project's time and its session records from every host (Hermes by its Construct calls, by working folder or
+    by recorded id; the other hosts by folder or id); no records when usage reading is off."""
+    folder = Path(root) / "projects" / name
+    return usage.time_of(folder), usage.project_sessions(folder, name, db, attributed=owned) if usage.enabled() else []
+
+
+def _summary(usage, records):
+    return usage.summarise(records) if usage.enabled() else None
 
 
 def metrics(root, name, db_path=None):
-    """One project's metrics, live: its time and rounds from its folder, its tokens and cost from Hermes's session
-    records (read only). A world adds its constructs' (those made for it or placed in it) as a sum."""
+    """One project's metrics, live: its time and rounds from its folder, its tokens and money from this machine's
+    host records (read only). A world adds its constructs' (those made for it or placed in it) as a sum."""
     _project_folder(root, name)
     usage = _usage()
-    owned = usage.attribute(db_path or usage.state_db(root))
-    t, pairs = _measure(root, name, usage, owned)
-    own = usage.summarise(pairs)
-    out = {"project": name, "time": t, "usage": own, "lines": usage.lines(t, own)}
+    db = db_path or usage.state_db(root)
+    owned = usage.hermes_attribute(db) if usage.enabled() else {}
+    t, records = _measure(root, name, usage, owned, db)
+    own = _summary(usage, records)
+    _, notes = usage.recorded(Path(root) / "projects" / name)
+    rs = usage.rounds_of(Path(root) / "projects" / name)
+    out = {"project": name, "time": t, "usage": own, "lines": usage.lines(t, own, notes, rs)}
     rows = projects(root)
     row = next((r for r in rows if r["project"] == name), None)
     if row and row.get("world"):
         members = _world_members(rows, row)
-        times, all_pairs = [t], list(pairs)
+        times, every = [t], list(records)
         for m in members:
-            mt, mp = _measure(root, m, usage, owned)
+            mt, mr = _measure(root, m, usage, owned, db)
             times.append(mt)
-            all_pairs += mp
-        total_t, total = usage.add_times(times), usage.summarise(all_pairs)
+            every += mr
+        total_t, total = usage.add_times(times), _summary(usage, every)
         out["world"] = {"constructs": len(members), "time": total_t, "usage": total, "lines": usage.lines(total_t, total)}
     return out
 
@@ -525,24 +535,26 @@ def metrics(root, name, db_path=None):
 def metrics_table(root, db_path=None):
     """Every project's numbers in one table (a world's row with its constructs' added)."""
     usage = _usage()
-    owned = usage.attribute(db_path or usage.state_db(root))
+    db = db_path or usage.state_db(root)
+    owned = usage.hermes_attribute(db) if usage.enabled() else {}
     rows = projects(root)
     out = []
     for r in rows:
         names = [r["project"]] + (_world_members(rows, r) if r.get("world") else [])
-        times, pairs = [], []
+        times, records = [], []
         for n in names:
-            t, p = _measure(root, n, usage, owned)
+            t, rec = _measure(root, n, usage, owned, db)
             times.append(t)
-            pairs += p
-        t, u = usage.add_times(times), usage.summarise(pairs)
+            records += rec
+        t, u = usage.add_times(times), usage.summarise(records)
         k, c = u["tokens"], u["cost"]
         out.append({"project": r["project"], "title": r["title"], "world": bool(r.get("world")),
                     "constructs": len(names) - 1, "rounds": t["rounds"], "active_seconds": t["active_seconds"],
                     "critic_seconds": t["critic_seconds"], "builds": t["builds"], "sessions": k["sessions"],
                     "new": k["new"], "cached": k["cached"], "output": k["output"], "paid_usd": c["paid_usd"],
                     "api_equivalent_usd": c["api_equivalent_usd"], "included_sessions": c["included_sessions"],
-                    "unknown_sessions": c["unknown_sessions"], "cost": usage.cost_lines(c)})
+                    "unknown_sessions": c["unknown_sessions"], "unpriced_sessions": c["unpriced_sessions"],
+                    "tool_calls": k.get("tool_calls", 0), "off": not usage.enabled()})
     return out
 
 

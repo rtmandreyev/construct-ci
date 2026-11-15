@@ -393,6 +393,17 @@ Construct is deliberately small. You need:
   mode needs `delegation.max_spawn_depth: 2` in Hermes's config (an orchestrator subagent per
   construct).
 
+### Token usage
+
+`construct metrics <project> --html` shows what a project used: its time and rounds, and, for the hosts you
+agree to, its tokens and tool calls on every host (Hermes, Claude Code, Codex, Antigravity), with tokens per
+round and per accepted round, the builder and critic split and the largest consumers. It is opt-in, host by
+host: nothing is read until you say yes (`construct metrics --usage on --host claude-code`; `--usage off`
+takes it back). It reads only the usage numbers in this machine's own host records (Hermes's `state.db` (opened read only), Claude Code's `~/.claude/projects/*/*.jsonl`, Codex's `~/.codex/sessions/**/*.jsonl` and Antigravity's `~/.gemini/antigravity/brain/<conversation>/.system_generated/logs/transcript_full.jsonl` (the last only for conversations a project records)); no conversation text
+is kept and nothing leaves the machine. A session counts when its working folder is the project's, or when the
+project records its id (`metrics --session antigravity:<id>`, `rounds record --critic-session ...`). Dollars
+only when asked (`--estimate`), as an estimate at API list prices, never a bill ([Security](SECURITY.md)).
+
 ### What is tested where
 
 Every change runs the whole test suite (about 550 tests) on macOS, Linux and Windows, with Python 3.10 and the

@@ -184,7 +184,11 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    `next` improvements). Give the user `out/construct.html` (and the video if asked), and say
    plainly what is evidence, what is inferred or designed, which artwork is the user's own
    and which is generated decoration, and — if a limit stopped you — what the next
-   improvement would be. Never call a generic reconstruction exact.
+   improvement would be. Never call a generic reconstruction exact. Then run
+   `scripts/cli.py metrics <project folder> --html` and give the user its one-line summary and
+   the link to `metrics.html` (time, rounds, tokens and tool calls). Reading a host's records is
+   opt-in: ask the user first, with the files it lists, and store only their yes (`metrics
+   --usage on --host hermes`). No dollars unless asked (`--estimate`, never a bill).
 7. **Film mode (only when asked).** For a construct that assembles across a piece of music,
    author the construct as above (keep its own assembly at most 20 s), then:
    `scripts/cli.py audio track.wav --out audio.json` (add `--voice vocals.wav` for a vocal stem)

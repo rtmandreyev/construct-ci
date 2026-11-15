@@ -181,6 +181,15 @@ show what each step makes, and wait for the user between steps.
    which artwork is the user's own and which is generated decoration, and, if a limit stopped you, what the next
    improvement would be. Never call a generic reconstruction exact, and never present generated art as a real
    cover.
+9. **Usage.** At the end of a run and in each rounds report, run `construct_command(argv=["metrics", ".",
+   "--html"], project=...)` and give the user its one-line summary and the link to `metrics.html` (the card's
+   Metrics button shows the same): tokens in, cached and out, tool calls, per round, builder and critic. It is
+   opt-in: the first time, it lists the files it would read for each host; ask the user in plain words (only usage
+   numbers, nothing leaves the machine) and store only their yes (`["metrics", ".", "--usage", "on", "--host",
+   "hermes"]`; `--usage off` takes it back). Never read before a yes. No dollars unless asked (`--estimate`, an
+   estimate at API list prices, not a bill). A builder or critic in a session of its own is recorded so it counts:
+   `rounds record answer.json --critic-session hermes:<session id>`, or `["metrics", ".", "--session", "host:id",
+   "--role", "critic"]`.
 
 ## Answering "what is actually known about it?"
 

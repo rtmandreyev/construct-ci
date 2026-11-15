@@ -1,14 +1,15 @@
-"""Per-project metrics: the engine's time record, the Hermes plugin's token and cost attribution, its labels, and the
-Desktop half's routes and hidden panel."""
+"""Per-project metrics: the engine's time record, Hermes's token and cost attribution, its labels, and the Desktop
+half's routes and hidden panel. HOME is a temporary folder throughout: no test reads this machine's own records."""
 
 import importlib.util
 import json
+import os
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
-from . import metrics, rounds
+from . import metrics, rounds, usage
 
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parent / "hosts" / "hermes" / "construct"
@@ -21,7 +22,23 @@ def _load(path, name):
     return mod
 
 
-usage = _load(PLUGIN / "usage.py", "construct_usage_under_test")
+class HomeAway(unittest.TestCase):
+    """HOME (where the hosts keep their records) and the off switch, set aside for each test."""
+
+    def setUp(self):
+        self._home = tempfile.TemporaryDirectory()
+        self._env = {k: os.environ.get(k) for k in ("HOME", "CONSTRUCT_USAGE", "XDG_CONFIG_HOME", "APPDATA", "HERMES_HOME")}
+        os.environ["HOME"] = self._home.name
+        for k in ("CONSTRUCT_USAGE", "XDG_CONFIG_HOME", "APPDATA", "HERMES_HOME"):
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        for k, v in self._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        self._home.cleanup()
 
 SESSIONS = ("create table sessions (id text primary key, parent_session_id text, model text, billing_provider text, "
             "cost_status text, estimated_cost_usd real, actual_cost_usd real, input_tokens integer, output_tokens "
@@ -77,8 +94,9 @@ class EngineRecord(unittest.TestCase):
             self.assertFalse((Path(tmp) / "metrics.json").exists())
 
 
-class Attribution(unittest.TestCase):
+class Attribution(HomeAway):
     def setUp(self):
+        super().setUp()
         self.tmp = tempfile.TemporaryDirectory()
         self.db_path = Path(self.tmp.name) / "state.db"
         self.prices = Path(self.tmp.name) / "prices.json"
@@ -108,12 +126,16 @@ class Attribution(unittest.TestCase):
     def tearDown(self):
         usage._scans.clear()
         self.tmp.cleanup()
+        super().tearDown()
+
+    def recs(self, project):
+        return [usage._hermes_record(row, share) for row, share in usage.hermes_attribute(self.db_path).get(project, [])]
 
     def summary(self, project):
-        return usage.summarise(usage.attribute(self.db_path).get(project, []), prices=self.prices)
+        return usage.summarise(self.recs(project), prices=self.prices)
 
     def test_sessions_belong_to_the_projects_their_calls_named(self):
-        owned = usage.attribute(self.db_path)
+        owned = usage.hermes_attribute(self.db_path)
         self.assertEqual(set(owned), {"lamp", "harbour", "kettle"})
         lamp = {row["id"]: round(share, 3) for row, share in owned["lamp"]}
         harbour = {row["id"]: round(share, 3) for row, share in owned["harbour"]}
@@ -126,8 +148,7 @@ class Attribution(unittest.TestCase):
         # a and its critic: 2M new tokens in all, split 2/3 and 1/3
         self.assertEqual(lamp["tokens"]["new"] + harbour["tokens"]["new"], 2_000_000 + 1_000_000 * 3)
         self.assertEqual(lamp["tokens"]["shared_sessions"], 2)
-        both = usage.summarise(usage.attribute(self.db_path)["lamp"] + usage.attribute(self.db_path)["harbour"],
-                               prices=self.prices)
+        both = usage.summarise(self.recs("lamp") + self.recs("harbour"), prices=self.prices)
         self.assertEqual(both["tokens"]["new"], 5_000_000)
         self.assertEqual(both["tokens"]["sessions"], 5)          # a session in both is counted once
 
@@ -138,8 +159,8 @@ class Attribution(unittest.TestCase):
         # 1M new at $2, 10M cached at $0.10, 100k output at $10 = $4.00 a session; two sessions at 2/3
         self.assertAlmostEqual(cost["api_equivalent_usd"], 8.0 * 2 / 3, places=3)
         words = usage.cost_lines(cost)
-        self.assertEqual(words[0], "Paid: $1.50 (estimated by Hermes)")
-        self.assertEqual(words[1], "Included in your subscription (2 sessions); API equivalent $5.33 at list prices dated 2026-09")
+        self.assertEqual(words[0], "Paid: $1.50 (Hermes's own estimated figure)")
+        self.assertEqual(words[1], "Cost: $5.33, estimate at API list prices (2026-09), not a bill (2 included in a subscription)")
 
     def test_unknown_stays_unknown(self):
         cost = self.summary("harbour")["cost"]
@@ -153,21 +174,25 @@ class Attribution(unittest.TestCase):
     def test_no_list_price_means_no_figure(self):
         cost = self.summary("kettle")["cost"]
         self.assertEqual((cost["included_sessions"], cost["api_equivalent_usd"]), (1, None))
-        self.assertEqual(usage.cost_lines(cost), ["Included in your subscription (1 session); no list price known for an API equivalent"])
+        self.assertEqual(usage.cost_lines(cost), ["Included in your subscription (1 session); no list price known for an estimate",
+                                                  "Tokens only for 1 session (mystery-model: no public list price)"])
 
     def test_the_shipped_price_list_is_dated_and_sourced(self):
-        doc = json.loads((PLUGIN / "prices.json").read_text())
+        doc = json.loads((HERE / "prices.json").read_text())
+        self.assertEqual((PLUGIN / "prices.json").read_text(), (HERE / "prices.json").read_text())   # the plugin's copy
         self.assertTrue(doc["models"])
         for model, row in doc["models"].items():
             self.assertRegex(row["date"], r"^\d{4}-\d{2}", model)
             self.assertTrue(row["source"].startswith("https://"), model)
-        p = usage.price("gpt-6.1-sol")
-        self.assertEqual((p["date"], p["from"]), ("2026-09", "Construct's price list"))
+        self.assertEqual(usage.price("gpt-6.1-sol")["date"], "2026-09")
+        self.assertEqual(usage.price("claude-opus-5-5")["cache_write_1h"], 8.0)
+        self.assertIsNone(usage.price("gemini-4-hydrogen"))   # a subscription quota, no public price
 
     def test_no_hermes_internal_is_imported(self):
         # `hermes plugins validate` warned on agent.usage_pricing, which is not a documented plugin API: prices come
         # only from state.db's own columns and the plugin's price list
         import ast
+        self.assertEqual((PLUGIN / "usage.py").read_text(), (HERE / "usage.py").read_text())   # the plugin's copy
         tree = ast.parse((PLUGIN / "usage.py").read_text(encoding="utf-8"))
         names = {a.name.split(".")[0] for n_ in ast.walk(tree) if isinstance(n_, ast.Import) for a in n_.names}
         names |= {(n_.module or "").split(".")[0] for n_ in ast.walk(tree) if isinstance(n_, ast.ImportFrom)}
@@ -175,27 +200,29 @@ class Attribution(unittest.TestCase):
         self.assertNotIn("usage_pricing", (PLUGIN / "usage.py").read_text(encoding="utf-8"))
 
     def test_later_reads_take_only_new_messages(self):
-        usage.attribute(self.db_path)
+        usage.hermes_attribute(self.db_path)
         first = usage._scans[str(self.db_path.resolve())]["last"]
         db = sqlite3.connect(self.db_path)
         session(db, "g")
         message(db, "g", direct("construct_build", project="kettle"))
         db.commit()
         db.close()
-        owned = usage.attribute(self.db_path)
+        owned = usage.hermes_attribute(self.db_path)
         self.assertGreater(usage._scans[str(self.db_path.resolve())]["last"], first)
         self.assertEqual(sorted(row["id"] for row, _ in owned["kettle"]), ["f", "g"])
 
     def test_no_hermes_records_says_so(self):
         out = usage.lines({"rounds": 2, "active_seconds": 600}, usage.summarise([]))
-        self.assertEqual(out[-1], "Tokens: none recorded (Hermes records them for its own sessions)")
-        self.assertEqual(usage.attribute(Path(self.tmp.name) / "missing.db"), {})
+        self.assertEqual(out[-1], "Tokens: none found (no host session is recorded for this project)")
+        self.assertEqual(usage.hermes_attribute(Path(self.tmp.name) / "missing.db"), {})
 
 
-class DesktopRoutes(unittest.TestCase):
+class DesktopRoutes(HomeAway):
     """The backend's /metrics and /metrics-table on a data folder like Hermes's, and the panel staying hidden."""
 
     def setUp(self):
+        super().setUp()
+        os.environ["CONSTRUCT_USAGE"] = "on"   # the user agreed (in a test, for every host)
         self.tmp = tempfile.TemporaryDirectory()
         root = self.root = Path(self.tmp.name) / "plugin-data" / "construct"
         for name, title, scene, kind in (("harbour", "Harbour", "world.json", "world"), ("lamp", "Lamp", "scene.json", "construct")):
@@ -223,6 +250,7 @@ class DesktopRoutes(unittest.TestCase):
     def tearDown(self):
         self.api._usage()._scans.clear()
         self.tmp.cleanup()
+        super().tearDown()
 
     def test_a_world_shows_its_own_numbers_and_the_sum_with_its_constructs(self):
         self.assertEqual(self.api._usage().state_db(self.root), (Path(self.tmp.name) / "state.db").resolve())
@@ -241,7 +269,8 @@ class DesktopRoutes(unittest.TestCase):
         self.assertEqual(set(rows), {"harbour", "lamp"})
         self.assertEqual((rows["harbour"]["constructs"], rows["harbour"]["sessions"]), (1, 2))
         self.assertEqual(rows["lamp"]["unknown_sessions"], 0)
-        self.assertTrue(rows["harbour"]["cost"][-1].startswith("Unknown for 1 session: grok-4.7"))
+        self.assertEqual(rows["harbour"]["unknown_sessions"], 1)
+        self.assertNotIn("$", json.dumps(self.api.metrics(self.root, "harbour")["lines"]))   # no dollars by default
 
     def test_an_unknown_project_is_refused(self):
         with self.assertRaises(self.api.NotFound):

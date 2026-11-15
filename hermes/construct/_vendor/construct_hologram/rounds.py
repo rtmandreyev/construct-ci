@@ -721,7 +721,7 @@ def check(folder, answer):
         n, "; its scene hash has a slip, which record corrects" if slip else "")
 
 
-def record(folder, answer, scene_path=None, model=None, now=None, compact=True):
+def record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
     """Judge the round from the critic's answer; returns the round's summary dict. With `compact` (the default), the
     recorded rounds' packets and the checkpoints that are not the best keep small previews of their renders
     (compact.py: every text file, scene, answer and reference stays as it is)."""
@@ -892,6 +892,14 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True):
         sc.setdefault("authoring", {"tier": st["tier"], "research": "unavailable"})["rounds"] = timeline(st)
         Path(scene_path).write_text(_scene_text(sc), encoding="utf-8")
     out = dict(entry, stop=stop, restored=restored, best_round=st["best_round"])
+    if critic_session:   # the critic ran in a session of its own (an Antigravity conversation, a subagent): it counts
+        from . import usage
+        try:
+            host, sid = usage.parse_session(critic_session)
+            usage.add_session(folder, host, sid, critic_model, "critic")
+            out["critic_session"] = "%s:%s" % (host, sid)
+        except (ValueError, OSError):
+            pass
     if compact:
         from . import compact as compact_mod
         done = compact_mod.after_record(folder)

@@ -1,7 +1,14 @@
 {
-  "about": "API list prices in US dollars per million tokens, the plugin's only source of list prices (it reads no Hermes internals; Hermes's own dollar figures come from its session records). A subscription's use is shown as included; these give the API-equivalent figure beside it, dated. Base rates (requests under any long-context tier). A model not listed gets no API-equivalent figure. Add one with its date and source; never guess one.",
-  "date": "2026-09",
+  "about": "API list prices in US dollars per million tokens, Construct's only source of prices (it reads no host's internals). Every figure made from them is an estimate at API list prices, not a bill: a subscription or a host's own plan may cost nothing per token, or something else. Base rates (requests under any long-context tier). cache_write is the 5-minute write, cache_write_1h the 1-hour one. A model not listed gets tokens only, and says so. Add one with its date and source; never guess one.",
   "models": {
+    "claude-opus-5-5": {"input": 4.00, "cached_input": 0.20, "cache_write": 5.00, "cache_write_1h": 8.00, "output": 20.00,
+                        "date": "2026-11-03", "source": "https://platform.claude.com/docs/en/about-claude/pricing"},
+    "claude-sonnet-5-5": {"input": 2.00, "cached_input": 0.10, "cache_write": 2.50, "cache_write_1h": 4.00, "output": 10.00,
+                          "date": "2026-11-03", "source": "https://platform.claude.com/docs/en/about-claude/pricing"},
+    "claude-haiku-5-5": {"input": 0.10, "cached_input": 0.01, "cache_write": 0.125, "cache_write_1h": 0.20, "output": 0.50,
+                         "date": "2026-11-03", "source": "https://platform.claude.com/docs/en/about-claude/pricing"},
+    "claude-fable-5-2": {"input": 8.00, "cached_input": 0.20, "cache_write": 10.00, "cache_write_1h": 16.00, "output": 40.00,
+                         "date": "2026-11-03", "source": "https://platform.claude.com/docs/en/about-claude/pricing"},
     "gpt-6.1-sol": {"input": 2.00, "cached_input": 0.10, "cache_write": 2.50, "output": 10.00, "date": "2026-09",
                     "source": "https://developers.openai.com/api/docs/models/gpt-6.1-sol"},
     "gpt-6-sol": {"input": 2.00, "cached_input": 0.20, "cache_write": 2.50, "output": 10.00, "date": "2026-09",
