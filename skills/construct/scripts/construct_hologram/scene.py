@@ -1756,6 +1756,17 @@ def assembly_order(scene):
     return ((scene.get("animation") or {}).get("assembly") or {}).get("order", default)
 
 
+def _assembly_heights(scene):
+    """Physical Y bounds, independent of hologram fill choices and solid-only surfaces."""
+    heights = {}
+    for part in scene["parts"]:
+        mesh = _local_mesh(part["shape"], _hash_part(scene["seed"], part["id"]), True)
+        vertices = [p for a, b, _ in mesh.lines for p in (a, b)] + [p for t in mesh.tris for p in t] + [p for p, _ in mesh.points]
+        ys = [xf(p)[1] for xf, _, _, _ in _instances(part) for p in (vertices or [(0.0, 0.0, 0.0)])]
+        heights[part["id"]] = (min(ys), max(ys))
+    return heights
+
+
 def compile_scene(scene, solid=False):
     """Validate and compile; raises SceneError listing every problem.
 
@@ -1896,9 +1907,10 @@ def compile_scene(scene, solid=False):
     order = assembly_order(scene)
     structural = order == "structural" or (order == "evidence" and scene["subject"]["category"] == "architecture")
     build_stage = {p["id"]: p["stage"] for p in scene["parts"]}
+    heights = _assembly_heights(scene) if structural else {}
     if structural:
         levels = {p["id"]: (0, 0.0) if p.get("context") else
-                  (1, min((b["min"][1] for b in p["instances"]), default=0.0)) for p in part_out}
+                  (1, heights[p["id"]][0]) for p in part_out}
         tier_index = {level: i for i, level in enumerate(sorted(set(levels.values())))}
         build_stage = {pid: tier_index[level] for pid, level in levels.items()}
         stages = sorted(set(build_stage.values()))
@@ -1910,7 +1922,10 @@ def compile_scene(scene, solid=False):
     yr = {}
     for pi, part, ls, ts, ps, slot, st in built:
         s = build_stage[part["id"]]
-        ys = [p[1] for a, b, _ in ls for p in (a, b)] + [p[1] for p, _ in ps] + [p[1] for t in ts for p in t]
+        ys = list(heights[part["id"]]) if structural else (
+            [p[1] for a, b, _ in ls for p in (a, b)] + [p[1] for p, _ in ps])
+        if not ys:
+            ys = [p[1] for t in ts for p in t]
         if ys:
             lo, hi = yr.get(s, (math.inf, -math.inf))
             yr[s] = (min(lo, min(ys)), max(hi, max(ys)))

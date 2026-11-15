@@ -252,6 +252,17 @@ class StructuralOrder(unittest.TestCase):
         self.assertGreaterEqual(g["labels"][0]["phase"], min(beam))
         self.assertLessEqual(g["labels"][0]["phase"], max(beam))
 
+    def test_facades_have_identical_structural_tiers_and_line_phases_in_solid_and_light(self):
+        from construct_hologram.test_export import load
+        s = load("castle")  # facade outlines omit surfaces retained by the solid compile
+        light = scene.compile_scene(s)
+        solid = scene.compile_scene(s, solid=True)
+        self.assertEqual([(p["id"], p["stage"]) for p in light["parts"]],
+                         [(p["id"], p["stage"]) for p in solid["parts"]])
+        strip = lambda g: [tuple(g["lines"][i:i + 6] + g["lines"][i + 7:i + 9])
+                           for i in range(0, len(g["lines"]), 9)]
+        self.assertTrue(strip(light) == strip(solid), "solid-only surfaces must not change assembly phases")
+
     def test_solid_export_phases_and_no_input_mutation(self):
         s = temple()
         original = copy.deepcopy(s)
