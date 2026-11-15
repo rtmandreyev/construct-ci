@@ -18,6 +18,7 @@ period (and one hypothesis), which is what every export of a historical construc
 
 import math
 import re
+from typing import NoReturn
 
 STATES = ("surviving", "lost", "restored", "later")
 PERIOD_KINDS = ("then", "between", "now")
@@ -985,10 +986,14 @@ def world_explain(doc, g, buildings, calibration=None, questions=None):
                    "Comparisons with build values are consistency checks, not independent validation.")
         for r in calibration["checks"]:
             if r["status"] == "checked":
-                out.append("- %s: the source gives %s, the world %s (band ±%s): %s." % (
-                    r["key"], r["truth"], r["construct"], r["band"], "inside" if r["inside"] else "outside"))
+                unit = r.get("band_unit") or r.get("unit") or "m"
+                diff = "%.12g %s off; " % (abs(r["difference"]), unit) if "difference" in r else ""
+                out.append("- %s: the source gives %.12g, the world %.12g (%sband %s): %s." % (
+                    r["key"], r["truth"], r["construct"], diff, _printed_band(r), "inside" if r["inside"] else "outside"))
             else:
                 out.append("- %s: %s." % (r["key"], r["status"]))
+            if r.get("band_basis", "").startswith("none"):
+                out.append("  Uncertainty: " + r["band_basis"] + ".")
             out.append("  " + _check_lineage(r))
     else:
         out.append("**No independent check**: %s." % (
@@ -1042,8 +1047,8 @@ def _check_lineage(check):
     def text(key):
         value = check.get(key)
         return value.strip() if isinstance(value, str) and value.strip() else "unknown"
-    return "Blindness: %s; reason: %s; lineage: %s." % (
-        _blindness(check), text("blind_reason"), text("lineage"))
+    return "Blindness: %s; reason: %s; lineage: %s. Source: %s." % (
+        _blindness(check), text("blind_reason"), text("lineage"), text("source"))
 
 
 def _boxes(geometry, pattern, period, scene, hypothesis):
@@ -1053,82 +1058,232 @@ def _boxes(geometry, pattern, period, scene, hypothesis):
             and gp["id"] in parts and in_state(scene, parts[gp["id"]], period, hypothesis) for b in gp["instances"]]
 
 
+LENGTH_SCALE = {"m": 1.0, "mm": 0.001, "cm": 0.01, "km": 1000.0}
+
+
+def _calibration_error(path, message) -> NoReturn:
+    # The native CLI already renders SceneError as a diagnostic, without a traceback.
+    from .scene import SceneError
+    raise SceneError("calibration %s: %s (see docs/HISTORICAL.md, Calibration map format)" % (path, message))
+
+
+def _calibration_number(value, path, nonnegative=True):
+    valid = not isinstance(value, bool) and isinstance(value, (int, float))
+    if valid:
+        try:
+            valid = math.isfinite(value) and (not nonnegative or value >= 0)
+        except OverflowError:
+            valid = False
+    if not valid:
+        _calibration_error(path, "expected a finite %snumber, not %r" % ("nonnegative " if nonnegative else "", value))
+
+
+def _calibration_text(value, path):
+    if not isinstance(value, str) or not value.strip():
+        _calibration_error(path, "expected nonempty text")
+
+
+def validate_calibration_map(scene, holdout, mapping, hypothesis=None):
+    """Validate before measuring, including unused entries; missing endpoints remain an unmapped result."""
+    if not isinstance(holdout, dict) or not isinstance(holdout.get("checks"), list):
+        _calibration_error("holdout.checks", "expected an object containing a checks array")
+    checks = {}
+    for i, check in enumerate(holdout["checks"]):
+        path = "holdout.checks[%d]" % i
+        if not isinstance(check, dict):
+            _calibration_error(path, "expected a check object")
+        _calibration_text(check.get("key"), path + ".key")
+        if check["key"] in checks:
+            _calibration_error(path + ".key", "duplicate check key %r" % check["key"])
+        _calibration_number(check.get("value"), path + ".value", nonnegative=False)
+        _calibration_number(check.get("tolerance", 0), path + ".tolerance")
+        unit = check.get("unit")
+        if unit is not None and (not isinstance(unit, str) or unit not in (*LENGTH_UNITS, "count")):
+            _calibration_error(path + ".unit", "expected m, mm, cm, km or count (omit for legacy metre checks)")
+        checks[check["key"]] = check
+    if not isinstance(mapping, dict):
+        _calibration_error("map", "expected an object keyed by held-out check key, not a list or scalar")
+    parts = {p["id"]: p for p in scene["parts"]}
+    facts = {f["key"]: f for f in scene.get("facts", [])}
+    if hypothesis is not None and hypothesis not in [h["id"] for h in scene.get("history", {}).get("hypotheses", [])]:
+        _calibration_error("hypothesis", "unknown hypothesis %r" % hypothesis)
+    common = {"measure", "endpoints", "period", "unbuilt"}
+    band_keys = {"band_m", "band_fact", "band_from"}
+    allowed = {"extent": common | band_keys | {"parts", "axis", "less"},
+               "level": common | band_keys | {"parts", "edge"},
+               "distance": common | {"parts", "axis", "band_m", "band_fact"},
+               "count": common | {"parts"}, "not_built": {"measure", "why", "endpoints", "period"}}
+    for key, entry in mapping.items():
+        path = "map[%r]" % key
+        if not isinstance(key, str) or key not in checks:
+            _calibration_error(path, "unknown check key; use a key from holdout.checks")
+        if not isinstance(entry, dict):
+            _calibration_error(path, "expected a measurement object")
+        measure = entry.get("measure")
+        if not isinstance(measure, str) or measure not in allowed:
+            _calibration_error(path + ".measure", "expected extent, level, distance, count or not_built")
+        unknown = set(entry) - allowed[measure]
+        if unknown:
+            hint = "; distance needs its own spacing band_m or band_fact, never a shaft's band_from" if measure == "distance" else ""
+            _calibration_error(path, "unknown or inapplicable keys: %s%s" % (", ".join(sorted(map(str, unknown))), hint))
+        for field in ("endpoints", "unbuilt", "why", "period", "band_fact", "band_from"):
+            if field in entry:
+                _calibration_text(entry[field], path + "." + field)
+        if "period" in entry and entry["period"] not in period_ids(scene):
+            _calibration_error(path + ".period", "unknown period %r; use %s" % (entry["period"], period_ids(scene)))
+        if measure == "not_built":
+            if "why" not in entry:
+                _calibration_error(path + ".why", "name why this check was deliberately left unbuilt")
+            continue
+        patterns = entry.get("parts")
+        if measure == "distance":
+            if not isinstance(patterns, list) or len(patterns) != 2 or any(not isinstance(x, str) or not x.strip() for x in patterns):
+                _calibration_error(path + ".parts", 'distance requires exactly two nonempty part patterns, e.g. ["column-a", "column-b"]')
+        elif not isinstance(patterns, str) or not patterns.strip():
+            _calibration_error(path + ".parts", '%s requires one nonempty part glob string (not a list); use e.g. "column-*"' % measure)
+        if measure == "extent" and "axis" not in entry:
+            _calibration_error(path + ".axis", "extent requires x, y or z")
+        if "axis" in entry and (not isinstance(entry["axis"], str) or entry["axis"] not in AXIS):
+            _calibration_error(path + ".axis", "expected x, y or z")
+        if "edge" in entry and (not isinstance(entry["edge"], str) or entry["edge"] not in ("top", "bottom")):
+            _calibration_error(path + ".edge", "expected top or bottom")
+        for field in ("band_m", "less"):
+            if field in entry:
+                _calibration_number(entry[field], path + "." + field)
+        if sum(field in entry for field in band_keys) > 1:
+            _calibration_error(path, "choose only one band source: band_m, band_fact or band_from")
+        if "band_from" in entry and entry["band_from"] not in parts:
+            _calibration_error(path + ".band_from", "unknown part id %r" % entry["band_from"])
+        if "band_fact" in entry:
+            fact = facts.get(entry["band_fact"])
+            if not fact or fact.get("unit") not in LENGTH_UNITS:
+                _calibration_error(path + ".band_fact", "name a scene length fact for this measured quantity (not a count, diameter or unrelated basis fact)")
+            _calibration_number(fact.get("band", fact.get("tolerance")), path + ".band_fact's band/tolerance")
+        check = checks[key]
+        if measure == "count":
+            if check.get("unit") not in (None, "count") or check["value"] < 0 or int(check["value"]) != check["value"]:
+                _calibration_error(path, "count requires a nonnegative integer truth value in unit count")
+        elif check.get("unit") == "count":
+            _calibration_error(path, "%s measures length; truth unit count requires measure count" % measure)
+
+
+def _part_calibration_band(part, facts):
+    value = (part.get("history") or {}).get("band_m")
+    if value is not None:
+        _calibration_number(value, "part[%r].history.band_m" % part["id"])
+        return value, "the parts' band_m"
+    bands = []
+    for key in part.get("basis", []):
+        fact = facts.get(key)
+        if fact and fact.get("unit") in LENGTH_UNITS and ("band" in fact or "tolerance" in fact):
+            _calibration_number(fact.get("band", fact.get("tolerance")), "fact[%r].band/tolerance" % key)
+            bands.append(_fact_band(fact))
+    return (max(bands), "its basis facts' bands") if bands else (0.0, "none: no band_m on the parts, none on their basis facts")
+
+
+def _endpoint_band(low_boxes, high_boxes, parts, facts, low_edge, high_edge, axis):
+    """Add endpoint uncertainties, not unrelated interior parts; one box's extent has one size band."""
+    def endpoint(boxes, edge, choose):
+        extreme = choose(b[edge][axis] for _, b in boxes)
+        candidates = [(gp, b) for gp, b in boxes if math.isclose(b[edge][axis], extreme, abs_tol=1e-10, rel_tol=0)]
+        return max(candidates, key=lambda pair: _part_calibration_band(parts[pair[0]["id"]], facts)[0])
+    low = endpoint(low_boxes, low_edge, min)
+    high = endpoint(high_boxes, high_edge, max if high_edge == "max" else min)
+    selected = [low] if low[1] is high[1] else [low, high]
+    components = []
+    for gp, _ in selected:
+        value, basis = _part_calibration_band(parts[gp["id"]], facts)
+        components.append({"part": gp["id"], "band_m": value, "basis": basis})
+    basis = components[0]["basis"] if len(components) == 1 else "sum of the endpoint bands (worst-case propagation)"
+    if any(c["basis"].startswith("none") for c in components):
+        basis = "none: missing endpoint uncertainty; give each endpoint part a band, or give the map band_m/band_fact"
+    return sum(c["band_m"] for c in components), basis, components
+
+
 def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
-    """Each held-out check against the construct: what the construct says, its band, and whether the truth falls
-    inside. mapping: {check key: {"measure": "extent" | "distance" | "count", "parts": glob (extent, count) or
-    ["a", "b"] (distance), "axis": x|y|z (extent; distance: omit for the straight line), "period": id,
-    "band_from": part id (default: the largest band among the parts measured), "endpoints": what the check runs
-    between, named before the run (required), "unbuilt": what of the truth's span the construct does not build (then
-    the check is said, not counted)}}. A check with no mapping, or no endpoints, is reported as unmapped, never
-    silently dropped."""
+    """Measure a validated, frozen map against held-out values. See docs/HISTORICAL.md for the full schema,
+    endpoint propagation and dedicated distance bands. All result lengths/bands use each truth check's unit."""
+    validate_calibration_map(scene, holdout, mapping, hypothesis)
     hypothesis = hypothesis or default_hypothesis(scene)
     parts = {p["id"]: p for p in scene["parts"]}
     facts = {f["key"]: f for f in scene.get("facts", [])}
     rows = []
-    for c in holdout.get("checks", []):
+    for c in holdout["checks"]:
         m = mapping.get(c["key"])
         row = {"key": c["key"], "truth": c["value"], "unit": c.get("unit"), "truth_tolerance": c.get("tolerance", 0),
                "source": c.get("source"), "blind": c.get("blind") if isinstance(c.get("blind"), bool) else None,
                "blind_reason": c.get("blind_reason"), "lineage": c.get("lineage"), "blindness": _blindness(c)}
-        if not m:
+        if m is None:
             rows.append(dict(row, status="unmapped"))
             continue
-        if m["measure"] == "not_built":   # deliberately left out (an open question): said, not counted either way
-            rows.append(dict(row, status="not built: " + m.get("why", "")))
+        if m["measure"] == "not_built":
+            rows.append(dict(row, status="not built: " + m["why"]))
             continue
-        if not m.get("endpoints"):   # every check names what it runs between, before the run
+        if "endpoints" not in m:
             rows.append(dict(row, status="unmapped: the map names no endpoints for this check"))
             continue
         row["endpoints"] = m["endpoints"]
-        if m.get("unbuilt"):   # the truth's span includes what the construct does not build (a cross the drawing omits)
+        if "unbuilt" in m:
             rows.append(dict(row, status="not checked: the construct does not build " + m["unbuilt"]))
             continue
-        period = m.get("period") or default_period(scene)
-        if m["measure"] == "count":
+        period = m.get("period", default_period(scene))
+        measure = m["measure"]
+        if measure == "count":
             n = len(_boxes(geometry, m["parts"], period, scene, hypothesis))
-            row.update(construct=n, band=0, inside=n == c["value"], period=period)
+            row.update(construct=n, band=0, construct_band=0, effective_band=0, band_unit="count",
+                       band_components={"construct": 0, "truth_tolerance": 0, "unit": "count"},
+                       band_basis="exact count; truth tolerance is not applied", inside=n == c["value"], period=period)
         else:
-            if m["measure"] == "extent":
+            components = []
+            if measure in ("extent", "level"):
                 bs = _boxes(geometry, m["parts"], period, scene, hypothesis)
                 if not bs:
                     rows.append(dict(row, status="no parts", period=period))
                     continue
-                k = AXIS[m["axis"]]
-                val = max(b["max"][k] for _, b in bs) - min(b["min"][k] for _, b in bs) - m.get("less", 0.0)
-                measured = {gp["id"] for gp, _ in bs}
-            elif m["measure"] == "level":   # a part's top or bottom above the ground (the lowest point standing in the period)
-                bs = _boxes(geometry, m["parts"], period, scene, hypothesis)
-                if not bs:
-                    rows.append(dict(row, status="no parts", period=period))
-                    continue
-                ground = min(b["min"][1] for _, b in _boxes(geometry, "*", period, scene, hypothesis))
-                edge = max(b["max"][1] for _, b in bs) if m.get("edge", "top") == "top" else min(b["min"][1] for _, b in bs)
-                val = edge - ground
-                measured = {gp["id"] for gp, _ in bs}
-            else:   # distance between the centres of two parts (their first copies)
+                if measure == "extent":
+                    k = AXIS[m["axis"]]
+                    val = max(b["max"][k] for _, b in bs) - min(b["min"][k] for _, b in bs) - m.get("less", 0.0)
+                    endpoint_args = (bs, bs, "min", "max", k)
+                else:
+                    all_boxes = _boxes(geometry, "*", period, scene, hypothesis)
+                    ground = min(b["min"][1] for _, b in all_boxes)
+                    edge = "max" if m.get("edge", "top") == "top" else "min"
+                    val = (max(b[edge][1] for _, b in bs) if edge == "max" else min(b[edge][1] for _, b in bs)) - ground
+                    endpoint_args = (all_boxes, bs, "min", edge, 1)
+                band, band_basis = 0.0, ""
+                if not any(field in m for field in ("band_m", "band_fact", "band_from")):
+                    lo, hi, le, he, k = endpoint_args
+                    band, band_basis, components = _endpoint_band(lo, hi, parts, facts, le, he, k)
+            else:
                 a, b = (_boxes(geometry, x, period, scene, hypothesis) for x in m["parts"])
                 if not a or not b:
                     rows.append(dict(row, status="no parts", period=period))
                     continue
                 ca = [(a[0][1]["min"][k] + a[0][1]["max"][k]) / 2 for k in range(3)]
                 cb = [(b[0][1]["min"][k] + b[0][1]["max"][k]) / 2 for k in range(3)]
-                ks = [AXIS[m["axis"]]] if m.get("axis") else [0, 1, 2]
+                ks = [AXIS[m["axis"]]] if "axis" in m else [0, 1, 2]
                 val = math.sqrt(sum((ca[k] - cb[k]) ** 2 for k in ks))
-                measured = {a[0][0]["id"], b[0][0]["id"]}
-            src = [m["band_from"]] if m.get("band_from") else sorted(measured)
-            bands = [(parts[x].get("history") or {}).get("band_m") for x in src if x in parts]
-            bands = [x for x in bands if isinstance(x, (int, float))]
-            band_basis = "the parts' band_m"
-            if not bands:   # a surviving part without its own band: its basis dimensions' bands from the import
-                bands = [_fact_band(facts.get(k)) for x in src if x in parts for k in parts[x].get("basis", [])]
-                bands = [x for x in bands if x is not None]
-                band_basis = "its basis facts' bands" if bands else "none: no band_m on the parts, none on their basis facts"
-            if isinstance(m.get("band_m"), (int, float)):
-                bands, band_basis = [m["band_m"]], "the map's band_m"
-            band = max(bands or [0.0])
+                band, band_basis = 0.0, "none: distance needs a dedicated spacing band_m or band_fact; size/diameter bands are not position bands"
+            if "band_m" in m:
+                band, band_basis = m["band_m"], "the map's band_m (whole measurement)"
+            elif "band_fact" in m:
+                band = _fact_band(facts[m["band_fact"]])
+                if band is None:
+                    _calibration_error("map[%r].band_fact" % c["key"], "the referenced measurement fact has no length band")
+                band_basis = "spacing/measurement fact %s: %s" % (
+                    m["band_fact"], facts[m["band_fact"]].get("band_basis", "its band or tolerance"))
+            elif "band_from" in m:
+                band, band_basis = _part_calibration_band(parts[m["band_from"]], facts)
+                band_basis = "explicit whole-measurement band_from %s: %s" % (m["band_from"], band_basis)
+            unit = c.get("unit") or "m"
+            scale = LENGTH_SCALE[unit]
+            val, band = val / scale, band / scale
             diff = val - c["value"]
-            row.update(construct=round(val, 4), difference=round(diff, 4), band=band, band_basis=band_basis, period=period,
-                       inside=abs(diff) <= band + (c.get("tolerance") or 0))
+            total_band = band + row["truth_tolerance"]
+            row.update(construct=val, difference=diff, band=total_band, effective_band=total_band, construct_band=band,
+                       band_unit=unit, band_components={"construct": band, "truth_tolerance": row["truth_tolerance"], "unit": unit},
+                       band_basis=band_basis, endpoint_bands=components, period=period,
+                       inside=abs(diff) <= total_band or math.isclose(abs(diff), total_band, rel_tol=1e-12, abs_tol=0))
         rows.append(dict(row, status="checked"))
     checked = [r for r in rows if r["status"] == "checked"]
     inside = sum(1 for r in checked if r["inside"])
@@ -1136,6 +1291,14 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
             "rate": round(inside / len(checked), 3) if checked else None,
             "blindness": _blindness_totals(rows),
             "unmapped": [r["key"] for r in rows if r["status"] != "checked"]}
+
+
+def _printed_band(row):
+    unit = row.get("band_unit") or row.get("unit") or "m"
+    text = "±%.12g %s" % (row["band"], unit)
+    if "construct_band" in row and unit != "count":
+        text += " (construct %.12g + truth tolerance %.12g)" % (row["construct_band"], row["truth_tolerance"])
+    return text
 
 
 def format_calibration(rep):
@@ -1149,10 +1312,11 @@ def format_calibration(rep):
         if r["status"] != "checked":
             out.append("  %-40s %s" % (r["key"], r["status"]))
             continue
-        out.append("  %-40s truth %s, construct %s (%s), band ±%s: %s" % (
-            r["key"], r["truth"], r["construct"], "%+g" % r["difference"] if "difference" in r else "count",
-            r["band"], "inside" if r["inside"] else "OUTSIDE") + (
-            " (no band: give the part band_m, or its basis fact a band)" if r.get("band_basis", "").startswith("none") else ""))
+        out.append("  %-40s truth %.12g, construct %.12g (%s), band %s: %s" % (
+            r["key"], r["truth"], r["construct"], "%+.12g" % r["difference"] if "difference" in r else "count",
+            _printed_band(r), "inside" if r["inside"] else "OUTSIDE"))
+        if r.get("band_basis", "").startswith("none"):
+            out.append("    " + r["band_basis"])
     return out
 
 
@@ -1232,13 +1396,14 @@ def explain(scene, geometry, calibration=None, questions=None, no_holdout=None, 
         for r in c["checks"]:
             if r["status"] == "checked":
                 unit = " %s" % r["unit"] if r.get("unit") and r["unit"] != "count" else ""
-                diff = ("%g%s off" % (abs(r["difference"]), unit)) if "difference" in r else "a count"
-                out.append("- %s%s: the source gives %s%s, the construct %s%s (%s; band ±%s%s): %s." % (
+                diff = ("%.12g%s off" % (abs(r["difference"]), unit)) if "difference" in r else "a count"
+                out.append("- %s%s: the source gives %.12g%s, the construct %.12g%s (%s; band %s): %s." % (
                     r["key"], " (%s)" % r["endpoints"] if r.get("endpoints") else "", r["truth"], unit, r["construct"],
-                    unit, diff, r["band"], unit,
-                    "inside" if r["inside"] else "outside"))
+                    unit, diff, _printed_band(r), "inside" if r["inside"] else "outside"))
             else:
                 out.append("- %s: %s." % (r["key"], r["status"]))
+            if r.get("band_basis", "").startswith("none"):
+                out.append("  Uncertainty: " + r["band_basis"] + ".")
             out.append("  " + _check_lineage(r))
     else:   # a consistency check against values the build used is not a check: it is never counted as one
         out.append("**No independent check**: %s. A comparison with values the construct was built from is a "

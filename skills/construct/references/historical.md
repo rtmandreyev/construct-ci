@@ -431,12 +431,148 @@ holdout although an excavation report and a modern survey were both at hand).
 construct calibrate scene.json --holdout heldout/holdout.json --map ground-truth/map.json [--hypothesis id]
 ```
 
-At the ledger's ground-truth step, each held-out check is measured on the construct through a small map: a part's
-`extent` along an axis, the `distance` between two parts, or the `count` of copies standing in a period. Each
-measurement is compared with its band (the part's `band_m`, plus the truth's own tolerance). A check left
-deliberately unbuilt is mapped `not_built` and said, never counted either way; a check with no map is reported as
-unmapped. The bands are right when the truth falls inside them most of the time: wider is over-caution, narrower
-is over-claiming. A failed check is reported, never fixed by retuning bands against the held-out values.
+At the ledger's ground-truth step, measure each held-out check through a **frozen calibration map**, then compare
+it with the effective band below. Deliberately unbuilt and unmapped checks are reported, never counted either way.
+The bands are right when the truth falls inside them most of the time: wider is over-caution, narrower is
+over-claiming. A failed check is reported, never fixed by retuning bands against the held-out values.
+
+### Calibration map format
+
+`--map` reads a plain JSON object keyed by held-out check key, **not** an array, a scene, or a wrapper containing
+`checks`. Each value is a measurement object. Unknown check keys, unknown/inapplicable fields, wrong types,
+invalid axes/periods, and negative or nonfinite bands fail with a field path and a repair hint; the native CLI
+prints `error: calibration map['key']...` and exits 1, without a traceback. Validation runs before measuring,
+including entries whose endpoints are missing or whose span is unbuilt. An empty map is valid: every check is
+then reported as unmapped. There are no `format` or `version` fields on a map.
+
+Illustrative **map shapes**, not measured results (each key must exist in the actual held-out checks):
+
+```json
+{
+  "total-height": {
+    "measure": "extent", "parts": "column-*", "axis": "y", "period": "then",
+    "endpoints": "base of shaft to top of abacus"
+  },
+  "roof-underside": {
+    "measure": "level", "parts": "roof-*", "edge": "bottom", "period": "then",
+    "endpoints": "lowest built ground point to the roof underside", "band_m": 0.12
+  },
+  "front-interaxial": {
+    "measure": "distance", "parts": ["front-column-1", "front-column-2"], "axis": "x",
+    "period": "then", "endpoints": "first front column axis to second front column axis",
+    "band_fact": "front-interaxial-build-survey"
+  },
+  "standing-columns": {
+    "measure": "count", "parts": "column-standing-*", "period": "now",
+    "endpoints": "all column copies standing today"
+  },
+  "height-to-cross": {
+    "measure": "extent", "parts": "tower-*", "axis": "y", "period": "then",
+    "endpoints": "ground to the cross tip", "unbuilt": "the cross, absent from the build drawing"
+  },
+  "cella-width": {"measure": "not_built", "why": "The cella was deliberately not reconstructed"}
+}
+```
+
+These are **all** accepted fields; fields for one measurement are not accepted on another:
+
+| Field | Type and meaning | Used by |
+| --- | --- | --- |
+| `measure` | Required string: `extent`, `level`, `distance`, `count`, `not_built` | all |
+| `parts` | Required **one nonempty glob string**, e.g. `"column-*"`; lists are invalid | extent, level, count |
+| `parts` | Required **two-item JSON array of nonempty glob strings**, e.g. `["column-a", "column-b"]` | distance |
+| `axis` | Required `x`, `y` or `z` for extent; optional for distance (omit for straight-line 3D distance) | extent, distance |
+| `period` | Optional nonempty known scene period id; defaults to the scene's default period | all |
+| `endpoints` | Nonempty text defining exactly what is measured, registered before the run; for count, name the population | all; optional only for not_built |
+| `unbuilt` | Nonempty text naming the missing portion of the truth's span; the whole comparison is reported **not checked** | extent, level, distance, count |
+| `edge` | Optional `top` (default) or `bottom` | level |
+| `less` | Optional finite nonnegative number **in metres** subtracted from the geometric extent; default 0 | extent |
+| `band_m` | Optional finite nonnegative **whole-measurement** uncertainty in metres, including 0 | extent, level, distance |
+| `band_fact` | Optional nonempty exact key of a scene **length** fact for this measured quantity; uses its `band`, else `tolerance`, in that fact's unit | extent, level, distance |
+| `band_from` | Optional nonempty exact part id; explicitly adopts that part's band as the **whole-measurement** band (legacy escape hatch, not endpoint propagation) | extent, level |
+| `why` | Required nonempty text explaining why the entire check was deliberately left out | not_built |
+
+Choose **at most one** of `band_m`, `band_fact`, `band_from`. A referenced fact must have a finite nonnegative
+`band` or `tolerance`; counts and dates cannot supply a length band. Use a fact about the **same measurement**,
+not a diameter/height fact merely because the columns cite it. A fact supplies uncertainty, never the measured
+construct value. `band_from` is not accepted for distance: a shaft's size uncertainty does not measure spacing.
+The map deliberately has no free-form notes or per-entry hypothesis field: use `endpoints`/`why`, and choose a
+single scene hypothesis with `--hypothesis id` (otherwise the default hypothesis). Only copies present in the
+selected period and hypothesis enter the measurement.
+
+Measurement definitions and unchecked cases:
+
+- **Extent** is maximum minus minimum along the named world axis over all matching compiled copy boxes, minus
+  `less`. It is the union's bounding span, **not** the sum of the parts' dimensions. Use a glob rather than a list
+  for multiple parts. Rotated shapes use their compiled axis-aligned boxes.
+- **Level** is the highest top or lowest bottom of the matching boxes, minus the lowest built Y coordinate of
+  **all** parts present in that period/hypothesis (including context). It is not the part's own height and it does
+  not accept an axis: Y is up.
+- **Distance** is the distance between the centres of the **first matching compiled copy** on each side, in
+  compiled order. An axis gives the absolute separation on that axis; omitting it gives Euclidean distance.
+  Prefer exact unique part ids when you need specific column axes: a broad glob does not average the copies.
+- **Count** counts every matching compiled copy. The truth must be a nonnegative integer in unit `count` (or
+  omit the unit for a legacy count). Equality is exact; length bands and truth tolerance never soften a count.
+- No map entry means `unmapped`. A well-shaped measurement with **missing** `endpoints` is also explicitly
+  unmapped for legacy compatibility; supplied empty/non-text endpoints are invalid. `not_built` needs `why`, not
+  endpoints. `unbuilt` names a missing portion; neither it nor `not_built` is scored. No matching boxes for a
+  length measurement means `no parts`, unscored; no matches for count means a real count of zero.
+
+### Calibration uncertainty and units
+
+Freeze the uncertainty basis with the map **before unsealing values**. These are conservative absolute bands,
+not standard deviations: add endpoint uncertainty arithmetically (worst-case), never root-sum-square without an
+explicit statistical model. No percentage or minimum spacing band is invented by calibration.
+
+- **One box's extent:** use that part's `history.band_m` once, not twice. Without it, use the largest available
+  length-fact band/tolerance in **that part's** `basis`, converted to metres. Count/date facts do not contribute.
+- **Multi-part extent:** identify the boxes actually supplying the minimum and maximum endpoints and **add their
+  bands**. A larger band on an interior part does not set the whole span's uncertainty. When several boxes tie at
+  an endpoint, use the largest band among those endpoint candidates. Distinct repeated copies at opposite ends
+  contribute twice even if they share a part id. If the same box supplies both endpoints, count its band once.
+  The fallback to basis facts is resolved separately for each endpoint; one endpoint's `band_m` never suppresses
+  another endpoint's fact band. This assumes endpoint placement uncertainty is covered by those declared bands;
+  if a stack's component errors accumulate differently, register its propagated whole-height `band_m` or fact.
+- **Level:** propagate the named edge's and the built-ground endpoint's bands by the same addition/tie rule;
+  count a single box once when it supplies both. Register an explicit whole-measurement band when a datum is
+  fixed or its uncertainty follows a different model.
+- **Distance/spacing:** use **only** an explicit map `band_m` or `band_fact` for that spacing. Never borrow a
+  column's diameter, height, `history.band_m`, or unrelated basis band. If the spacing comes from two uncertain
+  axis positions, register their summed absolute endpoint bands as the spacing band; if directly surveyed,
+  register that spacing's stated precision. A 1% spacing band must be authored as the appropriate absolute
+  band on the map/fact; calibration does not use 1% of the shaft diameter. With no dedicated spacing band the
+  construct contribution is 0 and an actionable **missing-band diagnostic** is printed; a numeric match then
+  does not establish calibrated uncertainty. Missing endpoint bands are likewise diagnosed, never borrowed
+  from unrelated interior parts.
+- **Explicit whole-measurement bands:** `band_m`, `band_fact`, or the extent/level legacy `band_from` replace the
+  automatic endpoint calculation. Do not add them a second time per endpoint. They must already cover all
+  relevant size, placement and subtraction (`less`) uncertainty.
+
+Scene geometry, `history.band_m`, map `band_m`, and `less` are in **metres**. Truth values and truth `tolerance`
+use the truth check's `unit`: `m`, `mm`, `cm` or `km`; a missing unit means metres for legacy length checks.
+Referenced fact bands/tolerances use the **fact's** length unit. Calibration converts geometry and construct
+uncertainty into the truth's unit before comparing. Unsupported units, boolean/nonnumeric/nonfinite values and
+negative tolerances are errors, not silently treated as metres or zero.
+
+For every length check:
+
+```text
+construct_band = propagated or explicitly registered whole-measurement band, in the truth's unit
+band = effective_band = construct_band + truth_tolerance
+inside = abs(construct - truth) <= effective_band
+```
+
+The CLI and `explain` print that **total effective band**, including the truth tolerance, and show its construct
+and truth components. For example a registered ±0.10 m plus truth ±0.05 m prints
+`band ±0.15 m (construct 0.1 + truth tolerance 0.05)`, not ±0.10 m. JSON retains `construct_band`, the original
+`truth_tolerance`, `band`/`effective_band`, `band_unit`, `band_components: {construct, truth_tolerance, unit}`, and
+`band_basis`. Automatically propagated `endpoint_bands` identify endpoint parts, their `band_m` (always metres)
+and basis; explicit whole-measurement bands leave this array empty. For count the effective band and both
+applied components are 0; the original truth tolerance is retained but explicitly not applied. Measured values
+and differences are not rounded in JSON; textual differences preserve small offsets (e.g. **0.006 m**, not 0.01 m).
+Every result also retains its check source id, blindness, reason and lineage, printed **per check**, including
+unscored checks. Held-out does not by itself mean independent; shared-origin or exposed comparisons remain
+labelled as such.
 
 ### Three rules adopted after Dresden (owner, 2026-11-13)
 
