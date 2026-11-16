@@ -302,6 +302,8 @@ def _finish_check(rec, done, tail):
 
 @tool("construct_inspect")
 def inspect(args):
+    if _bool(args, "board"):
+        return _board(args)
     name = args.get("project")
     shipped = runtime.examples() if isinstance(name, str) and not args.get("scene") else {}
     if name in shipped and not (runtime.SLUG.match(name) and (runtime.projects_root() / name).is_dir()):
@@ -319,6 +321,39 @@ def inspect(args):
                           "user's; traced: fitted to a drawing; inferred: estimated from a description or a picture "
                           "(evidence says which); designed: invented for the presentation; decorative: ornament")
     return rec
+
+
+BOARD_TIMEOUT = 900
+
+
+def _board(args):
+    """The evidence board (`construct board`): one page that shows what the construct, world or historical dossier
+    stands on, shown in the chat like a build. Its pictures are those already on disk (downloaded after the user
+    was asked); nothing is fetched."""
+    slug, folder, scene = runtime.resolve(args)
+    page = folder / "board.html"
+    try:
+        code, out, err = runtime.run_child("cli", "board", str(scene), "--out", str(page), "--json",
+                                           timeout=BOARD_TIMEOUT, cwd=folder)
+    except runtime.ChildTimeout:
+        raise ConstructError("the board took longer than %d s; nothing is shown" % BOARD_TIMEOUT)
+    try:
+        res = json.loads(out[out.index("{"):]) if code == 0 and "{" in out else None
+    except ValueError:
+        res = None
+    if code or not isinstance(res, dict) or not page.is_file():
+        raise ConstructError("could not make the board: %s" % ((err or out).strip()[-2000:] or "no answer"))
+    build_id = runtime.new_id()
+    card = {"project": slug, "build": build_id, "title": res.get("title") or slug, "kind": "board",
+            "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene)}
+    shown = runtime.show(slug, build_id, page, card)
+    first = shown / "loader.html" if _desktop_or_local() else shown / "construct.html"
+    res.update(project=slug, file_path=str(first), media_tag="MEDIA:%s" % first, media=media(first),
+               next="put the MEDIA line in your reply: the board shows the sources as numbered balloons, the facts "
+                    "as dimensions and how each part is known as its line type. To put pictures on it, ask the "
+                    "user first; to take them off, ask, then construct_command(argv=['board', <project>, "
+                    "'--remove-images'])")
+    return res
 
 
 # ---------------------------------------------------------------------------- edit
@@ -833,6 +868,8 @@ COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "pr
             # historical mode (docs/HISTORICAL.md): one period as a plain construct, a dossier into build input, the
             # check against a held-out source, a world placed on surveyed footprints
             "period", "dossier", "calibrate", "footprints", "explain",
+            # the evidence board (also construct_inspect board=true); --remove-images deletes the dossier's pictures
+            "board",
             # a long run's pictures shrunk to previews (every scene, answer and reference kept); its time and tokens
             "compact", "metrics"}
 NETWORK = {"author": "it drafts with a model over the network", "trace-image": "it sends images to a model over the network"}
@@ -989,6 +1026,9 @@ def command(args):
             if isinstance(v, str) and v and not runtime.inside(where(v), roots):
                 raise ConstructError("%s reads %s, outside the project and the plugin's data folder; put it inside the "
                                      "project (a relative path)" % (sub, v))
+    if sub == "board" and not runtime.inside(where(values.get("target") or "."), roots):
+        raise ConstructError("board reads (and with --remove-images deletes pictures in) %s, outside the projects and "
+                             "the plugin's data folder" % values.get("target"))
     if sub in ("compact", "metrics") and not runtime.inside(where(values.get("folder") or "."), roots):
         raise ConstructError("%s writes in %s, outside the projects and the plugin's data folder"
                              % (sub, values.get("folder")))

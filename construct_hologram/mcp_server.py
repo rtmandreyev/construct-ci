@@ -57,7 +57,10 @@ INSTRUCTIONS = (
     "--host <host>`. A world (whole constructs placed together: a chair in a house, buildings on a terrain) is "
     "assembled with the command line where the host has a shell: `construct world new|place|move|remove|list|view|"
     "record|refresh|undo <folder> ...`, each change checked before it is written, then `construct build "
-    "<folder>/world.json`.\n\n" + prompts.HISTORICAL)
+    "<folder>/world.json`. The evidence board (what a construct, world or dossier stands on: sources, facts as "
+    "dimensions, then and now, photographs where they were taken, licences, the check) is `construct board "
+    "<project folder>`, one self-contained page; it fetches nothing, so ask before downloading any picture for it."
+    "\n\n" + prompts.HISTORICAL)
 
 TOOLS = [
     {

@@ -98,6 +98,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
 | a game-engine prop: a body per hinge, colliders, or pieces that break apart | `export scene.json --out model.glb --pieces glued --colliders` (`--pieces` alone: loose) |
 | a 3D print (STL or 3MF): one watertight solid, checked | `print scene.json --out model.3mf` (`--printers`, `--printer desktop --fit`, `--exact`, `--size 100`) |
 | FreeCAD and STEP: named solids with joints (needs FreeCAD) | `freecad scene.json --out model.FCStd --step model.step` |
+| the evidence board: what a construct, world or dossier stands on (sources, facts as dimensions, then and now, photographs, licences, the check), one page; it fetches nothing | `board <project folder> --out board.html`; `board <project> --remove-images` (ask first) |
 | a world: whole constructs placed together (checked at each change, undoable) | `world new yard --title T --construct house.json`, `world place yard --construct chair.json --on house/floor --at 1,0,2`, `world move\|remove\|list\|view\|record\|refresh\|undo yard ...`, then `build yard/world.json --out out` |
 | a model kit: plates, a booklet, the steps in 3D | `kit scene.json --size 200 --printer desktop --materials map.json --out kit/` (`--plan`, `--only 12`, `--critic`) |
 

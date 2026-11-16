@@ -116,6 +116,11 @@ construct build yard/world.json --out yard/build
 THEN=c540bc` says which of a member's own periods shows in a world period (left out: the same id, then the same
 kind, then the nearest date). `--json` prints the result for a program.
 
+`construct board yard` makes the world's [evidence board](BOARD.md): a tag per construct (one for a construct
+placed many times), lines by what each rests on or how well it is documented, the world's sources and the
+photograph it was built from with their licences, each construct's own board on a click, and then and now for a
+world with periods. In Hermes, `construct_inspect` with `board=true`.
+
 ## In Hermes
 
 `construct_world` places, moves and removes constructs in a world from the chat, and shows each change live:

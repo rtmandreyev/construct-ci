@@ -106,8 +106,13 @@ INSPECT = _tool(
     "designed, decorative) with counts and key part names; the dimensions that are verified, supplied or inferred; "
     "every fact with its value, unit, certainty and source id; the sources (kind, title, reference); the articulations "
     "(type and travel); and the authoring record (mode, outcome, critic verdict, rounds, silhouette comparisons, what "
-    "comes next). Use it to answer 'what is actually known about this?'.",
-    dict(_TARGET))
+    "comes next). Use it to answer 'what is actually known about this?'. board=true instead makes the evidence board "
+    "and shows it in the chat (put its MEDIA line in your reply): one page with the sources as numbered balloons, the "
+    "facts drawn as dimensions, each part's line type for how it is known, the revision table, then and now for a "
+    "historical construct or world, and a dossier's figures by publication, photographs where they were taken, plans "
+    "and open data with what each licence allows, the open questions and the held-out check (sealed until calibrate). "
+    "It fetches nothing: ask the user before downloading any picture for it.",
+    dict(_TARGET, board={"type": "boolean", "description": "Make and show the evidence board instead of the record."}))
 
 BUILD = _tool(
     "construct_build",

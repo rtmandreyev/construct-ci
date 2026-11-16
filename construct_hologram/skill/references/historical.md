@@ -207,9 +207,12 @@ is refused (there is nothing to compete with).
 
 Historical evidence adds three source kinds to Construct's own: `report` (an archaeological or survey report),
 `reconstruction` (a scholar's reconstruction: cited as an interpretation, never proof) and `analogy` (a surviving
-comparable). A source may carry its `date`, its `licence` and a `credit` line. A fact may carry its `tolerance` (in
-its unit: the stated precision, or half the spread between sources) and its `date`. The research dossiers are
-written in exactly this format, so they drop into a construct unchanged.
+comparable). A source may carry its `date`, its `licence`, a `credit` line and its short citation `cite` ("Powell
+1905"). A fact may carry its `tolerance` (in its unit: the stated precision, or half the spread between sources), its
+`date`, and the research step's plain words for the [evidence board](BOARD.md): `label`, what is measured, the same
+for every publication of it ("Stylobate length"), and `about`, the part or group it is about ("platform"). The
+research dossiers are written in exactly this format, so they drop into a construct unchanged. Each line of
+`dossier/open_questions.md` is written `- [about] A plain question? Where it stands, naming the sources.`
 
 ## What the audit computes
 
@@ -708,6 +711,12 @@ hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on 
 - URL parameters: `period`, `hypothesis`, `order=evidence|build`, `ghosts=1`. A host drives it through
   `HOLO.history` (`period`, `hypothesis`, `ghosts`, `order`, `lens`, `measure`, `state`).
 
+**The evidence board** (`construct board`, [BOARD.md](BOARD.md); in Hermes `construct_inspect` with `board=true`)
+is the same construct as a drawing sheet: sources as numbered balloons, facts as dimensions, line types for how each
+part is known, then and now with a date bar, the figures by publication, the photographs standing where they were
+taken (laid over the drawing), plans and open data with what each licence allows, the open questions, and the check,
+sealed until `calibrate` reports it.
+
 Exports are the default period and hypothesis as ordinary geometry (glTF, OBJ, print, kit, FreeCAD); `--period`
 and `--hypothesis` choose another. A glTF carries the history as attributes: each part's state, periods, band and
 analogy in its node's extras, and on the root the period and hypothesis the file is, its measure and each part's
@@ -724,6 +733,7 @@ rank. A construct without a history is exactly as it was.
 | `construct dossier import dossier/ --config import.json --build build/ --holdout heldout/holdout.json` | a research dossier into build input, re-graded, the ground truth held out |
 | `construct dossier check build/ --holdout heldout/holdout.json` | fails if a held-out fact reached the build |
 | `construct calibrate scene.json --holdout ... --map ...` | the held-out checks against the bands |
+| `construct board <project>` | the evidence board: one page of what the construct, world or dossier stands on ([BOARD.md](BOARD.md)) |
 
 ## Not in 1.4.0
 

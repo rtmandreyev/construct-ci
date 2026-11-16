@@ -133,6 +133,24 @@ world say what to use instead; `video` of a world takes `--period`. A view that 
 "TODAY (2026)") switches to that period when chosen on the page or by a host, as it already did when a page or a
 capture opened on it; a period named in a capture's address holds.
 
+**The evidence board.** `construct board <project>` writes one self-contained page that shows what a construct, a
+world or a historical dossier stands on, as a drawing sheet: the construct's own glTF export with each part's line
+type for how it is known (continuous measured or traced, dashed by analogy, phantom for a reconstruction), the
+sources as numbered balloons (click one and every part resting on it lights), facts drawn as dimensions where the
+model has the span (the calibration map's parts and axis where it names them; "documented, model" where they
+differ), a title block with the period, the evidence measure, the hypothesis and the revision table, and notes
+beside it. A historical construct or world adds then and now and a date bar; a dossier its figures by
+publication, the photographs placed where they were taken (stand there and lay the picture over the drawing),
+plans and open data with what each licence allows, the open questions, and the held-out check, sealed until
+`calibrate` reports it (the board never opens `heldout/` or the ground truth). A world gets a tag per construct and
+each construct's own board on a click. It reads only Construct's own outputs; the research step now writes the plain
+words it shows (a fact's `label` and `about`, a source's `cite`, questions as `- [about] Question? Where it
+stands.`), and the scene accepts them. Nothing is fetched: a picture is on the page only when it is already on disk
+(downloaded after the user was asked), large ones shrunk in the headless browser; `--remove-images` deletes them and
+keeps every link and credit. In Hermes it is `construct_inspect` with `board=true`, shown in the chat like a build
+(Hermes keeps its 13 tools; a board never becomes the project's page). three.js r180 is the Hermes plugin's own
+bundle, now also in the runtime for this page (NOTICE). [docs/BOARD.md](docs/BOARD.md)
+
 **Long runs stay small.** Once a round is recorded, `rounds record` turns its packet's renders and the renders of every
 checkpoint but the best round's into JPEG previews of the same base name (longest side 800 px), with ffmpeg or the
 headless browser; every scene, answer, score, ledger, packet text and reference stays, and `compacted.json` keeps

@@ -6096,7 +6096,7 @@ function JobsChip() {
 // ---------------------------------------------------------------------------- registration
 
 const MEDIA_TOOLS = ['construct_build', 'construct_job', 'construct_export', 'construct_command', 'construct_world',
-  'construct_netlogo_run', 'construct_netlogo_draw']
+  'construct_netlogo_run', 'construct_netlogo_draw', 'construct_inspect']
 
 export default {
   id: ID,

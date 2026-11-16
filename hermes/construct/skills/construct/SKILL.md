@@ -44,6 +44,7 @@ make|world|measured|then-and-now <it>` sends the same phrase.
 | change the scene by part id: move, rotate, resize, set or unset fields, add or remove parts, facts and sources, certainty and basis; validated, with a diff | `construct_edit` |
 | validate, compile and audit; every problem with its JSON path, code and fix hint; `fit=true` for solids that poke through or hide | `construct_check` |
 | what the scene's own record says is known (parts by certainty, facts, sources, joints, authoring) and its size (body and overall) | `construct_inspect` |
+| the evidence board: what a construct, world or dossier stands on, as one drawing sheet shown in the chat | `construct_inspect` with `board=true` |
 | build the page and show it live in the chat | `construct_build` |
 | review images: hero, contact sheets, the scene's views, the solid | `construct_review` |
 | glTF/OBJ, STL/3MF print, FreeCAD/STEP | `construct_export` |
@@ -526,7 +527,10 @@ instead of searching again, write each file as soon as it has content, and conti
   source relationships as text. Import preserves these fields per check; see the canonical reference contract.
   Another source's independent reading of the same quantity stays in the build under its own key only if it
   does not quote or derive from the held-out figure.
-- `dossier/open_questions.md`: what the record does not settle, one `- ` line each, naming the sources.
+- `dossier/open_questions.md`: what the record does not settle, one line each written `- [about] A plain question?
+  Where it stands, naming the sources.` (`about`: the part, "roof"). Give each fact a plain `label` (what is
+  measured, the same for every publication of it: "Stylobate length") and `about`, and each source a short `cite`
+  ("Powell 1905"): the evidence board shows these words.
 - **Pictures: ask before downloading any image.** List the openly licensed ones you found (Wikimedia Commons: CC
   BY, CC BY-SA, public domain) as links with author and licence; download only those the user picks, into
   `dossier/photos/` with `credits.json` (file, page, author, licence, date, viewpoint). Never use a picture whose
@@ -551,7 +555,12 @@ the grade it computes in `history.claim` (it refuses a grade higher or lower tha
 
 **D. Show it:** `construct_build`, and put its MEDIA line in your reply. The page opens on THEN; its buttons switch to
 NOW (lost parts sink and dissolve, return and rise, the camera stays); the provenance view (P) shows how each part is
-known. Exports take `period` (`construct_export(format="glb", period="now")`).
+known. Exports take `period` (`construct_export(format="glb", period="now")`). **The evidence board**:
+`construct_inspect(project=..., board=true)` shows the construct, world or dossier as a drawing sheet (sources as
+numbered balloons, facts as dimensions, line types, then and now, the photographs where they were taken, licences,
+questions, the check sealed until calibrate); put its MEDIA line in your reply. It fetches nothing: ask before
+downloading any picture for it; to take the pictures off (after asking), `construct_command(argv=["board",
+"<project folder>", "--remove-images"])`: every link and credit stays.
 
 **E. The check** (step 5): `{"arch-span": {"measure": "extent", "parts": "arch-original", "axis": "x", "period":
 "then", "endpoints": "springing to springing, at the intrados"}}`; `level` for a height above the ground, `count`

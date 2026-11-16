@@ -788,9 +788,10 @@ def world_validate(doc, err):
         srcs = []
     for i, s in enumerate(srcs):
         w = "world.sources[%d]" % i
-        if not isinstance(s, dict) or set(s) - {"id", "kind", "title", "rights", "ref", "date", "licence", "credit", "note"} \
+        if not isinstance(s, dict) or set(s) - {"id", "kind", "title", "rights", "ref", "date", "licence", "credit", "note",
+                                                "cite"} \
                 or not {"id", "kind", "title", "rights"} <= set(s):
-            err(w, "expected {id, kind, title, rights, ref?, date?, licence?, credit?, note?}")
+            err(w, "expected {id, kind, title, rights, ref?, date?, licence?, credit?, note?, cite?}")
             continue
         if s["id"] in sids:
             err(w + ".id", "duplicate %r" % s["id"])

@@ -324,6 +324,14 @@ fix every `overlap`, `collides`, `blocks` and `unsupported` warning with `world 
 <folder>/world.json`. A historical member follows the world's period (`--period-map` to choose). Details:
 `docs/WORLDS.md`.
 
+## The evidence board
+When the user asks what a construct, world or dossier stands on (its sources, how sure it is, then and now, the
+photographs), `construct board <project folder | scene | world.json>` writes `board.html`: one self-contained page
+(sources as numbered balloons, facts as dimensions, line types for how each part is known, the revision table,
+figures by publication, photographs standing where they were taken, licences, open questions, the check sealed
+until `calibrate`). It fetches nothing; ask before downloading any picture for it; `--remove-images` (after asking)
+deletes the downloaded pictures and keeps every link and credit. Details: `docs/BOARD.md`.
+
 ## A historical reconstruction (historical mode)
 
 Only when the user asks for a ruin in its states, a place as it stood at a date, or a historical reconstruction
@@ -333,7 +341,9 @@ first; it applies to films too. **In order, skipping nothing:**
 1. **Plan/budget:** name the subject, THEN date, NOW, minimal context, source pair, masterpiece cost and rounds;
    wait for go (unless given). Fast is a labelled draft with every check step, only no rounds.
 2. **Research dossier:** measured reports/plans before photos; sources, dates, rights, dimensions, tolerances,
-   endpoints and open questions. Audit every build source's citations for held-out figures, per key.
+   endpoints and open questions. In plain words for the evidence board: each fact's `label` (what is measured, the
+   same for every publication) and `about` (its part), each source's `cite` ("Powell 1905"), each open question as
+   `- [about] A plain question? Where it stands, naming the sources.` Audit every build source's citations for held-out figures, per key.
 3. **Pre-register/seal:** register source pair, endpoints and bands before exposure; allow append-only dated
    addenda. A separate extraction agent writes `dossier/ground_truth.json` (raw held-out material, the
    publication's PDFs and scans, under `heldout/` only, never in `dossier/`), imports the split, and hands back
@@ -346,8 +356,8 @@ first; it applies to films too. **In order, skipping nothing:**
 5. **Map/check:** freeze scene, bands and `ground-truth/map.json` (endpoints, periods, unbuilt spans) before
    `calibrate --json ground-truth/calibration.json`. Never retune to pass; separate blind/non-blind/unknown results.
 6. **Explain/deliver:** `explain scene.json --calibration ... --questions dossier/open_questions.md` with the
-   import report and known defects; report period grades, results and lineage, open questions and completed steps.
-   An earlier stop is a draft, not a finished masterpiece. A reconstruction is an evidence-shaded hypothesis,
+   import report and known defects; report period grades, results and lineage, open questions and completed steps;
+   offer the evidence board (`board <project>`). An earlier stop is a draft, not a finished masterpiece. A reconstruction is an evidence-shaded hypothesis,
    never the scholarly record.
 
 On rejected critic JSON, relay only the validator's message to the same critic, once; a second rejection goes
