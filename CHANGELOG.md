@@ -172,6 +172,12 @@ difference, a defect or a ledger item was refused as unknown and stalled the loo
 in the recorded answer at every level and never read; a mistyped field, a key named like a second judgement and an
 over-long note are still refused, as is every malformed validated field.
 
+**From Prague: a large scene's check in seconds.** A façade of 8,192 copies whose elements stood on nothing took
+the audit almost six minutes: asking whether one part comes near another walked every line and triangle in each grid
+cell, every part's, and kept the asked one's. The cells are now indexed by part too (and a box test comes first), and
+each part's box is worked out once: the same scene checks in about 13 s, with the same findings word for word (every
+shipped example compared).
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

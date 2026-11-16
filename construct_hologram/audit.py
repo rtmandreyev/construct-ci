@@ -424,7 +424,7 @@ def _tri_dist2(p, a, b, c):
 def _part_geometry(scene):
     """Per part id: (samples, primitives) in world space, rest pose; primitives are segments
     (2 points) and triangles (3 points). Sprites (points, markers) are left out."""
-    out = {}
+    out = _Geo()
     for part in scene["parts"]:
         if part["shape"]["type"] in ("points", "marker"):
             continue
@@ -473,17 +473,7 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None):
     # ---- contact: a part whose real geometry comes near no other part's (and not the ground)
     geo = _part_geometry(scene)
     cell = max(gap * 4, size / 48)
-    grid = {}
-    for pid, (_, prims) in geo.items():
-        for idx, pr in enumerate(prims):
-            lo_c = [int(math.floor((min(v[k] for v in pr) - gap) / cell)) for k in range(3)]
-            hi_c = [int(math.floor((max(v[k] for v in pr) + gap) / cell)) for k in range(3)]
-            if (hi_c[0] - lo_c[0] + 1) * (hi_c[1] - lo_c[1] + 1) * (hi_c[2] - lo_c[2] + 1) > 4096:
-                continue  # an enormous triangle: its vertices are samples of their own
-            for x in range(lo_c[0], hi_c[0] + 1):
-                for y in range(lo_c[1], hi_c[1] + 1):
-                    for z in range(lo_c[2], hi_c[2] + 1):
-                        grid.setdefault((x, y, z), []).append((pid, idx))
+    grid = _contact_grid(geo, gap, cell)
     gap2 = gap * gap
     near2 = min(gap, max(NEAR, NEAR_SHARE * size)) ** 2   # touching, for `detached`: a fin 2 cm under a car is not
     ground = lo[1]
@@ -678,15 +668,81 @@ def _seg_crosses_tri(a, b, p, q, r):
     return 0 <= _dot(e2, c) / det <= 1
 
 
+class _Grid(dict):
+    """The contact grid ({cell: [(part, primitive)]}) with the same cells by part, and each part's box grown by the
+    gap: whether one part's samples come near another's primitives is then asked of that part's cells only, after a
+    box test, rather than of everything in each cell (a dense facade of thousands of copies: minutes, not seconds)."""
+    def __init__(self, cells, own, boxes):
+        super().__init__(cells)
+        self.own, self.boxes = own, boxes
+
+
+def _contact_grid(geo, gap, cell):
+    """Every part's primitives in the cells they reach (grown by the gap)."""
+    grid = {}
+    own = {pid: {} for pid in geo}   # the same grid by part: a cell gives only the asked-for part's primitives
+    for pid, (_, prims) in geo.items():
+        mine = own[pid]
+        for idx, pr in enumerate(prims):
+            lo_c = [int(math.floor((min(v[k] for v in pr) - gap) / cell)) for k in range(3)]
+            hi_c = [int(math.floor((max(v[k] for v in pr) + gap) / cell)) for k in range(3)]
+            if (hi_c[0] - lo_c[0] + 1) * (hi_c[1] - lo_c[1] + 1) * (hi_c[2] - lo_c[2] + 1) > 4096:
+                continue  # an enormous triangle: its vertices are samples of their own
+            for x in range(lo_c[0], hi_c[0] + 1):
+                for y in range(lo_c[1], hi_c[1] + 1):
+                    for z in range(lo_c[2], hi_c[2] + 1):
+                        grid.setdefault((x, y, z), []).append((pid, idx))
+                        mine.setdefault((x, y, z), []).append(idx)
+    return _Grid(grid, own, _reach_boxes(geo, gap))
+
+
+def _reach_boxes(geo, gap):
+    out = {}
+    for pid, (samples, prims) in geo.items():
+        pts = [v for pr in prims for v in pr] + list(samples)
+        if pts:
+            out[pid] = ([min(v[k] for v in pts) - gap for k in range(3)], [max(v[k] for v in pts) + gap for k in range(3)])
+    return out
+
+
 def _near(samples, target, geo, grid, cell, gap2):
+    if _BRUTE or not isinstance(grid, _Grid):   # every primitive in each cell, the old way (the tests compare the two)
+        for sp in samples:
+            for qid, idx in grid.get(tuple(int(math.floor(sp[k] / cell)) for k in range(3)), ()):
+                if qid != target:
+                    continue
+                pr = geo[qid][1][idx]
+                if (_seg_dist2(sp, *pr) if len(pr) == 2 else _tri_dist2(sp, *pr)) <= gap2:
+                    return True
+        return False
+    box = grid.boxes.get(target)
+    if box is None:
+        return False
+    lo, hi = box
+    cells, prims = grid.own[target], geo[target][1]
     for sp in samples:
-        for qid, idx in grid.get(tuple(int(math.floor(sp[k] / cell)) for k in range(3)), ()):
-            if qid != target:
-                continue
-            pr = geo[qid][1][idx]
+        if not (lo[0] <= sp[0] <= hi[0] and lo[1] <= sp[1] <= hi[1] and lo[2] <= sp[2] <= hi[2]):
+            continue
+        for idx in cells.get((int(math.floor(sp[0] / cell)), int(math.floor(sp[1] / cell)), int(math.floor(sp[2] / cell))), ()):
+            pr = prims[idx]
             if (_seg_dist2(sp, *pr) if len(pr) == 2 else _tri_dist2(sp, *pr)) <= gap2:
                 return True
     return False
+
+
+class _Geo(dict):
+    """_part_geometry's answer, which keeps each part's sample box once worked out: _nearest asks them of every part,
+    for every part it names."""
+    boxes = None
+
+
+def _sample_boxes(geo, box):
+    boxes = getattr(geo, "boxes", None)
+    if boxes is None:
+        boxes = {q: box(s) for q, (s, _) in geo.items() if s}
+        if isinstance(geo, _Geo):
+            geo.boxes = boxes
+    return boxes
 
 
 def _nearest(pid, geo, among=None, most=400):
@@ -697,11 +753,12 @@ def _nearest(pid, geo, among=None, most=400):
     def box(pts):
         return [min(p[k] for p in pts) for k in range(3)], [max(p[k] for p in pts) for k in range(3)]
     lo, hi = box(mine)
+    boxes = _sample_boxes(geo, box)
     order = []   # the others by how near their boxes are: no part can be nearer than its box
     for qid, (samples, _) in geo.items():
         if qid == pid or not samples or (among is not None and qid not in among):
             continue
-        qlo, qhi = box(samples)
+        qlo, qhi = boxes[qid]
         gap = sum(max(0.0, qlo[k] - hi[k], lo[k] - qhi[k]) ** 2 for k in range(3))
         order.append((gap, qid, samples))
     best, best_d = None, math.inf

@@ -379,6 +379,58 @@ class AuditGrid(unittest.TestCase):
         self.assertIn(len(boxes) - 1, audit._box_neighbours(boxes, 0.002)[len(boxes) - 2])
 
 
+def loose_rows(held=60, rows=127, per=64):
+    """About 8,200 copies, most of them loose: a slab with ribbed piers on it, all held up, and `rows` rows of tile
+    strokes in the air beside them that touch nothing (an unfinished facade at the instance budget)."""
+    s = base(id="loose", title="Loose rows")
+    s["parts"] = [{"id": "slab", "role": "mass", "certainty": "inferred", "stage": 0,
+                   "shape": {"type": "box", "size": [24, 0.5, 24], "anchor": "base"}, "at": [0, 0, 0]}]
+    for i in range(held):
+        s["parts"].append({"id": "pier-%d" % i, "role": "structure", "certainty": "inferred", "stage": 1,
+                           "shape": {"type": "box", "size": [0.3, 3, 0.3], "anchor": "base", "ribs": 2},
+                           "at": [-10 + (i % 20) * 1.0, 0.5, -10 + (i // 20) * 1.0]})
+    for r in range(rows):
+        s["parts"].append({"id": "row-%d" % r, "role": "detail", "certainty": "inferred", "stage": 2,
+                           "shape": {"type": "paths", "paths": [[[0, 0, 0], [0.1, 0, 0]]]},
+                           "at": [-19 + (r % 4) * 10, 6 + (r // 4) * 0.5, 0],
+                           "repeat": {"count": per, "step": {"at": [0.15, 0, 0]}}})
+    return s
+
+
+class AuditNear(unittest.TestCase):
+    """Whether one part's samples come near another part is asked of that part's own cells (finding 44): a cell
+    crowded with other parts' lines costs nothing, where it used to cost every line in it, for every question."""
+
+    def test_a_crowded_cell_costs_only_the_asked_parts_lines(self):
+        geo = {"target": ([(0.0, 0.0, 0.0)], [((0.0, 0.0, 0.0), (0.01, 0.0, 0.0))]),
+               "crowd": ([], [((0.3 + 0.000002 * i, 0.4, 0.4), (0.3 + 0.000002 * i, 0.6, 0.4)) for i in range(200000)])}
+        grid = audit._contact_grid(geo, 0.001, 1.0)
+        far = [(0.5, 0.5, 0.5)] * 20   # samples in the crowded cell, none near the target
+        t = time.perf_counter()
+        fast = [audit._near(far, "target", geo, grid, 1.0, 1e-6), audit._near([(0.005, 0.0005, 0.0)], "target", geo, grid, 1.0, 1e-6)]
+        fast_s = time.perf_counter() - t
+        with unittest.mock.patch.object(audit, "_BRUTE", True):
+            t = time.perf_counter()
+            slow = [audit._near(far, "target", geo, grid, 1.0, 1e-6), audit._near([(0.005, 0.0005, 0.0)], "target", geo, grid, 1.0, 1e-6)]
+            slow_s = time.perf_counter() - t
+        self.assertEqual(fast, [False, True])
+        self.assertEqual(fast, slow)
+        self.assertLess(fast_s * 20, slow_s)
+
+    def test_eight_thousand_loose_copies_check_in_seconds(self):
+        s = loose_rows()
+        with unittest.mock.patch.object(scene, "MAX_INSTANCES", 8192):
+            g = scene.compile_scene(s)
+            self.assertGreater(g["counts"]["instances"], 8000)
+            t = time.perf_counter()
+            rep = audit.audit(s, g)
+            took = time.perf_counter() - t
+        codes = {(x["code"], x["part"]) for x in rep["errors"] + rep["warnings"]}
+        self.assertIn(("floating", "row-0"), codes)
+        self.assertNotIn(("floating", "pier-0"), codes)
+        self.assertLess(took, 60)   # about 5 s on an M2 Pro (the old cell walk took minutes for such a scene)
+
+
 class Audit(unittest.TestCase):
     def test_floating_part_is_an_error_unless_declared(self):
         s = base()
