@@ -48,7 +48,8 @@ them it still checks and builds the construct's HTML page.
       description ending in a period, version, author, license, platforms, tags,
       `related_skills: [anatomy]`), trigger conditions, steps, pitfalls, verification.
 - [x] No external dependencies beyond what is available: Python standard library; an already
-      installed browser and ffmpeg are optional and never installed by the skill.
+      installed browser and ffmpeg are optional and never installed by the skill. One file is bundled,
+      not installed: three.js r180 (MIT), used only by the evidence board's page.
 - [x] Tested end to end through Hermes 0.22 (one-shot, toolsets terminal+file+skills) on five
       synthetic tasks: DeepSeek V4.1 Flash (`deepseek-flash`) 15/15, $0.038 total, 258 s; GPT-6.1 Sol
       15/15, 357 s; no invented facts. To re-run:

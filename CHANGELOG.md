@@ -154,6 +154,15 @@ surveys, publications, photographs). In Hermes it is `construct_inspect` with `b
 (Hermes keeps its 13 tools; a board never becomes the project's page). three.js r180 is the Hermes plugin's own
 bundle, now also in the runtime for this page (NOTICE). [docs/BOARD.md](docs/BOARD.md)
 
+**One bundled library, and where it may be used.** NOTICE now says that three.js r180 (with GLTFLoader and
+OrbitControls, MIT) is bundled, and has been in the Hermes plugin since 1.2.0: the earlier line that no third-party
+software was bundled was wrong. The rule, in NOTICE and CONTRIBUTING: the construct page (the hologram viewer) stays
+plain WebGL2 with no dependencies; three.js is the single permitted library, only for secondary viewers that read the
+exported glTF (the Hermes viewer, the evidence board, film and website integrations, future XR), one bundled file,
+never fetched; any other library needs a named requirement and the owner's OK. The repository holds it once
+(`construct_hologram/viewer/three-bundle.min.js`); the Hermes plugin build copies it, and a test holds every shipped
+copy to the same bytes. SECURITY.md and the Hermes plugin's README say so too.
+
 **Long runs stay small.** Once a round is recorded, `rounds record` turns its packet's renders and the renders of every
 checkpoint but the best round's into JPEG previews of the same base name (longest side 800 px), with ffmpeg or the
 headless browser; every scene, answer, score, ledger, packet text and reference stays, and `compacted.json` keeps

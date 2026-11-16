@@ -1,4 +1,5 @@
-// The three.js parts the Construct plugin bundles into desktop/plugin.js (see three-bundle.min.js for how).
+// The three.js parts Construct bundles (three-bundle.min.js beside this file, which says how): the evidence board and
+// the Hermes plugin's glTF viewer use them.
 export { WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, AmbientLight, Box3, Vector3, Vector2,
   Raycaster, AnimationMixer, LoopOnce, LoopRepeat, Clock, GridHelper, EdgesGeometry, LineSegments, LineBasicMaterial,
   MeshStandardMaterial, MeshBasicMaterial, SRGBColorSpace, Group, Sphere, MathUtils } from 'three'

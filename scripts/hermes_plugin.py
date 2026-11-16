@@ -10,7 +10,8 @@ keeps it equal to a fresh build. It holds:
     skills/construct/references/  the skill's references, their commands named as `construct <subcommand>`
     examples/<name>/              the finished constructs construct_start can begin from (hosts/hermes/construct/stock.py):
                                   scene.json, scene.materials.json, thumb.jpg, kit-plan.json; examples/catalog.json
-    desktop/plugin.js             the Desktop half, with three.js (hosts/hermes/three/, MIT) bundled in at its marker
+    desktop/plugin.js             the Desktop half, with three.js (construct_hologram/viewer/three-bundle.min.js, MIT, the
+                                  repository's one copy) bundled in at its marker
     LICENSE, NOTICE
 The output is deterministic: the same checkout writes the same bytes.
 """
@@ -47,7 +48,7 @@ def _stock():
 
 VIEWER = ("hologram.js", "film.js", "reading.js", "history.js", "template.html", "board.html", "three-bundle.min.js")
 PROMPT_EXAMPLES = ("case-jewel.params.json", "book.json")   # the prompts module quotes these
-THREE = ROOT / "hosts" / "hermes" / "three" / "three-bundle.min.js"
+THREE = PKG / "viewer" / "three-bundle.min.js"   # the repository's one copy (the board's too)
 THREE_MARK = "/*__THREE_BUNDLE__*/"
 SKIP = {"__pycache__", "_vendor", "examples", ".DS_Store"}
 

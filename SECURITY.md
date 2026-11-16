@@ -24,6 +24,10 @@ address you find in this repository.
   numbers beside the page, and nothing else. A construct built without film mode makes no calls.
 - **The toolkit is local.** It reads and writes files you point it at. It never downloads or
   installs anything, and it uses only Python's standard library.
+- **One library is bundled, never fetched:** three.js r180 (MIT) with GLTFLoader and OrbitControls, as one file
+  (`construct_hologram/viewer/three-bundle.min.js`), used only by viewers that read an exported glTF: the evidence
+  board (`construct board`, also a self-contained page that makes no network calls) and the Hermes plugin's glTF
+  viewer. The construct page above never loads it.
 - **Review captures** start a local Chromium-family browser you already have, headless, on the
   pages Construct built.
 - **Model calls happen only when you ask for them**: `construct author`, `critique --base-url`

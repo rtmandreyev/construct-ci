@@ -376,10 +376,21 @@ class Command(unittest.TestCase):
         self.assertIn("board.py", package.RUNTIME_MODULES)
         self.assertTrue({"board.html", "three-bundle.min.js"} <= set(package.VIEWER_FILES))
 
-    def test_the_bundle_is_the_plugins_own(self):
-        self.assertEqual((HERE / "viewer" / "three-bundle.min.js").read_bytes(),
-                         (ROOT / "hosts" / "hermes" / "three" / "three-bundle.min.js").read_bytes())
-        self.assertIn("three.js r180", (HERE / "viewer" / "three-bundle.min.js").read_text(encoding="utf-8")[:200])
+    def test_one_bundle_and_its_shipped_copies_are_the_same(self):
+        """three.js is in the repository once (the core viewer folder); every shipped copy is those bytes: the Hermes
+        plugin's runtime, its Desktop half (plugin.js) and the skill's runtime. The hologram viewer never loads it."""
+        one = HERE / "viewer" / "three-bundle.min.js"
+        text = one.read_text(encoding="utf-8")
+        self.assertIn("three.js r180", text[:200])
+        self.assertIn("MIT License", text[:2000])
+        self.assertEqual([p for p in ROOT.rglob("three-bundle.min.js") if ".git" not in p.parts
+                          and "_vendor" not in p.parts and "scripts" not in p.parts], [one])
+        for copy in (ROOT / "hermes" / "construct" / "_vendor" / "construct_hologram" / "viewer" / "three-bundle.min.js",
+                     ROOT / "skills" / "construct" / "scripts" / "construct_hologram" / "viewer" / "three-bundle.min.js"):
+            self.assertEqual(copy.read_bytes(), one.read_bytes(), copy)
+        self.assertIn(text.rstrip("\n"), (ROOT / "hermes" / "construct" / "desktop" / "plugin.js").read_text(encoding="utf-8"))
+        for page in ("hologram.js", "template.html", "history.js", "reading.js"):
+            self.assertNotIn("THREE", (HERE / "viewer" / page).read_text(encoding="utf-8"), page)
 
 
 @unittest.skipUnless(CAPTURE, "needs a Chromium-family browser")

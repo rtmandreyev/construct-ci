@@ -14,7 +14,8 @@ import * as sdk from '@hermes/plugin-sdk'
 import * as React from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
-// three.js, bundled in here by scripts/hermes_plugin.py (it defines THREE_BUNDLE; see hosts/hermes/three/)
+// three.js, bundled in here by scripts/hermes_plugin.py (it defines THREE_BUNDLE; the repository's one copy is
+// construct_hologram/viewer/three-bundle.min.js)
 /*__THREE_BUNDLE__*/
 
 const { useCallback, useEffect, useRef, useState } = React

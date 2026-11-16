@@ -14,12 +14,15 @@ import * as sdk from '@hermes/plugin-sdk'
 import * as React from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
-// three.js, bundled in here by scripts/hermes_plugin.py (it defines THREE_BUNDLE; see hosts/hermes/three/)
-/* three.js r180 (npm three@0.180.0), with GLTFLoader and OrbitControls from its examples, bundled for the Construct
- * plugin's Desktop half (the glTF viewer in the chat and on the Constructs page). Built from entry.js beside this file:
- *   NODE_PATH=<node_modules with three@0.180.0> esbuild entry.js --bundle --format=iife --global-name=THREE_BUNDLE \
+// three.js, bundled in here by scripts/hermes_plugin.py (it defines THREE_BUNDLE; the repository's one copy is
+// construct_hologram/viewer/three-bundle.min.js)
+/* three.js r180 (npm three@0.180.0), with GLTFLoader and OrbitControls from its examples: Construct's one bundled
+ * library, for its secondary viewers that read the exported glTF (the evidence board, the Hermes plugin's glTF viewer).
+ * The construct page (the hologram viewer) never uses it. Built from three-entry.js beside this file:
+ *   NODE_PATH=<node_modules with three@0.180.0> esbuild three-entry.js --bundle --format=iife --global-name=THREE_BUNDLE \
  *     --minify --legal-comments=none --target=es2020 --outfile=three-bundle.min.js        (esbuild 0.28.2)
- * scripts/hermes_plugin.py puts it into desktop/plugin.js. Nothing is fetched at run time.
+ * This is the repository's one copy: board.py puts it on the board's page; scripts/hermes_plugin.py puts it into the
+ * Hermes plugin's desktop/plugin.js. Nothing is fetched at run time.
  *
  * The MIT License
  *

@@ -16,7 +16,7 @@ page only when it is already on disk (downloaded after the user was asked). The 
 truth (`heldout/`, `dossier/ground_truth.json`); it shows a check only as calibrate reported it.
 
 three.js (r180, MIT: WebGLRenderer, GLTFLoader, OrbitControls) is the bundle the Hermes plugin ships
-(viewer/three-bundle.min.js, the same bytes as hosts/hermes/three/three-bundle.min.js). Python standard library
+(viewer/three-bundle.min.js, the repository's one copy; the Hermes plugin build copies it). Python standard library
 only; a headless browser, when there is one, shrinks photographs too large for the page.
 """
 

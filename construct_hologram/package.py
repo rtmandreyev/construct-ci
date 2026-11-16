@@ -75,10 +75,12 @@ Copyright 2026 {author}. Licensed under {license} (see LICENSE).
 Independently authored. Its look and construction grew out of the author's earlier Measured
 Light holograms; its working method is inspired by Anatomy (github.com/wheresryan22/anatomy, MIT).
 No code, fonts, shaders, assets or text from either are included. No third-party fonts,
-models or datasets are bundled: the runtime is Python standard library, the viewer is plain
-WebGL2 using system fonts. One third-party library is bundled, for the evidence board only:
-three.js r180 with its GLTFLoader and OrbitControls (runtime viewer/three-bundle.min.js,
-MIT License, copyright 2010-2025 three.js authors; its licence is at the top of that file). Optional external programs it can call if already installed:
+models or datasets are bundled: the runtime is Python standard library, and the construct page
+(the hologram viewer) is plain WebGL2 with no dependencies, using system fonts. One library is
+bundled: three.js r180 with its GLTFLoader and OrbitControls (runtime viewer/three-bundle.min.js,
+MIT License, Copyright (c) 2010-2025 three.js authors; its licence is at the top of that file),
+used only by secondary viewers that read the exported glTF (here, the evidence board) and never
+fetched. Optional external programs it can call if already installed:
 a Chromium-family browser (captures) and ffmpeg (video); each keeps its own licence and is
 never downloaded or installed by this package.
 

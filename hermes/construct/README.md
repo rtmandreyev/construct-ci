@@ -12,7 +12,7 @@ That one construct is what everything else uses: a live model in lines of light 
 
 See it used, from the request to a printable kit: [Villa Savoye in Hermes, step by step](https://github.com/rtmandreyev/construct/blob/main/docs/for/hermes-walkthrough.md).
 
-This is the Hermes plugin of [Construct](https://github.com/rtmandreyev/construct) (Apache-2.0). It runs Construct's own engine, bundled as Python source. Nothing is downloaded.
+This is the Hermes plugin of [Construct](https://github.com/rtmandreyev/construct) (Apache-2.0). It runs Construct's own engine, bundled as Python source. Nothing is downloaded. One library is bundled with it, for its glTF viewer and the evidence board only: three.js r180 with GLTFLoader and OrbitControls (MIT; Construct's one bundled library, never fetched).
 
 ## What it does
 

@@ -11,9 +11,16 @@ cd construct
 python3 construct_hologram/cli.py check construct_hologram/examples/v2/lighthouse.json
 ```
 
-Python 3.10 or newer. **No third-party packages**; please keep it that way. The viewer is plain
-WebGL2 with no dependencies either. The evidence board alone uses three.js r180, bundled as one file
-(`construct_hologram/viewer/three-bundle.min.js`, the Hermes plugin's own bundle, MIT); nothing is fetched.
+Python 3.10 or newer. **No third-party packages**; please keep it that way:
+
+- **Python** stays standard-library only.
+- **The construct page** (the hologram viewer, `construct_hologram/viewer/hologram.js` and its template) stays
+  plain WebGL2 with no dependencies: it is Construct's look and its one renderer for constructs.
+- **three.js** (r180, MIT, with GLTFLoader and OrbitControls) is the single permitted library, and only for
+  secondary viewers that read the exported glTF: the Hermes plugin's viewer, the evidence board, film and website
+  integrations, future XR. It is one bundled file, `construct_hologram/viewer/three-bundle.min.js` (the
+  repository's one copy; the Hermes plugin build copies it), never fetched.
+- **Any other library** needs a named requirement and the owner's OK.
 
 ## Running the tests
 
