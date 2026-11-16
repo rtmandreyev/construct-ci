@@ -263,7 +263,8 @@ def extend(folder, minutes, now=None):
     return st
 
 
-def start(scene_path, tier="masterpiece", folder=None, now=None, max_rounds=None, references=(), request=None):
+def start(scene_path, tier="masterpiece", folder=None, now=None, max_rounds=None, references=(), request=None,
+          builder_model=None):
     """Start a run. References and the request given here are kept for every packet (as if given to the first)."""
     import os
     scene_path = Path(scene_path).resolve()
@@ -290,6 +291,8 @@ def start(scene_path, tier="masterpiece", folder=None, now=None, max_rounds=None
           "step": "authoring", "active_seconds": 0.0, "critic_seconds": 0.0, "last_step_at": now,
           "limit_seconds": lim["wall_clock_s"], "max_rounds": lim["review_rounds"], "best_round": None, "no_gain": 0, "status": "running", "changes": [],
           "history": []}
+    if builder_model:   # whose own family's critic cannot confirm a quality stop alone
+        st["builder_model"] = str(builder_model)[:120]
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "checkpoints").mkdir(exist_ok=True)
     _inputs(folder, st, references, request)
@@ -547,9 +550,11 @@ def contact_sheet(out_png, panels, cols=2, browser=None, box=(640, 400)):
 
 
 def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
-    """A packet a critic reads in three files, for hosts that ask before every file read: packet.md holds every
-    text (the round's instructions, part 1's packet, the ledger), sheet-1.png part 1's pictures with the
-    references, sheet-2-AB.png the pairs. The step folders stay, for the record; the critic need not open them."""
+    """A packet a critic reads in few files, for hosts that ask before every file read, with part 1 kept blind:
+    packet.md holds the round's instructions and part 1 alone (write part 1's scores before opening anything
+    else), sheet-1.png part 1's pictures with the references; part2.md holds parts 2 and 3 and the ledger,
+    sheet-2-AB.png the pairs. The step folders stay, for the record; the critic need not open them. (Found twice
+    when builders made their own bundles: part 1 written with the history already in view.)"""
     from . import prompts
     one = Path(pk_dir, "step-1")
     pics = [(Path(p).stem, p) for p in sorted((one / "renders").glob("*.png"))]
@@ -564,16 +569,24 @@ def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
     part1 = (one / "packet.md").read_text(encoding="utf-8") if (one / "packet.md").is_file() else ""
     items = json.dumps({"items": [{k: i[k] for k in ("id", "title", "criterion", "severity", "status")} for i in shown]},
                        indent=1, ensure_ascii=False)
-    text = [prompts.build()["round.md"], "", "## This packet, in three files", "",
-            "- scene_sha256 `%s`" % digest,
-            "- This file holds every text: part 1's packet (below), and the ledger for part 3 (at the end).",
-            "- `sheet-1.png`: part 1's pictures (this version alone), each labelled, with the references labelled "
-            "\"reference\"%s." % ("" if made1 else " (not made here: open step-1/renders/ instead)"),
-            "- `sheet-2-AB.png`: part 2, one view a row, **A in the left column, B in the right**, labelled on every "
-            "panel." if made2 else "- Part 2: none: this is the first version, leave `pairwise` out.",
-            "", "## Part 1: this version's packet", "", part1.replace("renders/", "sheet-1.png: ").replace(
-                "references/", "sheet-1.png: reference "), "", "## Part 3: the ledger", "", "```json", items, "```", ""]
-    Path(pk_dir, "packet.md").write_text("\n".join(text), encoding="utf-8")
+    first = [prompts.build()["round.md"], "", "## This packet, in few files", "",
+             "- scene_sha256 `%s`" % digest,
+             "- **Now: this file and `sheet-1.png` only.** `sheet-1.png` holds part 1's pictures (this version alone), "
+             "each labelled, with the references labelled \"reference\"%s." % (
+                 "" if made1 else " (not made here: open step-1/renders/ instead)"),
+             "- **Write part 1's scores and defects now, before you open `part2.md`.** Do not change them afterwards.",
+             "- Then open `part2.md` (parts 2 and 3, the ledger)%s." % (
+                 " and `sheet-2-AB.png`" if made2 else ""),
+             "", "## Part 1: this version's packet", "", part1.replace("renders/", "sheet-1.png: ").replace(
+                 "references/", "sheet-1.png: reference "), ""]
+    second = ["# Parts 2 and 3", "", "Open this only after part 1 is written down.", ""]
+    second += (["## Part 2: against the best so far", "",
+                "`sheet-2-AB.png`: one view a row, **A in the left column, B in the right**, labelled on every panel. "
+                "Answer `pairwise` as the instructions in packet.md say.", ""] if made2 else
+               ["## Part 2", "", "None: this is the first version, leave `pairwise` out.", ""])
+    second += ["## Part 3: the ledger", "", "```json", items, "```", ""]
+    Path(pk_dir, "packet.md").write_text("\n".join(first), encoding="utf-8")
+    Path(pk_dir, "part2.md").write_text("\n".join(second), encoding="utf-8")
 
 
 def vote_contradiction(answer):
@@ -745,7 +758,7 @@ def _localise(step_dir):
 def validate(doc, first=False, ids=()):
     from . import critic, scene as scene_mod
     c = scene_mod._Check()
-    keys = {"format", "version", "scene_sha256", "critique", "pairwise", "reconcile"}
+    keys = {"format", "version", "scene_sha256", "critique", "pairwise", "reconcile", "model"}
     if not c.keys(doc, keys, {"format", "version", "scene_sha256", "critique", "reconcile"} | (set() if first else {"pairwise"}),
                   "scene"):
         return c.items
@@ -873,6 +886,12 @@ def check(folder, answer):
 
 
 def record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
+    """See below; the critic's model (for the confirming-critic rule) is `model` (a direct call), the answer's own
+    "model", or `critic_model`."""
+    return _record(folder, answer, scene_path, model, now, compact, critic_session, critic_model)
+
+
+def _record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
     """Judge the round from the critic's answer; returns the round's summary dict. With `compact` (the default), the
     recorded rounds' packets and the checkpoints that are not the best keep small previews of their renders
     (compact.py: every text file, scene, answer and reference stays as it is)."""
@@ -1001,6 +1020,7 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True, 
              "improvements": [d["evidence"][:160] for d in improvements][:4],
              "regressions": [d["evidence"][:160] for d in regressions][:4], "ledger": line, "added": added,
              "vote_contradiction": vote,
+             "critic_model": model or (answer.get("model") if isinstance(answer.get("model"), str) else None) or critic_model,
              "moved": moved, "answer_sha256": answered}
     if not won and key is not None:   # the pick and the scores disagree: the losing version scored higher
         best = next((h for h in st["history"] if h["round"] == st["best_round"]), None)
@@ -1014,9 +1034,30 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True, 
     floor = _floor(st, led) if st["tier"] in FLOOR_TIERS else None
     if floor:
         entry["floor"] = floor
-    if won and all(v == 3 for v in scores.values()) and not floor:
-        stop = "every criterion at 3"
-    elif st["no_gain"] >= NO_GAIN and not floor:
+    quality = all(v == 3 for v in scores.values()) and not floor
+    awaiting = st.get("awaiting_confirmation")
+    fam = tiers.model_family(entry["critic_model"])
+    if quality and (won or awaiting):
+        if awaiting and fam and fam not in awaiting["families"]:   # another family agrees: the stop stands
+            stop = "every criterion at 3, confirmed by a critic of another model family (%s)" % entry["critic_model"]
+            st.pop("awaiting_confirmation", None)
+        elif tiers.needs_confirmation(entry["critic_model"], st.get("builder_model")):
+            a = awaiting or {"round": n, "families": []}
+            if (fam or "unknown") not in a["families"]:
+                a["families"].append(fam or "unknown")
+            st["awaiting_confirmation"] = a
+            entry["awaiting_confirmation"] = ("every criterion at 3 from %s: awaiting a second critic of another model "
+                                              "family before the run stops" % (entry["critic_model"] or "a critic whose "
+                                                                               "model is not recorded"))
+        else:
+            stop = "every criterion at 3"
+    elif awaiting and fam and fam not in awaiting["families"]:   # the confirming critic disagrees: its defects open
+        st.pop("awaiting_confirmation", None)
+        entry["confirmation"] = "not confirmed by %s (scores below 3): its defects are open and the run goes on" % (
+            entry["critic_model"])
+    if stop:
+        pass
+    elif st["no_gain"] >= NO_GAIN and not floor and not st.get("awaiting_confirmation"):
         stop = "%d rounds in a row did not beat round %d" % (NO_GAIN, st["best_round"])
     elif st.get("max_rounds") and n >= st["max_rounds"]:
         stop = "the %d-round cap (best: round %d)" % (st["max_rounds"], st["best_round"])
@@ -1186,6 +1227,11 @@ def _write_log(folder, e, led, stop):
         lines.append("The pick contradicts the scores: %s. Read both answers: the next round should settle it." % e["contradiction"])
     if e.get("vote_contradiction"):
         lines.append("The vote contradicted the critic's own lines and was kept after being sent back once: %s." % e["vote_contradiction"])
+    if e.get("awaiting_confirmation"):
+        lines.append("Not a stop yet: %s (`rounds packet`, a critic of another model family, `rounds record "
+                     "answer.json --critic-model <its model>`)." % e["awaiting_confirmation"])
+    if e.get("confirmation"):
+        lines.append("The quality stop was %s." % e["confirmation"])
     if e.get("floor_continues"):
         lines.append("Not stopped after two rounds without a win: %s; rounds and time remain, so the run goes on." % e["floor"])
     if e.get("floor_report"):
@@ -1213,6 +1259,11 @@ def summary(e):
         out.append("The pick contradicts the scores: %s." % e["contradiction"])
     if e.get("floor_continues"):
         out.append("Not stopped: %s; rounds and time remain, so the run goes on." % e["floor"])
+    if e.get("awaiting_confirmation"):
+        out.append("Not stopped: %s. Make the next packet (no change needed) and give it to a critic of another model "
+                   "family; record its answer with --critic-model." % e["awaiting_confirmation"])
+    if e.get("confirmation"):
+        out.append("The quality stop was %s." % e["confirmation"])
     if e["stop"] and e.get("floor_report"):
         out.append(e["floor_report"])
     out.append("STOP: %s. `construct rounds report` writes the final report." % e["stop"] if e["stop"]
@@ -1244,6 +1295,10 @@ def status(folder, now=None):
     floor_report = _floor_report(st, led)
     if floor_report:
         lines.append(floor_report)
+    if st.get("awaiting_confirmation"):
+        a = st["awaiting_confirmation"]
+        lines.append("Awaiting a second critic: round %d scored every criterion at 3, from %s; a critic of another "
+                     "model family confirms it (or its defects open)." % (a["round"], ", ".join(a["families"])))
     if st.get("extension_reason"):
         lines.append(st["extension_reason"] + ". The round cap and time ceiling still apply.")
     if st["status"] == "running":

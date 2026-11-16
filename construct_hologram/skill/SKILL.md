@@ -177,7 +177,7 @@ if no browser is available, say so and deliver the HTML without captures.
    id> --critic-session-model <model>`, or `metrics --session host:id --model <id> --role
    builder|critic`. A critic with no workspace (an agentapi conversation) returns its JSON in its
    reply or writes inside the project, never outside it; you save it as `answer.json`. A host that
-   asks before every file read gets `rounds packet --compact` (three files). A plan-quota share the user reads on a host's own page goes in as `metrics
+   asks before every file read gets `rounds packet --compact` (part 1 in two files, written before parts 2-3 are opened). A plan-quota share the user reads on a host's own page goes in as `metrics
    --note "Antigravity weekly Gemini quota: 6%" --note-host antigravity`.
 
 ## A construct that assembles across a track (film mode)

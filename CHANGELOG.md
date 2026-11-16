@@ -87,6 +87,15 @@ for the whole geometry). It stays read-only unless the user gives it a folder (`
 Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and
 `construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
 
+**A second critic for the quality stop.** Critics differ in leniency by model family (on the same Parthenon
+bundles Gemini 4 Hydrogen gave a round eight 3s where Claude Opus gave all 2s), so an all-3 verdict now waits for a
+critic of another model family: `rounds record` keeps each critic's model (the answer's `model`, or
+`--critic-model`; `rounds start --builder-model` names the builder's), and the run stops only when another family
+agrees; if it scores below 3, its defects open and the run goes on. The compact packet keeps part 1 blind: its text
+and sheet come first, parts 2-3 and the ledger in a second file opened after part 1 is written. `calibrate` gains
+measures that follow the geometry instead of its bounding box: `section` (a beam's height or a shaft's diameter at a
+station), `rise` (curvature), `tilt` (inclination) and `deviation` (entasis).
+
 **From the Parthenon run on Gemini 4 Hydrogen.** The dossier's own grade (`dossier_certainty`, traced say) that the
 import keeps is accepted by `check`. A rejected choice gives an example: a licence written as `rights` points to
 `permitted` with `licence`; a traced part names the source kinds it needs (drawing or reference image); `analogy.of`
@@ -96,8 +105,8 @@ says the nearest id. Raw held-out material goes under `heldout/` only, on every 
 **From the Corinth run on Gemini 4 Hydrogen.** A pairwise packet also carries `step-2/sheet-AB.png`, one view a row,
 A always in the left column and B in the right, labelled on every panel; `rounds record` sends an answer back once
 when its vote is named by none of its own criteria and differences while the other version is (then keeps it,
-noted). `rounds packet --compact` gives a critic three files to read (one text, two contact sheets) for hosts that
-ask before every file read. A then-and-now run with nothing held out says so at `dossier import` and `rounds
+noted). `rounds packet --compact` gives a critic four files to read, for hosts that ask before every file read: part
+1's text and sheet, written blind first, then a second text (parts 2-3 and the ledger) and the A/B sheet. A then-and-now run with nothing held out says so at `dossier import` and `rounds
 start`, not first at `calibrate`. `rounds extend --rounds N` raises the cap of a run stopped on it, when asked;
 time alone still never does. A source a part counts only through a basis fact is listed with it (`via_basis`).
 `rounds change --dir run D3 "..."` works with `--dir` first. `explain` lists buried parts as hidden inside another

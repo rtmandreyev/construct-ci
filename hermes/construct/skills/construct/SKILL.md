@@ -162,7 +162,9 @@ show what each step makes, and wait for the user between steps.
    later packets; a long request: `--request-file`); ONE delegated critic a round (a fresh subagent given the
    packet folder and nothing else; it returns its JSON in its reply, or writes inside the project, never outside
    it, and you save it as `answer.json`); `rounds record answer.json` (`--dry-run` checks it first; an answer whose
-   vote contradicts its own lines is sent back once: relay only that message). A version is kept
+   vote contradicts its own lines is sent back once: relay only that message; record each critic's model with
+   `--critic-model`: an all-3 verdict waits for a critic of another model family, since critics' leniency differs
+   by family). A version is kept
    only when it beats the best so far. After every round, report in chat: the critic's top requests, what
    changed (ledger ids), won or lost, and the minutes. Stop when `record` says STOP. After an interruption run
    `rounds status` and redo only the step it names.

@@ -231,7 +231,11 @@ class Pictures(unittest.TestCase):
             scene_path.write_text(json.dumps(src))
             rounds.start(str(scene_path), "masterpiece", d)
             pk, key = rounds.packet(d, scene_path, out=str(d / "pk1"), compact=True)
-            self.assertIn("This packet, in three files", Path(pk, "packet.md").read_text())
+            first = Path(pk, "packet.md").read_text()
+            self.assertIn("This packet, in few files", first)
+            self.assertIn("before you open `part2.md`", first)          # 32: part 1 is written blind
+            self.assertNotIn("## Part 3: the ledger", first)
+            self.assertTrue(Path(pk, "part2.md").is_file())
             self.assertTrue(Path(pk, "sheet-1.png").is_file())
             self.assertFalse(Path(pk, "sheet-2-AB.png").exists())   # the first version has no pair
             rounds.record(d, _round_answer(d, 1), scene_path)
@@ -240,9 +244,11 @@ class Pictures(unittest.TestCase):
             pk, key = rounds.packet(d, scene_path, out=str(d / "pk2"), seed=3, compact=True)
             self.assertTrue(Path(pk, "sheet-2-AB.png").is_file())
             self.assertTrue(Path(pk, "step-2", "sheet-AB.png").is_file())
-            text = Path(pk, "packet.md").read_text()
-            self.assertIn("A in the left column, B in the right", text)
-            self.assertIn("## Part 3: the ledger", text)
+            second = Path(pk, "part2.md").read_text()
+            self.assertIn("A in the left column, B in the right", second)
+            self.assertIn("## Part 3: the ledger", second)
+            self.assertNotIn("A in the left column", Path(pk, "packet.md").read_text().split("## Part 1")[0].split(
+                "Then open")[0])   # part 1's instructions say nothing of the pair before it is written
 
 
 if __name__ == "__main__":

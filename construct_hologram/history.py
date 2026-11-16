@@ -1084,6 +1084,94 @@ def _boxes(geometry, pattern, period, scene, hypothesis):
 LENGTH_SCALE = {"m": 1.0, "mm": 0.001, "cm": 0.01, "km": 1000.0}
 
 
+# ---- measures that follow the geometry (a bounding box over-reads a curved beam and cannot see a refinement)
+
+def _segments(scene, pattern, period, hypothesis):
+    """The world-space edges of the matching parts present in the period: each triangle's three sides and each
+    drawn line, every copy of a repeated part included."""
+    import fnmatch
+    from . import scene as scene_mod
+    out = []
+    for p in scene["parts"]:
+        if not fnmatch.fnmatch(p["id"], pattern) or not in_state(scene, p, period, hypothesis):
+            continue
+        m = scene_mod._local_mesh(p["shape"], scene.get("seed", 0), fine=True)
+        for f, _, _, _ in scene_mod._instances(p):
+            for a, b, c in m.tris:
+                A, B, C = f(a), f(b), f(c)
+                out += [(A, B), (B, C), (C, A)]
+            for a, b, _ in m.lines:
+                out.append((f(a), f(b)))
+    return out
+
+
+def _station(segs, along, entry, key="at", fraction_key="at_fraction", default=None):
+    """A coordinate along an axis: absolute (`at`, metres) or a fraction of the parts' own extent (`at_fraction`)."""
+    if key in entry:
+        return float(entry[key])
+    lo = min(min(a[along], b[along]) for a, b in segs)
+    hi = max(max(a[along], b[along]) for a, b in segs)
+    return lo + (hi - lo) * float(entry.get(fraction_key, default if default is not None else 0.5))
+
+
+def _cut(segs, along, t):
+    """Where the edges cross the plane `along` = t."""
+    pts = []
+    for a, b in segs:
+        da, db = a[along] - t, b[along] - t
+        if da == 0 and db == 0:
+            pts += [a, b]
+        elif da * db <= 0 and a[along] != b[along]:
+            u = da / (da - db)
+            pts.append(tuple(a[k] + (b[k] - a[k]) * u for k in range(3)))
+    return pts
+
+
+def geometry_measure(scene, m, period, hypothesis):
+    """The value (metres) of a section, rise, tilt or deviation measure; None when the parts have no geometry there.
+    See docs/HISTORICAL.md, Calibration map format."""
+    measure = m["measure"]
+    if measure == "rise":
+        ends = []
+        for pt in m["points"]:
+            segs = _segments(scene, pt["parts"], period, hypothesis)
+            if not segs:
+                return None
+            al = AXIS[pt.get("along", "x")]
+            cut = _cut(segs, al, _station(segs, al, pt))
+            if not cut:
+                return None
+            k = AXIS[m.get("axis", "y")]
+            ends.append(max(p[k] for p in cut) if pt.get("edge", "top") == "top" else min(p[k] for p in cut))
+        return ends[1] - ends[0]
+    segs = _segments(scene, m["parts"], period, hypothesis)
+    if not segs:
+        return None
+    al = AXIS[m.get("along", "y" if measure in ("tilt", "deviation") else "x")]
+    if measure == "section":
+        cut = _cut(segs, al, _station(segs, al, m))
+        k = AXIS[m["axis"]]
+        return (max(p[k] for p in cut) - min(p[k] for p in cut)) if cut else None
+    across = AXIS[m.get("toward" if measure == "tilt" else "across", "x")]
+    lo, hi = float(m.get("from", 0.05 if measure == "tilt" else 0.02)), float(m.get("to", 0.95 if measure == "tilt" else 0.98))
+
+    def at(f):
+        cut = _cut(segs, al, _station(segs, al, {"at_fraction": f}))
+        return (min(p[across] for p in cut), max(p[across] for p in cut)) if cut else None
+    if measure == "tilt":   # the lean over the parts' whole height, from the section centres at two inner stations
+        a, b = at(lo), at(hi)
+        if a is None or b is None or hi <= lo:
+            return None
+        return abs((b[0] + b[1]) / 2 - (a[0] + a[1]) / 2) / (hi - lo)
+    # deviation: the largest bulge of the half-width over the straight chord between the end stations (entasis)
+    n = 24
+    widths = [at(lo + (hi - lo) * i / n) for i in range(n + 1)]
+    if any(w is None for w in widths):
+        return None
+    half = [(w[1] - w[0]) / 2 for w in widths]
+    return max(half[i] - (half[0] + (half[-1] - half[0]) * i / n) for i in range(n + 1))
+
+
 def _calibration_error(path, message) -> NoReturn:
     # The native CLI already renders SceneError as a diagnostic, without a traceback.
     from .scene import SceneError
@@ -1135,7 +1223,12 @@ def validate_calibration_map(scene, holdout, mapping, hypothesis=None):
     allowed = {"extent": common | band_keys | {"parts", "axis", "less"},
                "level": common | band_keys | {"parts", "edge"},
                "distance": common | {"parts", "axis", "band_m", "band_fact"},
-               "count": common | {"parts"}, "not_built": {"measure", "why", "endpoints", "period"}}
+               "count": common | {"parts"}, "not_built": {"measure", "why", "endpoints", "period"},
+               # measures that follow the geometry, not its bounding box
+               "section": common | band_keys | {"parts", "axis", "along", "at", "at_fraction"},
+               "rise": common | {"points", "axis", "band_m", "band_fact"},
+               "tilt": common | {"parts", "along", "toward", "from", "to", "band_m", "band_fact"},
+               "deviation": common | {"parts", "along", "across", "from", "to", "band_m", "band_fact"}}
     for key, entry in mapping.items():
         path = "map[%r]" % key
         if not isinstance(key, str) or key not in checks:
@@ -1144,7 +1237,8 @@ def validate_calibration_map(scene, holdout, mapping, hypothesis=None):
             _calibration_error(path, "expected a measurement object")
         measure = entry.get("measure")
         if not isinstance(measure, str) or measure not in allowed:
-            _calibration_error(path + ".measure", "expected extent, level, distance, count or not_built")
+            _calibration_error(path + ".measure", "expected extent, level, distance, count, section, rise, tilt, "
+                                                  "deviation or not_built")
         unknown = set(entry) - allowed[measure]
         if unknown:
             hint = "; distance needs its own spacing band_m or band_fact, never a shaft's band_from" if measure == "distance" else ""
@@ -1159,6 +1253,35 @@ def validate_calibration_map(scene, holdout, mapping, hypothesis=None):
                 _calibration_error(path + ".why", "name why this check was deliberately left unbuilt")
             continue
         patterns = entry.get("parts")
+        if measure == "rise":
+            pts = entry.get("points")
+            if not isinstance(pts, list) or len(pts) != 2 or not all(isinstance(x, dict) for x in pts):
+                _calibration_error(path + ".points", 'rise takes two points, e.g. [{"parts": "stylobate-*", "along": "x", '
+                                                     '"at_fraction": 0}, {"parts": "stylobate-*", "along": "x", "at_fraction": 0.5}]')
+            for j, pt in enumerate(pts):
+                if set(pt) - {"parts", "along", "at", "at_fraction", "edge"} or not isinstance(pt.get("parts"), str):
+                    _calibration_error("%s.points[%d]" % (path, j), "expected {parts, along, at or at_fraction, edge}")
+                if pt.get("along", "x") not in AXIS or pt.get("edge", "top") not in ("top", "bottom"):
+                    _calibration_error("%s.points[%d]" % (path, j), "along is x, y or z; edge top or bottom")
+            if "axis" in entry and entry["axis"] not in AXIS:
+                _calibration_error(path + ".axis", "expected x, y or z")
+            for field in ("band_m",):
+                if field in entry:
+                    _calibration_number(entry[field], path + "." + field)
+            if checks[key].get("unit") == "count":
+                _calibration_error(path, "rise measures length; truth unit count requires measure count")
+            continue
+        if measure in ("section", "tilt", "deviation"):
+            for field in ("along", "toward", "across"):
+                if field in entry and entry[field] not in AXIS:
+                    _calibration_error(path + "." + field, "expected x, y or z")
+            if measure == "section" and entry.get("axis") not in AXIS:
+                _calibration_error(path + ".axis", "section measures along x, y or z (the height of a beam: y)")
+            for field in ("at_fraction", "from", "to"):
+                if field in entry and not (isinstance(entry[field], (int, float)) and 0 <= entry[field] <= 1):
+                    _calibration_error(path + "." + field, "a fraction of the parts' extent, 0 to 1")
+            if "at" in entry:
+                _calibration_number(entry["at"], path + ".at", nonnegative=False)
         if measure == "distance":
             if not isinstance(patterns, list) or len(patterns) != 2 or any(not isinstance(x, str) or not x.strip() for x in patterns):
                 _calibration_error(path + ".parts", 'distance requires exactly two nonempty part patterns, e.g. ["column-a", "column-b"]')
@@ -1258,7 +1381,26 @@ def calibrate(scene, geometry, holdout, mapping, hypothesis=None):
                        band_basis="exact count; truth tolerance is not applied", inside=n == c["value"], period=period)
         else:
             components = []
-            if measure in ("extent", "level"):
+            if measure in ("section", "rise", "tilt", "deviation"):
+                val = geometry_measure(scene, m, period, hypothesis)
+                if val is None:
+                    rows.append(dict(row, status="no parts", period=period))
+                    continue
+                import fnmatch
+                groups = [pt["parts"] for pt in m["points"]] if measure == "rise" else [m["parts"]]
+                band, band_basis = 0.0, ""
+                for g in groups:   # a measure across parts: each part's band (the widest of a group), added
+                    got = [(_part_calibration_band(p, facts), p["id"]) for p in scene["parts"]
+                           if fnmatch.fnmatch(p["id"], g) and in_state(scene, p, period, hypothesis)]
+                    if got:
+                        (b, basis), pid = max(got, key=lambda x: x[0][0])
+                        band += b
+                        components.append({"part": pid, "band_m": b, "basis": basis})
+                band_basis = ("the measured parts' bands (%s)" % "; ".join("%s: %s" % (c["part"], c["basis"]) for c in components)
+                              if components else "none: give the map band_m or band_fact")
+                if any(c["basis"].startswith("none") for c in components):
+                    band_basis = "none: missing part uncertainty; give the parts a band, or give the map band_m/band_fact"
+            elif measure in ("extent", "level"):
                 bs = _boxes(geometry, m["parts"], period, scene, hypothesis)
                 if not bs:
                     rows.append(dict(row, status="no parts", period=period))

@@ -20,11 +20,11 @@ class RoundRegression(unittest.TestCase):
         self.path.write_text(json.dumps(self.doc), encoding="utf-8")
         rounds.start(self.path, folder=self.folder, now=100)
 
-    def record(self, win=True, **kwargs):
+    def record(self, win=True, critic_model=None, **kwargs):
         n = rounds.state(self.folder)["round"]
         _check_in(self.folder, self.doc)
         return rounds.record(self.folder, _round_answer(self.folder, n, win=win, **kwargs),
-                             self.path, compact=False)
+                             self.path, compact=False, critic_model=critic_model)
 
     def legacy_stop(self, **over):
         st = rounds.state(self.folder)
@@ -85,9 +85,11 @@ class RoundRegression(unittest.TestCase):
         st = rounds.state(self.folder)
         st.update(status="running", no_gain=0)
         rounds._save(self.folder, rounds.STATE, st)
-        e = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3),
-                        fixed=tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium")))
-        self.assertEqual(e["stop"], "every criterion at 3")
+        done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
+        e = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done, critic_model="gemini-4-hydrogen")
+        self.assertIsNone(e["stop"])   # awaiting a critic of another family
+        e = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done, critic_model="claude-opus-5-5")
+        self.assertTrue(e["stop"].startswith("every criterion at 3, confirmed"))
         with self.assertRaisesRegex(rounds.RoundsError, "more time does not change"):
             rounds.extend(self.folder, 30)
 

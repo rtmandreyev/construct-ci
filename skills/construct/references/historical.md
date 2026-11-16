@@ -480,7 +480,7 @@ These are **all** accepted fields; fields for one measurement are not accepted o
 
 | Field | Type and meaning | Used by |
 | --- | --- | --- |
-| `measure` | Required string: `extent`, `level`, `distance`, `count`, `not_built` | all |
+| `measure` | Required string: `extent`, `level`, `distance`, `count`, `not_built`, or one that follows the geometry: `section`, `rise`, `tilt`, `deviation` (below) | all |
 | `parts` | Required **one nonempty glob string**, e.g. `"column-*"`; lists are invalid | extent, level, count |
 | `parts` | Required **two-item JSON array of nonempty glob strings**, e.g. `["column-a", "column-b"]` | distance |
 | `axis` | Required `x`, `y` or `z` for extent; optional for distance (omit for straight-line 3D distance) | extent, distance |
@@ -493,6 +493,39 @@ These are **all** accepted fields; fields for one measurement are not accepted o
 | `band_fact` | Optional nonempty exact key of a scene **length** fact for this measured quantity; uses its `band`, else `tolerance`, in that fact's unit | extent, level, distance |
 | `band_from` | Optional nonempty exact part id; explicitly adopts that part's band as the **whole-measurement** band (legacy escape hatch, not endpoint propagation) | extent, level |
 | `why` | Required nonempty text explaining why the entire check was deliberately left out | not_built |
+
+**Measures that follow the geometry (1.4).** `extent` and `level` read the parts' axis-aligned bounding boxes,
+which is right for a straight, upright part, and wrong for a beam that follows the stylobate's curvature (a 1.35 m
+architrave read 1.399 m in a Parthenon run) or for the classical refinements, which a box cannot see. These cut
+the parts' own triangles and lines instead:
+
+```json
+{
+  "architrave-height": {"measure": "section", "parts": "architrave-north-*", "axis": "y", "along": "x",
+                        "at_fraction": 0.5, "endpoints": "soffit to the top of the taenia, at mid-span"},
+  "stylobate-curvature-flank": {"measure": "rise", "points": [
+      {"parts": "stylobate-top-north", "along": "x", "at_fraction": 0},
+      {"parts": "stylobate-top-north", "along": "x", "at_fraction": 0.5}],
+    "endpoints": "the top at the corner and at mid-length"},
+  "column-inclination": {"measure": "tilt", "parts": "shaft-north-3", "toward": "z",
+                         "endpoints": "the shaft's axis, foot to top"},
+  "entasis": {"measure": "deviation", "parts": "shaft-north-3", "across": "x",
+              "endpoints": "the profile's largest swell over the straight line from foot to top"},
+  "upper-diameter": {"measure": "section", "parts": "shaft-north-3", "axis": "x", "along": "y",
+                     "at_fraction": 0.98, "endpoints": "across the shaft just under the capital"}
+}
+```
+
+| Measure | What it reads | Fields |
+| --- | --- | --- |
+| `section` | the parts' size along `axis` where a plane across `along` cuts them, at a station: `at` (metres) or `at_fraction` (0 to 1 of the parts' own extent along `along`; default 0.5): a beam's height, a shaft's diameter, an orthostate's height | `parts`, `axis`, `along` (default `x`), `at` / `at_fraction`, bands as extent |
+| `rise` | the height of the top (or `edge: bottom`) of a section at the second point minus at the first: curvature, a crown's rise; signed | `points` (two `{parts, along, at / at_fraction, edge}`), `axis` (default `y`), `band_m` / `band_fact` |
+| `tilt` | the lean of the parts' axis over their whole height, from the section centres (along `toward`) at two inner stations, `from` and `to` (fractions along `along`, default 0.05 and 0.95, away from the end caps) | `parts`, `along` (default `y`), `toward` (default `x`), `from`, `to`, `band_m` / `band_fact` |
+| `deviation` | the largest bulge of the half-width (along `across`) over the straight chord between the stations `from` and `to` (default 0.02 and 0.98): entasis | `parts`, `along` (default `y`), `across` (default `x`), `from`, `to`, `band_m` / `band_fact` |
+
+Without a map band, these take the measured parts' own bands (the widest of each group, added for a rise's two
+points). The truth is a length in the check's unit, as for every measure; an inclination given as an angle is
+written as its lean over the height it names.
 
 Choose **at most one** of `band_m`, `band_fact`, `band_from`. A referenced fact must have a finite nonnegative
 `band` or `tolerance`; counts and dates cannot supply a length band. Use a fact about the **same measurement**,

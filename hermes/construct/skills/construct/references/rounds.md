@@ -58,9 +58,10 @@ step:
    column and B in the right, labelled on every panel. `rounds record` sends an answer back once
    when its vote is named by none of its own criteria and differences while the other version is;
    relay only that message to the same critic. For a host that asks before every file read,
-   `rounds packet --compact` gives a packet the critic reads in three files: `packet.md` (every
-   text, the ledger included), `sheet-1.png` (part 1's pictures with the references) and
-   `sheet-2-AB.png`.
+   `rounds packet --compact` gives a packet the critic reads in four files, part 1 first and blind:
+   `packet.md` (the instructions and part 1 alone) with `sheet-1.png` (part 1's pictures with the
+   references); the critic writes part 1's scores before it opens `part2.md` (parts 2 and 3, the
+   ledger) and `sheet-2-AB.png`. Never make your own bundle that puts the history beside part 1.
 
    **A critic with no workspace** (Antigravity's agentapi starts a conversation with none) must
    not write its answer outside one: the host stops to ask. It returns the JSON in its reply, or
@@ -140,7 +141,7 @@ skill could not express.
 
 At the first of:
 - 2 rounds in a row that don't beat the best (any pairwise win resets the count);
-- every criterion at 3;
+- every criterion at 3, **confirmed by a critic of another model family** (below);
 - **masterpiece only:** 12 rounds (a default cap: in the author's own blind comparisons, on two
   subjects, no visible gain showed after about 12 rounds);
 - **masterpiece only:** 2 hours of **active time**: the author's time from `start` or `record` to the
@@ -162,6 +163,17 @@ no-gain stop below this floor as well as a time-ceiling stop. It never raises th
 true all-3/no-gain quality stop, or resumes without time left in the extended budget. The log and status
 explain a legacy resumption. When a version loses the pick although it scored clearly higher (2 or more
 in all, no major axis lower), the log and the final report say the pick contradicted the scores.
+
+**A second critic for the quality stop.** Critics differ in leniency by model family: on the same
+Parthenon bundles, Gemini 4 Hydrogen critics gave a round eight 3s and a 2 where Claude Opus gave all 2s and
+a 1, with the same winner both times. So an all-3 verdict (no major defect open) does not stop the run on its
+own: the round says "awaiting a second critic", and the next packet (no change needed) goes to a critic of
+**another model family**. If it also scores every criterion at 3, the run stops ("confirmed"); if it scores
+below 3, its defects open and the run goes on. Record each critic's model: the answer's own `"model"`, or
+`rounds record answer.json --critic-model <id>` (`rounds start --builder-model <id>` names the builder's, whose
+family never confirms alone). A model whose all-3 verdicts have been checked against another family's may be
+listed as calibrated (`tiers.CALIBRATED_CRITICS`, empty so far); then its verdict stops a run alone unless it is
+the builder's family. Without a critic of another family, the run goes on to its cap or ceiling.
 
 **Unbounded** keeps only the first two: no round cap and no time ceiling. The critic finds a
 win almost every round, so it can run for many rounds and hours at a high token cost. Report

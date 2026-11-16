@@ -245,7 +245,8 @@ def _rounds(args):
             if len(a) != 1:
                 raise rounds.RoundsError("usage: construct rounds start scene.json [--tier masterpiece] [--dir run]")
             st = rounds.start(a[0], args.tier, folder if args.dir != "." else Path(a[0]).resolve().parent,
-                              max_rounds=getattr(args, "max_rounds", None), references=args.reference, request=request)
+                              max_rounds=getattr(args, "max_rounds", None), references=args.reference, request=request,
+                              builder_model=args.builder_model)
             sys.stdout.write("started: round 1, %s mode, %s; the medium's limits are seeded as known limits (L1-L3)\n" % (
                 st["tier"], "stops after 2 rounds without a win, at %d rounds or %d minutes of %s" % (
                     st["max_rounds"], st["limit_seconds"] // 60, "working time, the critic's included"
@@ -290,7 +291,8 @@ def _rounds(args):
                 answer = rounds.run(st["packet"], base, model, os.environ.get(key_env) if key_env else None,
                                     log=lambda m: sys.stdout.write(m + "\n"))
             e = rounds.record(folder, answer, rounds.scene_of(folder), model, compact=not args.keep_renders,
-                              critic_session=args.critic_session, critic_model=args.critic_session_model)
+                              critic_session=args.critic_session,
+                              critic_model=args.critic_model or args.critic_session_model)
             st = rounds.state(folder)
             if st["tier"] in ("masterpiece", "timeboxed", "unbounded") or e["stop"]:
                 sys.stdout.write(rounds.summary(e) + "\n")
@@ -452,11 +454,15 @@ def add_commands(sub):
     p.add_argument("--request-file", help="start/packet: read the request from this text file (a long request)")
     p.add_argument("--out", help="packet: the packet folder (default: packets/round-NN/ in the run's folder, kept)")
     p.add_argument("--dry-run", action="store_true", help="record: check the answer as record would; write nothing")
-    p.add_argument("--compact", action="store_true", help="packet: a packet the critic reads in three files (packet.md "
-                                                           "with every text, sheet-1.png, sheet-2-AB.png), for hosts "
-                                                           "that ask before each file read")
+    p.add_argument("--compact", action="store_true", help="packet: a packet the critic reads in four files, for hosts "
+                                                           "that ask before each file read: packet.md and sheet-1.png "
+                                                           "(part 1, written first), then part2.md and sheet-2-AB.png")
     p.add_argument("--rounds", type=int, help="extend: raise the round cap of a run stopped on it by this many rounds "
                                                 "(1 to 12, asked for by the person)")
+    p.add_argument("--critic-model", help="record: the critic's model (a quality stop from a critic of the builder's "
+                                          "family, or an uncalibrated one, waits for a critic of another family)")
+    p.add_argument("--builder-model", help="start: the builder's model (its family's critic cannot confirm a quality "
+                                           "stop alone)")
     p.add_argument("--critic-session", help="record: the critic's own session, host:id (antigravity:<conversation id>, "
                                             "claude-code:<session id>, codex:<id>, hermes:<id>), so its tokens count "
                                             "toward the project")

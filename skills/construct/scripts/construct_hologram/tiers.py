@@ -86,6 +86,38 @@ RESEARCH = ("auto", "on", "off")  # the request: decide by the policy, or the us
 # looking: nothing verified from it), unavailable (no web tool in the host), off (the user said so)
 RESEARCH_RECORD = ("done", "not_needed", "skipped", "unavailable", "off")
 
+# Critics differ in leniency by model family: on the same Parthenon bundles, Gemini 4 Hydrogen critics gave a round
+# eight 3s and a 2 where Claude Opus gave all 2s and a 1, with the same winner both times. So the quality stop (every
+# criterion at 3) needs a confirming critic of another model family unless the critic's model is calibrated (its
+# all-3 verdicts checked against another family's) and not the builder's own family. None is calibrated yet: add a
+# model id only on that evidence.
+CALIBRATED_CRITICS = ()
+FAMILIES = (("anthropic", ("claude", "opus", "sonnet", "haiku", "fable", "mythos")),
+            ("openai", ("gpt", "o1-", "o3-", "o4-", "codex", "chatgpt")),
+            ("google", ("gemini", "gemma")), ("deepseek", ("deepseek",)), ("xai", ("grok",)), ("meta", ("llama",)),
+            ("alibaba", ("qwen",)), ("mistral", ("mistral", "mixtral", "codestral")), ("moonshot", ("kimi",)),
+            ("nvidia", ("nemotron",)), ("zhipu", ("glm",)))
+
+
+def model_family(model):
+    """The family a model id belongs to (anthropic, openai, google, ...), its first word when unknown, or None."""
+    import re
+    if not isinstance(model, str) or not model.strip():
+        return None
+    m = model.strip().lower().split("/")[-1]
+    for fam, marks in FAMILIES:
+        if any(m.startswith(k) or ("-" + k) in m or (k + "-") in m for k in marks):
+            return fam
+    return re.split(r"[-_.:\s]", m)[0] or None
+
+
+def needs_confirmation(critic_model, builder_model=None):
+    """Whether an all-3 verdict from this critic needs a second critic of another family before the run stops."""
+    if critic_model not in CALIBRATED_CRITICS:
+        return True
+    return builder_model is not None and model_family(critic_model) == model_family(builder_model)
+
+
 # How a world of a real place (and each construct made for it) is made: "standard" (a world), the pictures setting the
 # look, every building researched by name, sizes found by that research graded by their source and only the rest
 # inferred; or "measured" (a measured world), the same plus open footprints, heights and city data, a short dossier
