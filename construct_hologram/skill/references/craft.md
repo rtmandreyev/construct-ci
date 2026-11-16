@@ -133,6 +133,19 @@ d['authoring']['review_rounds'] = 2
 Keep each round's reasoning in the comments: the next round, and the next reader, can see what
 was answered. A changed scene makes the critic's record stale; critique the version you deliver.
 
+## 6. Figures and ruins
+
+Three weaknesses a second critic sees where the first one passes them (the Parthenon, round 13):
+- **Figure sculpture from profiles, not stacked primitives.** A statue, a pediment group or an acroterion
+  built from cylinders and spheres reads as a toy. Trace its outline and section from photographs or
+  drawings (`trace-image`, `loft-from-traces`), front and side, and loft or revolve that profile; keep
+  the faces few and the contour true.
+- **A ruin's interior is not an empty grid.** Where the walls are gone, show what is there: rubble,
+  fallen drums lying where they fell, exposed foundations and cuttings, the floor's broken edge.
+  Each from the evidence (a photograph, a plan); a ruin left as clean slabs reads as unfinished.
+- **Views never crop the building.** Every named view frames the whole subject (or the one feature it
+  is named for) with a margin; check every view's still, not only the hero.
+
 ## What does not help
 
 - More code. The strongest generators were 160–420 lines; the rest were longer.

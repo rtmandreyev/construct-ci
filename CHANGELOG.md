@@ -154,6 +154,14 @@ surveys, publications, photographs). In Hermes it is `construct_inspect` with `b
 (Hermes keeps its 13 tools; a board never becomes the project's page). three.js r180 is the Hermes plugin's own
 bundle, now also in the runtime for this page (NOTICE). [docs/BOARD.md](docs/BOARD.md)
 
+**From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
+the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
+blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders
+never became ready), more than eleven pairs go on a second sheet (part 2 stays three files at most), and part 2 is
+there whenever a best round is: on the sheets, or pointing at `step-2/` if no sheet could be drawn. The craft guide
+gains "Figures and ruins": figure sculpture lofted from traced profiles, not stacked primitives; ruin interiors
+with rubble, fallen drums and exposed foundations, not empty grids; views that never crop the building.
+
 **One bundled library, and where it may be used.** NOTICE now says that three.js r180 (with GLTFLoader and
 OrbitControls, MIT) is bundled, and has been in the Hermes plugin since 1.2.0: the earlier line that no third-party
 software was bundled was wrong. The rule, in NOTICE and CONTRIBUTING: the construct page (the hologram viewer) stays

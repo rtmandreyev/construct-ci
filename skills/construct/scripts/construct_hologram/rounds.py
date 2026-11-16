@@ -513,7 +513,6 @@ def contact_sheet(out_png, panels, cols=2, browser=None, box=(640, 400)):
     """One picture of labelled panels in a grid ([(label, image path)]), drawn by the headless browser; True when
     written. A or B on every panel of a pair sheet, the left column always A (found in a Corinth run: a critic read a
     four-column A|B|A|B grid the wrong way and voted for the version it had just praised the other)."""
-    import base64
     import html as html_mod
     from . import render
     if not panels:
@@ -521,12 +520,9 @@ def contact_sheet(out_png, panels, cols=2, browser=None, box=(640, 400)):
     w, h = box
     rows = (len(panels) + cols - 1) // cols
     cells = []
-    for label, path in panels:
-        p = Path(path)
-        kind = "jpeg" if p.suffix.lower() in (".jpg", ".jpeg") else "png"
-        data = base64.b64encode(p.read_bytes()).decode("ascii")
-        cells.append('<figure><figcaption>%s</figcaption><img src="data:image/%s;base64,%s"></figure>' % (
-            html_mod.escape(label), kind, data))
+    for label, path in panels:   # by file address: 42 full-size renders inlined made a page that never became ready
+        cells.append('<figure><figcaption>%s</figcaption><img src="%s"></figure>' % (
+            html_mod.escape(label), html_mod.escape(Path(path).resolve().as_uri())))
     page = ("<!doctype html><html><head><meta charset=utf-8><style>html,body{margin:0;background:#0b0710;color:#f1e9f7;"
             "font:600 18px -apple-system,Arial,sans-serif}main{display:grid;grid-template-columns:repeat(%d,%dpx);gap:8px;"
             "padding:8px}figure{margin:0}figcaption{height:26px;line-height:26px;padding-left:4px}img{display:block;"
@@ -549,6 +545,34 @@ def contact_sheet(out_png, panels, cols=2, browser=None, box=(640, 400)):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+PAIR_ROWS = 11   # a pair sheet's rows at most; more pairs go on a second sheet (two at most: part 2 stays three files)
+
+
+def pair_sheets(two, out, browser=None):
+    """step-2's pairs (A-<tag>-<view>, B-<tag>-<view>) as one contact sheet, or two when there are more than
+    PAIR_ROWS views: one view a row, A always left, B always right, labelled on every panel. Returns the files
+    written (Parthenon round 13: 21 pairs on one sheet failed, and the packet said there was no best to compare)."""
+    pairs = []
+    for a in Path(two).glob("A-*"):
+        b = Path(two) / ("B-" + a.name[2:])
+        if b.is_file() and a.suffix.lower() in PICTURES:
+            pairs.append((Path(a.name[2:].split("-", 1)[-1]).stem, a, b))
+    pairs.sort()
+    if not pairs:
+        return []
+    n = 1 if len(pairs) <= PAIR_ROWS else 2
+    per = -(-len(pairs) // n)
+    box = (640, 400) if per <= 8 else (480, 300)
+    out = Path(out)
+    files = []
+    for k in range(n):
+        path = out if k == 0 else out.with_name("%s-%d%s" % (out.stem, k + 1, out.suffix))
+        panels = [x for name, a, b in pairs[k * per:(k + 1) * per] for x in (("A · " + name, a), ("B · " + name, b))]
+        if contact_sheet(path, panels, 2, browser, box):
+            files.append(path)
+    return files
+
+
 def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
     """A packet a critic reads in few files, for hosts that ask before every file read, with part 1 kept blind:
     packet.md holds the round's instructions and part 1 alone (write part 1's scores before opening anything
@@ -561,11 +585,17 @@ def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
     pics += [("reference · " + Path(p).stem, p) for p in sorted((one / "references").glob("*"))
              if Path(p).suffix.lower() in PICTURES]
     made1 = contact_sheet(Path(pk_dir, "sheet-1.png"), pics, 3, browser)
-    two = Path(pk_dir, "step-2", "sheet-AB.png")
-    made2 = False
-    if pairs and two.is_file():
-        shutil.copyfile(two, Path(pk_dir, "sheet-2-AB.png"))
-        made2 = True
+    # part 2 is there whenever a best round is (`pairs`), whether or not a sheet could be drawn
+    sheets2 = []
+    if pairs:
+        made = sorted(Path(pk_dir, "step-2").glob("sheet-AB*.png"))
+        for src in made:
+            dst = Path(pk_dir, src.name.replace("sheet-AB", "sheet-2-AB"))
+            shutil.copyfile(src, dst)
+            sheets2.append(dst)
+        if not sheets2:
+            sheets2 = pair_sheets(Path(pk_dir, "step-2"), Path(pk_dir, "sheet-2-AB.png"), browser)
+    names2 = " and ".join("`%s`" % p.name for p in sheets2)
     part1 = (one / "packet.md").read_text(encoding="utf-8") if (one / "packet.md").is_file() else ""
     items = json.dumps({"items": [{k: i[k] for k in ("id", "title", "criterion", "severity", "status")} for i in shown]},
                        indent=1, ensure_ascii=False)
@@ -576,13 +606,18 @@ def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
                  "" if made1 else " (not made here: open step-1/renders/ instead)"),
              "- **Write part 1's scores and defects now, before you open `part2.md`.** Do not change them afterwards.",
              "- Then open `part2.md` (parts 2 and 3, the ledger)%s." % (
-                 " and `sheet-2-AB.png`" if made2 else ""),
+                 (" and " + names2) if sheets2 else ""),
              "", "## Part 1: this version's packet", "", part1.replace("renders/", "sheet-1.png: ").replace(
                  "references/", "sheet-1.png: reference "), ""]
     second = ["# Parts 2 and 3", "", "Open this only after part 1 is written down.", ""]
     second += (["## Part 2: against the best so far", "",
-                "`sheet-2-AB.png`: one view a row, **A in the left column, B in the right**, labelled on every panel. "
-                "Answer `pairwise` as the instructions in packet.md say.", ""] if made2 else
+                "%s: one view a row, **A in the left column, B in the right**, labelled on every panel (%d views%s). "
+                "Answer `pairwise` as the instructions in packet.md say." % (
+                    names2, len(pairs), ", on %d sheets" % len(sheets2) if len(sheets2) > 1 else ""), ""] if sheets2 else
+               ["## Part 2: against the best so far", "",
+                "The pairs could not be drawn on a sheet here: open `step-2/`, where each view is two pictures under one "
+                "tag, `A-<tag>-<view>` and `B-<tag>-<view>` (%d views). Answer `pairwise` as the instructions in "
+                "packet.md say." % len(pairs), ""] if pairs else
                ["## Part 2", "", "None: this is the first version, leave `pairwise` out.", ""])
     second += ["## Part 3: the ledger", "", "```json", items, "```", ""]
     Path(pk_dir, "packet.md").write_text("\n".join(first), encoding="utf-8")
@@ -673,15 +708,12 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
             two.mkdir(parents=True, exist_ok=True)
             views = sorted({Path(r).name for r in one["renders"]} & {Path(r).name for r in other["renders"]})
             old_is = "B" if new_is == "A" else "A"
-            sheet = []
             for v in views:  # the same picture in other bytes, under a name that says nothing
                 tag = "%04x" % rng.getrandbits(16)
                 _reencode(Path(pk_dir, "step-1", "renders", v), two / ("%s-%s-%s" % (new_is, tag, v)), rng)
                 _reencode(Path(tmp, "renders", v), two / ("%s-%s-%s" % (old_is, tag, v)), rng)
-                name = Path(v).stem
-                sheet += [("A · " + name, two / ("A-%s-%s" % (tag, v))), ("B · " + name, two / ("B-%s-%s" % (tag, v)))]
-            # one picture of the pairs: each row one view, A always left, B always right, labelled on every panel
-            contact_sheet(two / "sheet-AB.png", sheet, 2, browser)
+            # the pairs on one sheet (two when many): each row one view, A always left, B always right, labelled
+            pair_sheets(two, two / "sheet-AB.png", browser)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         _save(rd, "key.json", key)
@@ -693,13 +725,16 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
     from . import prompts
     pairs = [] if key is None else views
     sheet_ab = Path(pk_dir, "step-2", "sheet-AB.png")
+    more_ab = sorted(Path(pk_dir, "step-2").glob("sheet-AB-*.png"))
     Path(pk_dir, "packet.md").write_text(prompts.build()["round.md"] + "\n## This packet\n\n- scene_sha256 `%s`\n"
                                           "- part 1: step-1/packet.md (this version alone; the references are in "
                                           "step-1/references/)\n- part 2: %s\n"
                                           "- part 3: step-3/ledger.json (%d items)\n" % (
                                               digest, "step-2/: A-*.png and B-*.png, the same views (%s)%s" % (
-                                                  ", ".join(pairs), "; all of them in step-2/sheet-AB.png, one view a "
-                                                  "row, A in the left column, B in the right" if sheet_ab.is_file() else "")
+                                                  ", ".join(pairs), "; all of them in step-2/sheet-AB.png%s, one view "
+                                                  "a row, A in the left column, B in the right" % "".join(
+                                                      " and step-2/" + m.name for m in more_ab)
+                                                  if sheet_ab.is_file() else "")
                                               if pairs else "none: this is the first version, leave `pairwise` out",
                                               len(shown)), encoding="utf-8")
     if compact:

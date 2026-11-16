@@ -253,3 +253,48 @@ class GeometryMeasures(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CompactPacketWithManyPairs(unittest.TestCase):
+    """Finding 42 (the Parthenon, round 13): with 21 A/B pairs the compact packet skipped part 2's sheet and said
+    'this is the first version' although a best round existed. Part 2 is there whenever a best round is; the pairs
+    are drawn on at most two sheets (part 2 stays three files), or the packet points at step-2/."""
+
+    def packet(self, tmp, views):
+        from . import png, rounds
+        pk = Path(tmp) / "pk"
+        (pk / "step-1" / "renders").mkdir(parents=True)
+        (pk / "step-1" / "packet.md").write_text("part one", encoding="utf-8")
+        tiny = png.encode_rows(8, 5, bytes([40, 60, 90] * 40))
+        (pk / "step-1" / "renders" / "view-00.png").write_bytes(tiny)
+        two = pk / "step-2"
+        two.mkdir()
+        for i, v in enumerate(views):
+            (two / ("A-%04x-%s" % (i, v))).write_bytes(tiny)
+            (two / ("B-%04x-%s" % (i, v))).write_bytes(tiny)
+        rounds._compact_packet(pk, "abc", views, [], None)
+        return pk
+
+    def test_twenty_two_pairs_keep_part_two(self):
+        from . import render
+        with tempfile.TemporaryDirectory() as tmp:
+            pk = self.packet(tmp, ["view-%02d.png" % i for i in range(22)])
+            part2 = (pk / "part2.md").read_text(encoding="utf-8")
+            self.assertNotIn("first version", part2)
+            self.assertIn("against the best so far", part2)
+            self.assertIn("22 views", part2)
+            sheets = sorted(p.name for p in pk.glob("sheet-2-AB*.png"))
+            if render.find_browser():
+                self.assertEqual(sheets, ["sheet-2-AB-2.png", "sheet-2-AB.png"])
+                for s in sheets:
+                    self.assertIn(s, part2)
+                    self.assertIn(s, (pk / "packet.md").read_text(encoding="utf-8"))
+            else:
+                self.assertIn("step-2/", part2)
+            self.assertLessEqual(len(sheets) + 1, 3)   # part2.md and at most two sheets
+
+    def test_only_a_packet_without_a_best_is_a_first_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pk = self.packet(tmp, [])
+            self.assertIn("first version", (pk / "part2.md").read_text(encoding="utf-8"))
+            self.assertEqual(list(pk.glob("sheet-2-AB*.png")), [])
