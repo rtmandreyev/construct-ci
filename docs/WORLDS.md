@@ -193,8 +193,8 @@ to the original shows only after `op: refresh`.
 | Budget | A construct | A world |
 |---|---|---|
 | Lines (page) | 48,000 | 400,000 |
-| Triangles (page) | 48,000 | 400,000 |
-| Triangles (solid, exports) | 200,000 | 2,000,000 |
+| Triangles (page) | 64,000 | 400,000 |
+| Triangles (solid, exports) | 267,000 | 2,000,000 |
 | Joints | 16 | none (the viewer's texture holds them) |
 | Placements | — | 4,096 |
 | Extent | 500 m | 1,000 km |

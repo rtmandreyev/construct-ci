@@ -27,12 +27,15 @@ GEOMETRY_VERSION = 2
 GENERATOR = "%s %s" % (product.NAME, product.VERSION)
 
 # ---------------------------------------------------------------------------- budgets
-MAX_PARTS = 1024   # as many as the copies allowed: what costs is copies and lines, and they have budgets of their own
-MAX_INSTANCES = 1024
+MAX_PARTS = 1024   # parts written by hand: each is an entry of its own in the scene file (1 MiB) and on the page
+# what costs on a page is lines and triangles; copies (repeats and mirrors) cost almost nothing by themselves, each
+# drawing its own lines and triangles (8,192 copies at a fixed line budget, measured: +2 MB, +0.02 s to the first frame,
+# 60 fps on an Apple-silicon Mac; finding 44)
+MAX_INSTANCES = 8192
 MAX_REPEAT = 64
-MAX_LINES = 48000   # what a page carries, about 110 bytes each: at both budgets a page is about 11 MB (60 fps measured on an Apple-silicon Mac)
-MAX_TRIS = 48000
-MAX_SOLID_TRIS = 200000  # a solid compile, for the 3D export only
+MAX_LINES = 48000   # what a page carries, about 115 bytes each, a triangle about 130: at both budgets a page is about 14 MB
+MAX_TRIS = 64000
+MAX_SOLID_TRIS = 267000  # a solid compile, for the 3D export only (the page's budget times 4.17, as it was)
 MAX_SOLID_LINES = 120000  # its finer lofts and tubes carry their lines along the smoothed surface
 MAX_POINTS = 6000
 MAX_MOTIONS = 32

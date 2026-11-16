@@ -170,7 +170,7 @@ What else is in every file:
   VehicleWheel3D) is renamed `steering-wheel-part`, its real id kept in the metadata.
 - **Formats:** `.glb`, `.obj` (in quads, to model over), and through Blender `.fbx` (Unity, Unreal, Maya), `.usd` and
   `.usdz` (Omniverse, Houdini, Apple's Reality tools).
-- **Budgets:** a construct exports up to 200,000 triangles, a world up to 2,000,000.
+- **Budgets:** a construct exports up to 267,000 triangles, a world up to 2,000,000.
 
 The full option list is in [3D export](../EXPORT.md), and bodies, colliders and joints are in [Godot](../GODOT.md).
 

@@ -178,6 +178,13 @@ cell, every part's, and kept the asked one's. The cells are now indexed by part 
 each part's box is worked out once: the same scene checks in about 13 s, with the same findings word for word (every
 shipped example compared).
 
+**Budgets: copies almost free, more triangles.** Measured on a Retina Mac (finding 44): copies cost a page almost
+nothing by themselves (8,192 at a fixed line budget: 2 MB more, 0.02 s more to the first frame, 60 fps), while lines
+and triangles cost about 115 and 130 bytes each and a little frame time. A construct may now hold **8,192 copies**
+(was 1,024) and **64,000 triangles** (was 48,000; the solid compile's 267,000 keeps its ratio); parts (1,024), lines
+(48,000) and the scene file (1 MiB) are as they were. The skill says what to do at the part limit: a row of like
+elements is one part with `repeat`, a symmetric front a `mirror`, elements never seen apart one part.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

@@ -219,6 +219,13 @@ with `shasum -a 256 file` (or Python's `hashlib`).
 
 ## Budgets
 
-1,024 parts, 1,024 copies, 32 moving copies, 16 articulations, 48 labels, 48,000 lines,
-48,000 triangles, 6,000 points, coordinates within ±500 m. Over budget: lower `segments`, `meridians`, `ribs`, `lat/lon`,
-repeat counts, or drop fills (`"fill": "none"`) on thin parts.
+1,024 parts, 8,192 copies, 32 moving copies, 16 articulations, 48 labels, 48,000 lines,
+64,000 triangles, 6,000 points, coordinates within ±500 m.
+
+What costs on the page is lines and triangles: a copy (`repeat`, `mirror`) draws the same lines as a part of its own,
+and costs almost nothing beyond them. So at the part limit, never make each window, baluster or tile its own part: a
+row of like elements is one part with `repeat` (a row of windows, a balustrade, a tile course; a grid is a few such
+rows), a symmetric front uses `mirror`, and elements never seen apart are one part (a window frame and its sill as
+one extrude). Over the line or triangle budget: lower `segments`, `meridians`, `ribs`, `lat/lon`, draw small elements
+lighter (a tile as one stroke in `paths`, not a box), drop fills (`"fill": "none"`) on thin parts, and leave out backs
+and insides nobody sees; past that, the subject is a world of constructs (WORLDS.md).

@@ -394,6 +394,6 @@ Write numbers, not hedges; a neutral tone for war damage and sacred sites. Detai
 - Artwork only from bytes the user supplied or permitted, declared with its SHA-256 and
   rights; otherwise leave the artwork slot empty or generate clearly labelled decoration.
 - Keep private titles, notes and collections out of examples and anything you publish.
-- Stay inside the budgets (48k lines, 48k triangles, 6k points, 1,024 parts and copies,
+- Stay inside the budgets (48k lines, 64k triangles, 6k points, 1,024 parts, 8,192 copies,
   32 moving copies); simplify
   before you add.

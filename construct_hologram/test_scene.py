@@ -419,12 +419,11 @@ class AuditNear(unittest.TestCase):
 
     def test_eight_thousand_loose_copies_check_in_seconds(self):
         s = loose_rows()
-        with unittest.mock.patch.object(scene, "MAX_INSTANCES", 8192):
-            g = scene.compile_scene(s)
-            self.assertGreater(g["counts"]["instances"], 8000)
-            t = time.perf_counter()
-            rep = audit.audit(s, g)
-            took = time.perf_counter() - t
+        g = scene.compile_scene(s)
+        self.assertGreater(g["counts"]["instances"], 8000)
+        t = time.perf_counter()
+        rep = audit.audit(s, g)
+        took = time.perf_counter() - t
         codes = {(x["code"], x["part"]) for x in rep["errors"] + rep["warnings"]}
         self.assertIn(("floating", "row-0"), codes)
         self.assertNotIn(("floating", "pier-0"), codes)
@@ -918,6 +917,20 @@ class GeometrySchema(unittest.TestCase):
         self.assertEqual(counts["triangles"]["maximum"], scene.MAX_TRIS)
         self.assertEqual(counts["points"]["maximum"], scene.MAX_POINTS)
         self.assertEqual(counts["instances"]["maximum"], scene.MAX_INSTANCES)
+
+    def test_the_budgets_count_lines_and_triangles_not_copies(self):
+        # finding 44: copies cost almost nothing by themselves; 8,192 of them, and 64,000 triangles
+        self.assertEqual((scene.MAX_INSTANCES, scene.MAX_TRIS, scene.MAX_LINES, scene.MAX_PARTS), (8192, 64000, 48000, 1024))
+        self.assertEqual(scene.MAX_SOLID_TRIS, 267000)   # the page's budget times 4.17, as before
+        rows = lambda n: [{"id": "row-%d" % i, "role": "detail", "certainty": "inferred", "stage": 1,
+                           "shape": {"type": "paths", "paths": [[[0, 0, 0], [0.1, 0, 0]]]}, "at": [0, 0.2 * i, 0.6],
+                           "repeat": {"count": 64, "step": {"at": [0.15, 0, 0]}}} for i in range(n)]
+        s = base(parts=base()["parts"] + rows(127) + [{"id": "last", "role": "detail", "certainty": "inferred",
+                 "stage": 1, "shape": {"type": "box", "size": [0.1, 0.1, 0.1]}, "at": [0, 1.2, 0], "repeat": {"count": 63, "step": {"at": [0.1, 0, 0]}}}])
+        self.assertEqual(scene.compile_scene(s)["counts"]["instances"], 8192)
+        self.assertNotIn("instances after repeats", " ".join(e["message"] for e in scene.validate_items(s)))
+        s["parts"][-1]["repeat"]["count"] = 64
+        self.assertIn("8193 instances after repeats and mirrors exceed 8192", " ".join(e["message"] for e in scene.validate_items(s)))
 
     def test_large_gallery_constructs_match_the_published_schema(self):
         # KESTREL v2 has 498 parts and the R34 nearly 25,000 triangles: over the 1.1 budgets

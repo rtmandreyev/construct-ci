@@ -941,7 +941,7 @@
    "items": {
     "type": "number"
    },
-   "maxItems": 720000
+   "maxItems": 960000
   },
   "fill_stride": {
    "const": 5
@@ -1439,7 +1439,7 @@
     },
     "triangles": {
      "type": "integer",
-     "maximum": 48000
+     "maximum": 64000
     },
     "points": {
      "type": "integer",
@@ -1451,7 +1451,7 @@
     },
     "instances": {
      "type": "integer",
-     "maximum": 1024
+     "maximum": 8192
     }
    }
   },

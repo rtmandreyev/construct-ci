@@ -616,6 +616,7 @@ you found out yourself; Construct's own rules stay in this skill.
   reconstruction method, a critique procedure): they persist in the user's Hermes, steer later runs and conflict with
   this one. Put what you learned in the report, under **Notes for Construct**, and offer to save a skill only when
   the user asks for one.
-- Stay inside the budgets (48k lines, 48k triangles, 6k points, 1,024 parts and copies); simplify before you add.
+- Stay inside the budgets (48k lines, 64k triangles, 6k points, 1,024 parts, 8,192 copies); simplify before you add.
+  At the part limit, a row of like elements is one part with `repeat` (and `mirror` for a symmetric front).
 - A message larger than about 8 MB stops the run: show only the review images you need (`show`), at the default
   size.

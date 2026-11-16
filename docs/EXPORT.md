@@ -161,7 +161,7 @@ and need no texture coordinates. A map is kept beside the scene, never in it, so
   `inferred` was designed. The extras say which.
 - **Every part has a surface only if its shape has one.** A main or structural part drawn as a
   line (a `curve`) has none; the audit warns `no-surface` so an author can give it a solid shape.
-- A solid compile may hold up to 200,000 triangles (the hologram's budget is 48,000).
+- A solid compile may hold up to 267,000 triangles (the hologram's budget is 64,000).
 
 ## How it is checked
 
