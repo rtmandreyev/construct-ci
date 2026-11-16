@@ -45,10 +45,10 @@ RUNTIME_MODULES = ["__init__.py", "__main__.py", "product.py", "hologram.py", "s
                    "audit.py", "diagnose.py", "params.py", "prompts.py", "render.py", "runner.py", "studio.py", "png.py",
                    "trace.py", "terrain.py", "tiers.py", "globe.py", "critic.py", "compare.py", "archkit.py", "rounds.py",
                    "film_audio.py", "procenv.py", "export.py", "printing.py", "plates.py", "kit.py", "freecad.py", "netlogo.py", "runfilm.py", "world.py",
-                   "fit.py", "history.py", "worldcli.py", "footprints.py", "dossier.py", "metrics.py", "compact.py", "usage.py"]
+                   "fit.py", "history.py", "worldcli.py", "board.py", "footprints.py", "dossier.py", "metrics.py", "compact.py", "usage.py"]
 DATA_FILES = ["construct.nls", "prices.json"]  # the NetLogo recorder, copied beside a model by `netlogo-instrument`
 FILM = ["construct-three.js"]  # film mode's optional three.js loader, shipped as runtime/film/
-VIEWER_FILES = ["hologram.js", "film.js", "reading.js", "history.js", "template.html"]
+VIEWER_FILES = ["hologram.js", "film.js", "reading.js", "history.js", "template.html", "board.html", "three-bundle.min.js"]
 PROMPT_EXAMPLES = ["case-jewel.params.json", "book.json"]
 
 # How each host names the skill's own folder inside SKILL.md.
@@ -74,9 +74,11 @@ Copyright 2026 {author}. Licensed under {license} (see LICENSE).
 
 Independently authored. Its look and construction grew out of the author's earlier Measured
 Light holograms; its working method is inspired by Anatomy (github.com/wheresryan22/anatomy, MIT).
-No code, fonts, shaders, assets or text from either are included. No third-party code,
-fonts, models or datasets are bundled: the runtime is Python standard library, the viewer is
-plain WebGL2 using system fonts. Optional external programs it can call if already installed:
+No code, fonts, shaders, assets or text from either are included. No third-party fonts,
+models or datasets are bundled: the runtime is Python standard library, the viewer is plain
+WebGL2 using system fonts. One third-party library is bundled, for the evidence board only:
+three.js r180 with its GLTFLoader and OrbitControls (runtime viewer/three-bundle.min.js,
+MIT License, copyright 2010-2025 three.js authors; its licence is at the top of that file). Optional external programs it can call if already installed:
 a Chromium-family browser (captures) and ffmpeg (video); each keeps its own licence and is
 never downloaded or installed by this package.
 

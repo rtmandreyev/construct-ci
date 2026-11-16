@@ -1,0 +1,91 @@
+# The evidence board
+
+One page that shows what a construct, a world or a historical dossier stands on, drawn as a drawing sheet: the
+construct in the middle, annotations on it, a title block in the corner and notes beside it.
+
+```sh
+construct board <project folder | scene.json | world.json> [--out board.html] [--no-images] [--no-shrink]
+construct board <project folder> --remove-images        # ask the user first
+```
+
+It writes one self-contained page (default `board.html` in the project folder) that opens in any WebGL2 browser
+and fetches nothing. On every host with a shell it is this command; the MCP server's hosts run it the same way; in
+Hermes it is `construct_inspect` with `board=true` (shown in the chat like a build; no new tool) and
+`construct_command(argv=["board", <project>, "--remove-images"])`.
+
+## What it shows
+
+- **The drawing** is the construct's own glTF export (gzipped onto the page), every part with its node extras. Its
+  line type says how the part is known: continuous for measured (bright) or traced, dashed for by analogy, phantom
+  (long dash, two dots) for a reconstruction (a competing hypothesis's part, or one inferred only from a scholar's
+  reconstruction), dim for inferred, dotted for decoration. Hover a part for its certainty per axis, its state in
+  time and band, and its sources; click it for what sizes it (its basis facts) and what it rests on.
+- **Numbered balloons** are the sources, each at the largest part resting on it (its own source, its history's,
+  its basis facts', its analogy's). Click a balloon or a source in the notes: **the source lens** lights every part
+  that rests on it.
+- **Facts drawn as dimensions**: a length fact is drawn where the model has its span: the whole construct's length,
+  width or height outside the drawing, a part's span beside the part, or exactly the parts and axis the calibration
+  map (`ground-truth/map.json`) names for that quantity. Where the model's span differs from the documented figure
+  by more than its tolerance (at least 3 cm), the dimension says both ("4.28 m documented, model 4.24"). Four are
+  drawn at once; choosing a fact draws its own.
+- **The title block**: what it is, the period shown (then and now as buttons, and a **date bar** under the drawing
+  with the periods and the photographs' dates), the evidence measure for that period, the counts of parts by line
+  type, the hypothesis switch, the line legend, the **revision table** (the authoring rounds, and the build time
+  from `metrics.json`), the evidence counts and the pictures on disk.
+- **Notes**: Figures (every fact, each publication in its own column, disagreements marked with how far apart they
+  are, bounds, reconstructions, secondhand and rounded figures marked), Photos, Plans, Open data (what each licence
+  lets you do: trace, print or exhibit, use commercially, share-alike), Sources, Questions, Check, Parts, Revisions,
+  References.
+
+**A historical dossier** adds the photographs placed where they were taken: their viewpoint words ("from the NW
+corner", "looking SE", "west facade", "plan (top)", "interior") put a camera glyph on the drawing in the period the
+photograph shows (the latest period begun by its date; never one before photography). Click it to stand there:
+the camera flies to that viewpoint, the drawing shows that period, and the photograph can be laid over the drawing.
+The viewpoint is approximate and the board says so. Compass words read x as east and z as south, as worlds are laid
+out. **The check** is sealed until `calibrate` reports: before, the board says only how many figures are held out
+(from `build/import-report.json`); after, it shows what calibrate wrote, each figure with its band, inside or
+outside, blind or not.
+
+**A world** gets a tag per construct (a construct placed 41 times has one tag), lines by what each construct rests
+on (records and pictures, pictures only, the request only), by its evidence grade or by certainty, the world's own
+sources with their licences (click one to light the placements resting on it), the photograph the world was built
+from (`reference.jpg` beside it), and each construct's own board on a click: its grade, where it stands and how
+that is known, its sources, facts and rounds. A world with periods has a drawing for each.
+
+**A dossier without a construct yet** shows the notes and an empty sheet that says so.
+
+## What it reads, and what it never opens
+
+Only Construct's own outputs: the scene or world (sources, facts, parts, periods, hypotheses, authoring rounds),
+its glTF export, the dossier's build input (`build/facts.json`, `build/sources.json`, `build/import-report.json`),
+`dossier/photos/credits.json` and the pictures it lists, `dossier/open_questions.md`, `dossier/plans.json` and
+`dossier/open_data.json` when the research step wrote them, `calibration.json` (`ground-truth/` or
+`verification/`), `ground-truth/map.json` and `metrics.json`. It never opens `heldout/` or
+`dossier/ground_truth.json`; a dossier with a ground truth shows its figures only once `construct dossier import`
+has split them from the held-out check.
+
+**Plain words come from the research step**, never written by hand into the board:
+
+- a fact's `label`: what is measured in plain words, the same for every publication of it ("Stylobate length"), and
+  `about`: the part or group it is about ("platform"); both pass through `dossier import` into the scene;
+- a source's `cite`: its short citation ("Powell 1905");
+- each line of `dossier/open_questions.md` as `- [about] A plain question? Where it stands, naming the sources.`
+
+Without them the board derives what it can: a fact's quantity in words, "Author year" from a source's author and
+year or title, the question up to its question mark.
+
+## Pictures
+
+The board fetches nothing, and neither does Construct. A picture is on the page only when it is already on disk:
+downloaded into `dossier/photos/` with its credit after the user was asked (the research step's rule). Large
+pictures are shrunk to 1600 pixels for the page in a headless browser when one is present (else they stay links);
+`--no-images` leaves them all off. `--remove-images` deletes the downloaded files and keeps `credits.json`: every
+link, credit, date and viewpoint stays, and the board shows links instead. A reference image that is
+reference-only is never put on the page.
+
+## The page
+
+`window.BOARD` holds the data; `window.BOARD_API` drives it (`tab(id)`, `period(id)`, `source(id)`, `photo(i)`,
+`construct(n)`, `fact(key)`, `home()`); `window.BOARD_STATE` and the body's `data-ready` and `data-period` say where
+it is. three.js r180 (MIT) with its GLTFLoader and OrbitControls is the Hermes plugin's own bundle
+(`viewer/three-bundle.min.js`); the line types are a dash pattern on its line material.

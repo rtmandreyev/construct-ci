@@ -12,7 +12,8 @@ python3 construct_hologram/cli.py check construct_hologram/examples/v2/lighthous
 ```
 
 Python 3.10 or newer. **No third-party packages**; please keep it that way. The viewer is plain
-WebGL2 with no dependencies either.
+WebGL2 with no dependencies either. The evidence board alone uses three.js r180, bundled as one file
+(`construct_hologram/viewer/three-bundle.min.js`, the Hermes plugin's own bundle, MIT); nothing is fetched.
 
 ## Running the tests
 

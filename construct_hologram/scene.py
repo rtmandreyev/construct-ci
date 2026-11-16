@@ -774,7 +774,7 @@ def _validate_into(c, scene):
         sources = []
     for i, s in enumerate(sources):
         w = "scene.sources[%d]" % i
-        if not c.keys(s, {"id", "kind", "title", "rights", "ref", "date", "licence", "credit", "note"},
+        if not c.keys(s, {"id", "kind", "title", "rights", "ref", "date", "licence", "credit", "note", "cite"},
                       {"id", "kind", "title", "rights"}, w):
             continue
         if c.ident(s.get("id"), w + ".id"):
@@ -787,7 +787,7 @@ def _validate_into(c, scene):
         c.choice(s.get("rights"), SOURCE_RIGHTS, w + ".rights")
         if "ref" in s:
             c.text(s["ref"], w + ".ref", 600)
-        for k, n in (("date", 60), ("licence", 120), ("credit", 300), ("note", 600)):
+        for k, n in (("date", 60), ("licence", 120), ("credit", 300), ("note", 600), ("cite", 80)):
             if k in s:
                 c.text(s[k], "%s.%s" % (w, k), n)
 
@@ -825,6 +825,9 @@ def _validate_into(c, scene):
             c.text(f["unit"], w + ".unit", 24)
         if "note" in f:
             c.text(f["note"], w + ".note", 600)
+        for k, n in (("label", 120), ("about", 80)):
+            if k in f:
+                c.text(f[k], "%s.%s" % (w, k), n)
         if "tolerance" in f:   # the error band of a measured value, in its unit: half the spread, or the stated precision
             c.num(f["tolerance"], w + ".tolerance", 0, 1e9)
             if not isinstance(v, (int, float)) or isinstance(v, bool):
@@ -1052,7 +1055,10 @@ FACT_KEYS = {"key", "value", "unit", "certainty", "source", "note", "requirement
              "grade", "grade_reason", "band", "band_basis", "bound", "quantity", "dossier_certainty", "dossier_tolerance",
              "dossier_key",
              # the value as each of a source's disagreeing scales reads it (Gurlitt's plan against his section)
-             "readings"}
+             "readings",
+             # the research step's plain words for the evidence board: what is measured ("Stylobate length"), the
+             # same for every publication of it, and what it is about (a part or group: "platform")
+             "label", "about"}
 
 
 def _dossier_fact_check(c, f, w):

@@ -806,6 +806,8 @@ def add_commands(sub):
     p.add_argument("--json", help="also write the result here")
     from . import worldcli
     worldcli.add_parser(sub)
+    from . import board
+    board.add_parser(sub)
     p = sub.add_parser("footprints", help="place a world's constructs on surveyed footprints (GeoJSON or CityJSON): "
                                           "verified positions, orientations and footprints (docs/HISTORICAL.md)")
     p.add_argument("world", help="the world (construct-world JSON) to place into")
@@ -844,7 +846,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "period", "world", "footprints", "dossier", "calibrate", "explain", "compact", "metrics")
+            "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics")
 
 
 def state(args):
@@ -998,6 +1000,9 @@ def run(args):
         if args.command == "world":
             from . import worldcli
             return worldcli.main(args, sys.stdout)
+        if args.command == "board":
+            from . import board
+            return board.main(args, sys.stdout)
         if args.command == "footprints":
             from . import footprints
             try:

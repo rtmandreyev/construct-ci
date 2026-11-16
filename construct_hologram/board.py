@@ -1,0 +1,950 @@
+"""The Evidence Board (docs/BOARD.md): one self-contained page that shows what a construct, a world or a historical
+dossier stands on, drawn as a drawing sheet.
+
+- The drawing is the construct's own glTF export (export.py), gzipped onto the page: each part's certainty, source,
+  basis and history are its node extras. Line types say how a part is known: continuous (measured or traced),
+  dashed (by analogy), phantom (a reconstruction: one scholar's proposal), dim (inferred).
+- Numbered balloons are the sources; facts are drawn as dimensions where the model has the measured span; a title
+  block holds what is shown, how sure it is and the revision table (the authoring rounds); notes sit beside it.
+- A historical construct or world adds its periods (then and now, a date bar) and hypotheses; a dossier adds the
+  figures by publication, the photographs placed where they were taken, the plans and open data with what each
+  licence allows, the open questions and the held-out check, sealed until `calibrate` reports it.
+
+Everything is read from Construct's own outputs: the scene (or world), the export, the dossier's build input
+(`build/`), its photographs' credits, calibration.json and metrics.json. Nothing is fetched: a picture is on the
+page only when it is already on disk (downloaded after the user was asked). The board never opens the held-out
+truth (`heldout/`, `dossier/ground_truth.json`); it shows a check only as calibrate reported it.
+
+three.js (r180, MIT: WebGLRenderer, GLTFLoader, OrbitControls) is the bundle the Hermes plugin ships
+(viewer/three-bundle.min.js, the same bytes as hosts/hermes/three/three-bundle.min.js). Python standard library
+only; a headless browser, when there is one, shrinks photographs too large for the page.
+"""
+
+import base64
+import gzip
+import json
+import math
+import re
+import tempfile
+import urllib.parse
+from pathlib import Path
+
+from . import dossier as dossier_mod, history, scene as scene_mod
+
+HERE = Path(__file__).resolve().parent
+TEMPLATE = HERE / "viewer" / "board.html"
+THREE = HERE / "viewer" / "three-bundle.min.js"
+IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+               ".gif": "image/gif", ".svg": "image/svg+xml"}
+PHOTO_INLINE = 1_500_000     # a picture this size or smaller goes on the page as it is
+PHOTO_EDGE = 1600            # a larger one is shrunk to this many pixels on its long side (in the headless browser)
+PHOTOS_MAX = 60_000_000      # all pictures on one page together
+THUMB_MAX = 400_000          # a world's construct thumbnail
+DIMS_SHOWN = 4               # dimensions drawn at once; the others appear when their fact is chosen
+LENGTH = {"m": 1.0, "cm": 0.01, "mm": 0.001}
+WHOLE = re.compile(r"^(?:overall-|total-)?(?:length|width|height|depth|breadth)(?:-overall|-total)?$")
+RECORDS = {"document", "report", "drawing", "dataset", "measurement", "observation", "reconstruction", "analogy",
+           "user_supplied"}   # a construct resting on any of these stands on records, not only on pictures
+PHOTOGRAPHY = 1826           # nothing photographed before this year: an older period is never what a photograph shows
+
+
+class BoardError(ValueError):
+    pass
+
+
+# ---------------------------------------------------------------------------- finding what there is
+
+def _json(path, default=None):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def locate(target):
+    """What a target holds: {kind: construct | world | dossier, main, folder, dossier, build, calibration, map,
+    metrics, credits}. `target` is a project folder, a scene.json or a world.json."""
+    p = Path(target).expanduser().resolve()
+    if not p.exists():
+        raise BoardError("no such file or folder: %s" % target)
+    main = None
+    if p.is_dir():
+        folder = p
+        for name in ("world.json", "scene.json"):
+            if (p / name).is_file():
+                main = p / name
+                break
+        else:
+            proj = _json(p / "project.json", {})
+            if isinstance(proj, dict) and isinstance(proj.get("scene"), str) and (p / proj["scene"]).is_file():
+                main = p / proj["scene"]
+    else:
+        main, folder = p, p.parent
+    doc = _json(main) if main else None
+    if main and not isinstance(doc, dict):
+        raise BoardError("%s is not a scene or a world (JSON)" % main)
+    from . import world as world_mod
+    kind = "world" if doc and world_mod.is_world(doc) else "construct" if doc else None
+    d = folder / "dossier"
+    if kind is None:
+        if not d.is_dir():
+            raise BoardError("%s holds no scene.json, world.json or dossier/: nothing to put on a board" % folder)
+        kind = "dossier"
+    first = lambda *names: next((folder / n for n in names if (folder / n).is_file()), None)
+    return {"kind": kind, "main": main, "doc": doc, "folder": folder,
+            "dossier": d if d.is_dir() else None,
+            "build": folder / "build" if (folder / "build" / "facts.json").is_file() else None,
+            "calibration": first("ground-truth/calibration.json", "verification/calibration.json", "calibration.json"),
+            "map": first("ground-truth/map.json", "verification/map.json"),
+            "metrics": first("metrics.json"),
+            "credits": d / "photos" / "credits.json" if (d / "photos" / "credits.json").is_file() else None}
+
+
+# ---------------------------------------------------------------------------- words
+
+def human(text):
+    """A key in words: "stylobate-length" -> "Stylobate length"."""
+    t = re.sub(r"[-_]+", " ", str(text or "")).strip()
+    return t[:1].upper() + t[1:]
+
+
+def cite(src):
+    """A short citation for a source: its own `cite`, else "Author year" from its author/year or title, else its id
+    in words."""
+    if not isinstance(src, dict):
+        return human(src)
+    if src.get("cite"):
+        return str(src["cite"])
+    year = src.get("year") or history.year_of(str(src.get("date") or ""), last=False)
+    author = src.get("author")
+    if author:
+        name = re.split(r"[,;&]| and ", str(author))[0].strip().split()
+        if name:
+            return "%s %s" % (name[-1], int(year)) if year and year > 0 else name[-1]
+    title = str(src.get("title") or "")
+    m = re.match(r"\s*([A-Z][^\s(),]+(?:\s+[A-Z][^\s(),]+)?)\s*(?:et al\.?\s*)?\((\d{4})", title)
+    if m:
+        return "%s %s" % (m.group(1).split()[-1], m.group(2))
+    head = title.split(":", 1)[0].strip()
+    if ":" in title and 2 <= len(head) <= 40:
+        return head
+    t = [x for x in re.split(r"[-_]|(?<=[a-z])(?=\d{4}\b)", str(src.get("id") or "")) if x]
+    years = [x for x in t if re.fullmatch(r"\d{4}", x)]
+    words = [w.upper() if len(w) <= 3 else w[:1].upper() + w[1:] for w in t if w not in years]
+    return " ".join(words + years[:1]) or "source"
+
+
+def use_of(rights, licence="", note=""):
+    """What a licence lets you do with an item: trace it, print or exhibit it, use it commercially; share-alike."""
+    t = "%s %s" % (licence or "", note or "")
+    us = "United States" in (note or "")
+    if rights in ("reference_only", "user_private") and not re.search(r"CC0|public domain|CC BY", t, re.I):
+        return {"trace": "no", "repro": "no", "commercial": "no", "sa": "",
+                "say": "Your own material." if rights == "user_private" else
+                "Cite and link only; ask the rights holder for anything more."}
+    if re.search(r"CC0|public domain", t, re.I) or rights == "public_domain":
+        return {"trace": "yes", "repro": "yes, US" if us else "yes", "commercial": "yes, US" if us else "yes", "sa": "",
+                "say": "Public domain in the United States; check the rules where you publish." if us else "Public domain."}
+    if re.search(r"BY-SA|ShareAlike|share[- ]alike", t, re.I):
+        return {"trace": "yes", "repro": "with credit", "commercial": "with credit", "sa": "yes",
+                "say": "Reuse with credit; what you make from it must carry the same licence."}
+    if re.search(r"ODbL|Open Database", t, re.I):
+        return {"trace": "yes", "repro": "with credit", "commercial": "with credit", "sa": "data",
+                "say": "Reuse with credit; a derived database must stay open (ODbL)."}
+    if re.search(r"BY-NC|NonCommercial", t, re.I):
+        return {"trace": "yes", "repro": "with credit", "commercial": "no", "sa": "",
+                "say": "Reuse with credit, not commercially."}
+    if re.search(r"CC BY|Open Licen[cs]e|OGL|open data|Etalab|DL-DE", t, re.I) or rights == "permitted":
+        return {"trace": "yes", "repro": "with credit", "commercial": "with credit", "sa": "",
+                "say": "Reuse with credit." if re.search(r"CC BY|Licen", t, re.I) else
+                "Openly licensed; the licence is not named: read it before reuse."}
+    return {"trace": "?", "repro": "?", "commercial": "?", "sa": "", "say": "Licence not recorded."}
+
+
+# ---------------------------------------------------------------------------- facts and sources
+
+FACT_GRADES = {"verified": "measured", "traced": "traced", "analogy": "reconstruction", "inferred": "inferred"}
+
+
+def fact_row(f, kinds):
+    """A fact as the board shows it: its plain label (the research step's `label`, else its quantity in words), the
+    publication it was read in, how it is known, and the marks a printed table uses."""
+    key, src = f.get("key"), f.get("source")
+    qty = f.get("quantity") or f.get("dossier_key") or key
+    if src and isinstance(qty, str) and qty.endswith("-" + src):
+        qty = qty[:-len(src) - 1]
+    text = "%s %s" % (key, f.get("note") or "")
+    if f.get("grade") in FACT_GRADES:
+        how = FACT_GRADES[f["grade"]]
+    else:
+        try:
+            how = FACT_GRADES[dossier_mod.grade(f, kinds.get(src))[0]] if f.get("certainty") != "inferred" else "inferred"
+        except (dossier_mod.DossierError, KeyError, TypeError):
+            how = "inferred"
+        if f.get("certainty") == "user_supplied":
+            how = "supplied"
+    flags = []
+    if how == "reconstruction":
+        flags.append("rec")
+    if dossier_mod.SECONDHAND.search(text):
+        flags.append("via")
+    bound = f.get("bound") or ("upper" if dossier_mod.BOUND.search(text) else None)
+    if bound:
+        flags.append("lb" if bound == "lower" or re.search(r"lower[- ]bound|\bminimum\b", text, re.I) else "ub")
+    if dossier_mod.ROUNDED.search(text):
+        flags.append("approx")
+    row = {k: f[k] for k in ("key", "value", "unit", "tolerance", "band", "source", "note", "date", "about")
+           if f.get(k) is not None}
+    row.update(quantity=qty, label=f.get("label") or human(qty), how=how, flags=flags)
+    return row
+
+
+def _sources(scene, extra):
+    """The scene's sources first, then the build input's (or dossier's) others, numbered."""
+    out, seen = [], {}
+    for s in list(scene.get("sources") or []) + list(extra or []):
+        if isinstance(s, dict) and s.get("id"):
+            if s["id"] in seen:   # the dossier's copy may say more (its author, year, licence)
+                seen[s["id"]].update({k: v for k, v in s.items() if k not in seen[s["id"]]})
+            else:
+                seen[s["id"]] = dict(s)
+                out.append(seen[s["id"]])
+    rows, names = [], {}
+    for s in out:
+        names.setdefault(cite(s), []).append(s["id"])
+    for i, s in enumerate(out):
+        r = {k: s[k] for k in ("id", "kind", "title", "rights", "ref", "url", "date", "licence", "credit", "note",
+                                 "author", "year") if s.get(k) is not None}
+        r["ref"] = r.pop("ref", None) or r.pop("url", None)
+        name = cite(s)
+        if len(names[name]) > 1:   # two sources read alike: say which (Andrikou 2019, measure / reconstruction)
+            word = [w for w in s["id"].split("-") if w.lower() not in name.lower()]
+            name = "%s, %s" % (name, " ".join(word) or names[name].index(s["id"]) + 1)
+        r.update(n=i + 1, cite=name, use=use_of(s.get("rights"), s.get("licence") or s.get("title", ""),
+                                                     s.get("note") or ""))
+        rows.append({k: v for k, v in r.items() if v is not None})
+    return rows
+
+
+def _rests(scene):
+    """Each part's sources: its own, its history's, its basis facts' and its analogy's, in that order."""
+    fsrc = {f.get("key"): f.get("source") for f in scene.get("facts") or [] if isinstance(f, dict)}
+    sids = {s.get("id") for s in scene.get("sources") or [] if isinstance(s, dict)}
+    out = {}
+    for p in scene.get("parts") or []:
+        got = []
+        for s in ([p.get("source")] + list((p.get("history") or {}).get("sources") or []) +
+                  [fsrc.get(k) for k in p.get("basis") or []] + [(p.get("analogy") or {}).get("of")]):
+            if s in sids and s not in got:
+                got.append(s)
+        out[p["id"]] = got
+    return out
+
+
+def _rounds(authoring):
+    a = authoring if isinstance(authoring, dict) else {}
+    rounds = [{"round": r.get("round"), "result": r.get("result"), "minutes": r.get("minutes"),
+               "changes": len(r.get("changes") or []), "summary": str(r.get("summary") or "")[:600]}
+              for r in a.get("rounds") or [] if isinstance(r, dict)]
+    crit = a.get("critic") if isinstance(a.get("critic"), dict) else None
+    return {"tier": a.get("tier"), "outcome": a.get("outcome"), "next": a.get("next"), "rounds": rounds,
+            "critic": {k: crit.get(k) for k in ("verdict", "defects", "round", "scores") if k in crit} if crit else None}
+
+
+# ---------------------------------------------------------------------------- dimensions
+
+def _union(boxes):
+    boxes = [b for b in boxes if b]
+    if not boxes:
+        return None
+    return {"min": [min(b["min"][k] for b in boxes) for k in range(3)],
+            "max": [max(b["max"][k] for b in boxes) for k in range(3)]}
+
+
+def _ends(box, axis, whole, m):
+    """A dimension's ends on the part (the face toward the board's camera) and the offset that carries its line
+    outside the whole construct, `m` beyond it: along x in front, along z on the left, a height at the back left."""
+    lo, hi, W0, W1 = box["min"], box["max"], whole["min"], whole["max"]
+    if axis == 0:
+        a, b = [lo[0], lo[1], hi[2]], [hi[0], lo[1], hi[2]]
+        off = [0, W0[1] - lo[1], W1[2] + m - hi[2]]
+    elif axis == 2:
+        a, b = [lo[0], lo[1], lo[2]], [lo[0], lo[1], hi[2]]
+        off = [W0[0] - m - lo[0], W0[1] - lo[1], 0]
+    else:   # at the back left, where it stands clear of the drawing
+        a, b = [lo[0], lo[1], lo[2]], [lo[0], hi[1], lo[2]]
+        off = [W0[0] - 0.7 * m - lo[0], 0, W0[2] - 0.7 * m - lo[2]]
+    return a, b, off
+
+
+def dimensions(scene, g, facts, mapping=None):
+    """The facts the model has a span for, as dimensions: a length fact is drawn along the axis of the part (or the
+    whole construct) it sizes, where that span is within 12 to 20% of it; the model's own figure goes beside the
+    documented one when they differ by more than the fact's tolerance (at least 3 cm). Where the calibration map
+    (ground-truth/map.json) names the parts and axis a quantity is measured on, that span is drawn."""
+    parts = {p["id"]: p for p in scene.get("parts") or []}
+    hist = history.is_historical(scene)
+    pids = [None] + (history.period_ids(scene) if hist else [])
+    default = history.default_period(scene) if hist else None
+    hyp = history.default_hypothesis(scene) if hist else None
+    boxes = {gp["id"]: _union(gp["instances"]) for gp in g["parts"]}
+
+    def present(pid, period):
+        return not hist or period is None or history.in_state(scene, parts[pid], period, hyp)
+
+    def subject(period):
+        return _union([boxes[i] for i in boxes if i in parts and present(i, period)
+                       and not parts[i].get("context") and parts[i].get("role") != "ground"])
+
+    whole = subject(default)
+    if not whole:
+        return []
+    size = max(whole["max"][k] - whole["min"][k] for k in range(3))
+    by_basis = {}
+    for p in scene.get("parts") or []:
+        for k in p.get("basis") or []:
+            by_basis.setdefault(k, []).append(p["id"])
+    out = []
+    for f in facts:
+        v, unit = f.get("value"), f.get("unit")
+        if unit not in LENGTH or not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0:
+            continue
+        val = v * LENGTH[unit]
+        users = [i for i in by_basis.get(f["key"], []) if i in boxes]
+        cands = []
+        mp = (mapping or {}).get(f["quantity"]) or (mapping or {}).get(f["key"])
+        if isinstance(mp, dict) and mp.get("measure", "extent") == "extent" and mp.get("axis") in ("x", "y", "z") \
+                and isinstance(mp.get("parts"), str):
+            period = mp.get("period") if mp.get("period") in pids else default
+            hits = history._boxes(g, mp["parts"], period, scene, hyp)
+            box = _union([b for _, b in hits])
+            if box:
+                ext = box["max"]["xyz".index(mp["axis"])] - box["min"]["xyz".index(mp["axis"])]
+                if abs(ext - val) / val <= 0.2:
+                    cands = [(box, 0.2, period, sorted({gp["id"] for gp, _ in hits}), "xyz".index(mp["axis"]))]
+        if not cands and WHOLE.match(f["quantity"]):   # the whole construct's length, width or height
+            cands.append((whole, 0.12, default, []))
+        elif not cands and users:
+            period = default if all(present(i, default) for i in users) else next(
+                (p for p in pids[1:] if all(present(i, p) for i in users)), default)
+            for i in users[:24]:
+                gp = next(x for x in g["parts"] if x["id"] == i)
+                cands += [(b, 0.05, period, [i]) for b in gp["instances"][:12]]
+            cands.append((_union([boxes[i] for i in users]), 0.05, period, users))
+        best = None
+        for box, limit, period, ids, *only in cands:
+            if not box:
+                continue
+            for axis in (only or range(3)):
+                ext = box["max"][axis] - box["min"][axis]
+                err = abs(ext - val) / val
+                if err <= limit and (best is None or err < best[0]):
+                    best = (err, box, axis, ext, period, ids)
+        if not best:
+            continue
+        _, box, axis, ext, period, ids = best
+        tol = max(LENGTH[unit] * float(f.get("tolerance") or 0), 0.03, 0.002 * val)
+        # the whole construct's spans stand outside it; a part's beside the part
+        m = 0.08 * size if not ids else max(0.04 * size, 0.3 * max(box["max"][k] - box["min"][k] for k in range(3)))
+        a, b, off = _ends(box, axis, whole if not ids else box, m)
+        out.append({"m": round(m, 4), "key": f["key"], "label": f["label"], "value": v, "unit": unit, "metres": round(val, 4),
+                    "model": round(ext, 4), "diff": abs(ext - val) > tol, "axis": "xyz"[axis],
+                    "a": [round(x, 4) for x in a], "b": [round(x, 4) for x in b], "off": [round(x, 4) for x in off],
+                    "period": period, "parts": ids, "whole": not ids})
+    order = sorted(range(len(out)), key=lambda i: (not out[i]["whole"], -out[i]["metres"]))
+    used, per_axis = set(), {}
+    for i in order:   # at most DIMS_SHOWN at once, two along any axis, never one span twice
+        d = out[i]
+        sig = (tuple(d["a"]), tuple(d["b"]))
+        d["shown"] = (len(used) < DIMS_SHOWN and sig not in used and d["period"] in (default, None)
+                      and per_axis.get(d["axis"], 0) < 2)
+        if d["shown"]:
+            used.add(sig)
+            per_axis[d["axis"]] = per_axis.get(d["axis"], 0) + 1
+    stack = {}
+    for i in order:   # dimensions along one axis stand off one behind another, as on a drawing
+        d = out[i]
+        k = stack.get(d["axis"], 0)
+        if d["shown"] and k:
+            unit = math.sqrt(sum(x * x for x in d["off"])) or 1
+            d["off"] = [round(x + x / unit * d["m"] * 1.4 * k, 4) for x in d["off"]]
+            d["m"] = round(d["m"] * (1 + 0.7 * k), 4)
+        if d["shown"]:
+            stack[d["axis"]] = k + 1
+    return out
+
+
+# ---------------------------------------------------------------------------- photographs
+
+DIRS = {"n": (0, -1), "s": (0, 1), "e": (1, 0), "w": (-1, 0), "ne": (0.7071, -0.7071), "nw": (-0.7071, -0.7071),
+        "se": (0.7071, 0.7071), "sw": (-0.7071, 0.7071)}
+WORDS = {"north": "n", "south": "s", "east": "e", "west": "w", "northeast": "ne", "northwest": "nw",
+         "southeast": "se", "southwest": "sw", "north-east": "ne", "north-west": "nw", "south-east": "se",
+         "south-west": "sw"}
+_DIR = re.compile(r"\b(north-?east|north-?west|south-?east|south-?west|north|south|east|west)(?:ern)?\b|"
+                  r"\b(NE|NW|SE|SW|N|S|E|W)\b", re.I)
+
+
+def _compass(text):
+    def hit(m):
+        w = (m.group(1) or "").lower()
+        if w:
+            return WORDS[w if w in WORDS else w.replace("-", "")]
+        a = m.group(2)
+        return a.lower() if a and a.isupper() else None
+    t = str(text or "")
+    m = re.search(r"\bfrom the\s+(.{0,30})", t, re.I)
+    if m:
+        for x in _DIR.finditer(m.group(1)):
+            d = hit(x)
+            if d:
+                return d, False
+    for x in _DIR.finditer(t):
+        d = hit(x)
+        if d:
+            looking = re.search(r"\blooking\s+(?:to(?:wards?)?\s+)?(?:the\s+)?$", t[:x.start()], re.I)
+            return d, bool(looking)
+    return None, False
+
+
+def stand(viewpoint, box):
+    """Where a photograph was taken, from its viewpoint words, as a camera: {pos, aim, fov, how}; None for a
+    drawing that is not a view (a section). Compass words put it outside the construct on that side at eye level (x
+    east, z south, as worlds are laid out); "top", "plan" or "aerial" above it; "interior" inside. Approximate."""
+    v = str(viewpoint or "")
+    lo, hi = box["min"], box["max"]
+    c = [(lo[k] + hi[k]) / 2 for k in range(3)]
+    dx, dy, dz = (hi[k] - lo[k] for k in range(3))
+    r = 0.5 * math.hypot(dx, dz)
+    if re.search(r"\bsection\b|\belevation drawing\b|\bdetail drawing\b", v, re.I):
+        return None
+    if re.search(r"\btop\b|\bplan\b|\baerial\b|\bbird", v, re.I):
+        return {"pos": [c[0], hi[1] + 2.2 * max(dx, dz), c[2] + 0.001], "aim": c, "fov": 40, "how": "above"}
+    eye = lo[1] + min(1.6, 0.3 * dy + 0.4)
+    if re.search(r"\binterior\b|\binside\b|\bcella\b", v, re.I):
+        return {"pos": [c[0] - 0.3 * dx, eye, c[2]], "aim": [c[0] + 0.3 * dx, lo[1] + 0.4 * dy, c[2]], "fov": 64,
+                "how": "inside"}
+    d, opposite = _compass(v)
+    if not d:
+        return None
+    ux, uz = DIRS[d]
+    if opposite:
+        ux, uz = -ux, -uz
+    high = bool(re.search(r"\belevated\b|\bfrom above\b|\bhill\b", v, re.I))
+    dist = r * 1.25 + 0.35 * max(dx, dz)
+    return {"pos": [c[0] + ux * dist, (hi[1] + 0.6 * dist) if high else eye, c[2] + uz * dist],
+            "aim": [c[0], lo[1] + 0.35 * dy, c[2]], "fov": 56, "how": "from the " + d.upper()}
+
+
+def _photo_period(year, periods):
+    """The period a photograph shows: the latest that began by its date, never one before photography; NOW
+    (or the last) when it has no date."""
+    best = None
+    for p in periods:
+        start = history.year_of(p.get("date"), last=False) if p.get("kind") != "now" else None
+        if p.get("kind") == "now":
+            if best is None:
+                best = p
+            continue
+        if year is not None and start is not None and start <= year and start >= PHOTOGRAPHY:
+            best = p
+    now = next((p for p in periods if p.get("kind") == "now"), periods[-1] if periods else None)
+    if year is None or best is None:
+        return now and now.get("id")
+    return best.get("id")
+
+
+def photographs(loc, box, periods, images, notes):
+    """The dossier's photographs and drawings from photos/credits.json: credit, licence, what it lets you do, where
+    it was taken (a camera on the drawing) and the period it shows; the picture itself only when it is on disk."""
+    credits = _json(loc["credits"], []) if loc["credits"] else []
+    if not isinstance(credits, list):
+        return []
+    base = loc["credits"].parent
+    out = []
+    for i, c in enumerate(credits):
+        if not isinstance(c, dict) or not c.get("file"):
+            continue
+        name = str(c["file"])
+        path = (base / name) if not name.startswith("photos/") else (base.parent / name)
+        try:
+            path.resolve().relative_to(base.parent.resolve())
+        except ValueError:
+            notes.append("photo %s is outside the dossier: left out" % name)
+            continue
+        year = history.year_of(str(c.get("date") or ""), last=False)
+        vp = c.get("viewpoint") or ""
+        drawing = bool(re.search(r"\bplan\b|\bsection\b|\bdrawing\b|\belevation\b|\bmap\b", "%s %s" % (vp, name), re.I))
+        author = str(c.get("author") or "").strip()
+        lic = str(c.get("licence") or c.get("license") or "")
+        where = " via Wikimedia Commons" if "wikimedia" in str(c.get("page") or "") else ""
+        row = {"i": i, "file": Path(name).name, "date": c.get("date"), "year": year, "viewpoint": vp,
+               "author": author, "licence": lic, "licence_url": c.get("licence_url"), "page": c.get("page"),
+               "shows": [str(s) for s in c.get("shows") or []][:12], "modified": c.get("modified"),
+               "credit": c.get("credit") or ", ".join(x for x in (author, lic) if x) + where,
+               "use": use_of("permitted" if lic else None, lic), "drawing": drawing,
+               "img": None, "state": "missing"}
+        row["period"] = _photo_period(year, periods) if periods else None
+        pbox = (box or {}).get(row["period"]) or (box or {}).get(None)
+        row["stand"] = stand(vp, pbox) if pbox else None
+        if path.is_file() and row["use"]["trace"] != "yes":   # only an openly licensed picture goes on the page
+            row["state"] = "not on the page: its licence is not recorded as an open one"
+        elif path.is_file():
+            row["state"] = "on disk"
+            images.append((row, path))
+        out.append(row)
+    return out
+
+
+def _shrink(paths):
+    """Large pictures shrunk to PHOTO_EDGE pixels in a headless browser: {path: JPEG bytes}; {} without one."""
+    from . import render
+    if not paths or not render.find_browser():
+        return {}
+    out = {}
+    with tempfile.TemporaryDirectory(prefix="construct-board-") as tmp:
+        page = Path(tmp) / "shrink.html"
+        page.write_text("<!doctype html><title>shrink</title><body data-ready=1></body>", encoding="utf-8")
+        try:
+            b = render.Browser(320, 240, 1.0)
+        except Exception:   # no browser that starts: the large pictures stay links
+            return {}
+        try:
+            try:
+                b.open(page.as_uri())
+            except Exception:
+                return {}
+            for p in paths:
+                url = p.resolve().as_uri()
+                try:
+                    data = b.evaluate(
+                        "(async () => { const im = new Image(); im.src = %s; await im.decode();"
+                        " const k = Math.min(1, %d / Math.max(im.naturalWidth, im.naturalHeight));"
+                        " const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k);"
+                        " c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);"
+                        " return c.toDataURL('image/jpeg', 0.82); })()" % (json.dumps(url), PHOTO_EDGE), timeout=90)
+                except Exception:   # an image the browser cannot read stays a link
+                    continue
+                if isinstance(data, str) and data.startswith("data:image/jpeg;base64,"):
+                    out[p] = base64.b64decode(data.split(",", 1)[1])
+        finally:
+            b.close()
+    return out
+
+
+def _embed(images, blobs, notes, shrink=True):
+    """Put the pictures on the page: small ones as they are, large ones shrunk (when a browser can), within
+    PHOTOS_MAX; the rest stay links with every credit."""
+    big = [p for _, p in images if p.stat().st_size > PHOTO_INLINE and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")]
+    small = _shrink(big) if shrink else {}
+    total = 0
+    for row, p in images:
+        mt = IMAGE_TYPES.get(p.suffix.lower())
+        if not mt:
+            row["state"] = "not an image the page can show"
+            continue
+        data = small.get(p)
+        if data is not None:
+            mt = "image/jpeg"
+            row["shrunk"] = True
+        elif p.stat().st_size <= PHOTO_INLINE or p.suffix.lower() in (".svg", ".gif"):
+            data = p.read_bytes()
+        else:
+            row["state"] = "too large for the page (%.0f MB): open it from its folder" % (p.stat().st_size / 1e6)
+            continue
+        if total + len(data) > PHOTOS_MAX:
+            row["state"] = "left off the page (the page holds %d MB of pictures)" % (PHOTOS_MAX // 1_000_000)
+            continue
+        total += len(data)
+        bid = "img-%d" % len(blobs)
+        blobs[bid] = "data:%s;base64,%s" % (mt, base64.b64encode(data).decode("ascii"))
+        row["img"], row["state"] = bid, "on the page"
+        row["bytes_on_disk"] = p.stat().st_size
+    return total
+
+
+# ---------------------------------------------------------------------------- the dossier's other notes
+
+def _questions(path, source_ids, cites):
+    """dossier/open_questions.md: one `- ` line each. A line the research step wrote as `- [about] A plain question?
+    Where it stands.` gives its group, question and answer; any other line is shown as it is. Sources are the
+    source ids (or short citations) it names."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    out = []
+    for line in text.splitlines():
+        if not re.match(r"\s*[-*]\s+", line):
+            continue
+        t = re.sub(r"^\s*[-*]\s+", "", line).strip()
+        about = None
+        m = re.match(r"\[([^\]]{1,60})\]\s*(.*)$", t)
+        if m:
+            about, t = m.group(1).strip(), m.group(2)
+        plain = re.sub(r"\*\*|`", "", t)
+        q, a = None, plain
+        k = plain.find("?")
+        if 0 < k < 220:
+            q, a = plain[:k + 1].strip(), plain[k + 1:].strip()
+        ids = [s for s in source_ids if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(s), t)]
+        ids += [s for s, c in cites.items() if s not in ids and len(c) > 3 and c in t]
+        out.append({"about": about, "question": q, "answer": a, "sources": ids})
+    return out
+
+
+def _plans_and_data(sources, d):
+    """Plans (drawings) and open data (datasets) with what their licences allow: the dossier's plans.json and
+    open_data.json when the research step wrote them, else its sources of those kinds."""
+    plans = _json(d / "plans.json", None) if d else None
+    data = _json(d / "open_data.json", None) if d else None
+    if not isinstance(plans, list):
+        plans = [s for s in sources if s.get("kind") == "drawing"]
+    if not isinstance(data, list):
+        data = [s for s in sources if s.get("kind") == "dataset"]
+    keep = ("id", "title", "author", "date", "scale", "rights", "licence", "ref", "url", "publisher", "what", "format",
+            "crs", "attribution", "credit", "note", "source", "cite", "n")
+    def row(x):
+        r = {k: x[k] for k in keep if isinstance(x, dict) and x.get(k) is not None}
+        r["ref"] = r.pop("ref", None) or r.pop("url", None)
+        r["use"] = x.get("use") or use_of(x.get("rights"), x.get("licence") or x.get("title", ""), x.get("note") or "")
+        return {k: v for k, v in r.items() if v is not None}
+    return [row(x) for x in plans if isinstance(x, dict)], [row(x) for x in data if isinstance(x, dict)]
+
+
+def _check(loc):
+    """The held-out check as calibrate reported it; else sealed (how many figures are held out, from the import
+    report: the held-out file itself is never opened)."""
+    cal = _json(loc["calibration"]) if loc["calibration"] else None
+    if isinstance(cal, dict) and isinstance(cal.get("checks"), list):
+        keep = ("key", "truth", "unit", "truth_tolerance", "source", "construct", "difference", "band",
+                "effective_band", "inside", "status", "blindness", "blind", "blind_reason", "lineage", "period",
+                "endpoints", "note")
+        rows = [{k: c[k] for k in keep if k in c} for c in cal["checks"] if isinstance(c, dict)]
+        return {"state": "reported", "hypothesis": cal.get("hypothesis"), "checked": cal.get("checked"),
+                "inside": cal.get("inside"), "rate": cal.get("rate"), "rows": rows,
+                "unmapped": cal.get("unmapped") or [], "file": loc["calibration"].relative_to(loc["folder"]).as_posix()}
+    rep = _json(loc["build"] / "import-report.json", {}) if loc["build"] else {}
+    if isinstance(rep, dict) and rep:
+        return {"state": "sealed", "held_out": rep.get("held_out"), "truth_checks": rep.get("truth_checks"),
+                "no_holdout": rep.get("no_holdout")}
+    return {"state": "none"}
+
+
+def _metrics(loc):
+    m = _json(loc["metrics"], {}) if loc["metrics"] else {}
+    t = m.get("time") if isinstance(m, dict) else None
+    return {k: t[k] for k in ("rounds", "best_round", "active_seconds", "critic_seconds", "status", "builds", "tier")
+            if k in t} if isinstance(t, dict) else None
+
+
+# ---------------------------------------------------------------------------- the drawing (glTF)
+
+def _glb(data, blobs):
+    bid = "glb-%d" % len(blobs)
+    blobs[bid] = base64.b64encode(gzip.compress(data, 6)).decode("ascii")
+    return bid
+
+
+def _periods(doc):
+    rows = []
+    for p in history.periods(doc):
+        row = {k: p.get(k) for k in ("id", "label", "date", "kind")}
+        row["year"] = history.year_of(p.get("date"), last=False) if p.get("kind") != "now" else None
+        rows.append(row)
+    return rows
+
+
+# ---------------------------------------------------------------------------- collect
+
+def collect(target, images=True, shrink=True):
+    """The board's data and its blobs (gzipped glTF, pictures): (data, blobs)."""
+    loc = locate(target)
+    blobs, notes, pics = {}, [], []
+    d, kind = loc["dossier"], loc["kind"]
+    build_sources = _json(loc["build"] / "sources.json", []) if loc["build"] else []
+    build_facts = _json(loc["build"] / "facts.json", []) if loc["build"] else []
+    data = {"format": "construct-board", "version": 1, "kind": kind, "notes": notes}
+    if kind == "world":
+        _world(loc, data, blobs, notes)
+        box = data.pop("_box", None)
+        scene = {"sources": loc["doc"].get("sources") or [], "facts": []}
+    elif kind == "construct":
+        scene = loc["doc"]
+        box = _construct(loc, scene, data, blobs, build_facts)
+    else:
+        scene, box = {"sources": [], "facts": []}, None
+        data.update(title=human(loc["folder"].name), summary=None, historical=False)
+    extra = build_sources or (_json(d / "sources.json", []) if d and kind == "dossier" else [])
+    data["sources"] = _sources(scene, extra if isinstance(extra, list) else [])
+    kinds = {s["id"]: s.get("kind") for s in data["sources"]}
+    facts, seen = [], set()
+    pool = list(scene.get("facts") or []) + list(build_facts if isinstance(build_facts, list) else [])
+    if kind == "dossier" and not build_facts and d and not (d / "ground_truth.json").exists():
+        pool += _json(d / "facts.json", []) or []   # nothing held out yet, so nothing can leak
+    elif kind == "dossier" and not build_facts:
+        notes.append("the figures appear once `construct dossier import` has split the held-out check from the "
+                     "build input")
+    for f in pool:
+        if isinstance(f, dict) and f.get("key") and f["key"] not in seen:
+            seen.add(f["key"])
+            facts.append(fact_row(f, kinds))
+    data["facts"] = facts
+    if kind == "construct":
+        mapping = _json(loc["map"]) if loc["map"] else None
+        data["dims"] = dimensions(scene, data.pop("_g"), facts, mapping if isinstance(mapping, dict) else None)
+    data["periods"] = data.get("periods") or []
+    if d or loc["credits"]:
+        photos = photographs(loc, box, data["periods"], pics, notes)
+        plans, open_data = _plans_and_data(data["sources"], d)
+        cites = {s["id"]: s["cite"] for s in data["sources"]}
+        data["dossier"] = {"photos": photos, "plans": plans, "open_data": open_data,
+                           "questions": _questions(d / "open_questions.md", list(cites), cites) if d else [],
+                           "folder": "dossier"}
+    else:
+        plans, open_data = _plans_and_data(data["sources"], None)
+        if open_data or plans:
+            data["dossier"] = {"photos": [], "plans": plans, "open_data": open_data, "questions": [], "folder": None}
+    pics += data.pop("_pics", [])
+    data["check"] = _check(loc)
+    data["metrics"] = _metrics(loc)
+    data["images"] = {"on_page": 0, "on_disk": sum(p.stat().st_size for _, p in pics), "files": len(pics),
+                      "removable": bool(pics)}
+    if images and pics:
+        data["images"]["on_page"] = _embed(pics, blobs, notes, shrink)
+    elif pics:
+        for row, _ in pics:
+            row["state"] = "left off the page (--no-images)"
+    data["references"] = [s["n"] for s in data["sources"] if s.get("kind") == "reference_image"]
+    return data, blobs
+
+
+def _construct(loc, scene, data, blobs, build_facts):
+    from . import export
+    g = scene_mod.compile_scene(scene)
+    hist = history.is_historical(scene)
+    sub = scene.get("subject") or {}
+    data.update(id=scene.get("id"), title=scene.get("title"), summary=sub.get("summary"), accuracy=sub.get("accuracy"),
+                category=sub.get("category"), historical=hist, parts=len(scene.get("parts") or []),
+                rests=_rests(scene), _g=g, **_rounds(scene.get("authoring")))
+    if hist:
+        h = scene["history"]
+        data.update(periods=_periods(scene), default=history.default_period(scene),
+                    hypotheses=[{k: x.get(k) for k in ("id", "label", "confidence", "sources", "note")}
+                                for x in h.get("hypotheses") or [] if isinstance(x, dict)],
+                    default_hypothesis=history.default_hypothesis(scene), built=h.get("built"), claim=h.get("claim"),
+                    measure={p: history.measure_scene(scene, g, p, history.default_hypothesis(scene))
+                             for p in history.period_ids(scene)})
+    else:
+        data["measure"] = {"*": history.measure_scene(scene, g)}
+    out, summary = export.render(scene, "glb", wire="edges", asset_root=str(loc["main"].parent))
+    data["models"] = [{"blob": _glb(out["glb"], blobs), "period": None, "bytes": len(out["glb"])}]
+    b = g["bounds"]
+    boxes = {None: {"min": b["min"], "max": b["max"]}}
+    if hist:   # what stands in each period: a photograph's camera aims at that
+        hyp = history.default_hypothesis(scene)
+        parts = {p["id"]: p for p in scene["parts"]}
+        for per in history.period_ids(scene):
+            u = _union([_union(gp["instances"]) for gp in g["parts"] if gp["id"] in parts
+                        and not parts[gp["id"]].get("context") and parts[gp["id"]].get("role") != "ground"
+                        and history.in_state(scene, parts[gp["id"]], per, hyp)])
+            if u:
+                boxes[per] = u
+    return boxes
+
+
+def _thumb(folder, blobs):
+    for name in ("thumb.jpg", "thumb.png", "hero.jpg"):
+        p = folder / name
+        if p.is_file() and p.stat().st_size <= THUMB_MAX:
+            bid = "img-%d" % len(blobs)
+            blobs[bid] = "data:%s;base64,%s" % (IMAGE_TYPES[p.suffix.lower()], base64.b64encode(p.read_bytes()).decode("ascii"))
+            return bid
+    return None
+
+
+def _world(loc, data, blobs, notes):
+    from . import world as world_mod
+    path, doc = loc["main"], world_mod.load(loc["main"])
+    g, cache = world_mod._compiled_all(doc, path.parent, None, False)
+    groups, order = {}, []
+    for rec, child in world_mod._sources(path, g, cache, None, False):
+        key = rec["construct"]
+        if key not in groups:
+            src = child.get("_scene") or {}
+            cg = {k: child[k] for k in ("parts", "bounds") if k in child}
+            sub = src.get("subject") or {}
+            folder = Path(child["_path"]).parent
+            measure = None
+            try:
+                measure = history.measure_scene(src, child, history.default_period(src) if history.is_historical(src)
+                                                else None, history.default_hypothesis(src) if history.is_historical(src) else None)
+            except (KeyError, TypeError, ValueError):
+                pass
+            kinds = {s.get("id"): s.get("kind") for s in src.get("sources") or [] if isinstance(s, dict)}
+            ks = set(kinds.values())
+            rests_on = "records" if ks & RECORDS else "photographs" if "reference_image" in ks else "request"
+            groups[key] = {"rests_on": rests_on, "construct": key, "title": src.get("title") or rec.get("title"), "summary": sub.get("summary"),
+                           "accuracy": sub.get("accuracy"), "parts": len(src.get("parts") or cg.get("parts") or []),
+                           "historical": history.is_historical(src), "measure": measure,
+                           "periods": _periods(src) if history.is_historical(src) else [],
+                           "sources": _sources(src, []), "facts": [fact_row(f, kinds) for f in src.get("facts") or []
+                                                                    if isinstance(f, dict) and f.get("key")],
+                           "placements": [], "thumb": _thumb(folder, blobs), **_rounds(src.get("authoring"))}
+            order.append(key)
+        groups[key]["placements"].append(rec["id"])
+    recs = []
+    wsrc = {s.get("id") for s in doc.get("sources") or [] if isinstance(s, dict)}
+    rests = {}
+    for r in g["world"]["placements"]:
+        pv = r.get("provenance") or {}
+        rec = {k: r.get(k) for k in ("id", "label", "title", "construct", "at", "yaw", "scale", "periods", "note")}
+        rec["provenance"] = pv
+        recs.append(rec)
+        got = []
+        for axis in ("position", "orientation", "footprint", "height", "identity"):
+            s = (pv.get(axis) or {}).get("source") if isinstance(pv.get(axis), dict) else None
+            if s in wsrc and s not in got:
+                got.append(s)
+        rests[r["id"]] = got
+    hist = history.is_historical(doc)
+    models = []
+    with tempfile.TemporaryDirectory(prefix="construct-board-") as tmp:
+        for p in (history.period_ids(doc) if hist else [None]):
+            out = Path(tmp) / "world.glb"
+            world_mod.export(path, out, period=p)
+            data_b = out.read_bytes()
+            models.append({"blob": _glb(data_b, blobs), "period": p, "bytes": len(data_b)})
+    data.update(id=doc.get("id"), title=doc.get("title"), summary=doc.get("summary"), historical=hist,
+                parts=len(g["parts"]), placements=recs, groups=[groups[k] for k in order], rests=rests,
+                models=models, measure=g["world"].get("measure") or {"*": history.world_measure(doc, g)},
+                **_rounds(doc.get("authoring")))
+    if hist:
+        data.update(periods=_periods(doc), default=history.default_period(doc), claim=doc["history"].get("claim"),
+                    built=doc["history"].get("built"), hypotheses=[], default_hypothesis=None)
+    b = g["bounds"]
+    data["_box"] = {None: {"min": b["min"], "max": b["max"]}}
+    # the photograph a world was built from, beside it (credited by the world's reference-image source)
+    ref = next((s for s in doc.get("sources") or [] if isinstance(s, dict) and s.get("kind") == "reference_image"), None)
+    if ref is None:   # else the reference picture most of its constructs cite
+        seen = {}
+        for g_ in groups.values():
+            for s in g_["sources"]:
+                if s.get("kind") == "reference_image":
+                    k = s.get("ref") or s.get("title")
+                    seen.setdefault(k, [0, s])[0] += len(g_["placements"])
+        ref = max(seen.values(), key=lambda x: x[0])[1] if seen else {}
+    data["world_images"], data["_pics"] = [], []
+    for name in ("reference.jpg", "reference.jpeg", "reference.png", "reference.webp"):
+        p = path.parent / name
+        if p.is_file():
+            lic = ref.get("licence") or ""
+            row = {"i": 0, "file": name, "credit": ref.get("credit") or ref.get("title") or "The world's reference picture",
+                   "licence": lic, "page": ref.get("ref"), "use": use_of(ref.get("rights"), lic or ref.get("title", ""),
+                                                                         ref.get("note") or ""),
+                   "img": None, "state": "on disk"}
+            data["world_images"].append(row)
+            data["_pics"].append((row, p))
+            break
+
+
+# ---------------------------------------------------------------------------- the page
+
+def page(data, blobs):
+    """The board as one self-contained HTML page."""
+    tpl = TEMPLATE.read_text(encoding="utf-8")
+    three = THREE.read_text(encoding="utf-8")
+    safe = lambda s: s.replace("</", "<\\/")
+    blob_tags = "".join('<script type="text/plain" id="%s">%s</script>\n' % (k, v) for k, v in blobs.items())
+    title = str(data.get("title") or "Evidence board")
+    out = tpl.replace("<title>Evidence board</title>", "<title>%s · evidence board</title>" % _esc(title), 1)
+    out = out.replace("/*__THREE_BUNDLE__*/", safe(three), 1)
+    out = out.replace("/*__BOARD__*/", "window.BOARD = %s;" % safe(json.dumps(data, ensure_ascii=False)), 1)
+    out = out.replace("<!--__BLOBS__-->", blob_tags, 1)
+    return out
+
+
+def _esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def write(target, out=None, images=True, shrink=True):
+    """Collect and write the board. Returns a summary."""
+    data, blobs = collect(target, images, shrink)
+    loc_folder = locate(target)["folder"]
+    out = Path(out) if out else loc_folder / "board.html"
+    if out.is_dir() or (not out.suffix and not out.exists()):
+        out = out / "board.html"
+    html = page(data, blobs)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    d = data.get("dossier") or {}
+    return {"page": str(out), "bytes": len(html.encode("utf-8")), "kind": data["kind"], "title": data.get("title"),
+            "sources": len(data["sources"]), "facts": len(data["facts"]), "dimensions": len(data.get("dims") or []),
+            "periods": [p["id"] for p in data.get("periods") or []], "photos": len(d.get("photos") or []),
+            "photos_on_page": sum(1 for p in d.get("photos") or [] if p.get("img")),
+            "questions": len(d.get("questions") or []), "check": data["check"]["state"],
+            "rounds": len(data.get("rounds") or []), "notes": data["notes"]}
+
+
+def remove_images(target):
+    """Delete the dossier's downloaded pictures (the files photos/credits.json lists, inside the dossier only),
+    keeping credits.json: every link, credit, date and viewpoint stays, and the board shows links instead."""
+    loc = locate(target)
+    if not loc["credits"]:
+        return {"removed": 0, "bytes": 0, "kept": "nothing to remove: no dossier/photos/credits.json"}
+    base = loc["credits"].parent
+    gone, freed = [], 0
+    for c in _json(loc["credits"], []) or []:
+        if not isinstance(c, dict) or not c.get("file"):
+            continue
+        name = str(c["file"])
+        p = ((base / name) if not name.startswith("photos/") else (base.parent / name)).resolve()
+        try:
+            p.relative_to(base.resolve())
+        except ValueError:
+            continue
+        if p.is_file() and p.suffix.lower() in IMAGE_TYPES:
+            freed += p.stat().st_size
+            p.unlink()
+            gone.append(p.name)
+    return {"removed": len(gone), "bytes": freed, "files": gone,
+            "kept": "%s: every link, credit, date and viewpoint" % loc["credits"].relative_to(loc["folder"]).as_posix()}
+
+
+# ---------------------------------------------------------------------------- the command
+
+def add_parser(sub):
+    p = sub.add_parser("board", help="the evidence board: one page that shows what a construct, a world or a "
+                                     "historical dossier stands on (sources, facts as dimensions, certainty as line "
+                                     "types, then and now, photographs where they were taken, the check)")
+    p.add_argument("target", help="a project folder, a scene.json or a world.json")
+    p.add_argument("--out", help="the page to write (default: board.html in the project folder)")
+    p.add_argument("--no-images", action="store_true", help="leave the downloaded pictures off the page (links only)")
+    p.add_argument("--no-shrink", action="store_true", help="never start a headless browser to shrink large pictures")
+    p.add_argument("--remove-images", action="store_true",
+                   help="delete the dossier's downloaded pictures (ask the user first); every link and credit stays")
+    p.add_argument("--json", action="store_true", help="print the summary as JSON")
+
+
+def main(args, out):
+    try:
+        if args.remove_images:
+            res = remove_images(args.target)
+        else:
+            res = write(args.target, args.out, not args.no_images, not args.no_shrink)
+    except (BoardError, scene_mod.SceneError, ValueError) as exc:
+        out.write("error: %s\n" % exc)
+        return 2
+    if args.json:
+        out.write(json.dumps(res, ensure_ascii=False, indent=1) + "\n")
+    elif args.remove_images:
+        out.write("removed %d pictures (%.1f MB); kept %s\n" % (res["removed"], res["bytes"] / 1e6, res["kept"]))
+    else:
+        out.write("board: %s (%.1f MB)\n" % (res["page"], res["bytes"] / 1e6))
+        out.write("%s, %d sources, %d facts (%d drawn as dimensions), %d photographs (%d on the page), %d questions, "
+                  "check %s\n" % (res["kind"], res["sources"], res["facts"], res["dimensions"], res["photos"],
+                                  res["photos_on_page"], res["questions"], res["check"]))
+        for n in res["notes"]:
+            out.write("note: %s\n" % n)
+    return 0

@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence board</title>
+<style>
+:root {
+  --bg: #070b10; --sheet: #0a1017; --rule: #1d2a35; --rule2: #2a3a47; --ink: #dfe9ef; --mid: #9fb1bd; --dim: #6d7f8b;
+  --line: #3fd6f5; --bright: #eefcff; --conflict: #e9b45a;
+  --sans: -apple-system, "Inter", "Helvetica Neue", Arial, sans-serif; --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); overflow: hidden; }
+a { color: var(--line); text-decoration: none; } a:hover { text-decoration: underline; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.num { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+#top { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 18px; padding: 0 18px;
+  border-bottom: 1px solid var(--rule); background: var(--bg); z-index: 20; }
+.mark { font: 600 12px var(--mono); letter-spacing: .08em; color: var(--line); }
+#title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.spacer { flex: 1; }
+#kindword { font-size: 13px; color: var(--dim); white-space: nowrap; }
+#search { width: 200px; background: transparent; border: 1px solid var(--rule2); color: var(--ink); padding: 6px 10px; font: 13px var(--sans); outline: none; }
+#search:focus { border-color: var(--line); }
+
+#sheet { position: fixed; top: 48px; left: 0; right: 480px; bottom: 0; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#frame { position: absolute; inset: 12px; border: 1px solid var(--rule2); pointer-events: none; z-index: 2; }
+#ann { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
+#ann .hit { pointer-events: auto; cursor: pointer; }
+#overlay { position: absolute; inset: 13px; z-index: 1; pointer-events: none; display: none; background-size: contain;
+  background-position: center; background-repeat: no-repeat; opacity: .5; mix-blend-mode: screen; }
+#tip { position: absolute; z-index: 6; pointer-events: none; max-width: 300px; background: var(--sheet); border: 1px solid var(--rule2);
+  padding: 8px 10px; font-size: 13px; line-height: 1.4; display: none; }
+#tip b { font-weight: 600; }
+#tip .s { color: var(--mid); margin-top: 2px; }
+#status { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); color: var(--mid); z-index: 5; max-width: 70%; text-align: center; }
+#empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); color: var(--mid); z-index: 5; max-width: 420px; text-align: center; display: none; }
+
+#tb { position: absolute; right: 12px; bottom: 12px; z-index: 4; background: var(--sheet); border: 1px solid var(--rule2);
+  display: grid; grid-template-columns: auto auto; font-size: 12.5px; max-width: min(470px, calc(100% - 24px)); }
+#tb > div { padding: 6px 10px; border-left: 1px solid var(--rule2); border-top: 1px solid var(--rule2); }
+#tb > div.wide { grid-column: 1 / -1; border-left: 0; }
+#tb > div:first-child { border-top: 0; }
+#tb .k { display: block; font: 600 9.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
+#tb .t { font-size: 14px; font-weight: 600; }
+.lt { display: grid; grid-template-columns: 34px auto; gap: 2px 8px; align-items: center; }
+.lt svg { width: 34px; height: 8px; }
+.lt.h { display: flex; flex-wrap: wrap; gap: 3px 14px; } .lt.h .li { display: inline-flex; gap: 6px; align-items: center; font-style: normal; white-space: nowrap; }
+.seg { display: inline-flex; border: 1px solid var(--rule2); flex-wrap: wrap; }
+.seg button { padding: 3px 10px; font-size: 12.5px; color: var(--mid); white-space: nowrap; }
+.seg button.on { background: var(--rule2); color: var(--bright); }
+.linkbtn { color: var(--line); font-size: 12.5px; } .linkbtn:hover { text-decoration: underline; }
+
+#scale { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 46px; z-index: 3; display: none; border-top: 1px solid var(--rule2); background: var(--sheet); }
+body.dated #scale { display: block; } body.dated #tb { bottom: 64px; }
+#scale svg { width: 100%; height: 100%; cursor: pointer; touch-action: none; display: block; }
+
+#notes { position: fixed; top: 48px; right: 0; bottom: 0; width: 480px; border-left: 1px solid var(--rule); background: var(--bg);
+  display: flex; flex-direction: column; z-index: 10; }
+#tabs { display: flex; gap: 2px; padding: 0 18px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; flex: none; }
+#tabs button { padding: 12px 7px 10px; font-size: 13.5px; color: var(--mid); border-bottom: 2px solid transparent; white-space: nowrap; }
+#tabs button.on { color: var(--bright); border-bottom-color: var(--line); }
+#tabs button .c { color: var(--dim); font-size: 12px; margin-left: 4px; }
+#body { flex: 1; overflow: auto; padding: 16px 18px 40px; scrollbar-width: thin; scrollbar-color: var(--rule2) transparent; }
+#body h2 { font-size: 18px; margin: 0 0 4px; font-weight: 600; line-height: 1.3; }
+#body h3 { font-size: 12px; font-weight: 600; color: var(--mid); margin: 22px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--rule); }
+#body p { margin: 6px 0; } .lead { color: var(--mid); }
+.use { display: grid; grid-template-columns: repeat(4, auto); gap: 1px 14px; font-size: 11.5px; color: var(--dim); margin-top: 5px; justify-content: start; }
+.use b { font-weight: 600; color: var(--ink); } .use b.no { color: var(--dim); } .use b.yes { color: #7ee2a8; } .use b.withcredit { color: var(--line); }
+details { margin-top: 10px; color: var(--mid); } summary { cursor: pointer; color: var(--line); font-size: 13px; }
+.ovcap { position: absolute; left: 24px; top: 24px; z-index: 4; font-size: 12px; color: var(--ink); background: rgba(7,11,16,.8); padding: 4px 8px; display: none; }
+body.standing .ovcap { display: block; } body.standing #tb { display: none; }
+.back { color: var(--mid); font-size: 13px; margin-bottom: 10px; display: inline-block; } .back:hover { color: var(--ink); }
+.row { padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.row.click { cursor: pointer; } .row.click:hover .n1, .row.click:hover b { color: var(--bright); text-decoration: underline; }
+.row.on { background: #0f1b24; box-shadow: -18px 0 0 #0f1b24, 18px 0 0 #0f1b24; }
+.n1 { font-weight: 600; } .n2 { color: var(--mid); font-size: 13px; margin-top: 1px; }
+.no { display: inline-block; min-width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 11px; text-align: center; line-height: 20px; padding: 0 4px;
+  font: 600 11px var(--mono); color: var(--line); margin-right: 8px; vertical-align: 1px; flex: none; }
+.r-pd { color: #7ee2a8; } .r-permitted { color: var(--line); } .r-ref { color: var(--conflict); } .r-private { color: var(--dim); }
+.g { font-size: 12.5px; } .g-verified, .g-measured { color: var(--bright); } .g-traced, .g-supplied { color: var(--line); } .g-analogy { color: #a9c7ff; }
+.g-reconstruction { color: #c9a8ff; } .g-inferred { color: var(--mid); } .g-decorative, .g-unknown { color: var(--dim); }
+table.ft { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.ft.pubs { table-layout: fixed; } table.ft.pubs th { overflow-wrap: anywhere; } table.ft.pubs th:first-child { width: 36%; } table.ft.pubs td { white-space: normal; word-break: normal; }
+table.ft th { font-weight: 600; color: var(--mid); font-size: 11.5px; text-align: right; padding: 4px 0 6px 8px; vertical-align: bottom; line-height: 1.2; }
+table.ft th:first-child { text-align: left; padding-left: 0; }
+table.ft th small { display: block; font-weight: 400; color: var(--dim); }
+table.ft td { border-top: 1px solid var(--rule); padding: 7px 0 7px 8px; text-align: right; vertical-align: top; white-space: nowrap; }
+table.ft td:first-child { text-align: left; white-space: normal; padding-left: 0; min-width: 44%; }
+table.ft tr.conf td:first-child { box-shadow: inset 2px 0 0 var(--conflict); padding-left: 8px; }
+table.ft tr.click { cursor: pointer; } table.ft tr.click:hover td { background: #0d1720; }
+table.ft tr.on td { background: #0f1b24; }
+.cell { font-family: var(--mono); font-size: 12.5px; }
+.cell.drawn { color: var(--bright); border-bottom: 1px solid var(--line); }
+.cell.rec { font-style: italic; color: #c9a8ff; }
+.cell.ub::before { content: "≤ "; } .cell.lb::before { content: "≥ "; }
+.cell.alt { display: block; color: var(--mid); }
+.cell.txt { white-space: normal; display: inline-block; max-width: 140px; text-align: right; font-family: var(--sans); font-size: 13px; }
+.spread { display: block; color: var(--conflict); font-size: 12px; }
+td.detail { white-space: normal !important; text-align: left !important; color: var(--mid); font-size: 13px; padding: 2px 0 10px !important; border-top: 0 !important; background: #0f1b24; }
+.detail p { margin: 4px 0 !important; } .detail b { color: var(--ink); font-weight: 600; }
+.foot { color: var(--dim); font-size: 12px; margin-top: 10px; }
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+.ph { cursor: pointer; } .ph img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; border: 1px solid var(--rule2); background: #0d1720; }
+.ph:hover img { border-color: var(--line); }
+.ph .c1 { font-size: 13px; margin-top: 5px; } .ph .c2 { font-size: 12px; color: var(--dim); }
+.big img { width: 100%; display: block; border: 1px solid var(--rule2); background: #0d1720; }
+.credit { font-size: 12px; color: var(--dim); margin-top: 5px; }
+.actions { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; }
+.box { border: 1px solid var(--rule2); padding: 12px 14px; margin: 12px 0; }
+.box.sealed { border-style: dashed; }
+table.rev { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.rev td { border-top: 1px solid var(--rule); padding: 7px 8px 7px 0; vertical-align: top; }
+table.rev td:first-child { font-family: var(--mono); color: var(--line); width: 34px; }
+table.rev td.res { color: var(--mid); width: 90px; }
+.links .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+.ok { color: #7ee2a8; } .bad { color: var(--conflict); }
+code { font-family: var(--mono); font-size: 12px; background: #0d1720; padding: 1px 4px; word-break: break-all; }
+dialog { background: var(--sheet); color: var(--ink); border: 1px solid var(--rule2); max-width: 440px; padding: 18px 20px; }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog .actions { justify-content: flex-end; margin-bottom: 0; }
+
+@media (max-width: 960px) {
+  #sheet { right: 0; bottom: 46%; } #notes { top: auto; height: 46%; width: 100%; border-left: 0; border-top: 1px solid var(--rule); }
+  .mark, #kindword { display: none; } #search { width: 120px; } #tb { font-size: 11.5px; } #tb > div:not(:first-child) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header id="top">
+  <span class="mark">CONSTRUCT</span>
+  <span id="title">Evidence board</span>
+  <span class="spacer"></span>
+  <span id="kindword"></span>
+  <input id="search" type="search" placeholder="Search" aria-label="Search the evidence" autocomplete="off">
+</header>
+<main id="sheet">
+  <canvas id="gl"></canvas>
+  <div id="overlay"></div>
+  <div id="frame"></div>
+  <svg id="ann"></svg>
+  <div id="tip"></div>
+  <div id="tb"></div>
+  <div id="scale"><svg id="tl"></svg></div>
+  <div id="status">Loading the evidence…</div>
+  <div id="empty"></div>
+  <div class="ovcap" id="ovcap"></div>
+</main>
+<aside id="notes"><nav id="tabs"></nav><div id="body"></div></aside>
+<dialog id="dlg"></dialog>
+<!--__BLOBS__-->
+<script>
+/* three.js r180 (MIT) with GLTFLoader and OrbitControls: the bundle the Construct plugin ships. Nothing is fetched. */
+/*__THREE_BUNDLE__*/
+</script>
+<script>
+/*__BOARD__*/
+</script>
+<script>
+(() => {
+'use strict';
+/* The Evidence Board: a drawing sheet (the construct's glTF export, its parts drawn by how they are known),
+   annotations on it (numbered source balloons, dimensions, photographs where they were taken), a title block, and
+   notes beside it. Everything comes from window.BOARD, which Construct wrote from its own outputs. */
+const T = THREE_BUNDLE, B = window.BOARD;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const human = id => String(id ?? '').replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
+const fmtMB = b => (b / 1048576).toFixed(b > 1e7 ? 0 : 1) + ' MB';
+const num = v => typeof v === 'number' ? String(+v.toFixed(4)) : String(v ?? '');
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const STATE = { ready: false, period: null, hyp: null, tab: null, standing: null, error: null };
+window.BOARD_STATE = STATE;
+
+// how a part is known, drawn as a draughtsman would: line type first, brightness second
+const GRADES = {
+  measured: { word: 'measured', pat: 0, col: '#eefcff', op: 1, says: 'measured or surveyed on what survives, or read in its source' },
+  verified: { word: 'verified', pat: 0, col: '#eefcff', op: 1, says: 'read, surveyed or measured' },
+  traced: { word: 'traced', pat: 0, col: '#3fd6f5', op: .9, says: 'taken from a plan, drawing or blueprint' },
+  supplied: { word: 'supplied', pat: 0, col: '#3fd6f5', op: .9, says: 'given by you' },
+  analogy: { word: 'by analogy', pat: 1, col: '#3fd6f5', op: .9, says: 'sized or shaped from a surviving comparable or the type' },
+  reconstruction: { word: 'reconstruction', pat: 2, col: '#b9a3ff', op: .95, says: "a scholar's proposal, one of several" },
+  inferred: { word: 'inferred', pat: 0, col: '#3fd6f5', op: .42, says: 'judged from photographs, descriptions and context, not measured' },
+  decorative: { word: 'decorative', pat: 3, col: '#56697a', op: .7, says: 'ornament or presentation, no claim' },
+  unknown: { word: 'no evidence', pat: 3, col: '#56697a', op: .6, says: 'nothing in the evidence for this period' },
+};
+const RIGHTS = { public_domain: ['r-pd', 'public domain'], permitted: ['r-permitted', 'open licence'], reference_only: ['r-private', 'copyrighted, link only'], user_private: ['r-private', 'your request'] };
+const RIGHTS_SAY = { public_domain: 'Public domain.', permitted: 'Openly licensed', reference_only: 'Copyrighted: linked, not copied.', user_private: 'Your request.' };
+const rightsSay = s => s.rights === 'permitted' ? `Openly licensed${s.licence ? ` (${esc(s.licence)})` : ''}.` : esc(RIGHTS_SAY[s.rights] || (s.licence ? s.licence + '.' : ''));
+const restTitle = s => { const t = String(s.title || ''); return t.startsWith(s.cite + ':') ? t.slice(s.cite.length + 1).trim() : t; };
+const RESULT = { baseline: 'first draft', kept: 'change kept', rejected: 'change undone', reverted: 'change undone', stop: 'stopped here', best: 'best kept' };
+const useGrid = u => u ? `<div class="use"><span>Trace</span><span>Print or exhibit</span><span>Commercial</span><span>Share-alike</span><b class="${esc(u.trace)}">${esc(u.trace)}</b><b class="${esc(String(u.repro).split(',')[0].replace(' ', ''))}">${esc(u.repro)}</b><b class="${esc(String(u.commercial).split(',')[0].replace(' ', ''))}">${esc(u.commercial)}</b><b>${esc(u.sa || 'no')}</b></div><div class="n2">${esc(u.say)}</div>` : '';
+const rword = r => { const x = RIGHTS[r] || ['r-private', r || 'rights not recorded']; return `<span class="${x[0]}">${esc(x[1])}</span>`; };
+const gword = g => `<span class="g g-${esc(g)}">${esc((GRADES[g] || GRADES.unknown).word)}</span>`;
+function patSvg(g) {
+  const G = GRADES[g] || GRADES.unknown; const dash = { 0: '', 1: 'stroke-dasharray="5 3"', 2: 'stroke-dasharray="12 2.5 2.5 2.5 2.5 2.5"', 3: 'stroke-dasharray="1.5 2.5"' }[G.pat];
+  return `<svg viewBox="0 0 34 8"><line x1="0" y1="4" x2="34" y2="4" stroke="${G.col}" stroke-opacity="${Math.max(.5, G.op)}" stroke-width="1.4" ${dash}/></svg>`;
+}
+const SRC = Object.fromEntries((B.sources || []).map(s => [s.id, s]));
+const srcName = id => SRC[id] ? SRC[id].cite : human(id);
+
+/* ---------- renderer, and a line material that draws line types (LineBasicMaterial with a dash pattern) ---------- */
+const canvas = $('#gl');
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new T.Scene(); scene.background = new T.Color('#070b10');
+const camera = new T.PerspectiveCamera(36, 1, 0.05, 20000);
+const controls = new T.OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = .08; controls.screenSpacePanning = true;
+const UNIT = { value: 0.05 };   // dash unit in metres, set from the drawing's size
+const PAT = {
+  1: 'if (mod(d, 3.0) > 2.0) discard;',
+  2: 'float m = mod(d, 8.4); if ((m > 5.0 && m < 5.6) || (m > 6.4 && m < 7.0) || m > 7.8) discard;',
+  3: 'if (mod(d, 1.6) > 0.6) discard;',
+};
+const mats = new Map();
+function lineMat(col, op, pat) {
+  const k = col + op + pat;
+  if (!mats.has(k)) {
+    const m = new T.LineBasicMaterial({ color: new T.Color(col), transparent: true, opacity: op, depthWrite: false });
+    if (pat) {
+      m.onBeforeCompile = sh => {
+        sh.uniforms.unit = UNIT;
+        sh.vertexShader = 'attribute float lineDistance;\nvarying float vD;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n\tvD = lineDistance;');
+        sh.fragmentShader = 'uniform float unit;\nvarying float vD;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n\tfloat d = vD / unit;\n\t' + PAT[pat]);
+      };
+      m.customProgramCacheKey = () => 'board-line-' + pat;
+    }
+    mats.set(k, m);
+  }
+  return mats.get(k);
+}
+const FILL = new T.MeshBasicMaterial({ color: '#08111a', transparent: true, opacity: .86, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const FILL_ON = new T.MeshBasicMaterial({ color: '#0c2230', transparent: true, opacity: .9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+
+const parts = new Map(); let pickables = [];
+let lens = p => p.grade;        // a GRADES key, or {col, op, pat}
+let focus = null, single = null;
+function paint() {
+  for (const p of parts.values()) {
+    const L = lens(p), G = typeof L === 'object' ? L : (GRADES[L] || GRADES.unknown);
+    const on = !focus || focus.has(p.id), one = single === p.id;
+    const col = one ? '#ffffff' : (focus && on ? '#c9f6ff' : G.col), op = one ? 1 : on ? (focus ? 1 : G.op) : .06;
+    const lm = lineMat(col, op, G.pat);
+    for (const l of p.lines) l.material = lm;
+    for (const m of p.meshes) m.material = (on && focus) || one ? FILL_ON : FILL;
+  }
+}
+
+/* ---------- annotations: balloons, dimensions, cameras, drawn over the canvas ---------- */
+const ann = { balloons: [], dims: [], cams: [], hide: false };
+const v3 = new T.Vector3();
+const V = a => new T.Vector3(a[0], a[1], a[2]);
+function P(p) { v3.copy(p).project(camera); const r = canvas.getBoundingClientRect(); return { x: (v3.x * .5 + .5) * r.width, y: (-v3.y * .5 + .5) * r.height, ok: v3.z < 1 && v3.z > -1 && isFinite(v3.x) }; }
+function drawAnn() {
+  if (ann.hide) { $('#ann').innerHTML = ''; return; }
+  const W = canvas.clientWidth, H = canvas.clientHeight; let s = '';
+  for (const d of ann.dims) {
+    if (!d.visible()) continue;
+    const a = P(d.a), b = P(d.b), ao = P(d.a.clone().add(d.off)), bo = P(d.b.clone().add(d.off));
+    const over = d.off.clone().normalize().multiplyScalar(d.m * .18);
+    const ae = P(d.a.clone().add(d.off).add(over)), be = P(d.b.clone().add(d.off).add(over));
+    if (!a.ok || !b.ok || !ao.ok || !bo.ok) continue;
+    const len = Math.hypot(bo.x - ao.x, bo.y - ao.y); if (len < 28) continue;
+    const ux = (bo.x - ao.x) / len, uy = (bo.y - ao.y) / len, t = 5;
+    const c = d.on ? '#ffffff' : '#9fb1bd';
+    s += `<line x1="${a.x}" y1="${a.y}" x2="${ae.x}" y2="${ae.y}" stroke="${c}" stroke-opacity=".55" stroke-width="1"/>
+      <line x1="${b.x}" y1="${b.y}" x2="${be.x}" y2="${be.y}" stroke="${c}" stroke-opacity=".55" stroke-width="1"/>
+      <line x1="${ao.x}" y1="${ao.y}" x2="${bo.x}" y2="${bo.y}" stroke="${c}" stroke-width="1"/>
+      <line x1="${ao.x - t * (ux + uy) * .7}" y1="${ao.y - t * (uy - ux) * .7}" x2="${ao.x + t * (ux + uy) * .7}" y2="${ao.y + t * (uy - ux) * .7}" stroke="${c}" stroke-width="1.4"/>
+      <line x1="${bo.x - t * (ux + uy) * .7}" y1="${bo.y - t * (uy - ux) * .7}" x2="${bo.x + t * (ux + uy) * .7}" y2="${bo.y + t * (uy - ux) * .7}" stroke="${c}" stroke-width="1.4"/>`;
+    let ang = Math.atan2(uy, ux) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+    const mx = (ao.x + bo.x) / 2, my = (ao.y + bo.y) / 2;
+    s += `<g class="hit" data-dim="${esc(d.id)}" transform="translate(${mx},${my}) rotate(${ang})"><text y="-6" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="12"
+      fill="${d.on ? '#ffffff' : '#dfe9ef'}" stroke="#070b10" stroke-width="4" paint-order="stroke">${esc(d.text)}</text></g>`;
+  }
+  for (const c of ann.cams) {
+    if (!c.visible()) continue;
+    const a = P(c.at), b = P(c.aim); if (!a.ok) continue;
+    // the legend's glyph: the tip where the photographer stood, opening the way they looked
+    let ux = b.x - a.x, uy = b.y - a.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+    const col = c.on ? '#ffffff' : '#3fd6f5', L = 15, Wd = 8;
+    const pts = [[a.x, a.y], [a.x + ux * L - uy * Wd, a.y + uy * L + ux * Wd], [a.x + ux * L + uy * Wd, a.y + uy * L - ux * Wd]];
+    s += `<g class="hit" data-cam="${c.i}"><circle cx="${a.x}" cy="${a.y}" r="14" fill="transparent"/><path d="M${pts.map(p => p.join(' ')).join(' L')} Z" fill="#070b10" stroke="${col}" stroke-width="1.2"/></g>`;
+  }
+  const C = P(ann.centre || new T.Vector3()); const placed = [];
+  for (const b of ann.balloons) {
+    if (b.visible && !b.visible()) continue;
+    const a = P(b.at); if (!a.ok) continue;
+    let dx = a.x - C.x, dy = a.y - C.y; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    let x = a.x + dx * (b.reach || 46), y = a.y + dy * (b.reach || 46) - 6;
+    for (let k = 0; k < 8 && placed.some(p => Math.hypot(p.x - x, p.y - y) < 30); k++) { x += dx * 18 - dy * 14; y += dy * 18 + dx * 14; }
+    x = Math.max(28, Math.min(W - 28, x)); y = Math.max(28, Math.min(H - 28, y)); placed.push({ x, y });
+    const c = b.on ? '#ffffff' : '#3fd6f5', r = b.label.length > 2 ? 14 : b.label.length > 1 ? 12 : 11;
+    s += `<line x1="${a.x}" y1="${a.y}" x2="${x - dx * r}" y2="${y - dy * r}" stroke="${c}" stroke-opacity="${b.on ? 1 : .6}" stroke-width="1"/><circle cx="${a.x}" cy="${a.y}" r="1.8" fill="${c}"/>
+      <g class="hit" data-b="${esc(b.id)}"><circle cx="${x}" cy="${y}" r="${r}" fill="#070b10" stroke="${c}" stroke-width="${b.on ? 1.6 : 1}"/>
+      <text x="${x}" y="${y + 4}" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="11.5" font-weight="600" fill="${c}">${esc(b.label)}</text>
+      ${b.name && (b.showName || b.on) ? `<text x="${x + (dx >= 0 ? r + 6 : -r - 6)}" y="${y + 4}" text-anchor="${dx >= 0 ? 'start' : 'end'}" font-size="12.5" fill="#dfe9ef" stroke="#070b10" stroke-width="4" paint-order="stroke">${esc(b.name)}</text>` : ''}</g>`;
+  }
+  $('#ann').innerHTML = s;
+}
+$('#ann').addEventListener('click', e => {
+  const g = e.target.closest('.hit'); if (!g) return;
+  if (g.dataset.b) { const b = ann.balloons.find(x => x.id === g.dataset.b); b && b.open && b.open(); }
+  if (g.dataset.dim) { const d = ann.dims.find(x => x.id === g.dataset.dim); d && d.open && d.open(); }
+  if (g.dataset.cam) { API.openPhoto && API.openPhoto(+g.dataset.cam); }
+});
+
+/* ---------- picking ---------- */
+const ray = new T.Raycaster(); const mouse = new T.Vector2();
+const visibleUp = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
+function pick(ev) {
+  const r = canvas.getBoundingClientRect(); mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera); const h = ray.intersectObjects(pickables, false).find(h => visibleUp(h.object));
+  return h ? parts.get(h.object.userData.pid) : null;
+}
+let lastMove = 0;
+canvas.addEventListener('pointermove', ev => {
+  const now = performance.now(); if (now - lastMove < 50) return; lastMove = now;
+  const p = pick(ev), tip = $('#tip'); canvas.style.cursor = p ? 'pointer' : 'grab';
+  if (!p) { tip.style.display = 'none'; return; }
+  tip.innerHTML = p.tip ? p.tip() : `<b>${esc(p.label)}</b>`;
+  const r = canvas.getBoundingClientRect(); tip.style.display = 'block';
+  tip.style.left = Math.min(ev.clientX - r.left + 14, r.width - 310) + 'px'; tip.style.top = (ev.clientY - r.top + 16) + 'px';
+});
+canvas.addEventListener('pointerleave', () => { $('#tip').style.display = 'none'; });
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const p = pick(e); if (p && API.openPart) API.openPart(p); });
+
+/* ---------- camera ---------- */
+let fly = null;
+function flyTo(t, p, ms = 900) { fly = { t0: performance.now(), ms, ft: controls.target.clone(), fp: camera.position.clone(), tt: t.clone(), tp: p.clone() }; }
+function frame(box, dir, fill = 1, shift = [.07, .07]) {
+  if (!box || box.isEmpty()) return;
+  const c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3());
+  const r = s.length() * .5 / fill, t = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+  const dist = r / Math.min(t, t * camera.aspect), pos = c.clone().add(dir.clone().normalize().multiplyScalar(dist));
+  const fwd = c.clone().sub(pos).normalize(), right = fwd.clone().cross(new T.Vector3(0, 1, 0)).normalize(), up = right.clone().cross(fwd);
+  const h = 2 * dist * t, w = h * camera.aspect, off = right.multiplyScalar(shift[0] * w).add(up.multiplyScalar(-shift[1] * h));
+  flyTo(c.clone().add(off), pos.add(off));
+}
+
+// how far to move the drawing so it sits clear of the title block (and the date bar)
+function clearOfTb() { const tb = $('#tb'), W = canvas.clientWidth || 1, H = canvas.clientHeight || 1;
+  return [Math.min(.12, .3 * tb.offsetWidth / W), Math.min(.2, .4 * tb.offsetHeight / H + (document.body.classList.contains('dated') ? .03 : 0))]; }
+
+/* ---------- notes ---------- */
+let tabs = [], tabOn = null;
+function setTabs(list, first) {
+  tabs = list.filter(Boolean); const el = $('#tabs'); el.innerHTML = '';
+  tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = `${esc(t.name)}${t.count != null ? `<span class="c">${t.count}</span>` : ''}`; b.onclick = () => { API.clear && API.clear(); showTab(t.id); }; b.dataset.id = t.id; el.appendChild(b); });
+  showTab(first && tabs.some(t => t.id === first) ? first : tabs[0].id);
+}
+function showTab(id, arg) {
+  const t = tabs.find(t => t.id === id); if (!t) return;
+  tabOn = id; STATE.tab = id; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  render(t.render(arg));
+}
+function render(page) { const body = $('#body'); body.innerHTML = page.html; body.scrollTop = 0; if (page.bind) page.bind(body); }
+function push(page) { render({ html: `<button class="back">← ${esc(tabs.find(t => t.id === tabOn).name)}</button>` + page.html,
+  bind: el => { el.querySelector('.back').onclick = () => { API.clear && API.clear(); showTab(tabOn); }; page.bind && page.bind(el); } }); }
+function titleBlock(cells) { $('#tb').innerHTML = cells.filter(Boolean).map(c => `<div class="${c.cls || ''}"><span class="k">${esc(c.k)}</span>${c.v}</div>`).join(''); bindTb($('#tb')); }
+function legend(keys, note, h) { return `<div class="lt${h ? ' h' : ''}">${keys.map(k => h ? `<i class="li">${patSvg(k)}<span>${esc(GRADES[k].word)}</span></i>` : `${patSvg(k)}<span>${esc(GRADES[k].word)}</span>`).join('')}</div>${note ? `<div style="color:var(--dim);font-size:12px;margin-top:4px;max-width:270px">${note}</div>` : ''}`; }
+function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); API.onResize && API.onResize(); }
+addEventListener('resize', resize);
+function loop(t) {
+  if (fly) { const k = Math.min(1, (t - fly.t0) / fly.ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    controls.target.lerpVectors(fly.ft, fly.tt, e); camera.position.lerpVectors(fly.fp, fly.tp, e); if (k >= 1) fly = null; }
+  controls.update(); renderer.render(scene, camera); drawAnn(); requestAnimationFrame(loop);
+}
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if ($('#overlay').style.display === 'block') { $('#overlay').style.display = 'none'; return; } API.clear && API.clear(); showTab(tabOn); API.home && API.home(); }
+  if (e.key === '/' && document.activeElement !== $('#search')) { e.preventDefault(); $('#search').focus(); }
+});
+$('#search').addEventListener('input', () => API.search && API.search($('#search').value.trim().toLowerCase()));
+function confirmBox(html, yes, no = 'Close') {
+  return new Promise(ok => { const d = $('#dlg'); d.innerHTML = html + `<div class="actions"><button class="linkbtn" data-v="0">${no}</button>${yes ? `<button class="linkbtn" data-v="1"><b>${yes}</b></button>` : ''}</div>`;
+    d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { d.close(); ok(b.dataset.v === '1'); }); d.showModal(); });
+}
+let API = {};
+let tbBinders = [];
+function bindTb(el) { el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => showTab(b.dataset.go)); tbBinders.forEach(f => f(el)); }
+
+/* ---------- loading the drawing ---------- */
+async function loadModel(m) {
+  const b64 = document.getElementById(m.blob).textContent.trim();
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const buf = await new Response(stream).arrayBuffer();
+  return new Promise((ok, no) => new T.GLTFLoader().parse(buf, '', g => ok(g.scene), no));
+}
+const ext = o => (o.userData && o.userData.construct) || null;
+// the line type: a competing hypothesis's part, or one only inferred from a scholar's reconstruction, is phantom;
+// a part sized or shaped from a comparable is dashed; else its certainty (the weaker axis) sets the line
+function lineGrade(c) {
+  const h = c.history || {}, src = SRC[c.source];
+  const ax = c.certainty_axes || {}, vals = [c.certainty, ax.size, ax.shape];
+  if (h.hypothesis) return 'reconstruction';
+  if (vals.includes('analogy')) return 'analogy';
+  if (src && src.kind === 'reconstruction' && c.certainty === 'inferred') return 'reconstruction';
+  return { verified: 'measured', traced: 'traced', user_supplied: 'supplied', inferred: 'inferred', decorative: 'decorative' }[c.certainty] || 'inferred';
+}
+const axesText = c => { const ax = c.certainty_axes; return ax ? `size ${GRADES[{ verified: 'verified', traced: 'traced', user_supplied: 'supplied', analogy: 'analogy', inferred: 'inferred', decorative: 'decorative' }[ax.size]]?.word || ax.size}, shape ${GRADES[{ verified: 'verified', traced: 'traced', user_supplied: 'supplied', analogy: 'analogy', inferred: 'inferred', decorative: 'decorative' }[ax.shape]]?.word || ax.shape}` : ''; };
+function claim(root, partOf) {
+  root.traverse(o => {
+    if (!(o.isLine || o.isLineSegments || o.isMesh)) return;
+    const info = partOf(o); if (!info) return;
+    let p = parts.get(info.id); if (!p) { p = { lines: [], meshes: [], nodes: new Set(), ...info }; parts.set(info.id, p); }
+    p.nodes.add(info.node);
+    if (o.isMesh) { p.meshes.push(o); o.userData.pid = info.id; pickables.push(o); } else { o.computeLineDistances && o.computeLineDistances(); p.lines.push(o); }
+  });
+}
+const upFind = (o, test) => { while (o) { const c = ext(o); if (c && test(c)) return [o, c]; o = o.parent; } return [null, null]; };
+const boxOf = p => { const b = new T.Box3(); p.nodes.forEach(n => { if (visibleUp(n)) b.expandByObject(n); }); return b; };
+
+function revisionsHtml(R, own) {
+  if (!R || !R.rounds || !R.rounds.length) return `<p class="lead">No review rounds are recorded${own ? ' for this construct' : ''}.</p>`;
+  return `<p class="lead">Each round, the construct is drawn beside its reference images, a reviewing model lists what is wrong, and the change is kept only if it is better.</p>
+    ${R.critic && R.critic.verdict ? `<p>The last review called it <b>${esc(R.critic.verdict)}</b>${R.critic.defects != null ? `, with ${esc(R.critic.defects)} faults still listed` : ''}.</p>` : ''}
+    <h3>Revision table</h3><table class="rev">${R.rounds.map(r => `<tr><td>R${esc(r.round)}</td><td class="res">${esc(RESULT[r.result] || r.result || '')}</td><td>${esc(r.summary || '')}</td></tr>`).join('')}</table>`;
+}
+const measureText = m => m ? `${esc(m.grade)} (${m.value.toFixed(2)} of 1: identity ${m.axes.identity.toFixed(2)}, size ${m.axes.size.toFixed(2)}, shape ${m.axes.shape.toFixed(2)}${m.axes.position != null ? `, position ${m.axes.position.toFixed(2)}` : ''})` : 'not measured';
+
+/* ---------- facts: by publication ---------- */
+function factTables(facts, opts = {}) {
+  const groups = new Map();
+  facts.forEach(f => { const g = f.about || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(f); });
+  let h = '';
+  for (const [g, fs] of groups) h += (groups.size > 1 || g ? `<h3>${esc(g ? human(g) : 'Other figures')}</h3>` : '') + factTable(fs, opts);
+  return h;
+}
+function factTable(fs, opts) {
+  const cnt = {}; fs.forEach(f => { if (f.source) cnt[f.source] = (cnt[f.source] || 0) + 1; });
+  const cols = Object.keys(cnt).sort((a, b) => (SRC[a]?.n ?? 999) - (SRC[b]?.n ?? 999)).slice(0, opts.cols || 4);
+  const rows = new Map(); fs.forEach(f => { const q = f.quantity + '|' + (f.unit || ''); if (!rows.has(q)) rows.set(q, []); rows.get(q).push(f); });
+  let h = `<table class="ft pubs"><tr><th>Measure</th>${cols.map(c => `<th>${esc(srcName(c).replace(/ (\d{4})$/, ''))}<small>${esc((srcName(c).match(/(\d{4})$/) || ['', SRC[c] ? 'no. ' + SRC[c].n : ''])[1])}</small></th>`).join('')}</tr>`;
+  let i = 0;
+  for (const [, mf] of rows) {
+    const f0 = mf[0], unit = f0.unit === 'm' ? 'm' : f0.unit === 'degrees' ? '°' : (f0.unit && f0.unit.length < 6 ? f0.unit : '');
+    const vals = mf.filter(f => !f.flags.includes('ub') && !f.flags.includes('lb'));
+    const nums = vals.filter(f => typeof f.value === 'number').map(f => f.value);
+    const conflict = new Set(vals.map(f => String(f.value))).size > 1;
+    const spread = conflict && nums.length > 1 ? Math.max(...nums) - Math.min(...nums) : 0;
+    const dim = (B.dims || []).find(d => mf.some(f => f.key === d.key));
+    const id = 'r' + (opts.prefix || '') + (i++);
+    h += `<tr class="click ${conflict ? 'conf' : ''}" data-m="${id}" data-keys="${esc(mf.map(f => f.key).join(' '))}"><td>${dim ? '⟷ ' : ''}${esc(f0.label)}${unit ? `, ${esc(unit)}` : ''}${conflict ? `<span class="spread">${spread ? `sources differ by ${+spread.toFixed(3)}${unit === 'm' ? ' m' : ''}` : 'sources differ'}</span>` : ''}</td>${cols.map(c => {
+      const cf = mf.filter(f => f.source === c);
+      return `<td>${cf.map((f, k) => { const drawn = dim && dim.key === f.key;
+        const v = typeof f.value === 'number' ? (f.flags.includes('approx') ? `≈ ${num(f.value)}` : num(f.value)) : String(f.value);
+        return `<span class="cell ${typeof f.value === 'number' ? '' : 'txt'} ${drawn ? 'drawn' : ''} ${f.flags.includes('rec') ? 'rec' : ''} ${f.flags.includes('ub') ? 'ub' : ''} ${f.flags.includes('lb') ? 'lb' : ''} ${k ? 'alt' : ''}">${esc(v)}${f.flags.includes('via') ? '†' : ''}</span>`; }).join('')}</td>`; }).join('')}</tr>
+      <tr data-d="${id}" hidden><td colspan="${cols.length + 1}" class="detail">${mf.map(f => `<p><b>${esc(srcName(f.source))}</b>${f.flags.includes('via') ? ', reported secondhand' : ''}: ${esc(typeof f.value === 'number' ? num(f.value) : f.value)}${f.unit && f.unit.length < 6 ? ' ' + esc(f.unit) : ''}. ${esc(f.note || '')} ${gword(f.how)}${typeof f.value === 'number' && f.tolerance ? `, printed to ±${num(f.tolerance)}${f.unit === 'm' ? ' m' : ''}` : ''}${f.band ? `, band ±${num(f.band)}${f.unit === 'm' ? ' m' : ''}` : ''}.${dim && dim.key === f.key ? ` <span style="color:var(--line)">Drawn: the model measures ${num(dim.model)} m${dim.diff ? ` (${(dim.model - dim.metres > 0 ? '+' : '') + (dim.model - dim.metres).toFixed(2)} m)` : ', a match'}.</span>` : ''}</p>`).join('')}</td></tr>`;
+  }
+  return h + `</table>`;
+}
+const tableNotes = `<p class="foot">Figures as printed, each publication in its own column. Italic: a reconstruction. ≤ / ≥: a bound. ≈: rounded in print. †: reported secondhand. Underlined: drawn as a dimension. Click a row for its notes and precision.</p>`;
+function bindTable(el, onRow) { el.querySelectorAll('tr.click[data-m]').forEach(tr => tr.onclick = () => { const d = el.querySelector(`tr[data-d="${tr.dataset.m}"]`); d.hidden = !d.hidden; tr.classList.toggle('on', !d.hidden); onRow && onRow(tr.dataset.keys.split(' '), !d.hidden); }); }
+
+/* ---------- the dossier's notes (shared by constructs and dossiers) ---------- */
+const D = B.dossier || null;
+const pdate = ph => String(ph.date || 'undated').replace(/ \d\d:\d\d(:\d\d)?$/, '');
+function photoCard(ph) {
+  const when = periodLabel(ph.period);
+  return ph.img ? `<div class="ph" data-ph="${ph.i}"><img src="${imgSrc(ph.img)}" alt="" loading="lazy"><div class="c1">${esc(pdate(ph))}${when ? `, ${esc(when)}` : ''}</div><div class="c2">${esc((ph.author || '').split(/[;(]/)[0].trim())}${ph.licence ? `, ${esc(ph.licence)}` : ''}</div></div>`
+    : `<div class="row click" data-ph="${ph.i}"><div class="n1">${esc(pdate(ph))}${when ? `, ${esc(when)}` : ''}</div><div class="n2">${esc(ph.viewpoint)}</div><div class="n2">${esc(ph.credit)}${ph.page ? `, <a href="${esc(ph.page)}" target="_blank" rel="noopener">open its page</a>` : ''}</div><div class="n2" style="color:var(--dim)">${esc(ph.state)}</div></div>`;
+}
+const imgSrc = id => { const el = document.getElementById(id); return el ? el.textContent.trim() : ''; };
+function periodLabel(id) { const p = (B.periods || []).find(p => p.id === id); return p ? (p.kind === 'now' ? 'now' : p.kind === 'then' ? 'then' : p.label) : ''; }
+function questionsHtml(qs) {
+  if (!qs.length) return `<p class="lead">The dossier lists no open questions.</p>`;
+  const groups = new Map(); qs.forEach(q => { const g = q.about || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(q); });
+  let h = '';
+  for (const [g, list] of groups) h += (groups.size > 1 || g ? `<h3>${esc(g ? human(g) : 'Other questions')}</h3>` : '') + list.map(q => `<div class="row">${q.question ? `<div class="n1">${esc(q.question)}</div>` : ''}<div class="n2" style="color:var(--ink)">${esc(q.answer)}</div>${q.sources.length ? `<div class="n2">${q.sources.map(id => `<a href="#" data-src="${esc(id)}">${esc(srcName(id))}</a>`).join(', ')}</div>` : ''}</div>`).join('');
+  return h;
+}
+function checkHtml(C) {
+  if (C.state === 'reported') {
+    const rate = C.rate == null ? '' : ` (${Math.round(C.rate * 100)}%)`;
+    return `<h2>The check against held-out figures</h2><p class="lead">What <code>calibrate</code> reported (${esc(C.file)}): ${esc(C.inside)} of ${esc(C.checked)} inside the band${rate}${C.hypothesis ? `, hypothesis ${esc(C.hypothesis)}` : ''}.</p>
+      ${C.rows.length ? C.rows.map(r => { const u = r.unit && r.unit.length < 6 ? ' ' + esc(r.unit) : '', band = r.effective_band != null ? r.effective_band : r.band;
+        return `<div class="row"><div class="n1">${esc(human(r.key))} ${r.inside === true ? '<span class="ok">inside</span>' : r.inside === false ? '<span class="bad">outside</span>' : ''}</div>
+        <div class="n2"><span class="cell">${esc(num(r.truth))}${u}</span> held out · ${r.construct == null ? esc(r.status || 'not measured') : `<span class="cell">${esc(num(r.construct))}${u}</span> on the construct`}${band != null ? ` · band ±${esc(num(band))}${u}` : ''}</div>
+        <div class="n2">${esc(r.blindness || (r.blind === true ? 'blind' : r.blind === false ? 'non-blind' : 'blindness unknown'))}${r.source ? `, ${esc(srcName(r.source))}` : ''}${r.period ? `, ${esc(periodLabel(r.period) || r.period)}` : ''}${r.endpoints ? `. ${esc(r.endpoints)}` : ''}</div>
+        ${r.blind_reason ? `<details><summary>Why ${esc(r.blindness || 'this blindness')}</summary><p>${esc(r.blind_reason)}</p>${r.lineage ? `<p>Lineage: ${esc(r.lineage)}</p>` : ''}</details>` : ''}</div>`; }).join('') : `<p>No figure could be checked${C.unmapped.length ? `; not mapped: ${esc(C.unmapped.join(', '))}` : ''}.</p>`}
+      <p class="foot">A non-blind figure was seen during the build or derives from a build source: its result is a consistency check, not an independent validation.</p>`;
+  }
+  if (C.state === 'sealed') return `<h2>How the reconstruction is checked</h2><div class="box sealed"><p>Before building, a few published figures from a source the build does not use are set aside, sealed. When the construct is finished, <code>calibrate</code> measures it against them, and each figure is shown here next to the margin the construct claimed for it.</p>
+      <p style="color:var(--mid)">${C.held_out ? `Sealed: ${esc(C.held_out)} figure${C.held_out === 1 ? ' is' : 's are'} held out. Nothing of them is on this board until calibrate reports.` : C.no_holdout ? `No figure is held out: ${esc(C.no_holdout)}` : 'No figure is held out.'}</p></div>`;
+  return `<h2>How the reconstruction is checked</h2><p class="lead">No check is recorded: there is no import report and no calibration result.</p>`;
+}
+function sourcesHtml(list, rests) {
+  const cnt = {}; if (rests) Object.values(rests).forEach(ids => ids.forEach(s => cnt[s] = (cnt[s] || 0) + 1));
+  return list.map(s => `<div class="row click" data-s="${esc(s.id)}"><div style="display:flex"><span class="no">${s.n}</span><div>
+      <div class="n1">${esc(s.cite)}</div><div class="n2">${esc(restTitle(s))}</div>
+      <div class="n2">${rests ? (cnt[s.id] ? `${cnt[s.id]} part${cnt[s.id] > 1 ? 's rest' : ' rests'} on it. ` : 'No part rests on it. ') : ''}<span style="color:var(--dim)">${rightsSay(s)}</span>${s.ref ? ` <a href="${esc(s.ref)}" target="_blank" rel="noopener">View source</a>` : ''}</div></div></div></div>`).join('');
+}
+function referencesPage() {
+  const refs = (B.sources || []).filter(s => s.kind === 'reference_image');
+  const open = refs.filter(s => s.use && s.use.trace === 'yes'), priv = refs.filter(s => !open.includes(s));
+  const got = D && D.photos ? D.photos.filter(p => p.img).length : 0;
+  return { html: `<p class="lead">${got ? `${got} picture${got > 1 ? 's are' : ' is'} on this board (see Photos). ` : ''}These images are linked, not downloaded. Construct never fetches them itself: your assistant asks first.</p>
+    <div class="box"><b>What your assistant asks</b><p style="color:var(--mid)">“This board can show its ${refs.length} reference image${refs.length === 1 ? '' : 's'}. ${open.length} ${open.length === 1 ? 'is' : 'are'} openly licensed; I'd keep ${open.length === 1 ? 'it' : 'them'} with the project, credited. ${priv.length} ${priv.length === 1 ? 'is' : 'are'} reference only; I'd keep ${priv.length === 1 ? 'it' : 'them'} in a private cache that is never exported, published or committed. Download them, or keep the links?”</p>
+    <div class="actions"><button class="linkbtn" id="dl"><b>Download them</b></button><button class="linkbtn" id="keep">Keep links</button></div><div style="color:var(--dim);font-size:12.5px">You can remove downloaded images later; the board keeps every link and credit.</div></div>
+    <div class="links">${refs.map(s => `<div class="row"><div><span class="no">${s.n}</span><b>${esc(s.cite)}</b><div class="n2">${esc(s.title)}</div>${useGrid(s.use)}</div><div class="n2" style="text-align:right">${s.ref ? `<a href="${esc(s.ref)}" target="_blank" rel="noopener">View source</a>` : ''}</div></div>`).join('')}</div>`,
+    bind: el => { el.querySelector('#dl').onclick = () => confirmBox(`<b>Ask your assistant</b><p style="color:var(--mid)">This page downloads nothing. Ask your assistant to put the reference images on the board: it lists them with their licences, asks you, downloads the ones you pick into <code>dossier/photos/</code> with their credits, and makes the board again.</p>`);
+      el.querySelector('#keep').onclick = () => confirmBox(`<b>Links it is</b><p style="color:var(--mid)">Nothing is downloaded. The board keeps showing these links; you can ask for the images later.</p>`); } };
+}
+function removeDialog() {
+  const I = B.images;
+  return confirmBox(`<b>Remove the downloaded images?</b><p style="color:var(--mid)">This frees ${fmtMB(I.on_disk)} (${I.files} file${I.files === 1 ? '' : 's'} in <code>dossier/photos/</code>). The board keeps every credit, date, viewpoint and link, and you can download them again at any time.</p><p style="color:var(--mid)">This page cannot delete files. Ask your assistant, or run:</p><p><code>construct board &lt;project&gt; --remove-images</code></p>`);
+}
+function plansHtml() { return `<p class="lead">Drawings and maps. A plan may be traced only when it is public domain or openly licensed; reconstructions are cited, never traced.</p>${D.plans.length ? D.plans.map(p => `<div class="row"><div class="n1">${esc(p.cite || p.title)}</div><div class="n2">${esc(p.title)}${p.date ? `, ${esc(p.date)}` : ''}${p.scale ? `. ${esc(p.scale)}` : ''}</div>${useGrid(p.use)}${p.ref ? `<div class="n2"><a href="${esc(p.ref)}" target="_blank" rel="noopener">View the plan</a></div>` : ''}</div>`).join('') : '<p>The dossier names no plans.</p>'}`; }
+function openDataHtml(list) { return `<p class="lead">Maps, surface models and footprints you can import or trace, with what their licences ask of you.</p>${list.length ? list.map(o => `<div class="row"><div class="n1">${esc(o.title)}</div>${o.publisher || o.what ? `<div class="n2">${esc(o.publisher || '')}${o.date ? `, ${esc(o.date)}` : ''}. ${esc(o.what || '')}</div>` : ''}${o.format || o.crs ? `<div class="n2">${esc(o.format || '')}${o.crs ? `, ${esc(o.crs)}` : ''}</div>` : ''}${o.licence ? `<div class="n2">${esc(o.licence)}</div>` : ''}${useGrid(o.use)}${o.attribution || o.credit ? `<div class="n2">Credit: “${esc(o.attribution || o.credit)}”</div>` : ''}${o.ref ? `<div class="n2"><a href="${esc(o.ref)}" target="_blank" rel="noopener">View the data</a></div>` : ''}</div>`).join('') : '<p>No open data is named.</p>'}`; }
+
+/* ---------- the date bar ---------- */
+function dateBar(periods, photos, getCur, onPick) {
+  const ys = periods.map(p => p.year).filter(y => y != null);
+  const nowYear = Math.max(new Date().getFullYear(), ...photos.map(p => p.year || 0));
+  const events = periods.map(p => ({ y: p.kind === 'now' ? nowYear : (p.year ?? nowYear), lab: p.kind === 'now' ? 'now' : (p.date || p.label), p }));
+  const lo = Math.min(...events.map(e => e.y), ...photos.filter(p => p.year).map(p => p.year)), hi = nowYear;
+  const split = lo < 1700 && hi > 1780;
+  const tx = (y, w) => !split ? 24 + (y - lo) / Math.max(1, hi - lo) * (w - 48) : y < 1700 ? 24 + (y - lo) / Math.max(1, 1700 - lo) * (w * .2 - 48) : w * .2 + 24 + (y - 1780) / Math.max(1, hi - 1780) * (w * .8 - 48);
+  function draw() {
+    const w = $('#tl').clientWidth; if (!w) return;
+    let s = split ? `<line x1="16" y1="16" x2="${w * .2 - 8}" y2="16" stroke="#2a3a47"/><line x1="${w * .2 + 8}" y1="16" x2="${w - 16}" y2="16" stroke="#2a3a47"/><text x="${w * .2}" y="20" fill="#6d7f8b" font-size="12" text-anchor="middle">≈</text>`
+      : `<line x1="16" y1="16" x2="${w - 16}" y2="16" stroke="#2a3a47"/>`;
+    const cur = getCur();
+    let lastX = -99;
+    events.forEach(e => { const x = tx(Math.max(lo, Math.min(hi, e.y)), w), on = e.p.id === cur; s += `<line x1="${x}" y1="11" x2="${x}" y2="21" stroke="${on ? '#ffffff' : '#9fb1bd'}"/>`;
+      if (x - lastX >= 46) { lastX = x; const anchor = x < 80 ? 'start' : x > w - 80 ? 'end' : 'middle', lx = anchor === 'start' ? Math.max(4, x - 8) : anchor === 'end' ? Math.min(w - 4, x + 8) : x;
+        s += `<text x="${lx}" y="37" fill="${on ? '#ffffff' : '#9fb1bd'}" font-size="11.5" text-anchor="${anchor}">${esc(String(e.lab).slice(0, 26))}</text>`; } });
+    photos.forEach(ph => { if (ph.year == null) return; const x = tx(Math.max(lo, Math.min(hi, ph.year)), w); s += `<rect x="${x - 2}" y="14" width="4" height="4" fill="#3fd6f5"/>`; });
+    const e = events.find(e => e.p.id === cur); if (e) { const hx = tx(Math.max(lo, Math.min(hi, e.y)), w);
+      s += `<line x1="${hx}" y1="3" x2="${hx}" y2="27" stroke="#fff" stroke-width="1.5"/><circle cx="${hx}" cy="16" r="5" fill="#070b10" stroke="#fff" stroke-width="1.5"/>`; }
+    $('#tl').innerHTML = s;
+  }
+  $('#tl').addEventListener('pointerdown', ev => { const r = $('#tl').getBoundingClientRect(), x = ev.clientX - r.left, w = r.width;
+    let best = null; events.forEach(e => { const d = Math.abs(tx(Math.max(lo, Math.min(hi, e.y)), w) - x); if (!best || d < best.d) best = { d, e }; });
+    if (best) onPick(best.e.p.id); });
+  document.body.classList.add('dated');
+  return draw;
+}
+
+/* ======================================================================================
+   A construct (ordinary or historical), with its dossier when it has one
+   ====================================================================================== */
+async function constructSubject() {
+  const hist = !!B.historical;
+  const root = await loadModel(B.models[0]); scene.add(root);
+  root.updateMatrixWorld(true);
+  const full = new T.Box3().setFromObject(root), size = full.getSize(new T.Vector3());
+  UNIT.value = size.length() / 260;
+  claim(root, o => { const [n, c] = upFind(o, c => c.id && (c.certainty || c.certainty_axes)); if (!c) return null;
+    return { id: c.id, label: c.label || c.id, grade: lineGrade(c), c, node: n, history: c.history || null }; });
+  const all = [...parts.values()];
+  const rests = B.rests || {};
+  const bySrc = {}; all.forEach(p => (rests[p.id] || [p.c.source]).forEach(s => s && (bySrc[s] = bySrc[s] || []).push(p)));
+  const factBy = Object.fromEntries((B.facts || []).map(f => [f.key, f]));
+  all.forEach(p => p.tip = () => `<b>${esc(human(p.label))}</b><div class="s">${gword(p.grade)}${axesText(p.c) ? `: ${esc(axesText(p.c))}` : ''}</div>${p.history ? `<div class="s">${esc(human(p.history.state || 'surviving'))}${p.history.band_m != null ? `, ±${num(p.history.band_m)} m` : ''}</div>` : ''}<div class="s">${(rests[p.id] || []).slice(0, 3).map(s => `Source ${SRC[s]?.n ?? ''}: ${esc(srcName(s))}`).join('<br>')}</div>`);
+  const period = { cur: hist ? B.default : null, hyp: B.default_hypothesis || null };   // it opens on the default (THEN), as the page does
+  const shows = p => !hist || !p.history || ((p.history.periods || []).includes(period.cur) && (!p.history.hypothesis || p.history.hypothesis === period.hyp));
+  function applyPeriod() {
+    all.forEach(p => p.nodes.forEach(n => n.visible = shows(p)));
+    STATE.period = period.cur; STATE.hyp = period.hyp; document.body.dataset.period = period.cur || '';
+  }
+  const vis = () => all.filter(shows);
+  const count = g => vis().filter(p => p.grade === g).length;
+  // facts drawn as dimensions, with what the model measures when it differs
+  ann.dims = (B.dims || []).map((d, i) => ({ id: 'd' + i, key: d.key, a: V(d.a), b: V(d.b), off: V(d.off), m: d.m || 1, model: d.model, diff: d.diff, period: d.period, shown: d.shown,
+    text: d.diff ? `${num(d.value)} ${d.unit} documented, model ${(d.model / ({ m: 1, cm: .01, mm: .001 }[d.unit] || 1)).toFixed(d.unit === 'm' ? 2 : 0)}` : `${num(d.value)} ${d.unit}${SRC[factBy[d.key]?.source] ? ', ' + srcName(factBy[d.key].source) : ''}`,
+    visible() { return (this.shown || this.on) && (!hist || !this.period || this.period === period.cur); }, open: () => openFact(d.key) }));
+  ann.centre = full.getCenter(new T.Vector3());
+  function balloons() {
+    ann.balloons = [];
+    (B.sources || []).forEach(s => { const ps = (bySrc[s.id] || []).filter(shows); if (!ps.length) return;
+      const big = ps.map(p => [p, boxOf(p).getSize(new T.Vector3()).length()]).sort((a, b) => b[1] - a[1])[0][0];
+      ann.balloons.push({ id: s.id, label: String(s.n), at: boxOf(big).getCenter(new T.Vector3()), open: () => showTab('sources', s.id) }); });
+  }
+  // photographs, standing where they were taken
+  const photos = D ? D.photos : [];
+  ann.cams = photos.filter(ph => ph.stand && ph.stand.how !== 'above').map(ph => ({ i: ph.i, at: V(ph.stand.pos), aim: V(ph.stand.aim), visible() { return !hist || ph.period === period.cur; } }));
+
+  const R = B, hasD = !!D;
+  const lineKeys = ['measured', 'traced', 'supplied', 'analogy', 'reconstruction', 'inferred', 'decorative'].filter(g => all.some(p => p.grade === g));
+  const kindWord = hist ? (hasD ? 'Historical construct, with its dossier' : 'Historical construct') : 'Construct';
+  $('#kindword').textContent = kindWord;
+  function tb() {
+    const m = (B.measure || {})[hist ? period.cur : '*'];
+    const per = hist ? B.periods.find(p => p.id === period.cur) : null;
+    const nRef = (B.sources || []).filter(s => s.kind === 'reference_image').length;
+    const offDims = (B.dims || []).filter(d => d.diff && d.shown);
+    return [
+      { k: hist ? (hasD ? 'Historical construct and dossier' : 'Historical construct') : 'Construct', v: `<span class="t">${esc(B.title)}</span>${B.summary ? `<div style="color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:440px" title="${esc(B.summary)}">${esc(B.summary)}</div>` : ''}`, cls: 'wide' },
+      hist ? { k: 'Showing', v: `<span class="seg">${B.periods.map(p => `<button data-p="${esc(p.id)}" class="${p.id === period.cur ? 'on' : ''}">${esc(p.kind === 'then' ? 'As built' : p.kind === 'now' ? 'Today' : p.label)}</button>`).join('')}</span><div style="margin-top:4px;color:var(--mid)">${esc(per.date || per.label)}</div>` } : null,
+      { k: 'How sure', v: `<span title="${m ? `identity ${m.axes.identity}, size ${m.axes.size}, shape ${m.axes.shape}` : ''}">${m ? `${esc(m.grade)}, ${m.value.toFixed(2)} of 1` : 'not measured'}</span><br>${vis().length} parts: ${lineKeys.filter(count).slice(0, 3).map(g => `${count(g)} ${GRADES[g].word}`).join(', ')}${lineKeys.filter(count).length > 3 ? '…' : ''}${!hist && offDims.length ? `<br>Sizes match the documented figures except ${offDims.map(d => esc(d.label.toLowerCase())).join(', ')}.` : ''}`, cls: hist ? '' : 'wide' },
+      (B.hypotheses || []).length ? { k: 'Hypothesis', v: `<span class="seg">${B.hypotheses.map(h => `<button data-h="${esc(h.id)}" class="${h.id === period.hyp ? 'on' : ''}" title="${esc(h.label)}">${esc(String(h.label).split(/ [·(]/)[0])}</button>`).join('')}</span>`, cls: 'wide' } : null,
+      { k: 'Lines', v: legend(lineKeys, '', true).replace(/<\/div>$/, (photos.some(p => p.stand) ? `<i class="li"><svg viewBox="0 0 34 8"><path d="M4 4 L14 0.5 L14 7.5 Z" fill="none" stroke="#3fd6f5"/></svg><span>photo taken here</span></i>` : '') + '</div>'), cls: 'wide' },
+      { k: 'Revisions', v: `${R.rounds.length} round${R.rounds.length === 1 ? '' : 's'} of review${B.metrics && B.metrics.active_seconds ? `, ${Math.round(B.metrics.active_seconds / 60)} min` : ''}<br><button class="linkbtn" data-go="revisions">Revision table</button>` },
+      hasD ? { k: 'Evidence', v: `${B.sources.length} sources, ${B.facts.length} figures<br>${D.photos.length} photograph${D.photos.length === 1 ? '' : 's'}, ${D.plans.length} plan${D.plans.length === 1 ? '' : 's'}` }
+        : { k: 'Evidence', v: `${B.sources.length} sources, ${B.facts.length} facts<br>${(B.dims || []).length} drawn as dimensions` },
+      B.images.files ? { k: 'Images', v: B.images.on_page ? `${fmtMB(B.images.on_disk)} on this computer. <button class="linkbtn" id="rm">Remove</button>` : `Links only.`, cls: 'wide' }
+        : nRef ? { k: 'Reference images', v: `${nRef} linked, none downloaded. <button class="linkbtn" data-go="references">Put them on the board…</button>`, cls: 'wide' } : null,
+    ];
+  }
+  tbBinders = [el => {
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPeriod(b.dataset.p, true));
+    el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { period.hyp = b.dataset.h; refresh(); });
+    const rm = el.querySelector('#rm'); if (rm) rm.onclick = removeDialog;
+  }];
+  let drawScale = null;
+  function refresh() { applyPeriod(); balloons(); paint(); titleBlock(tb()); drawScale && drawScale(); }
+  function setPeriod(id, reframe) { if (!hist || !B.periods.some(p => p.id === id)) return; unstand(); period.cur = id; refresh(); if (reframe) home(); }
+  if (hist) drawScale = dateBar(B.periods, photos, () => period.cur, id => setPeriod(id, false));
+
+  function clear() { unstand(); focus = null; single = null; ann.balloons.forEach(b => b.on = false); ann.dims.forEach(d => d.on = false); ann.cams.forEach(c => c.on = false); paint(); }
+  function lightSource(id) { clear(); focus = new Set((bySrc[id] || []).map(p => p.id)); ann.balloons.forEach(b => b.on = b.id === id); paint(); }
+  function lightFacts(keys) {
+    clear(); const ks = new Set(keys);
+    focus = new Set(all.filter(p => (p.c.basis || []).some(k => ks.has(k))).map(p => p.id)); if (!focus.size) focus = null;
+    ann.dims.forEach(d => d.on = ks.has(d.key));
+    const d = ann.dims.find(d => d.on); if (d && hist && d.period && d.period !== period.cur) setPeriod(d.period, false);
+    paint();
+  }
+  function openFact(key) { showTab('facts'); const tr = [...document.querySelectorAll('#body tr[data-keys]')].find(t => t.dataset.keys.split(' ').includes(key)); if (tr) { tr.click(); tr.scrollIntoView({ block: 'center' }); } else lightFacts([key]); }
+  function openPart(p) {
+    if (p.isPhoto) return openPhoto(p.idx);
+    clear(); single = p.id; const rs = rests[p.id] || []; ann.balloons.forEach(b => b.on = rs.includes(b.id)); paint();
+    if (tabOn !== 'sources') showTab('sources');
+    const basis = (p.c.basis || []).map(k => factBy[k]).filter(Boolean);
+    push({ html: `<h2>${esc(human(p.label))}</h2><p>${gword(p.grade)}${axesText(p.c) ? `: ${esc(axesText(p.c))}` : ''}. ${esc(GRADES[p.grade]?.says || '')}.</p>
+      ${p.history ? `<p><b>In time:</b> ${esc(human(p.history.state || 'surviving'))}, present ${esc((p.history.periods || []).map(periodLabel).join(', ') || 'in no period')}${p.history.hypothesis ? `, under the hypothesis “${esc((B.hypotheses.find(h => h.id === p.history.hypothesis) || {}).label || p.history.hypothesis)}”` : ''}${p.history.band_m != null ? `; its size and place may be off by ±${num(p.history.band_m)} m` : ''}.</p>
+        ${(p.history.alternatives || []).length ? `<p><b>Others propose:</b> ${p.history.alternatives.map(a => `${esc(srcName(a.source))}${a.note ? ` (${esc(a.note)})` : ''}`).join('; ')}.</p>` : ''}` : ''}
+      ${p.c.analogy ? `<p><b>By analogy with</b> ${esc(SRC[p.c.analogy.of] ? srcName(p.c.analogy.of) : human(p.c.analogy.of))}, ${esc(String(p.c.analogy.strength || '').replace(/_/g, ' '))}.</p>` : ''}
+      ${basis.length ? `<h3>Sized by</h3>${basis.map(f => `<div class="row click" data-k="${esc(f.key)}"><div class="n1">${esc(f.label)}: ${esc(num(f.value))}${f.unit && f.unit.length < 6 ? ' ' + esc(f.unit) : ''}</div><div class="n2">${esc(srcName(f.source))}, ${gword(f.how)}</div></div>`).join('')}` : ''}
+      <h3>Rests on</h3>${sourcesHtml(rs.map(s => SRC[s]).filter(Boolean), rests)}`,
+      bind: el => { el.querySelectorAll('[data-s]').forEach(r => r.onclick = e => { if (e.target.tagName === 'A') return; showTab('sources', r.dataset.s); });
+        el.querySelectorAll('[data-k]').forEach(r => r.onclick = () => openFact(r.dataset.k)); } });
+  }
+  // standing where a photograph was taken
+  let saved = null;
+  function openPhoto(i) {
+    const ph = photos.find(p => p.i === i); if (!ph) return;
+    if (hist && ph.period) setPeriod(ph.period, false);
+    $('#ovcap').textContent = ph.credit;
+    clear(); ann.cams.forEach(c => c.on = c.i === i);
+    const stand = () => { if (!ph.stand) return; document.body.classList.add('standing'); ann.hide = true; saved = saved || { fov: camera.fov }; camera.fov = ph.stand.fov || 56; camera.updateProjectionMatrix(); flyTo(V(ph.stand.aim), V(ph.stand.pos), 1000); STATE.standing = i; };
+    if (ph.img) $('#overlay').style.backgroundImage = `url("${imgSrc(ph.img)}")`;
+    if (tabOn !== 'photos') showTab('photos');
+    push({ html: `<h2>${esc(pdate(ph))}${periodLabel(ph.period) ? `, ${esc(periodLabel(ph.period))}` : ''}</h2><p class="lead">${esc(ph.viewpoint || 'Viewpoint not recorded')}</p>
+      ${ph.img ? `<div class="big"><img src="${imgSrc(ph.img)}" alt=""></div>` : `<p>${ph.page ? `<a href="${esc(ph.page)}" target="_blank" rel="noopener">Open the picture's page</a>. ` : ''}<span style="color:var(--dim)">${esc(ph.state)}.</span></p>`}
+      <div class="credit">${esc(ph.credit)}${ph.shrunk ? '. Shown smaller than the downloaded file.' : ''}${ph.modified ? ` (${esc(ph.modified)})` : ''}</div>${useGrid(ph.use)}
+      <div class="actions">${ph.img && ph.stand ? `<button class="linkbtn" id="ovl">Lay it over the drawing</button>` : ''}<button class="linkbtn" id="leave">Back to the whole ${hist ? 'construct' : 'drawing'}</button></div>
+      ${ph.stand ? `<p style="color:var(--dim);font-size:12.5px">You are standing where it was taken (${esc(ph.stand.how)}, worked out from “${esc(ph.viewpoint)}”), and the drawing shows ${hist ? `the construct ${periodLabel(ph.period) === 'now' ? 'as it stands today' : 'as it stood then'}` : 'the construct'}. The viewpoint is approximate, so the overlay will not line up exactly.</p>` : `<p style="color:var(--dim);font-size:12.5px">${ph.drawing ? 'A drawing, not a view: it has no place to stand.' : 'Its viewpoint does not say where it was taken.'}</p>`}
+      ${(ph.shows || []).length ? `<h3>What it shows</h3>${ph.shows.map(s => `<div class="row">${esc(s[0].toUpperCase() + s.slice(1))}</div>`).join('')}` : ''}
+      <p class="foot">A photograph can confirm what survives. It can never verify a lost part.</p>`,
+      bind: el => { el.querySelector('#leave').onclick = () => { unstand(); home(); };
+        const o = el.querySelector('#ovl'); if (o) o.onclick = () => { const ov = $('#overlay'); const on = ov.style.display !== 'block'; ov.style.display = on ? 'block' : 'none'; o.textContent = on ? 'Hide the photograph' : 'Lay it over the drawing'; }; } });
+    stand();
+  }
+  function unstand() { if (!ann.hide) return; document.body.classList.remove('standing'); ann.hide = false; if (saved) { camera.fov = saved.fov; camera.updateProjectionMatrix(); saved = null; } $('#overlay').style.display = 'none'; STATE.standing = null; }
+
+  const nRef = (B.sources || []).filter(s => s.kind === 'reference_image').length;
+  const factTab = { id: 'facts', name: hasD || hist ? 'Figures' : 'Facts', count: B.facts.length, render: () => ({
+    html: `<p class="lead">${hasD || hist ? 'Every figure, each publication in its own column.' : 'The documented figures the construct is held to.'} ${(B.dims || []).length ? 'Those marked ⟷ are drawn as dimensions; click one to light it.' : ''}</p>${factTables(B.facts)}${tableNotes}`,
+    bind: el => bindTable(el, (keys, on) => on ? lightFacts(keys) : clear()) }) };
+  setTabs([
+    hist || hasD ? factTab : null,
+    hasD ? { id: 'photos', name: 'Photos', count: photos.length, render: () => {
+      const groups = hist ? B.periods.slice().reverse().map(p => [p, photos.filter(ph => ph.period === p.id)]).filter(([, l]) => l.length) : [[null, photos]];
+      return { html: `<p class="lead">${photos.some(p => p.stand) ? 'Each is placed on the drawing where it was taken. Click one to stand there.' : 'The dossier\'s pictures, with their credits.'}</p>
+        ${groups.map(([p, l]) => `${p ? `<h3>${esc(p.kind === 'now' ? 'Now' : p.kind === 'then' ? 'Then' : p.label)} (${l.length})</h3>` : ''}<div class="${l.some(x => x.img) ? 'photos' : ''}">${l.map(photoCard).join('')}</div>`).join('') || '<p>No pictures in the dossier.</p>'}
+        <p class="foot">${B.images.on_page ? `Downloaded with your permission: ${fmtMB(B.images.on_disk)} on this computer. <button class="linkbtn" id="rm2">Remove downloaded images</button>` : B.images.files ? 'Links only on this page.' : 'Links only: no picture is on disk. Every credit and link is kept.'}</p>`,
+        bind: el => { el.querySelectorAll('[data-ph]').forEach(x => x.onclick = e => { if (e.target.tagName === 'A') return; openPhoto(+x.dataset.ph); }); const r = el.querySelector('#rm2'); if (r) r.onclick = removeDialog; } }; } } : null,
+    hasD && D.plans.length ? { id: 'plans', name: 'Plans', count: D.plans.length, render: () => ({ html: plansHtml() }) } : null,
+    hasD && D.open_data.length ? { id: 'opendata', name: 'Open data', count: D.open_data.length, render: () => ({ html: openDataHtml(D.open_data) }) } : null,
+    { id: 'sources', name: 'Sources', count: B.sources.length, render: sel => ({
+      html: `<p class="lead">The numbers match the balloons on the drawing. Click a source to light the parts that rest on it.</p>${sourcesHtml(B.sources, rests)}`,
+      bind: el => { el.querySelectorAll('[data-s]').forEach(r => r.onclick = e => { if (e.target.tagName === 'A') return; el.querySelectorAll('.row').forEach(x => x.classList.remove('on')); r.classList.add('on'); lightSource(r.dataset.s); });
+        if (sel) { const r = el.querySelector(`[data-s="${CSS.escape(sel)}"]`); if (r) { r.classList.add('on'); r.scrollIntoView({ block: 'center' }); lightSource(sel); } } } }) },
+    hist || hasD ? null : factTab,
+    hasD && D.questions.length ? { id: 'questions', name: 'Questions', count: D.questions.length, render: () => ({ html: `<p class="lead">What the record does not settle, and who disagrees.</p>${questionsHtml(D.questions)}`,
+      bind: el => el.querySelectorAll('[data-src]').forEach(a => a.onclick = e => { e.preventDefault(); showTab('sources', a.dataset.src); }) }) } : null,
+    hist || B.check.state !== 'none' ? { id: 'check', name: 'Check', render: () => ({ html: checkHtml(B.check) }) } : null,
+    { id: 'parts', name: 'Parts', count: all.length, render: () => ({
+      html: `<p class="lead">How each part is known${hist ? ' (the parts of the period shown)' : ''}. Click a line to light those parts.</p>
+        ${lineKeys.filter(count).map(g => `<div class="row click" data-g="${g}"><div class="n1">${count(g)} ${esc(GRADES[g].word)}</div><div class="n2">${esc(GRADES[g].says)}</div></div>`).join('')}
+        <h3>Every part</h3><table class="ft"><tr><th>Part</th><th>Size</th><th>Shape</th><th>Source</th></tr>${vis().slice().sort((a, b) => a.id.localeCompare(b.id)).slice(0, 600).map(p => { const ax = p.c.certainty_axes || {}; const w = v => ({ verified: 'verified', traced: 'traced', user_supplied: 'supplied', analogy: 'analogy', inferred: 'inferred', decorative: 'decorative' }[v] || p.grade);
+          return `<tr class="click" data-p="${esc(p.id)}"><td>${esc(human(p.label))}</td><td class="cell" style="font-family:var(--sans)">${gword(w(ax.size || p.c.certainty))}</td><td class="cell" style="font-family:var(--sans)">${gword(w(ax.shape || p.c.certainty))}</td><td class="cell">${(rests[p.id] || []).slice(0, 2).map(s => SRC[s]?.n).join(', ')}</td></tr>`; }).join('')}</table>`,
+      bind: el => { el.querySelectorAll('[data-g]').forEach(r => r.onclick = () => { clear(); focus = new Set(vis().filter(p => p.grade === r.dataset.g).map(p => p.id)); paint(); });
+        el.querySelectorAll('[data-p]').forEach(r => r.onclick = () => { clear(); single = r.dataset.p; paint(); el.querySelectorAll('tr').forEach(x => x.classList.remove('on')); r.classList.add('on'); }); } }) },
+    { id: 'revisions', name: 'Revisions', count: R.rounds.length, render: () => ({ html: revisionsHtml(R) }) },
+    nRef ? { id: 'references', name: 'References', count: nRef, render: () => referencesPage() } : null,
+  ], hist || hasD ? 'facts' : 'sources');
+  function search(q) { clear(); if (!q) return; focus = new Set(vis().filter(p => (p.id + ' ' + p.label + ' ' + (rests[p.id] || []).join(' ') + ' ' + (p.c.role || '')).toLowerCase().includes(q)).map(p => p.id)); paint(); }
+  function home() { const b = new T.Box3(); vis().forEach(p => b.union(boxOf(p))); frame(b.isEmpty() ? full : b, new T.Vector3(-.95, .48, .85), .74, clearOfTb()); }
+  API = { openPart, openPhoto, search, home: () => { clear(); home(); }, clear, onResize: () => drawScale && drawScale(), setPeriod: id => setPeriod(id, true), lightSource, openFact };
+  refresh(); resize(); home();
+}
+
+/* ======================================================================================
+   A world: a tag per construct, each construct's own board on click
+   ====================================================================================== */
+async function worldSubject() {
+  const hist = !!B.historical;
+  const roots = [];
+  for (const m of B.models) { const r = await loadModel(m); r.userData.period = m.period; scene.add(r); r.updateMatrixWorld(true); roots.push(r); }
+  const plById = Object.fromEntries(B.placements.map(p => [p.id, p]));
+  const worldPhoto = (B.world_images || [])[0] || null;
+  $('#kindword').textContent = hist ? 'Historical world' : 'World';
+  const RANK = { records: 0, photographs: 1, request: 2 };
+  B.groups.sort((a, b) => (RANK[a.rests_on] - RANK[b.rests_on]) || (b.sources.length - a.sources.length));
+  const groupOf = {}; B.groups.forEach((g, i) => { g.no = i + 1; g.placements.forEach(id => groupOf[id] = g); });
+  roots.forEach((root, ri) => claim(root, o => { const [n, c] = upFind(o, c => c.placement); if (!c) return null; const [, part] = upFind(o, c => c.certainty || c.certainty_axes);
+    return { id: c.placement + '@' + ri, placement: c.placement, label: c.title, grade: part ? lineGrade(part) : 'inferred', node: n, root: ri, group: groupOf[c.placement] }; }));
+  const all = [...parts.values()];
+  const period = { cur: hist ? B.default : null };
+  const shows = p => !hist || roots[p.root].userData.period === period.cur;
+  const box0 = new T.Box3().setFromObject(roots[0]); UNIT.value = box0.getSize(new T.Vector3()).length() / 300;
+  const GRADEW = { 'Well documented': { col: '#eefcff', op: 1, pat: 0, word: 'well documented' }, 'Mostly documented': { col: '#3fd6f5', op: .9, pat: 0, word: 'mostly documented' },
+    'Partly reconstructed': { col: '#3fd6f5', op: .7, pat: 1, word: 'partly reconstructed' }, 'Mostly reconstructed': { col: '#8aa0b0', op: .75, pat: 3, word: 'mostly reconstructed' } };
+  GRADEW['not measured'] = { col: '#56697a', op: .7, pat: 3, word: 'not measured' };
+  const RESTS = { records: { col: '#eefcff', op: 1, pat: 0, word: 'records and pictures', short: 'records' }, photographs: { col: '#3fd6f5', op: .85, pat: 0, word: 'pictures only', short: 'pictures only' },
+    request: { col: '#8aa0b0', op: .75, pat: 3, word: 'your request only', short: 'request only' } };
+  const gradeOfGroup = g => (g.measure && GRADEW[g.measure.grade]) ? g.measure.grade : 'not measured';
+  const uniform = new Set(all.map(p => p.grade)).size === 1;
+  const sameGrade = new Set(B.groups.map(gradeOfGroup)).size === 1;
+  let lensName = sameGrade ? 'sources' : 'evidence';
+  lens = p => !p.group ? p.grade : lensName === 'evidence' ? GRADEW[gradeOfGroup(p.group)] : lensName === 'sources' ? RESTS[p.group.rests_on] : p.grade;
+  const rows = B.groups.map(g => ({ g, ps: () => all.filter(p => p.group === g && shows(p)) }));
+  rows.forEach(r => r.name = r.g.placements.length > 1 ? `${String(r.g.title).split(/[,(:]/)[0].trim()} (${r.g.placements.length})` : (plById[r.g.placements[0]]?.label || r.g.title || '').replace(' · ', ', '));
+  all.forEach(p => { const r = rows.find(r => r.g === p.group); if (!r) return; p.tip = () => `<b>${r.g.no}. ${esc(r.name)}</b><div class="s">${esc(measureText(r.g.measure))}</div><div class="s">${r.g.sources.length} sources, ${r.g.facts.length} facts, ${r.g.rounds.length} rounds</div>`; });
+  const boxR = r => { const b = new T.Box3(); r.ps().forEach(p => b.union(boxOf(p))); return b; };
+  ann.centre = box0.getCenter(new T.Vector3());
+  function balloons() {
+    ann.balloons = [];
+    rows.forEach(r => { const b = boxR(r); if (b.isEmpty()) return; const s = b.getSize(new T.Vector3());
+      const top = r.g.placements.length === 1 && s.x * s.z > 400 ? new T.Vector3(b.min.x + Math.min(8, s.x * .1), b.max.y, b.max.z - Math.min(8, s.z * .1)) : b.getCenter(new T.Vector3()).setY(b.max.y);
+      ann.balloons.push({ id: r.g.construct, label: String(r.g.no), at: top, reach: 34, name: r.name, open: () => openConstruct(r) }); });
+  }
+  const allInferred = all.every(p => p.grade === 'inferred');
+  const lensKey = { evidence: 'How well each construct is documented', sources: 'What each construct rests on', certainty: 'How parts are known' };
+  const lensLegend = () => lensName === 'certainty' ? legend([...new Set(all.map(p => p.grade))], uniform ? `All ${all.length.toLocaleString('en')} parts are ${GRADES[all[0].grade].word}: certainty alone cannot tell the constructs apart.` : '')
+    : `<div class="lt">${Object.entries(lensName === 'evidence' ? GRADEW : RESTS).filter(([k]) => B.groups.some(g => (lensName === 'evidence' ? gradeOfGroup(g) : g.rests_on) === k)).map(([, I]) => `<svg viewBox="0 0 34 8"><line x1="0" y1="4" x2="34" y2="4" stroke="${I.col}" stroke-width="1.4" ${I.pat === 3 ? 'stroke-dasharray="1.5 2.5"' : I.pat === 1 ? 'stroke-dasharray="5 3"' : ''}/></svg><span>${I.word}</span>`).join('')}</div>`;
+  const tbCells = () => [
+    { k: hist ? 'Historical world' : 'World', v: `<span class="t">${esc(B.title)}</span>${B.summary ? `<div style="color:var(--mid);max-width:440px">${esc(B.summary.length > 150 ? B.summary.slice(0, 147) + '…' : B.summary)}</div>` : ''}`, cls: 'wide' },
+    hist ? { k: 'Showing', v: `<span class="seg">${B.periods.map(p => `<button data-p="${esc(p.id)}" class="${p.id === period.cur ? 'on' : ''}">${esc(p.kind === 'then' ? 'As built' : p.kind === 'now' ? 'Today' : p.label)}</button>`).join('')}</span><div style="margin-top:4px;color:var(--mid)">${esc(B.periods.find(p => p.id === period.cur).label)}${B.periods.find(p => p.id === period.cur).date ? ', ' + esc(B.periods.find(p => p.id === period.cur).date) : ''}</div>` } : null,
+    { k: 'Built from', v: `${worldPhoto ? `One photograph${worldPhoto.licence ? ` (${esc(worldPhoto.licence)})` : ''}<br>` : ''}${B.placements.length} placements of ${B.groups.length} constructs${B.sources.length ? `<br>${B.sources.length} world source${B.sources.length === 1 ? '' : 's'}` : ''}<br><span style="color:var(--dim)">${(() => { const m = (B.measure || {})[hist ? period.cur : '*'] || Object.values(B.measure || {})[0]; return m ? `${esc(m.grade)}, ${m.value.toFixed(2)} of 1` : ''; })()}${allInferred ? `. Every size here is estimated${worldPhoto ? ' from that photograph' : ''}.` : ''}</span>` },
+    { k: 'Revisions', v: `${B.rounds.length} world round${B.rounds.length === 1 ? '' : 's'}<br><button class="linkbtn" data-go="revisions">Revision table</button>` },
+    { k: 'Lines show', v: `<span class="seg">${[['sources', 'Sources'], ['evidence', 'Evidence'], ['certainty', 'Certainty']].map(([k, w]) => `<button data-lens="${k}" class="${lensName === k ? 'on' : ''}">${w}</button>`).join('')}</span>` },
+    { k: lensKey[lensName], cls: 'wide', v: lensLegend() },
+  ];
+  tbBinders = [el => {
+    el.querySelectorAll('[data-lens]').forEach(b => b.onclick = () => { lensName = b.dataset.lens; paint(); titleBlock(tbCells()); });
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPeriod(b.dataset.p, true));
+  }];
+  let drawScale = null;
+  function applyPeriod() { roots.forEach(r => r.visible = !hist || r.userData.period === period.cur); STATE.period = period.cur; document.body.dataset.period = period.cur || ''; }
+  function refresh() { applyPeriod(); balloons(); paint(); titleBlock(tbCells()); drawScale && drawScale(); }
+  function setPeriod(id, reframe) { if (!hist || !B.periods.some(p => p.id === id)) return; period.cur = id; refresh(); if (reframe) home(); }
+  if (hist) drawScale = dateBar(B.periods, D ? D.photos : [], () => period.cur, id => setPeriod(id, false));
+  function clear() { focus = null; single = null; ann.balloons.forEach(b => b.on = false); paint(); }
+  function light(r) { clear(); focus = new Set(r.ps().map(p => p.id)); const b = ann.balloons.find(b => b.id === r.g.construct); if (b) b.on = true; paint(); }
+  function lightSource(id) { clear(); const pls = new Set(Object.entries(B.rests || {}).filter(([, s]) => s.includes(id)).map(([p]) => p)); focus = new Set(all.filter(p => pls.has(p.placement) && shows(p)).map(p => p.id)); paint(); }
+  function openConstruct(r) {
+    light(r); const b = boxR(r); if (!b.isEmpty()) frame(b, new T.Vector3(-.3, .35, .9), r.g.placements.length > 3 ? .9 : .55);
+    if (tabOn !== 'schedule') showTab('schedule');
+    const g = r.g, pl = plById[g.placements[0]] || {}, pv = pl.provenance || {};
+    push({ html: `<h2><span class="no">${g.no}</span>${esc(r.name)}</h2>
+      <p><b>How well documented:</b> ${esc(measureText(g.measure))}.${g.placements.length > 1 ? `<br><b>Placed:</b> ${g.placements.length} times.` : ''}${pv.position ? `<br><b>Where it stands:</b> ${esc(pv.position.certainty)}${pv.position.source ? ` (${esc(srcName(pv.position.source))})` : ''}${pv.position.band_m != null ? `, ±${num(pv.position.band_m)} m` : ''}.` : ''}${pl.note ? `<br><span style="color:var(--mid)">${esc(pl.note)}</span>` : ''}</p>
+      ${g.summary ? `<details><summary>The construct's own notes</summary><p>${esc(g.summary)}</p></details>` : ''}
+      ${g.thumb ? `<div class="big" style="margin-top:10px"><img src="${imgSrc(g.thumb)}" alt=""></div><div class="credit">The construct on its own</div>` : ''}
+      <h3>Sources (${g.sources.length})</h3>${g.sources.map(s => `<div class="row"><div class="n1">${esc(s.cite)}</div><div class="n2">${esc(restTitle(s))}</div><div class="n2"><span style="color:var(--dim)">${rightsSay(s)}</span>${s.ref ? ` <a href="${esc(s.ref)}" target="_blank" rel="noopener">View source</a>` : ''}</div></div>`).join('') || '<p>None recorded.</p>'}
+      <h3>Facts (${g.facts.length})</h3>${g.facts.length ? `<table class="ft">${g.facts.map(f => `<tr><td>${esc(f.label)}${f.note ? `<div class="n2">${esc(f.note)}</div>` : ''}</td><td class="cell ${typeof f.value === 'number' ? '' : 'txt'}">${esc(typeof f.value === 'number' ? num(f.value) : f.value)}${f.unit && typeof f.value === 'number' ? ' ' + esc(f.unit) : ''}</td></tr>`).join('')}</table>` : '<p>None recorded.</p>'}
+      ${revisionsHtml(g, true)}` });
+  }
+
+  setTabs([
+    { id: 'schedule', name: 'Constructs', count: rows.length, render: () => ({
+      html: `<p class="lead">The schedule of this world; the numbers match the tags on the drawing.</p>
+        <table class="ft"><tr><th>Construct</th><th style="text-align:left">Rests on</th><th style="text-align:left">Documented</th><th>Sources</th></tr>${rows.map(r => `<tr class="click" data-cp="${esc(r.g.construct)}"><td><span class="no">${r.g.no}</span>${esc(r.name)}</td><td style="text-align:left;white-space:normal;color:var(--mid)">${esc(RESTS[r.g.rests_on].short)}</td><td style="text-align:left;white-space:normal;color:var(--mid)">${esc(r.g.measure ? r.g.measure.grade.replace(/ (documented|reconstructed)$/, ' $1').toLowerCase() : 'not measured')}</td><td class="cell">${r.g.sources.length}</td></tr>`).join('')}</table>`,
+      bind: el => el.querySelectorAll('[data-cp]').forEach(tr => { const r = rows.find(r => r.g.construct === tr.dataset.cp); tr.onclick = () => openConstruct(r); tr.onmouseenter = () => light(r); tr.onmouseleave = () => clear(); }) }) },
+    B.sources.length ? { id: 'sources', name: 'Sources', count: B.sources.length, render: sel => ({ html: `<p class="lead">The world's own sources: where the constructs stand and what the ground is. Click one to light what rests on it.</p>${B.sources.map(s => `<div class="row click" data-s="${esc(s.id)}"><div style="display:flex"><span class="no">${s.n}</span><div><div class="n1">${esc(s.cite)}</div><div class="n2">${esc(s.title)}</div>${useGrid(s.use)}${s.ref ? `<div class="n2"><a href="${esc(s.ref)}" target="_blank" rel="noopener">View source</a></div>` : ''}</div></div></div>`).join('')}`,
+      bind: el => el.querySelectorAll('[data-s]').forEach(r => r.onclick = e => { if (e.target.tagName === 'A') return; el.querySelectorAll('.row').forEach(x => x.classList.remove('on')); r.classList.add('on'); lightSource(r.dataset.s); }) }) } : null,
+    worldPhoto ? { id: 'photo', name: 'The photograph', render: () => ({ html: `${worldPhoto.img ? `<div class="big"><img src="${imgSrc(worldPhoto.img)}" alt=""></div>` : `<p style="color:var(--dim)">${esc(worldPhoto.state)}.</p>`}<div class="credit">${esc(worldPhoto.credit)}${worldPhoto.page ? `, <a href="${esc(worldPhoto.page)}" target="_blank" rel="noopener">its page</a>` : ''}. It is kept beside the world.</div>${useGrid(worldPhoto.use)}${B.summary ? `<p class="lead" style="margin-top:12px">${esc(B.summary)}</p>` : ''}` }) } : null,
+    D && D.photos.length ? { id: 'photos', name: 'Photos', count: D.photos.length, render: () => ({ html: `<div class="${D.photos.some(p => p.img) ? 'photos' : ''}">${D.photos.map(photoCard).join('')}</div>` }) } : null,
+    D && D.questions.length ? { id: 'questions', name: 'Questions', count: D.questions.length, render: () => ({ html: questionsHtml(D.questions) }) } : null,
+    B.check.state !== 'none' ? { id: 'check', name: 'Check', render: () => ({ html: checkHtml(B.check) }) } : null,
+    { id: 'revisions', name: 'Revisions', count: B.rounds.length, render: () => ({ html: revisionsHtml(B) }) },
+  ], 'schedule');
+  function home() { const b = new T.Box3(); roots.forEach(r => { if (r.visible) b.expandByObject(r); }); frame(b, new T.Vector3(-.35, .62, .85), .95); }
+  API = { openPart: p => { const r = rows.find(r => r.g === p.group); r && openConstruct(r); }, home: () => { clear(); home(); }, clear, lightSource, setPeriod: id => setPeriod(id, true),
+    openConstruct: no => { const r = rows.find(r => r.g.no === no); r && openConstruct(r); }, onResize: () => drawScale && drawScale(),
+    search: q => { clear(); if (!q) return; const hit = rows.filter(r => JSON.stringify([r.name, r.g.sources, r.g.facts]).toLowerCase().includes(q)); focus = new Set(hit.flatMap(r => r.ps().map(p => p.id))); hit.forEach(r => { const b = ann.balloons.find(b => b.id === r.g.construct); if (b) b.on = true; }); paint(); } };
+  refresh(); resize(); home();
+}
+
+/* ======================================================================================
+   A dossier without a construct yet: the notes, and an empty sheet that says so
+   ====================================================================================== */
+function dossierSubject() {
+  $('#kindword').textContent = 'Historical dossier';
+  const e = $('#empty'); e.style.display = 'block';
+  e.innerHTML = `<b>No construct yet.</b><br>The drawing appears here once the construct is built from this dossier. Its figures, photographs, plans, open data and questions are in the notes.`;
+  titleBlock([
+    { k: 'Historical dossier', v: `<span class="t">${esc(B.title)}</span>`, cls: 'wide' },
+    { k: 'Evidence', v: `${B.sources.length} sources, ${B.facts.length} figures<br>${D ? D.photos.length : 0} photographs, ${D ? D.plans.length : 0} plans` },
+    B.images.files ? { k: 'Images', v: `${fmtMB(B.images.on_disk)} on this computer. <button class="linkbtn" id="rm">Remove</button>` } : null,
+  ]);
+  tbBinders = [el => { const rm = el.querySelector('#rm'); if (rm) rm.onclick = removeDialog; }]; bindTb($('#tb'));
+  setTabs([
+    { id: 'facts', name: 'Figures', count: B.facts.length, render: () => ({ html: `${B.notes.length ? `<p class="lead">${esc(B.notes.join(' '))}</p>` : ''}${factTables(B.facts)}${tableNotes}`, bind: el => bindTable(el) }) },
+    D ? { id: 'photos', name: 'Photos', count: D.photos.length, render: () => ({ html: `<div class="${D.photos.some(p => p.img) ? 'photos' : ''}">${D.photos.map(photoCard).join('') || '<p>No pictures in the dossier.</p>'}</div>` }) } : null,
+    D && D.plans.length ? { id: 'plans', name: 'Plans', count: D.plans.length, render: () => ({ html: plansHtml() }) } : null,
+    D && D.open_data.length ? { id: 'opendata', name: 'Open data', count: D.open_data.length, render: () => ({ html: openDataHtml(D.open_data) }) } : null,
+    { id: 'sources', name: 'Sources', count: B.sources.length, render: () => ({ html: sourcesHtml(B.sources, null) }) },
+    D && D.questions.length ? { id: 'questions', name: 'Questions', count: D.questions.length, render: () => ({ html: questionsHtml(D.questions), bind: el => el.querySelectorAll('[data-src]').forEach(a => a.onclick = ev => { ev.preventDefault(); showTab('sources'); }) }) } : null,
+    { id: 'check', name: 'Check', render: () => ({ html: checkHtml(B.check) }) },
+  ], 'facts');
+  API = { clear() {}, home() {} };
+  resize();
+}
+
+window.BOARD_DEBUG = () => ({ cam: camera.position.toArray().map(x => +x.toFixed(2)), target: controls.target.toArray().map(x => +x.toFixed(2)), fov: camera.fov, aspect: camera.aspect, box: new T.Box3().setFromObject(scene).min.toArray().concat(new T.Box3().setFromObject(scene).max.toArray()).map(x => +x.toFixed(1)) });
+window.BOARD_API = { tab: id => showTab(id), period: id => API.setPeriod && API.setPeriod(id), source: id => API.lightSource && API.lightSource(id),
+  photo: i => API.openPhoto && API.openPhoto(i), construct: no => API.openConstruct && API.openConstruct(no), fact: k => API.openFact && API.openFact(k), home: () => API.home && API.home() };
+(async () => {
+  try {
+    $('#title').textContent = B.title || 'Evidence board';
+    resize(); requestAnimationFrame(loop);
+    if (B.kind === 'world') await worldSubject();
+    else if (B.kind === 'construct') await constructSubject();
+    else dossierSubject();
+    $('#status').remove();
+    STATE.ready = true; document.body.dataset.ready = '1';
+  } catch (e) { STATE.error = String(e && e.message || e); $('#status').textContent = 'Could not load: ' + STATE.error; document.body.dataset.error = STATE.error; console.error(e); }
+})();
+})();
+</script>
+</body>
+</html>

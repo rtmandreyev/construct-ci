@@ -1,0 +1,395 @@
+"""The evidence board (board.py, viewer/board.html): what it reads, what it draws, what it never opens, and the page
+in a headless browser (skipped without one)."""
+
+import io
+import json
+import os
+import re
+import shutil
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from . import board, png, render, scene as scene_mod, studio
+from .__main__ import build_parser
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+CAPTURE = bool(render.find_browser()) and os.environ.get("HOLOGRAM_SKIP_CAPTURE") != "1"
+SECRET = 987.654321   # a held-out value: it must never reach a board
+
+
+def box(pid, size, at, cert="verified", source="survey", stage=0, **kw):
+    p = {"id": pid, "label": pid.replace("-", " "), "role": "structure", "shape": {"type": "box", "size": size},
+         "at": at, "certainty": cert, "source": source, "stage": stage}
+    p.update(kw)
+    return p
+
+
+def temple():
+    """A historical construct: a platform (measured), columns (two standing, two lost by analogy), a roof (lost,
+    a reconstruction) and a competing porch (two hypotheses)."""
+    parts = [box("platform", [12, 0.5, 6], [0, 0.25, 0], basis=["platform-length"]),
+             box("col-a", [1, 5, 1], [-5, 3, -2]), box("col-b", [1, 5, 1], [-5, 3, 2]),
+             box("col-c", [1, 5, 1], [5, 3, -2], cert="analogy", analogy={"of": "col-a", "strength": "same_building"},
+                 history={"state": "lost", "band_m": 0.05}),
+             box("col-d", [1, 5, 1], [5, 3, 2], cert="analogy", analogy={"of": "col-a", "strength": "same_building"},
+                 history={"state": "lost", "band_m": 0.05}),
+             box("roof", [12, 1, 6], [0, 6, 0], cert="inferred", source="proposal", stage=1,
+                 history={"state": "lost", "band_m": 0.3}),
+             box("porch-open", [2, 4, 2], [0, 2.5, 0], cert="inferred", source="proposal", stage=1,
+                 history={"state": "lost", "hypothesis": "open", "band_m": 0.4}),
+             box("porch-closed", [2, 4, 3], [0, 2.5, 0], cert="inferred", source="proposal", stage=1,
+                 history={"state": "lost", "hypothesis": "closed", "band_m": 0.4})]
+    for p in parts:
+        p.setdefault("history", {"state": "surviving"})
+    return {"format": "construct-scene", "version": 2, "id": "test-temple", "title": "Test temple", "units": "m",
+            "seed": 1, "subject": {"category": "architecture", "summary": "A small temple for the board's tests.",
+                                   "accuracy": "approximate", "synthetic": False},
+            "sources": [{"id": "survey", "kind": "report", "title": "Smith (2001), Survey of the test temple",
+                         "rights": "reference_only", "ref": "https://example.org/survey", "date": "2001"},
+                        {"id": "proposal", "kind": "reconstruction", "title": "Jones 2010: a proposed roof",
+                         "rights": "reference_only", "date": "2010"}],
+            "facts": [{"key": "platform-length", "value": 12.0, "unit": "m", "certainty": "verified", "source": "survey",
+                       "label": "Platform length", "about": "platform"},
+                      {"key": "platform-length-jones", "value": 12.4, "unit": "m", "certainty": "inferred",
+                       "source": "proposal", "quantity": "platform-length", "grade": "analogy",
+                       "note": "a proposed reconstruction", "label": "Platform length", "about": "platform"},
+                      {"key": "column-count", "value": 4, "unit": "count", "certainty": "verified", "source": "survey"}],
+            "parts": parts,
+            "history": {"periods": [{"id": "then", "label": "As built", "date": "c. 500 BC", "kind": "then"},
+                                    {"id": "now", "label": "Today", "kind": "now"}],
+                        "default": "then", "built": "c. 500 BC",
+                        "hypotheses": [{"id": "open", "label": "Open porch", "sources": ["proposal"], "confidence": "moderate"},
+                                       {"id": "closed", "label": "Closed porch", "sources": ["proposal"], "confidence": "low"}],
+                        "default_hypothesis": "open"},
+            "authoring": {"tier": "standard", "research": "done", "sources": ["survey", "proposal"],
+                          "rounds": [{"round": 1, "result": "baseline", "summary": "first draft"},
+                                     {"round": 2, "result": "kept", "summary": "columns fluted"}]}}
+
+
+def project(tmp, photos=True, calibration=False):
+    """A project folder: the scene, its dossier (photographs with credits, open questions, the held-out truth), the
+    build input and the held-out file."""
+    d = Path(tmp) / "temple"
+    (d / "dossier" / "photos").mkdir(parents=True)
+    (d / "build").mkdir()
+    (d / "heldout").mkdir()
+    s = temple()
+    (d / "scene.json").write_text(json.dumps(s), encoding="utf-8")
+    (d / "build" / "facts.json").write_text(json.dumps(s["facts"]), encoding="utf-8")
+    (d / "build" / "sources.json").write_text(json.dumps(s["sources"]), encoding="utf-8")
+    (d / "build" / "import-report.json").write_text(json.dumps({"held_out": 1, "truth_checks": 1}), encoding="utf-8")
+    (d / "heldout" / "holdout.json").write_text(json.dumps({"facts": [{"key": "secret", "value": SECRET}]}))
+    (d / "dossier" / "ground_truth.json").write_text(json.dumps({"checks": [{"key": "secret", "value": SECRET}]}))
+    (d / "dossier" / "facts.json").write_text(json.dumps(s["facts"] + [{"key": "secret", "value": SECRET,
+                                                                         "unit": "m", "source": "survey"}]))
+    (d / "dossier" / "open_questions.md").write_text(
+        "- [roof] How steep was the roof? Only Jones 2010 proposes a pitch (proposal).\n"
+        "- The survey predates the restoration (survey).\n", encoding="utf-8")
+    credits = []
+    if photos:
+        (d / "dossier" / "photos" / "west.png").write_bytes(png.encode_rows(8, 6, bytes([90, 120, 160] * 48)))
+        credits = [{"file": "photos/west.png", "page": "https://commons.wikimedia.org/wiki/File:West.png",
+                    "author": "A. Photographer", "licence": "CC BY-SA 4.0", "date": "2017-10-10",
+                    "viewpoint": "from the west, eye level"},
+                   {"file": "photos/old.jpg", "page": "https://example.org/old", "author": "B. Older",
+                    "licence": "Public domain", "date": "1853", "viewpoint": "looking SE"}]
+    (d / "dossier" / "photos" / "credits.json").write_text(json.dumps(credits), encoding="utf-8")
+    if calibration:
+        (d / "ground-truth").mkdir()
+        (d / "ground-truth" / "calibration.json").write_text(json.dumps({
+            "hypothesis": "open", "checked": 1, "inside": 1, "rate": 1.0, "unmapped": [],
+            "checks": [{"key": "platform-width", "truth": 6.02, "unit": "m", "construct": 6.0, "difference": -0.02,
+                        "band": 0.05, "inside": True, "blindness": "blind", "period": "then"}]}), encoding="utf-8")
+    return d
+
+
+def board_data(html):
+    m = re.search(r"window\.BOARD = (\{.*?\});\n", html, re.S)
+    return json.loads(m.group(1).replace("<\\/", "</"))
+
+
+class Words(unittest.TestCase):
+    def test_citations_are_short_and_mechanical(self):
+        self.assertEqual(board.cite({"id": "a", "title": "Dimitra Andrikou (2019), The Temple"}), "Andrikou 2019")
+        self.assertEqual(board.cite({"id": "w", "title": "Wikipedia: Volkswagen Type 2"}), "Wikipedia")
+        self.assertEqual(board.cite({"id": "penrose1888", "title": "An Investigation"}), "Penrose 1888")
+        self.assertEqual(board.cite({"id": "x", "author": "Francis Cranmer Penrose", "year": 1888, "title": "t"}),
+                         "Penrose 1888")
+        self.assertEqual(board.cite({"id": "x", "title": "t", "cite": "Powell 1905"}), "Powell 1905")
+
+    def test_what_a_licence_lets_you_do(self):
+        self.assertEqual(board.use_of("permitted", "CC BY-SA 4.0")["sa"], "yes")
+        self.assertEqual(board.use_of("reference_only")["trace"], "no")
+        self.assertEqual(board.use_of("public_domain")["commercial"], "yes")
+        self.assertEqual(board.use_of("permitted", "ODbL 1.0")["sa"], "data")
+        self.assertEqual(board.use_of(None, "")["trace"], "?")
+
+    def test_a_fact_in_plain_words(self):
+        r = board.fact_row({"key": "stylobate-width-stillwell-via-andrikou", "value": 21.58, "unit": "m",
+                            "source": "andrikou", "quantity": "stylobate-width", "note": "reported by Andrikou"}, {})
+        self.assertEqual(r["label"], "Stylobate width")
+        self.assertIn("via", r["flags"])
+        r = board.fact_row({"key": "x-andrikou", "value": 21.34, "unit": "m", "source": "andrikou", "grade": "analogy",
+                            "note": "upper bound", "label": "Stylobate width"}, {})
+        self.assertEqual((r["label"], r["how"]), ("Stylobate width", "reconstruction"))
+        self.assertTrue({"rec", "ub"} <= set(r["flags"]))
+
+    def test_where_a_photograph_was_taken(self):
+        b = {"min": [-5, 0, -3], "max": [5, 6, 3]}
+        w = board.stand("from the west, eye level", b)
+        self.assertLess(w["pos"][0], -5)
+        self.assertLess(w["pos"][1], 2)
+        self.assertGreater(board.stand("looking SE", b)["pos"][0], -99)
+        se = board.stand("looking SE", b)   # looking south-east: standing north-west
+        self.assertTrue(se["pos"][0] < 0 and se["pos"][2] < 0)
+        self.assertEqual(board.stand("Architectural floor plan (top)", b)["how"], "above")
+        self.assertIsNone(board.stand("Annotated cross-section", b))
+        self.assertIsNone(board.stand("", b))
+
+    def test_the_period_a_photograph_shows(self):
+        periods = [{"id": "then", "kind": "then", "date": "c. 540 BC"}, {"id": "now", "kind": "now"}]
+        self.assertEqual(board._photo_period(1853, periods), "now")   # no photograph shows 540 BC
+        self.assertEqual(board._photo_period(None, periods), "now")
+        between = periods[:1] + [{"id": "war", "kind": "between", "date": "1940-1945"}] + periods[1:]
+        self.assertEqual(board._photo_period(1943, between), "war")
+        self.assertEqual(board._photo_period(2017, between), "war")   # the latest begun by its date
+        self.assertEqual(board._photo_period(1900, between), "now")
+
+
+class Collect(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_a_historical_construct_with_its_dossier(self):
+        d = project(self.tmp.name)
+        data, blobs = board.collect(d)
+        self.assertEqual(data["kind"], "construct")
+        self.assertTrue(data["historical"])
+        self.assertEqual([p["id"] for p in data["periods"]], ["then", "now"])
+        self.assertEqual([h["id"] for h in data["hypotheses"]], ["open", "closed"])
+        self.assertEqual([s["n"] for s in data["sources"]], [1, 2])
+        self.assertEqual(data["sources"][0]["cite"], "Smith 2001")
+        self.assertIn("survey", data["rests"]["platform"])
+        self.assertEqual(set(data["measure"]), {"then", "now"})
+        self.assertEqual([r["round"] for r in data["rounds"]], [1, 2])
+        # one glTF export (gzipped) holds every period: its parts' extras say when each stands
+        self.assertEqual(len(data["models"]), 1)
+        self.assertIn(data["models"][0]["blob"], blobs)
+        # the fact is drawn where the model has its span (the platform, along x)
+        dim = next(x for x in data["dims"] if x["key"] == "platform-length")
+        self.assertEqual((dim["axis"], dim["model"], dim["diff"]), ("x", 12.0, False))
+        # the dossier: the photograph on disk is on the page, the other a link; questions in plain words
+        ph = data["dossier"]["photos"]
+        self.assertEqual(ph[0]["state"], "on the page")
+        self.assertEqual(ph[1]["state"], "missing")
+        self.assertEqual(ph[0]["period"], "now")
+        self.assertLess(ph[0]["stand"]["pos"][0], -6)   # from the west: x east, so west of it
+        q = data["dossier"]["questions"]
+        self.assertEqual((q[0]["about"], q[0]["question"]), ("roof", "How steep was the roof?"))
+        self.assertIn("proposal", q[0]["sources"])
+        self.assertIsNone(q[1]["question"])
+        # the check is sealed: only the import report's count
+        self.assertEqual(data["check"], {"state": "sealed", "held_out": 1, "truth_checks": 1, "no_holdout": None})
+
+    def test_the_held_out_truth_never_reaches_the_board(self):
+        d = project(self.tmp.name)
+        res = board.write(d, Path(self.tmp.name) / "b.html")
+        html = Path(res["page"]).read_text(encoding="utf-8")
+        self.assertNotIn(str(SECRET), html)
+        self.assertNotIn("secret", json.dumps(board_data(html)))
+        # a dossier with no construct and a ground truth shows no figures until the import has split them
+        bare = Path(self.tmp.name) / "bare"
+        shutil.copytree(d / "dossier", bare / "dossier")
+        data, _ = board.collect(bare)
+        self.assertEqual((data["kind"], data["facts"]), ("dossier", []))
+        self.assertTrue(any("import" in n for n in data["notes"]))
+
+    def test_the_check_once_calibrate_reported(self):
+        d = project(self.tmp.name, calibration=True)
+        data, _ = board.collect(d)
+        self.assertEqual(data["check"]["state"], "reported")
+        self.assertEqual(data["check"]["rows"][0]["truth"], 6.02)
+        self.assertEqual(data["check"]["file"], "ground-truth/calibration.json")
+
+    def test_a_page_that_fetches_nothing(self):
+        d = project(self.tmp.name)
+        res = board.write(d)
+        self.assertEqual(Path(res["page"]).resolve(), (d / "board.html").resolve())
+        html = Path(res["page"]).read_text(encoding="utf-8")
+        self.assertTrue(html.startswith("<!doctype html>"))
+        self.assertNotRegex(html, r"<script[^>]+src=|<link[^>]+href=|import\s*\(|importmap")
+        self.assertIn("var THREE_BUNDLE=", html)
+        self.assertIn("<title>Test temple · evidence board</title>", html)
+        self.assertEqual(res["photos_on_page"], 1)
+        self.assertEqual((res["check"], res["periods"]), ("sealed", ["then", "now"]))
+
+    def test_pictures_off_the_page_and_off_the_disk(self):
+        d = project(self.tmp.name)
+        data, blobs = board.collect(d, images=False)
+        self.assertFalse(any(k.startswith("img-") for k in blobs))
+        self.assertIn("--no-images", data["dossier"]["photos"][0]["state"])
+        res = board.remove_images(d)
+        self.assertEqual((res["removed"], res["files"]), (1, ["west.png"]))
+        self.assertTrue((d / "dossier" / "photos" / "credits.json").is_file())   # every link and credit stays
+        data, _ = board.collect(d)
+        ph = data["dossier"]["photos"][0]
+        self.assertEqual((ph["state"], ph["img"], ph["author"]), ("missing", None, "A. Photographer"))
+        self.assertEqual(ph["page"], "https://commons.wikimedia.org/wiki/File:West.png")
+
+    def test_an_ordinary_construct_and_a_world(self):
+        s = temple()
+        del s["history"]
+        for p in s["parts"]:
+            p.pop("history", None)
+        s["parts"] = [p for p in s["parts"] if not p["id"].startswith("porch")]
+        w = Path(self.tmp.name) / "w"
+        (w / "constructs" / "temple").mkdir(parents=True)
+        (w / "constructs" / "temple" / "scene.json").write_text(json.dumps(s), encoding="utf-8")
+        data, blobs = board.collect(w / "constructs" / "temple" / "scene.json")
+        self.assertFalse(data["historical"])
+        self.assertEqual(data["periods"], [])
+        self.assertNotIn("dossier", data)
+        self.assertEqual(data["check"], {"state": "none"})
+        world = {"format": "construct-world", "version": 1, "id": "w", "title": "Two temples",
+                 "placements": [{"id": "a", "construct": "constructs/temple/scene.json", "at": [0, 0, 0]},
+                                {"id": "b", "construct": "constructs/temple/scene.json", "at": [20, 0, 0]}]}
+        (w / "world.json").write_text(json.dumps(world), encoding="utf-8")
+        data, blobs = board.collect(w)
+        self.assertEqual(data["kind"], "world")
+        self.assertEqual(len(data["groups"]), 1)   # one construct placed twice: one tag
+        self.assertEqual(data["groups"][0]["placements"], ["a", "b"])
+        self.assertEqual(data["groups"][0]["rests_on"], "records")
+        self.assertEqual([m["period"] for m in data["models"]], [None])
+
+    def test_a_world_with_periods_has_a_drawing_for_each(self):
+        w = Path(self.tmp.name) / "w"
+        (w / "constructs" / "temple").mkdir(parents=True)
+        (w / "constructs" / "temple" / "scene.json").write_text(json.dumps(temple()), encoding="utf-8")
+        world = {"format": "construct-world", "version": 1, "id": "w", "title": "A temple then and now",
+                 "history": {"periods": [{"id": "then", "label": "As built", "date": "c. 500 BC", "kind": "then"},
+                                         {"id": "now", "label": "Today", "kind": "now"}], "default": "then"},
+                 "placements": [{"id": "t", "construct": "constructs/temple/scene.json", "at": [0, 0, 0]}]}
+        (w / "world.json").write_text(json.dumps(world), encoding="utf-8")
+        data, blobs = board.collect(w / "world.json")
+        self.assertTrue(data["historical"])
+        self.assertEqual([m["period"] for m in data["models"]], ["then", "now"])
+        self.assertLess(data["models"][1]["bytes"], data["models"][0]["bytes"])   # the lost parts are gone NOW
+
+    def test_the_research_steps_plain_words_are_part_of_a_scene(self):
+        s = temple()
+        self.assertEqual(scene_mod.validate(s), [])
+        s["facts"][0]["label"] = "x" * 121
+        self.assertTrue(any("label" in e for e in scene_mod.validate(s)))
+        s = temple()
+        s["sources"][0]["cite"] = "Smith 2001"
+        self.assertEqual(scene_mod.validate(s), [])
+
+
+class Command(unittest.TestCase):
+    def test_construct_board(self):
+        self.assertIn("board", studio.COMMANDS)
+        with tempfile.TemporaryDirectory() as tmp:
+            d = project(tmp)
+            out = io.StringIO()
+            args = build_parser().parse_args(["board", str(d), "--out", str(Path(tmp) / "x" / "b.html"),
+                                                     "--json", "--no-shrink"])
+            self.assertEqual(board.main(args, out), 0)
+            res = json.loads(out.getvalue())
+            self.assertTrue(Path(res["page"]).is_file())
+            self.assertEqual(res["kind"], "construct")
+            out = io.StringIO()
+            args = build_parser().parse_args(["board", str(Path(tmp) / "nothing")])
+            self.assertEqual(board.main(args, out), 2)
+
+    def test_every_surface_names_it(self):
+        from . import mcp_server
+        self.assertIn("construct board", mcp_server.INSTRUCTIONS)
+        self.assertIn("construct board", (HERE / "skill" / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("board=true", (ROOT / "hosts" / "hermes" / "construct" / "skills" / "construct" / "SKILL.md")
+                      .read_text(encoding="utf-8"))
+        self.assertIn("`board <project folder>", (ROOT / "scripts" / "hermes_submission" / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("construct board", (ROOT / "docs" / "HISTORICAL.md").read_text(encoding="utf-8"))
+        self.assertTrue((ROOT / "docs" / "BOARD.md").is_file())
+        from . import package
+        self.assertIn("board.py", package.RUNTIME_MODULES)
+        self.assertTrue({"board.html", "three-bundle.min.js"} <= set(package.VIEWER_FILES))
+
+    def test_the_bundle_is_the_plugins_own(self):
+        self.assertEqual((HERE / "viewer" / "three-bundle.min.js").read_bytes(),
+                         (ROOT / "hosts" / "hermes" / "three" / "three-bundle.min.js").read_bytes())
+        self.assertIn("three.js r180", (HERE / "viewer" / "three-bundle.min.js").read_text(encoding="utf-8")[:200])
+
+
+@unittest.skipUnless(CAPTURE, "needs a Chromium-family browser")
+class Page(unittest.TestCase):
+    """The board in a headless browser, as the mockup's shoot.py drove it: it loads, switches period, lights a
+    source and stands where a photograph was taken; its stills are not blank."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.d = project(cls.tmp.name)
+        cls.page = Path(board.write(cls.d, shrink=False)["page"])
+        cls.b = render.Browser(1280, 800, 1.0)
+
+    def setUp(self):   # each test opens the board afresh
+        self.b.call("Page.navigate", url=self.page.as_uri())
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            if self.b.evaluate("(document.body && (document.body.dataset.ready || document.body.dataset.error)) || ''"):
+                break
+            time.sleep(0.1)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.b.close()
+        cls.tmp.cleanup()
+
+    def state(self):
+        return self.b.evaluate("JSON.stringify(window.BOARD_STATE)")
+
+    def test_it_loads_on_the_default_period(self):
+        st = json.loads(self.state())
+        self.assertIsNone(st["error"])
+        self.assertTrue(st["ready"])
+        self.assertEqual((st["period"], st["hyp"], st["tab"]), ("then", "open", "facts"))
+        tabs = self.b.evaluate("[...document.querySelectorAll('#tabs button')].map(b => b.dataset.id).join(' ')")
+        self.assertEqual(tabs, "facts photos sources questions check parts revisions")
+        time.sleep(1.2)   # the camera flies to its first view
+        balloons = self.b.evaluate("document.querySelectorAll('#ann [data-b]').length")
+        self.assertEqual(balloons, 2)
+        self.assertIn("Platform length", self.b.evaluate("document.querySelector('#body').textContent"))
+
+    def test_the_period_buttons_switch_the_drawing(self):
+        self.b.evaluate("document.querySelector('#tb [data-p=\"now\"]').click(); 1")
+        time.sleep(0.2)
+        self.assertEqual(self.b.evaluate("document.body.dataset.period"), "now")
+        # NOW: the lost roof is hidden, and only the photograph of NOW stands on the drawing
+        self.assertIn("Today", self.b.evaluate("document.querySelector('#tb').textContent"))
+        self.b.evaluate("document.querySelector('#tb [data-p=\"then\"]').click(); 1")
+        time.sleep(0.2)
+        self.assertEqual(self.b.evaluate("document.body.dataset.period"), "then")
+
+    def test_a_source_lights_what_rests_on_it_and_a_photograph_is_stood_in(self):
+        self.b.evaluate("BOARD_API.tab('sources'); document.querySelector('#body [data-s=\"proposal\"]').click(); 1")
+        time.sleep(0.2)
+        self.assertEqual(self.b.evaluate("document.querySelector('#ann [data-b=\"proposal\"] circle').getAttribute('stroke')"),
+                         "#ffffff")
+        self.b.evaluate("BOARD_API.photo(0); 1")
+        time.sleep(1.4)
+        self.assertTrue(self.b.evaluate("document.body.classList.contains('standing')"))
+        self.assertEqual(self.b.evaluate("document.body.dataset.period"), "now")
+        self.assertIn("A. Photographer", self.b.evaluate("document.querySelector('#body').textContent"))
+        still = Path(self.tmp.name) / "photo.png"
+        self.b.shot(still)
+        self.assertGreater(still.stat().st_size, 20000)
+        self.b.evaluate("document.querySelector('#leave').click(); 1")
+        self.assertFalse(self.b.evaluate("document.body.classList.contains('standing')"))
+
+
+if __name__ == "__main__":
+    unittest.main()
