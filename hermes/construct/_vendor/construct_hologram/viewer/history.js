@@ -369,7 +369,7 @@
       document.body.setAttribute("data-hypothesis", state.hyp || "");
     }
     // a change of period keeps the camera where the viewer left it: the parts sink and rise in place (a view named
-    // after a period frames it only when the page is opened on it, ?view=now)
+    // after a period is the other way round: choosing it switches to its period and frames it, forView below)
     function keepCamera() {
       const tour = ((geo.animation || {}).camera || {}).tour || [];
       if (!holo.userCamera && (holo.viewSpec(holo.opt.view).fit === "current-period" ||
@@ -434,6 +434,17 @@
       periods: () => periods.map((p) => ({ id: p.id, label: p.label, date: p.date, kind: p.kind })),
       hypotheses: () => hyps.map((h) => ({ id: h.id, label: h.label, confidence: h.confidence })),
       period(id) { if (!periods.some((p) => p.id === id)) return false; setPeriod(id); return true; },
+      // a view chosen on the page (or by a host) that belongs to a period or a hypothesis shows it; the view frames
+      // it, so the camera is not kept. A period named in the address (?period=then) holds a capture there.
+      forView(id, instant) {
+        const per = periodOfView(id), hy = id && (hyps.find((h) => String(id).split("-").includes(h.id)) || {}).id;
+        if (instant && q.get("period")) return false;
+        let changed = false;
+        if (per && per !== state.period) { state.period = per; changed = true; }
+        if (hy && hy !== state.hyp) { state.hyp = hy; changed = true; }
+        if (changed) refresh(!!instant);
+        return changed;
+      },
       hypothesis(id) { if (!hyps.some((h) => h.id === id)) return false; setHyp(id); return true; },
       ghosts(on) { state.ghosts = on === undefined ? !state.ghosts : !!on; refresh(true); return state.ghosts; },
       fit: () => fitPeriod(),

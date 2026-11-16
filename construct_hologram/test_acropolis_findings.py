@@ -347,5 +347,71 @@ class WorldFromTheCommandLine(unittest.TestCase):   # finding 41
         self.assertIn("construct world new", mcp_server.INSTRUCTIONS)
 
 
+
+@unittest.skipUnless(__import__("construct_hologram.render", fromlist=["x"]).find_browser()
+                     and __import__("os").environ.get("HOLOGRAM_SKIP_CAPTURE") != "1",
+                     "needs a Chromium-family browser (HOLOGRAM_SKIP_CAPTURE=1 skips)")
+class ViewsOfAPeriodSwitchIt(unittest.TestCase):
+    """The world's "TODAY (2026)" view moved the camera and left the period on THEN: a view that belongs to a
+    period shows that period, from the views bar, a host (HOLO.view) and a capture (renderAt, ?view=)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from construct_hologram import render
+        cls.tmp = tempfile.TemporaryDirectory()
+        d = Path(cls.tmp.name)
+        write(d, "constructs/temple/scene.json", temple())
+        doc = {"format": "construct-world", "version": 1, "id": "view-probe", "title": "View probe",
+               "history": {"default": "then", "periods": [
+                   {"id": "then", "label": "438 BC", "date": "438 BC", "kind": "then"},
+                   {"id": "now", "label": "Today", "kind": "now"}]},
+               "presentation": {"views": [{"id": "then", "label": "438 BC", "target": "temple"},
+                                          {"id": "now", "label": "TODAY (2026)", "target": "temple"},
+                                          {"id": "close", "label": "Close", "target": "temple", "distance": 20}]},
+               "placements": [{"id": "temple", "construct": "constructs/temple/scene.json"}]}
+        path = write(d, "world.json", doc)
+        world.build(path, d / "build")
+        cls.page = (d / "build" / "construct.html").as_uri()
+        cls.browser = render.Browser(640, 400)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.tmp.cleanup()
+
+    def open(self, query):
+        self.browser.open(self.page + "?capture=1&motion=reduced" + query)
+
+    def period(self):
+        return self.browser.evaluate("document.body.getAttribute('data-period')")
+
+    def test_the_views_bar_switches_the_period(self):
+        self.open("")
+        self.assertEqual(self.period(), "then")
+        got = self.browser.evaluate("(() => { const b = [...document.querySelectorAll('.viewsbar button')]"
+                                    ".find((x) => x.textContent.trim().startsWith('TODAY')); if (!b) return 'none'; "
+                                    "b.click(); return 'clicked'; })()")
+        self.assertEqual(got, "clicked")
+        self.assertEqual(self.period(), "now")
+        self.browser.evaluate("HOLO.view('close')")          # a view of no period leaves it as it is
+        self.assertEqual(self.period(), "now")
+
+    def test_a_host_and_a_capture_switch_it(self):
+        self.open("")
+        self.assertTrue(self.browser.evaluate("HOLO.view('now')"))
+        self.assertEqual(self.period(), "now")
+        self.browser.evaluate("HOLO.renderAt(5, {view: 'then'})")
+        self.assertEqual(self.period(), "then")
+        self.open("&view=now")                                # a still or a film opened on the view
+        self.assertEqual(self.period(), "now")
+
+    def test_a_period_in_the_address_holds_a_capture(self):
+        self.open("&period=now")
+        self.browser.evaluate("HOLO.renderAt(5, {view: 'then'})")
+        self.assertEqual(self.period(), "now")
+        self.browser.evaluate("HOLO.view('then')")            # a choice on the page still switches
+        self.assertEqual(self.period(), "then")
+
+
 if __name__ == "__main__":
     unittest.main()

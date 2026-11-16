@@ -56,7 +56,8 @@ constructs and artwork with them. In Hermes, `construct_world` with `op: new` an
 
 A world's `presentation.views` name its own views (`{id, label, target, yaw, pitch, distance, cutaway}`; `target` is a
 placement or `placement/part-id`, such as a room's floor). The page lists them (in Hermes, the card's **Views…**) after the
-whole world and before each placement.
+whole world and before each placement. A view whose id is a period's (`now`, or `now-west`) shows that period too,
+on the page, from a host and in `review`, stills and films (a `--period` given to a capture holds it).
 
 The solid view cuts away what stands between the eye and a view's target only when the view looks into something:
 its target stands under another placement's part (a bench in a shed, a car under the pilotis), or its camera does

@@ -1805,7 +1805,7 @@ void main() {
       viewsBar.setAttribute("role", "toolbar");
       viewsBar.setAttribute("aria-label", "Views of " + geo.title);
       const pick = (id, b) => {
-        opt.view = id; holo.userCamera = null;
+        toView(id);
         [...viewsBar.children].forEach((x) => { if (!x.classList.contains("fold")) x.setAttribute("aria-pressed", String(x === b)); });
         kick();
       };
@@ -2310,12 +2310,19 @@ void main() {
     window.addEventListener("resize", () => { resize(); kick(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
 
+    // a view that belongs to a period (the world's "now", a construct's "then-andrikou") shows that period too, as
+    // the page opened on it does (?view=now); a period named in the address keeps a capture on it
+    function toView(id, instant) {
+      opt.view = id; holo.userCamera = null;
+      const h = window.HOLO && window.HOLO.history;
+      if (h && h.forView) h.forView(id, instant);
+    }
     const artLoads = holo.art.map((a) => a.loading).filter(Boolean);
     const ready = Promise.all(artLoads).then(() => { frame(); kick(); document.body.setAttribute("data-ready", "1"); });
     window.HOLO = {
       ready, hologram: holo,
       kick() { kick(); },   // draw again (an extra that changes what is shown: history.js)
-      renderAt(t, o) { o = o || {}; frozen = t; if (o.view) { opt.view = o.view; holo.userCamera = null; } if (o.mode) { opt.mode = o.mode; holo.opt.mode = o.mode; setUi(); }
+      renderAt(t, o) { o = o || {}; frozen = t; if (o.view) toView(o.view, true); if (o.mode) { opt.mode = o.mode; holo.opt.mode = o.mode; setUi(); }
         if (o.reduced !== undefined) { opt.reduced = o.reduced; holo.opt.reduced = o.reduced; holo.schedule = holo.buildSchedule(); }
         if (o.sheet !== undefined) opt.sheet = o.sheet;
         if (o.open !== undefined) { opt.open = o.open; holo.opt.open = o.open; }
@@ -2346,7 +2353,7 @@ void main() {
         return geo.world ? [builtin[0]].concat(own) : builtin.concat(own.filter((v) => !builtin.some((b) => b.id === v.id)));
       },
       view(id) { if (!(id === "hero" || ["front", "side", "back", "top", "three-quarter"].includes(id) || (geo.presentation.views || []).some((v) => v.id === id))) return false;
-        opt.view = id; holo.userCamera = null; kick(); return true; },
+        toView(id); kick(); return true; },
       // a world arranged by hand: on/off, the changes so far, put everything back; onArrange hears every change
       arrange: {
         set(on) { setArrange(on); return arrangeOn(); },

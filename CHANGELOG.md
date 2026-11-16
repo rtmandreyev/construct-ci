@@ -129,7 +129,9 @@ out and named, with the finishes allowed, and the rest of the world's map applie
 outline drawn at that ground, and the audit no longer calls it unsupported. `construct world new|place|move|remove|
 list|view|record|refresh|undo <folder>` assembles a world from the command line, on any host with a shell, each change
 checked before it is written; the skills and the MCP server's instructions say so. `print`, `kit` and `freecad` of a
-world say what to use instead; `video` of a world takes `--period`.
+world say what to use instead; `video` of a world takes `--period`. A view that belongs to a period (the world's
+"TODAY (2026)") switches to that period when chosen on the page or by a host, as it already did when a page or a
+capture opened on it; a period named in a capture's address holds.
 
 **Long runs stay small.** Once a round is recorded, `rounds record` turns its packet's renders and the renders of every
 checkpoint but the best round's into JPEG previews of the same base name (longest side 800 px), with ffmpeg or the

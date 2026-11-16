@@ -679,7 +679,8 @@ hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on 
 
 - **Then and now are one toggle** (the period buttons, or N), and the camera stays where you left it. NOW is the
   ruin: lost parts drift down to their footprints and dissolve. THEN: their footprints trace in light, then they rise
-  and lock into place.
+  and lock into place. A view named after a period (`now`, `then-west`, a hypothesis's `then-andrikou`) switches to
+  it as it frames it, from the page's views, a host's menu, `review`, stills and films.
 - **The light view is the construct as it looks.** Every part is drawn in the standard Measured Light look,
   whatever its period or grade. The provenance view (P) shows how each is known: its colour (by analogy is
   chartreuse, deeper the closer its comparable) and archaeology's line convention (solid standing, dashed lost or
