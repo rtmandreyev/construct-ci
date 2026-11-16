@@ -635,7 +635,7 @@ async function constructSubject() {
     .map(ph => ({ i: ph.i, at: V(ph.stand.ground), aim: V([ph.stand.aim[0], ph.stand.ground[1], ph.stand.aim[2]]), visible() { return marksShown() && !STATE.standing; } }));
   STATE.markers = ann.cams.length;
 
-  const R = B, hasD = !!D;
+  const R = B, hasD = !!(D && D.folder);   // a dossier on disk (not only datasets among the sources)
   const lineKeys = ['measured', 'traced', 'supplied', 'analogy', 'reconstruction', 'inferred', 'decorative'].filter(g => all.some(p => p.grade === g));
   const kindWord = hist ? (hasD ? 'Historical construct, with its dossier' : 'Historical construct') : 'Construct';
   $('#kindword').textContent = kindWord;
@@ -650,9 +650,11 @@ async function constructSubject() {
       { k: 'How sure', v: `<span title="${m ? `identity ${m.axes.identity}, size ${m.axes.size}, shape ${m.axes.shape}` : ''}">${m ? `${esc(m.grade)}, ${m.value.toFixed(2)} of 1` : 'not measured'}</span><br>${vis().length} parts: ${lineKeys.filter(count).slice(0, 3).map(g => `${count(g)} ${GRADES[g].word}`).join(', ')}${lineKeys.filter(count).length > 3 ? '…' : ''}${!hist && offDims.length ? `<br>Sizes match the documented figures except ${offDims.map(d => esc(d.label.toLowerCase())).join(', ')}.` : ''}`, cls: hist ? '' : 'wide' },
       (B.hypotheses || []).length ? { k: 'Hypothesis', v: `<span class="seg">${B.hypotheses.map(h => `<button data-h="${esc(h.id)}" class="${h.id === period.hyp ? 'on' : ''}" title="${esc(h.label)}">${esc(String(h.label).split(/ [·(]/)[0])}</button>`).join('')}</span>`, cls: 'wide' } : null,
       { k: 'Lines', v: legend(lineKeys, '', true).replace(/<\/div>$/, (ann.cams.length ? `<i class="li"><svg viewBox="0 0 34 8"><path d="M4 4 L14 0.5 L14 7.5 Z" fill="none" stroke="${PAL.line}"/></svg><button class="linkbtn" id="marks">${marksShown() ? 'hide' : 'show'} where ${ann.cams.length} photo${ann.cams.length === 1 ? ' was' : 's were'} taken</button></i>` : '') + '</div>'), cls: 'wide' },
-      { k: 'Revisions', v: `${R.rounds.length} round${R.rounds.length === 1 ? '' : 's'} of review${B.metrics && B.metrics.active_seconds ? `, ${Math.round(B.metrics.active_seconds / 60)} min` : ''}<br><button class="linkbtn" data-go="revisions">Revision table</button>` },
-      hasD ? { k: 'Evidence', v: `${B.sources.length} sources, ${B.facts.length} figures<br>${D.photos.length} photograph${D.photos.length === 1 ? '' : 's'}, ${D.plans.length} plan${D.plans.length === 1 ? '' : 's'}` }
-        : { k: 'Evidence', v: `${B.sources.length} sources, ${B.facts.length} facts<br>${(B.dims || []).length} drawn as dimensions` },
+      R.rounds.length ? { k: 'Revisions', v: `${R.rounds.length} round${R.rounds.length === 1 ? '' : 's'} of review${B.metrics && B.metrics.active_seconds ? `, ${Math.round(B.metrics.active_seconds / 60)} min` : ''}<br><button class="linkbtn" data-go="revisions">Revision table</button>` } : null,
+      { k: 'Evidence', v: (() => { const n = (k, w) => k ? `${k} ${w}${k === 1 ? '' : 's'}` : ''; const line = a => a.filter(Boolean).join(', ');
+        const first = line([n(B.sources.length, 'source'), n(B.facts.length, hasD ? 'figure' : 'fact')]) || 'No sources or facts recorded';
+        const second = hasD ? line([n(D.photos.length, 'photograph'), n(D.plans.length, 'plan')]) : (B.dims || []).length ? `${B.dims.length} drawn as dimensions` : '';
+        return first + (second ? '<br>' + second : ''); })() },
       B.images.files ? { k: 'Images', v: B.images.on_page ? `${fmtMB(B.images.on_disk)} on this computer. <button class="linkbtn" id="rm">Remove</button>` : `Links only.`, cls: 'wide' }
         : nRef ? { k: 'Reference images', v: `${nRef} linked, none downloaded. <button class="linkbtn" data-go="references">Put them on the board…</button>`, cls: 'wide' } : null,
     ];
@@ -726,7 +728,7 @@ async function constructSubject() {
 
   const nRef = (B.sources || []).filter(s => s.kind === 'reference_image').length;
   const PG = B.part_groups || [];
-  const grouped = (hist || hasD) && PG.some(g => g.letter);
+  const grouped = (hist || hasD) && PG.filter(g => g.letter && g.facts).length >= 2;   // one group alone is no grouping
   function groupLine(g) { return `${g.facts} figure${g.facts === 1 ? '' : 's'}${g.disputed ? `, <span style="color:var(--conflict)">${g.disputed} disputed</span>` : ''}${g.unsettled ? `, ${g.unsettled} not settled` : ''}`; }
   function lightGroup(id) { const ps = (groupParts[id] || []).filter(shows); focus = ps.length ? new Set(ps.map(p => p.id)) : null; ann.balloons.forEach(b => b.on = b.id === 'g:' + id); paint(); }
   function openGroup(id) {
@@ -750,7 +752,7 @@ async function constructSubject() {
     bind: el => bindTable(el, (keys, on) => on ? lightFacts(keys) : clear()) }) };
   setTabs([
     hist || hasD ? factTab : null,
-    hasD ? { id: 'photos', name: 'Photos', count: photos.length, render: () => {
+    photos.length ? { id: 'photos', name: 'Photos', count: photos.length, render: () => {
       const groups = hist ? B.periods.slice().reverse().map(p => [p, photos.filter(ph => ph.period === p.id)]).filter(([, l]) => l.length) : [[null, photos]];
       return { html: `<p class="lead">${photos.some(p => p.stand) ? 'Each is placed on the drawing where it was taken. Click one to stand there.' : 'The dossier\'s pictures, with their credits.'}</p>
         ${groups.map(([p, l]) => `${p ? `<h3>${esc(p.kind === 'now' ? 'Now' : p.kind === 'then' ? 'Then' : p.label)} (${l.length})</h3>` : ''}<div class="${l.some(x => x.img) ? 'photos' : ''}">${l.map(photoCard).join('')}</div>`).join('') || '<p>No pictures in the dossier.</p>'}
@@ -773,7 +775,7 @@ async function constructSubject() {
           return `<tr class="click" data-p="${esc(p.id)}"><td>${esc(human(p.label))}</td><td class="cell" style="font-family:var(--sans)">${gword(w(ax.size || p.c.certainty))}</td><td class="cell" style="font-family:var(--sans)">${gword(w(ax.shape || p.c.certainty))}</td><td class="cell">${(rests[p.id] || []).slice(0, 2).map(s => SRC[s]?.n).join(', ')}</td></tr>`; }).join('')}</table>`,
       bind: el => { el.querySelectorAll('[data-g]').forEach(r => r.onclick = () => { clear(); focus = new Set(vis().filter(p => p.grade === r.dataset.g).map(p => p.id)); paint(); });
         el.querySelectorAll('[data-p]').forEach(r => r.onclick = () => { clear(); single = r.dataset.p; paint(); el.querySelectorAll('tr').forEach(x => x.classList.remove('on')); r.classList.add('on'); }); } }) },
-    { id: 'revisions', name: 'Revisions', count: R.rounds.length, render: () => ({ html: revisionsHtml(R) }) },
+    R.rounds.length ? { id: 'revisions', name: 'Revisions', count: R.rounds.length, render: () => ({ html: revisionsHtml(R) }) } : null,
     nRef ? { id: 'references', name: 'References', count: nRef, render: () => referencesPage() } : null,
   ], hist || hasD ? 'facts' : 'sources');
   function search(q) { clear(); if (!q) return; focus = new Set(vis().filter(p => (p.id + ' ' + p.label + ' ' + (rests[p.id] || []).join(' ') + ' ' + (p.c.role || '')).toLowerCase().includes(q)).map(p => p.id)); paint(); }
@@ -831,7 +833,7 @@ async function worldSubject() {
     { k: hist ? 'Historical world' : 'World', v: `<span class="t">${esc(B.title)}</span>${B.summary ? `<div style="color:var(--mid);max-width:440px">${esc(B.summary.length > 150 ? B.summary.slice(0, 147) + '…' : B.summary)}</div>` : ''}`, cls: 'wide' },
     hist ? { k: 'Showing', v: `<span class="seg">${B.periods.map(p => `<button data-p="${esc(p.id)}" class="${p.id === period.cur ? 'on' : ''}">${esc(p.kind === 'then' ? 'As built' : p.kind === 'now' ? 'Today' : p.label)}</button>`).join('')}</span><div style="margin-top:4px;color:var(--mid)">${esc(B.periods.find(p => p.id === period.cur).label)}${B.periods.find(p => p.id === period.cur).date ? ', ' + esc(B.periods.find(p => p.id === period.cur).date) : ''}</div>` } : null,
     { k: 'Built from', v: `${worldPhoto ? `One photograph${worldPhoto.licence ? ` (${esc(worldPhoto.licence)})` : ''}<br>` : ''}${B.placements.length} placements of ${B.groups.length} constructs${B.sources.length ? `<br>${B.sources.length} world source${B.sources.length === 1 ? '' : 's'}` : ''}<br><span style="color:var(--dim)">${(() => { const m = (B.measure || {})[hist ? period.cur : '*'] || Object.values(B.measure || {})[0]; return m ? `${esc(m.grade)}, ${m.value.toFixed(2)} of 1` : ''; })()}${allInferred ? `. Every size here is estimated${worldPhoto ? ' from that photograph' : ''}.` : ''}</span>` },
-    { k: 'Revisions', v: `${B.rounds.length} world round${B.rounds.length === 1 ? '' : 's'}<br><button class="linkbtn" data-go="revisions">Revision table</button>` },
+    B.rounds.length ? { k: 'Revisions', v: `${B.rounds.length} world round${B.rounds.length === 1 ? '' : 's'}<br><button class="linkbtn" data-go="revisions">Revision table</button>` } : null,
     { k: 'Lines show', v: `<span class="seg">${[['sources', 'Sources'], ['evidence', 'Evidence'], ['certainty', 'Certainty']].map(([k, w]) => `<button data-lens="${k}" class="${lensName === k ? 'on' : ''}">${w}</button>`).join('')}</span>` },
     { k: lensKey[lensName], cls: 'wide', v: lensLegend() },
   ];
@@ -871,7 +873,7 @@ async function worldSubject() {
     D && D.photos.length ? { id: 'photos', name: 'Photos', count: D.photos.length, render: () => ({ html: `<div class="${D.photos.some(p => p.img) ? 'photos' : ''}">${D.photos.map(photoCard).join('')}</div>` }) } : null,
     D && D.questions.length ? { id: 'questions', name: 'Questions', count: D.questions.length, render: () => ({ html: questionsHtml(D.questions) }) } : null,
     B.check.state !== 'none' ? { id: 'check', name: 'Check', render: () => ({ html: checkHtml(B.check) }) } : null,
-    { id: 'revisions', name: 'Revisions', count: B.rounds.length, render: () => ({ html: revisionsHtml(B) }) },
+    B.rounds.length ? { id: 'revisions', name: 'Revisions', count: B.rounds.length, render: () => ({ html: revisionsHtml(B) }) } : null,
   ], 'schedule');
   function home() { const b = new T.Box3(); roots.forEach(r => { if (r.visible) b.expandByObject(r); }); frame(b, new T.Vector3(-.35, .62, .85), .95); }
   API = { openPart: p => { const r = rows.find(r => r.g === p.group); r && openConstruct(r); }, home: () => { clear(); home(); }, clear, lightSource, setPeriod: id => setPeriod(id, true),

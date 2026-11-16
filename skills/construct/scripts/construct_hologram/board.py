@@ -819,7 +819,7 @@ def photographs(loc, box, periods, images, notes, cameras=None):
     """The dossier's photographs and drawings from photos/credits.json: credit, licence, what it lets you do, where
     it was taken (a camera on the drawing) and the period it shows; the picture itself only when it is on disk."""
     credits = _json(loc["credits"], []) if loc["credits"] else []
-    if not isinstance(credits, list):
+    if not credits or not isinstance(credits, list):   # a dossier without photographs (an older one, say)
         return []
     base = loc["credits"].parent
     out = []

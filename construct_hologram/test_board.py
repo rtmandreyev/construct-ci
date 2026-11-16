@@ -31,10 +31,10 @@ def temple():
     """A historical construct: a platform (measured), columns (two standing, two lost by analogy), a roof (lost,
     a reconstruction) and a competing porch (two hypotheses)."""
     parts = [box("platform", [12, 0.5, 6], [0, 0.25, 0], basis=["platform-length"]),
-             box("col-a", [1, 5, 1], [-5, 3, -2]), box("col-b", [1, 5, 1], [-5, 3, 2]),
-             box("col-c", [1, 5, 1], [5, 3, -2], cert="analogy", analogy={"of": "col-a", "strength": "same_building"},
+             box("column-a", [1, 5, 1], [-5, 3, -2]), box("column-b", [1, 5, 1], [-5, 3, 2]),
+             box("column-c", [1, 5, 1], [5, 3, -2], cert="analogy", analogy={"of": "column-a", "strength": "same_building"},
                  history={"state": "lost", "band_m": 0.05}),
-             box("col-d", [1, 5, 1], [5, 3, 2], cert="analogy", analogy={"of": "col-a", "strength": "same_building"},
+             box("column-d", [1, 5, 1], [5, 3, 2], cert="analogy", analogy={"of": "column-a", "strength": "same_building"},
                  history={"state": "lost", "band_m": 0.05}),
              box("roof", [12, 1, 6], [0, 6, 0], cert="inferred", source="proposal", stage=1,
                  history={"state": "lost", "band_m": 0.3}),
@@ -403,6 +403,30 @@ class Collect(unittest.TestCase):
         self.assertEqual(scene_mod.validate(s), [])
 
 
+class EveryShippedExample(unittest.TestCase):
+    """Older constructs and worlds (1.2 and 1.3 era) make a board with what they have: sources and facts from the
+    scene, no timeline without periods, no photograph or marker without a dossier, never an invented figure."""
+
+    def test_every_example_and_world_makes_a_board(self):
+        ex = ROOT / "examples"
+        targets = [d / "scene.json" for d in sorted(ex.iterdir()) if (d / "scene.json").is_file()]
+        targets += [d / "world.json" for d in sorted((ex / "worlds").iterdir()) if (d / "world.json").is_file()]
+        self.assertGreater(len(targets), 40)
+        for target in targets:
+            with self.subTest(example=target.parent.name):
+                data, blobs = board.collect(target, images=False, shrink=False)
+                self.assertIn(data["kind"], ("construct", "world"))
+                self.assertTrue(data["models"] and all(m["blob"] in blobs for m in data["models"]))
+                if not data["periods"]:
+                    self.assertEqual(data["stops"], [])
+                photos = (data.get("dossier") or {}).get("photos") or []
+                self.assertEqual(photos, [] if not (target.parent / "dossier").is_dir() else photos)
+                scene = json.loads(target.read_text(encoding="utf-8"))
+                if data["kind"] == "construct":   # every fact on the board is the scene's own
+                    self.assertEqual({f["key"] for f in data["facts"]}, {f["key"] for f in scene.get("facts") or []})
+                    self.assertEqual([s["id"] for s in data["sources"]], [s["id"] for s in scene.get("sources") or []])
+
+
 class Command(unittest.TestCase):
     def test_construct_board(self):
         self.assertIn("board", studio.COMMANDS)
@@ -486,7 +510,8 @@ class Page(unittest.TestCase):
         self.assertEqual(tabs, "facts photos sources questions check parts revisions")
         time.sleep(1.2)   # the camera flies to its first view
         balloons = self.b.evaluate("document.querySelectorAll('#ann [data-b]').length")
-        self.assertEqual(balloons, 2)
+        self.assertEqual(balloons, 3)   # the groups, lettered: Platform, Columns, Roof
+        self.assertEqual(self.b.evaluate("[...document.querySelectorAll('#ann [data-b] text')].map(t => t.textContent).filter(s => s.length === 1).join('')"), "ABC")
         self.assertIn("Platform", self.b.evaluate("document.querySelector('#body').textContent"))
         self.assertIn("2 figures, 1 disputed", self.b.evaluate("document.querySelector('#body').textContent"))
         self.b.evaluate("document.querySelector('#body [data-grp=\"platform\"]').click(); 1")

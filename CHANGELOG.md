@@ -161,7 +161,10 @@ compared it with in the rounds) or a scene view its viewpoint words name, fitted
 its field of view from the photograph's lens where the JPEG records one; a photograph's stop or marker stands there,
 with the picture one click from being laid over the drawing at the same scale, labelled an approximate viewpoint.
 Markers stand on the ground just outside the construct, show with the Photos tab or a toggle, and a photograph with
-no camera has none. The board's colours are the construct page's own, read from it when the board is made.
+no camera has none. The board's colours are the construct page's own, read from it when the board is made. Every
+shipped construct and world, and older 1.2/1.3 projects, make a board: with no dossier the sources and facts are the
+scene's, with no periods there is no timeline, with no photographs no marker, and a panel with nothing in it (no
+review rounds, no photographs) is left out rather than shown empty; a test builds one for every shipped example.
 
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
