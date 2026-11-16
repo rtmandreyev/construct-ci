@@ -76,12 +76,16 @@ def _child(folder, name):
 def build_dir(root, project, build=None):
     """The shown folder of one build (the newest when `build` is None), checked to lie inside <root>/shown."""
     folder = _project_folder(root, project)
-    if build is None:
-        builds = sorted(p.name for p in folder.iterdir() if p.is_dir() and BUILD.match(p.name))
+    if build is None:   # the newest construct page: an evidence board is shown in the chat, never as the project
+        builds = sorted(p.name for p in folder.iterdir() if p.is_dir() and BUILD.match(p.name) and not _is_board(p))
         if not builds:
             raise NotFound("no build yet")
         build = builds[-1]
     return _child(folder, build)
+
+
+def _is_board(folder):
+    return _read_json(Path(folder) / "card.json", {}).get("kind") == "board"
 
 
 def _read_json(path, default):
@@ -139,8 +143,8 @@ def project(root, name):
     """One project as the Constructs page shows it: its builds (newest first; a run's previews only until its final
     one), its kits, its files, and whether the scene changed since the newest build."""
     folder = _project_folder(root, name)
-    builds = [_card(b) for b in sorted((p for p in folder.iterdir() if p.is_dir() and BUILD.match(p.name)),
-                                       key=lambda p: p.name, reverse=True)]
+    builds = [_card(b) for b in sorted((p for p in folder.iterdir() if p.is_dir() and BUILD.match(p.name)
+                                        and not _is_board(p)), key=lambda p: p.name, reverse=True)]
     final_jobs = {b.get("job_id") for b in builds if not b.get("preview")}
     builds = [b for b in builds if not (b.get("preview") and b.get("job_id") in final_jobs)]
     kits_dir = folder / "kits"

@@ -423,6 +423,33 @@ class Plugin(unittest.TestCase):
         self.assertTrue(Path(b["page"]).resolve().is_relative_to(self.data.resolve()))
         self.assertEqual(sorted(p.name for p in src.parent.iterdir()), ["lamp.json"])   # nothing written beside it
 
+    def test_inspect_board_shows_the_evidence_board(self):
+        """construct_inspect board=true: the evidence board, shown in the chat like a build (no new tool), but never
+        the project's page or one of its builds on the Constructs page."""
+        props = self.ctx.tools["construct_inspect"]["schema"]["parameters"]["properties"]
+        self.assertEqual(props["board"]["type"], "boolean")
+        r = self.call("construct_start", {"example": "volkswagen-t1-samba"})
+        b = self.call("construct_inspect", {"project": r["project"], "board": True})
+        self.assertEqual((b["kind"], b["project"]), ("construct", r["project"]))
+        self.assertGreater(b["sources"], 0)
+        loader = media_paths(b)[0]
+        self.assertEqual(loader.name, "loader.html")
+        card = json.loads((loader.parent / "card.json").read_text(encoding="utf-8"))
+        self.assertEqual(card["kind"], "board")
+        self.assertIn("window.BOARD = ", html_of(self.api.view(self.data, r["project"], loader.parent.name)))
+        with self.assertRaises(Exception):   # no construct page yet: the board is not one
+            self.api.view(self.data, r["project"])
+        self.assertTrue(Path(r["project_dir"], "board.html").is_file())
+        built = self.call("construct_build", {"project": r["project"], "thumbnail": False})
+        row = self.api.project(self.data, r["project"])
+        self.assertEqual([x["build"] for x in row["builds"]], [built["build"]])
+        self.assertEqual(self.api.view(self.data, r["project"])["card"]["build"], built["build"])
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertRegex(js, r"MEDIA_TOOLS = \[[^\]]*'construct_inspect'")
+        # removing its pictures goes through construct_command, inside the project only
+        out = self.call("construct_command", {"argv": ["board", "/", "--remove-images"]})
+        self.assertIn("outside", json.dumps(out))
+
     def test_inspect_t1_reads_its_record(self):
         r = self.call("construct_start", {"example": "volkswagen-t1-samba"})
         self.assertTrue(Path(r["project_dir"], "scene.materials.json").is_file())
