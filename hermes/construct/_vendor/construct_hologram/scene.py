@@ -1537,6 +1537,27 @@ def _instances(part):
     return out
 
 
+def _oriented(mesh, xf):
+    """An instance's own box carried through its transform, as a corner and three edge vectors, when the transform
+    turns it off the axes (else None: its axis-aligned box is exact)."""
+    pts = [p for a, b, _ in mesh.lines for p in (a, b)] + [p for t in mesh.tris for p in t] + [p for p, _ in mesh.points]
+    if not pts:
+        return None
+    lo = [min(p[k] for p in pts) for k in range(3)]
+    hi = [max(p[k] for p in pts) for k in range(3)]
+    c0 = xf(tuple(lo))
+    edges = []
+    for k in range(3):
+        q = list(lo)
+        q[k] = hi[k]
+        e = xf(tuple(q))
+        edges.append([e[j] - c0[j] for j in range(3)])
+    tilted = any(sum(1 for x in e if abs(x) > 1e-6 * (abs(sum(abs(y) for y in e)) + 1e-12)) > 1 for e in edges)
+    if not tilted:
+        return None
+    return [_r(x) for x in list(c0) + edges[0] + edges[1] + edges[2]]
+
+
 def _local_mesh(shape, seed, fine=False):
     """A shape's mesh in its own frame. `fine` (a solid compile) smooths lofts between their
     sections and doubles the sides of round tubes; the hologram's lines are the same either way."""
@@ -1897,6 +1918,9 @@ def compile_scene(scene, solid=False):
                 lo = hi = list(xf((0.0, 0.0, 0.0)))
             joint = joint_of.get(part["id"], -1)
             inst = {"min": [_r(x) for x in lo], "max": [_r(x) for x in hi], "motion_slot": slot, "joint": joint}
+            obb = _oriented(mesh, xf)
+            if obb is not None:   # turned off the axes: its own box, for overlap checks (a diagonal wall)
+                inst["obb"] = obb
             if joint >= 0:
                 # where the copy reaches when fully open (its rest box carried through the chain)
                 corners = [_chain_apply(joints[joint], arts, (lo[0] if i & 1 else hi[0], lo[1] if i & 2 else hi[1],

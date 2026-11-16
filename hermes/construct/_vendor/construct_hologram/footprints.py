@@ -207,8 +207,41 @@ def _construct_plan(p, base_dir, resolver):
             "height": b["max"][1] - b["min"][1], "base": b["min"][1]}
 
 
+def ground_sampler(doc, base_dir, terrain, resolver=None):
+    """The height of a terrain placement's surface at (x, z) in the world, from its triangles (finding 40: buildings
+    on a measured slope floated over it or sank into it). Returns a function (x, z) -> y or None outside."""
+    from . import world as world_mod
+    if terrain not in {p.get("id") for p in doc.get("placements", [])}:
+        raise FootprintError("no placement %r to stand on (the terrain's placement id)" % terrain)
+    only = dict(doc, placements=[p for p in doc["placements"] if p.get("id") == terrain])
+    only.pop("animation", None)
+    g = world_mod.compile_world(only, str(base_dir), solid=True, resolver=resolver) if resolver else \
+        world_mod.compile_world(only, str(base_dir), solid=True)
+    F, tris = g["fills"], []
+    for i in range(0, len(F) - 14, 15):
+        tris.append(((F[i], F[i + 1], F[i + 2]), (F[i + 5], F[i + 6], F[i + 7]), (F[i + 10], F[i + 11], F[i + 12])))
+    if not tris:
+        raise FootprintError("placement %r has no surface to stand on" % terrain)
+
+    def at(x, z):
+        best = None
+        for a, b, c in tris:
+            d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+            if abs(d) < 1e-12:
+                continue
+            u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d
+            v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+            w = 1 - u - v
+            if min(u, v, w) < -1e-9:
+                continue
+            y = u * a[1] + v * b[1] + w * c[1]
+            best = y if best is None else max(best, y)   # the top surface, not a skirt below it
+        return best
+    return at
+
+
 def place(doc, base_dir, data, matches, source, band, certainty="verified", origin=None, yaw_offset=0.0,
-          resolver=None):
+          resolver=None, ground=None):
     """Place the matched placements on their footprints. Returns (the new world, a report)."""
     import copy
     doc = copy.deepcopy(doc)
@@ -240,6 +273,7 @@ def place(doc, base_dir, data, matches, source, band, certainty="verified", orig
                 rep["notes"].append("projected data: the world's origin is the first footprint's centre, data "
                                     "coordinates (%.3f, %.3f); pass --origin to set it" % origin)
     rep["origin"] = list(origin)
+    height_at = ground_sampler(doc, base_dir, ground, resolver) if ground else None
     for pid, fname in matches.items():
         p = by_id[pid]
         if "on" in p or "sky" in p:
@@ -290,6 +324,14 @@ def place(doc, base_dir, data, matches, source, band, certainty="verified", orig
                                "note": "the construct's plan matches footprint %s within the band" % fname}
         else:
             pv.pop("footprint", None)
+        if height_at is not None:   # it stands on the terrain: the lowest point of the surface under its footprint
+            hs = [h for h in (height_at(x, z) for x, z in list(poly) + [(cx, cz)]) if h is not None]
+            if hs:
+                at[1] = round(min(hs), 4)
+                p["ground"] = {"on": ground, "height_m": at[1],
+                               "note": "the lowest point of %s's surface under footprint %s" % (ground, fname)}
+            else:
+                rep["notes"].append("%s: footprint %s lies outside %s's surface; left at its height" % (pid, fname, ground))
         p["at"], p["yaw"], p["provenance"] = at, yaw, pv
         row = {"placement": pid, "footprint": fname, "at": at, "yaw": yaw, "area_m2": round(area, 2),
                "footprint_m": [round(length, 3), round(width, 3)], "construct_m": [round(own_len, 3), round(own_wid, 3)],
@@ -314,7 +356,8 @@ def add_source(doc, sid, title, ref=None, rights="permitted", licence=None):
 
 
 def place_file(world_path, data_path, matches, key=None, source=None, band=None, certainty="verified", origin=None,
-               yaw_offset=0.0, source_title=None, source_ref=None, rights="permitted", licence=None, resolver=None):
+               yaw_offset=0.0, source_title=None, source_ref=None, rights="permitted", licence=None, resolver=None,
+               ground=None):
     from . import world as world_mod
     doc = world_mod.load(world_path)
     if not matches:
@@ -325,7 +368,7 @@ def place_file(world_path, data_path, matches, key=None, source=None, band=None,
         raise FootprintError("the world has no source %r: add it, or pass --source-title (and --source-ref, --licence)" % source)
     data = read(data_path, key)
     doc, rep = place(doc, str(Path(world_path).parent), data, matches, source, band, certainty,
-                     tuple(origin) if origin else None, yaw_offset, resolver)
+                     tuple(origin) if origin else None, yaw_offset, resolver, ground)
     errs = world_mod.validate(doc)
     if errs:
         raise FootprintError("the placed world does not validate:\n" + "\n".join(errs))

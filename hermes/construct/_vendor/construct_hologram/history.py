@@ -103,6 +103,43 @@ def default_period(scene):
     return h.get("default") or then_id(scene) or (period_ids(scene) or [None])[-1]
 
 
+def _year(date):
+    """A period's date as a year (negative BC), or None: "c. 400 BC" -400, "after 44 BC" -44, "1900" 1900."""
+    import re
+    m = re.search(r"(\d{1,4})(?:\s*-\s*\d{1,4})?\s*(BCE|BC|B\.C\.)?", str(date or ""), re.I)
+    if not m:
+        return None
+    y = float(m.group(1))
+    return -y if m.group(2) else y
+
+
+def map_period(world_period, member, explicit=None):
+    """The member's period that a world period shows (finding 36): an explicit placement map first, then the same id,
+    then the same kind when the member has one of it (THEN, NOW), then the nearest date, else the member's default."""
+    import time as time_mod
+    ids = period_ids(member)
+    if not ids:
+        return None
+    wid = world_period.get("id")
+    if explicit and explicit.get(wid) in ids:
+        return explicit[wid]
+    if wid in ids:
+        return wid
+    kind = world_period.get("kind")
+    same = [p["id"] for p in periods(member) if kind and p.get("kind") == kind]
+    if len(same) == 1:
+        return same[0]
+    now = float(time_mod.localtime().tm_year)
+    wy = _year(world_period.get("date"))
+    if wy is None and kind == "now":
+        wy = now
+    dated = [(abs((_year(p.get("date")) if _year(p.get("date")) is not None else now) - wy), p["id"])
+             for p in periods(member) if _year(p.get("date")) is not None or p.get("kind") == "now"]
+    if wy is not None and dated:
+        return min(dated)[1]
+    return default_period(member)
+
+
 def default_hypothesis(scene):
     h = scene.get("history") or {}
     hs = [x.get("id") for x in h.get("hypotheses", []) if isinstance(x, dict)]
@@ -843,7 +880,8 @@ def placement_rank(p):
 
 def world_measure(doc, g, period=None, context=False):
     """The world's measure per axis (identity, size, shape, position), weighted by built volume, over the placements
-    standing in `period` and each construct's default period and hypothesis."""
+    standing in `period` and, in each, the parts its construct shows in that period (the world's period mapped to
+    the construct's own: finding 36), at its default hypothesis."""
     recs = {r["id"]: r for r in g["world"]["placements"]}
     from . import scene as scene_mod
     scoped = [gp for gp in g["parts"] if bool(gp.get("context")) == context and not gp.get("sky")]
@@ -860,7 +898,11 @@ def world_measure(doc, g, period=None, context=False):
             continue
         hist = gp.get("history")
         own = r.get("history") or {}
-        if hist and own.get("default") and own["default"] not in hist.get("periods", [own["default"]]):
+        ws = gp.get("world_state")
+        if ws is not None:   # the compiler's state of this part in each world period
+            if not ((ws.get("periods") or {}).get(period, ws) if period else ws)["present"]:
+                continue
+        elif hist and own.get("default") and own["default"] not in hist.get("periods", [own["default"]]):
             continue
         if hist and hist.get("hypothesis") and own.get("default_hypothesis") and hist["hypothesis"] != own["default_hypothesis"]:
             continue

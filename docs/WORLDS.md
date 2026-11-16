@@ -91,6 +91,30 @@ reach 1,000 km from the origin, and an optional `origin: {lat, lon}` ties the wo
     swing on their joints through `construct_joints.gd`.
   - **Blender:** the add-on imports a world (`.json`) with the usual build, open, metal and finish sliders.
 
+## From the command line
+
+`construct world <op> <folder>` does the same as Hermes' `construct_world` on any host with a shell (Claude Code,
+Codex, Antigravity, an MCP client's terminal, the Hermes skill's `scripts/cli.py`). The folder holds `world.json` and
+`constructs/`; each change is validated, compiled and audited before it is written (nothing is written when it would
+not be valid), and the world as it was is kept in `edits/`, so `undo` takes the last change back.
+
+```bash
+construct world new yard --title "The yard" --construct examples/garden-shed
+construct world place yard --construct examples/eames-lounge-chair --on garden-shed/floor-deck --at 1,0,0.5 --yaw 30
+construct world place yard --batch placements.json      # several at once: [{construct, id?, on?, at?, yaw?, ...}]
+construct world move yard --id eames-lounge-chair --at 1.4,0,0.6
+construct world list yard --id garden-shed               # the placements, the audit, and where things can stand
+construct world view yard --label "By the door" --target eames-lounge-chair --distance 3
+construct world record yard --approach '{"mode": "measured", "place": "Athens"}' --sources sources.json
+construct world refresh yard                              # the placed constructs copied in again from their sources
+construct world undo yard
+construct build yard/world.json --out yard/build
+```
+
+`--construct` takes a scene, a world.json (a world placed whole) or a folder holding one. `--period-map
+THEN=c540bc` says which of a member's own periods shows in a world period (left out: the same id, then the same
+kind, then the nearest date). `--json` prints the result for a program.
+
 ## In Hermes
 
 `construct_world` places, moves and removes constructs in a world from the chat, and shows each change live:

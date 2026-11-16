@@ -59,9 +59,9 @@
     if (W) {
       const r = recOf[p.placement] || {};
       if (period && r.periods && !r.periods.includes(period)) return false;
-      // Flattening locks every descendant's own period/hypothesis and all intermediate placements.
-      // Never compare a leaf's local period ids with its containing world's ids.
-      if (p.world_state) return p.world_state.present;
+      // Never compare a leaf's local period ids with its containing world's ids: a member follows the world's period through the mapping the compiler wrote (by id, kind or date)
+      if (p.world_state) return period && p.world_state.periods && p.world_state.periods[period]
+        ? p.world_state.periods[period].present : p.world_state.present;
       const own = r.history || {};
       if (h && own.default && h.periods && !h.periods.includes(own.default)) return false;
       if (h && h.hypothesis && own.default_hypothesis && h.hypothesis !== own.default_hypothesis) return false;
@@ -77,7 +77,8 @@
     if (W) {
       const r = recOf[p.placement] || {};
       if (period && r.periods && !r.periods.includes(period)) return false;
-      if (p.world_state) return p.world_state.ghost;
+      if (p.world_state) return period && p.world_state.periods && p.world_state.periods[period]
+        ? p.world_state.periods[period].ghost : p.world_state.ghost;
       hyp = (r.history || {}).default_hypothesis;
     }
     return !h.hypothesis || h.hypothesis === hyp;
@@ -147,16 +148,21 @@
     const lines = Array.from(this.allLines), y = this.ground + 0.002 * this.R;
     // each placement's outline seen from above: the hull of its own lines (it turns with the placement)
     const pts = {}, L = geo.lines;
+    // the outline of what the placement shows in the period the page opens on (a member follows the world's
+    // period); a placement absent from that period keeps the outline of its default state, hidden until it stands
+    const shows = (p) => present(p, state.period, state.hyp);
+    const standsNow = new Set(geo.parts.filter((p) => p.placement && shows(p)).map((p) => p.placement));
+    const outlined = (p) => standsNow.has(p.placement) ? shows(p) : present(p, null, null);
     for (let i = 0; i < L.length; i += 9) {
       const st = geo.styles[L[i + 6]], p = st && st[6] >= 0 ? geo.parts[st[6]] : null;
-      if (!p || p.sky || !p.placement || !present(p, null, null)) continue;
+      if (!p || p.sky || !p.placement || !outlined(p)) continue;
       (pts[p.placement] = pts[p.placement] || []).push([L[i], L[i + 2]], [L[i + 3], L[i + 5]]);
     }
     W.placements.forEach((r) => {
       if (!pts[r.id]) return;
       // Follow a part in the placement's own selected period, not an unowned environment style: an absent
       // placement must leave no outline behind. A lost part in a different hypothesis must not hide its outline.
-      const pi = geo.parts.findIndex((p) => p.placement === r.id && present(p, null, null));
+      const pi = geo.parts.findIndex((p) => p.placement === r.id && outlined(p));
       if (pi < 0) return;
       const pos = (r.provenance || {}).position;
       const kind = pos ? pos.certainty : "none";
@@ -168,9 +174,13 @@
       const hull0 = convexHull(pts[r.id]), m = 0.012 * this.R;
       const cx = hull0.reduce((s, p) => s + p[0], 0) / hull0.length, cz = hull0.reduce((s, p) => s + p[1], 0) / hull0.length;
       const hull = hull0.map(([x, z]) => { const d = Math.hypot(x - cx, z - cz) || 1; return [x + (x - cx) / d * m, z + (z - cz) / d * m]; });
+      // drawn at the placement's own base (a building on a terrain stands above the world's lowest ground)
+      const base = r.ground ? Math.min(...geo.parts.filter((p) => p.placement === r.id && outlined(p))
+        .flatMap((p) => p.instances.map((b) => b.min[1]))) : NaN;
+      const yr = isFinite(base) ? base + 0.002 * this.R : y;
       for (let i = 0; i < hull.length; i++) {
         const a = hull[i], c = hull[(i + 1) % hull.length];
-        lines.push(a[0], y, a[1], c[0], y, c[1], si, 0, 0.02);
+        lines.push(a[0], yr, a[1], c[0], yr, c[1], si, 0, 0.02);
       }
     });
     this.allLines = new Float32Array(lines);

@@ -334,7 +334,14 @@ The critic and the audit flag under-claims as hard as over-claims:
   world's date and placed in its THEN is flagged (`date`); the world's measure (identity, size, shape, position)
   and its claimed grade are checked as a construct's are.
 - A historical world assembles in order of evidence: surveyed placements first, then traced, then inferred.
-- Each placed historical construct shows its default period and hypothesis; its own parts keep their states.
+- **The world's period drives each placed construct's own** (1.4): in the world's THEN a placed ruin shows its own
+  THEN (its lost parts standing), in NOW its NOW, at its default hypothesis. Each world period is mapped to the
+  construct's periods: an explicit `period_map` on the placement first (`{"then": "as-built"}`), then the same
+  id, then the same kind when the construct has one of it (THEN, NOW), then the nearest date, else its default. A
+  plain world in between passes the period on. The viewer, the world's evidence measure (per period), its audit
+  (per period) and its exports (`--period`, and `video --period`) all follow the same mapping. Print, kit and
+  FreeCAD make one construct, not a world: print each member from its own project with the period the world shows
+  it in.
 
 ## From a dossier to a build
 
@@ -660,6 +667,11 @@ of all its vertices), each matched placement gets:
 Longitude and latitude go to local metres on the WGS84 ellipsoid around the world's origin (x east, z south).
 Projected data takes `--origin X Y` in its own coordinates (else the first footprint's centre, reported).
 
+On a hill, `--ground <terrain placement>` stands each building on that terrain member: its height is sampled from
+the terrain's surface under the footprint (the lowest of its corners and centre, so no corner floats), kept as the
+placement's `ground` ({on, height_m}), and the audit does not call it unsupported. Its outline on the page is drawn
+at that ground. A footprint outside the terrain keeps its height, and the report says so.
+
 ## The page
 
 A historical construct's page opens on one clean model: its default period (usually THEN) under its default
@@ -685,7 +697,7 @@ hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on 
   `"fit": "current-period"` to its `presentation.views[]` entry to fit only parts present in the selected period
   and hypothesis, excluding ghosts. For example: `{"id":"now", "yaw":31, "pitch":20, "fit":"current-period"}`.
   An optional string `target` restricts the fit to that part/placement; existing target-only views are unchanged.
-  World fits respect placement periods and each child's default period/hypothesis. A saved point camera or
+  World fits respect placement periods and each child's period as the world's period maps it. A saved point camera or
   `distance_m` cannot combine with `fit`. Empty selections retain the camera (a finite neutral initial fallback).
   The **FIT PERIOD** button, `HOLO.history.fit()` or `HOLO.action("fit-current-period")` explicitly reframes while
   preserving the looking direction. Selecting a fit view again also reframes; ordinary period/hypothesis toggles

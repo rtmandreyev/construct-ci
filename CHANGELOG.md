@@ -118,6 +118,19 @@ time alone still never does. A source a part counts only through a basis fact is
 part, not as defects, so it and `check --fit` agree. The skills say a critic with no workspace (an agentapi
 conversation) returns its JSON in its reply.
 
+**From the Acropolis fast test world.** A world's period now drives each placed construct's own: THEN and NOW on the
+world show the Parthenon whole and as the ruin, in the page, the audit, the evidence measure and every export. A
+placement's `period_map` chooses which of its periods shows in each world period; left out, the same id, then the same
+kind, then the nearest date. The overlap check runs per period (a THEN copy and a NOW copy at one spot do not overlap,
+and an overlap in one period says which) and with oriented boxes, so a turned building no longer collides with a
+neighbour its axis-aligned box only reaches. A member's finish rule that cannot be read (`"finish": "stone"`) is left
+out and named, with the finishes allowed, and the rest of the world's map applies. `construct footprints --ground
+<terrain>` stands each building on a terrain member, its height sampled from the surface under the footprint, its
+outline drawn at that ground, and the audit no longer calls it unsupported. `construct world new|place|move|remove|
+list|view|record|refresh|undo <folder>` assembles a world from the command line, on any host with a shell, each change
+checked before it is written; the skills and the MCP server's instructions say so. `print`, `kit` and `freecad` of a
+world say what to use instead; `video` of a world takes `--period`.
+
 **Long runs stay small.** Once a round is recorded, `rounds record` turns its packet's renders and the renders of every
 checkpoint but the best round's into JPEG previews of the same base name (longest side 800 px), with ffmpeg or the
 headless browser; every scene, answer, score, ledger, packet text and reference stays, and `compacted.json` keeps

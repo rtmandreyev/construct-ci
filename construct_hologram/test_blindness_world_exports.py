@@ -156,14 +156,15 @@ class SelectedWorldExports(LocalScratch):
             return ids, result, gltf
         return {s[2:] for s in out.read_text().splitlines() if s.startswith("o ")}, result, None
 
-    def test_glb_and_obj_select_world_period_but_not_child_period(self):
+    def test_glb_and_obj_select_world_period_and_it_drives_the_childs_period(self):
         child, doc, path = self.make_world()
         for fmt in ("glb", "obj"):
             for period in (None, "then", "now"):
                 with self.subTest(format=fmt, period=period):
                     ids, result, gltf = self.exported_ids(path, fmt, period)
                     placements = {"gone", "standing"} if period == "then" else {"standing"}
-                    expected = {p + "/" + pid for p in placements for pid in kept_parts(child, "now")}
+                    # the world's period drives the child's own (finding 36): THEN shows the child's THEN parts
+                    expected = {p + "/" + pid for p in placements for pid in kept_parts(child, period or "now")}
                     self.assertEqual(ids, expected)
                     self.assertEqual(result["parts"], len(expected))
                     self.assertEqual(result["placements"], len(placements))
@@ -185,8 +186,13 @@ class SelectedWorldExports(LocalScratch):
         path = self.d / "outer.json"
         path.write_text(json.dumps(outer))
         for fmt in ("glb", "obj"):
+            # the plain outer world shows the inner world's default (NOW), and so the child's NOW (finding 36)
             ids, _, _ = self.exported_ids(path, fmt)
-            self.assertEqual(ids, {"district/standing/" + pid for pid in ("stylobate", "col-standing", "col-lost", "roof-steep")})
+            self.assertEqual(ids, {"district/standing/" + pid for pid in ("stylobate", "col-standing")})
+            # in THEN the child's own default hypothesis (steep) decides which lost roof stands
+            ids, _, _ = self.exported_ids(inner_path, fmt, "then")
+            self.assertEqual({i for i in ids if i.startswith("standing/")},
+                             {"standing/" + pid for pid in ("stylobate", "col-standing", "col-lost", "roof-steep")})
 
     def test_selection_does_not_reposition_parts_after_removing_an_absent_support(self):
         child, doc, path = self.make_world()

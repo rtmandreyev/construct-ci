@@ -264,7 +264,8 @@ class BrowserFraming(LocalScratch):
         self.assertCamera(self.camera(), before)
         self.assertEqual(self.browser.evaluate("HOLO.hologram.framingBoxes('lost', true, true).length"), 0)
 
-    def test_world_placement_periods_and_child_default_period_and_hypothesis(self):
+    def test_world_placement_periods_drive_the_childs_period_whatever_its_default(self):
+        # the world's period drives each child's own (finding 36): its default no longer decides what a world shows
         for child_period in ("now", "then"):
             with self.subTest(child_period=child_period):
                 child = fixture()
@@ -273,19 +274,20 @@ class BrowserFraming(LocalScratch):
                 wd = world_fixture()
                 g = world.compile_world(wd, str(self.d))
                 self.assertEqual(g["presentation"]["views"][0]["fit"], "current-period")
-                child_ids = {"standing"} if child_period == "now" else {"standing", "lost", "alpha-roof"}
-                keep = {"standing/" + pid for pid in child_ids}
-                boxes = boxes_of(g, keep)
+                now_keep = {"standing/standing"}
+                then_ids = {"standing", "lost", "alpha-roof"}
+                then_keep = {"standing/" + pid for pid in then_ids}
+                boxes = boxes_of(g, now_keep)
                 self.open(self.page(g), "view=now&ghosts=1")
                 self.assertCamera(self.camera(), fitted(boxes))
                 self.assertContained(boxes)
                 self.browser.evaluate("HOLO.history.period('then')")
-                self.assertCamera(self.camera(), fitted(boxes))
+                self.assertCamera(self.camera(), fitted(boxes))   # a period switch keeps the camera
                 self.assertTrue(self.browser.evaluate("HOLO.history.fit()"))
-                both = keep | {"vanished/" + pid for pid in child_ids}
+                both = then_keep | {"vanished/" + pid for pid in then_ids}
                 self.assertCamera(self.camera(), fitted(boxes_of(g, both)))
                 self.browser.evaluate("HOLO.view('child-fit')")
-                self.assertCamera(self.camera(), fitted(boxes))
+                self.assertCamera(self.camera(), fitted(boxes_of(g, then_keep)))
                 # Existing saved world cameras still mean exactly their saved coordinates and metres.
                 self.browser.evaluate("HOLO.view('saved')")
                 self.assertCamera(self.camera(), {"target": [2, 3, 4], "dist": 7, "yaw": 11, "pitch": 9})

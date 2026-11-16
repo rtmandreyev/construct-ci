@@ -48,7 +48,7 @@ SKY_RENDER = 6.0              # a sky placement is drawn this many world radii a
 TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "presentation", "animation", "authoring",
        "sources", "history"}   # sources and history: historical worlds (docs/HISTORICAL.md)
 PLACEMENT = {"id", "construct", "label", "at", "yaw", "rotate", "scale", "on", "floating", "sky", "note",
-             "provenance", "periods"}
+             "provenance", "periods", "period_map", "ground"}
 SKY = {"diameter_m", "distance_m", "azimuth", "elevation", "spin", "of"}
 VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway", "fit"}
 MAX_VIEWS = 48
@@ -104,6 +104,12 @@ def validate(doc):
             continue
         for k in sorted(set(p) - PLACEMENT):
             err(w + "." + k, "unknown key (allowed: %s)" % ", ".join(sorted(PLACEMENT)))
+        gd = p.get("ground")
+        if gd is not None and not (isinstance(gd, dict) and isinstance(gd.get("on"), str) and set(gd) <= {"on", "height_m", "note"}):
+            err(w + ".ground", "expected {on: the terrain placement's id, height_m, note} (construct footprints --ground)")
+        pm = p.get("period_map")
+        if pm is not None and not (isinstance(pm, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in pm.items())):
+            err(w + ".period_map", "expected {world period id: the construct's period id}, e.g. {\"then\": \"as-built\"}")
         pid = p.get("id")
         if not _ident(pid):
             err(w + ".id", "expected a lowercase id (letters, digits, - _ .; at most 64)")
@@ -338,12 +344,16 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
         g = cache[key]
         xf, info = _placement_xf(p, g, out)
         span = weight[p["id"]] / total
+        from . import history
+        out.world_periods = history.periods(doc)   # the world's THEN and NOW drive each member's own periods
+        out.period_map = p.get("period_map")
+        out.world_default = history.default_period(doc) if history.periods(doc) else None
         _append(out, g, p["id"], xf, start[p["id"]], span, sky="sky" in p)
         rec = {"id": p["id"], "construct": p["construct"], "title": g["title"], "label": p.get("label", g["title"]),
                "subject": g.get("subject", {}), "at": [_r(x) for x in xf.t], "yaw": p.get("yaw", 0),
                "scale": _r(xf.s), "parts": len(g["parts"]), "kind": "world" if g.get("world") else "construct",
                "scene_sha256": g.get("scene_sha256"), **info}
-        for k in ("rotate", "on", "floating", "note", "sky", "provenance", "periods"):
+        for k in ("rotate", "on", "floating", "note", "sky", "provenance", "periods", "ground"):
             if k in p:
                 rec[k] = p[k]
         if g.get("history"):   # a historical construct: the period and hypothesis a world shows, and when it was built
@@ -446,29 +456,48 @@ def _pre(pid, s):
     return s if s is None else "%s/%s" % (pid, s)
 
 
-def _locked_state(g, part, records):
-    """A child's selected state, carried through flattening without reinterpreting leaf period ids.
-
-    Only the containing world's placement periods remain switchable. Each world placed inside it is
-    selected at its own default, as are leaf constructs; an absent ancestor can never become a ghost.
-    """
+def _locked_state(g, part, records, world_periods=(), explicit=None, world_default=None):
+    """A child's state, carried through flattening: at its own default (`present`, `ghost`), and in each period
+    (`periods`: {period id: {present, ghost}}). When the containing world has periods, the keys are the world's: its
+    THEN and NOW drive each member's own lost, restored and surviving parts, through history.map_period (finding 36:
+    a member was locked to its own default, so the world's NOW still showed the Parthenon whole). When it has none
+    (a plain world between), the keys are the member's own, carried up for the world above to map."""
     from . import history
     if g.get("world"):
         own = g["world"]
         locked = part.get("world_state")
         if not own.get("history") and locked is None:
             return None
-        period = history.default_period({"history": own.get("history")})
         rec = records[part["placement"]]
-        placed = period is None or rec.get("periods") is None or period in rec["periods"]
-        return {"present": placed and (locked is None or locked["present"]),
-                "ghost": placed and bool(locked and locked["ghost"])}
+        if own.get("history"):
+            inner = {"history": own.get("history")}
+        else:   # a plain world: the periods its members carried up
+            inner = {"history": {"periods": [{"id": k} for k in ((locked or {}).get("periods") or {})]}}
+
+        def at(q):
+            placed = q is None or rec.get("periods") is None or q in rec["periods"]
+            st = ((locked or {}).get("periods") or {}).get(q, locked) if q is not None else locked
+            return {"present": placed and (st is None or st["present"]), "ghost": placed and bool(st and st["ghost"])}
+        out = at(history.default_period(inner) if own.get("history") else None)
+        keys = world_periods or history.periods(inner)
+        if keys:
+            out["periods"] = {wp["id"]: at((history.map_period(wp, inner, explicit) if world_periods else wp["id"])
+                                           if history.period_ids(inner) else None) for wp in keys}
+            if world_default in out["periods"]:   # shown first: the world's own default, mapped
+                out.update(out["periods"][world_default])
+        return out
     if not g.get("history"):
         return None
-    period, hyp = history.default_period(g), history.default_hypothesis(g)
+    hyp = history.default_hypothesis(g)
     h = part.get("history") or {}
-    return {"present": history.in_state(g, part, period, hyp),
-            "ghost": h.get("state") == "lost" and (not h.get("hypothesis") or hyp is None or h["hypothesis"] == hyp)}
+    ghost = h.get("state") == "lost" and (not h.get("hypothesis") or hyp is None or h["hypothesis"] == hyp)
+    out = {"present": history.in_state(g, part, history.default_period(g), hyp), "ghost": ghost}
+    keys = world_periods or history.periods(g)
+    out["periods"] = {wp["id"]: {"present": history.in_state(
+        g, part, history.map_period(wp, g, explicit) if world_periods else wp["id"], hyp), "ghost": ghost} for wp in keys}
+    if world_default in out["periods"]:   # shown first: the world's own default, mapped
+        out.update(out["periods"][world_default])
+    return out
 
 
 def _append(out, g, pid, xf, start, span, sky=False):
@@ -525,7 +554,8 @@ def _append(out, g, pid, xf, start, span, sky=False):
         q = dict(p)
         q["id"] = _pre(pid, p["id"])
         q["placement"] = pid
-        locked = _locked_state(g, p, records)
+        locked = _locked_state(g, p, records, getattr(out, "world_periods", ()), getattr(out, "period_map", None),
+                               getattr(out, "world_default", None))
         if locked is not None:
             q["world_state"] = locked
         q["basis"] = [_pre(pid, x) for x in p.get("basis", [])]
@@ -546,6 +576,13 @@ def _append(out, g, pid, xf, start, span, sky=False):
             if "open_min" in b:
                 olo, ohi = xf.box(b["open_min"], b["open_max"])
                 nb["open_min"], nb["open_max"] = [_r(x) for x in olo], [_r(x) for x in ohi]
+            # the oriented box, carried through the placement (or made from the box, if the placement turns it)
+            ob = b.get("obb") or [b["min"][0], b["min"][1], b["min"][2], b["max"][0] - b["min"][0], 0, 0,
+                                  0, b["max"][1] - b["min"][1], 0, 0, 0, b["max"][2] - b["min"][2]]
+            c0 = xf.p(ob[0:3])
+            edges = [list(scene_mod._mul(xf.r, ob[3 + 3 * k:6 + 3 * k])) for k in range(3)]
+            if b.get("obb") or any(sum(1 for x in e if abs(x) > 1e-9) > 1 for e in edges):
+                nb["obb"] = [_r(x) for x in list(c0) + [v * xf.s for e in edges for v in e]]
             insts.append(nb)
         q["instances"] = insts
         if p.get("motion") is not None and isinstance(p["motion"], int):
@@ -708,46 +745,81 @@ def audit(doc, g):
     recs = {r["id"]: r for r in g["world"]["placements"]}
     # what takes up room: not the sky, and not a decorative cloud of points (motes, dust, a nebula's glow)
     solid = lambda p: not p.get("sky") and not (p.get("shape") == "points" and p.get("certainty") == "decorative")
-    boxes = {}
-    for p in g["parts"]:
-        if not solid(p):
-            continue
-        for b in p["instances"]:
-            lo, hi = boxes.setdefault(p["placement"], [list(b["min"]), list(b["max"])])
-            for k in range(3):
-                lo[k], hi[k] = min(lo[k], b["min"][k]), max(hi[k], b["max"][k])
-    parts_of = {}
-    for p in g["parts"]:
-        if solid(p):
-            parts_of.setdefault(p["placement"], []).extend((p["id"], b["min"], b["max"]) for b in p["instances"])
+    from . import history
+    world_periods = history.period_ids({"history": g["world"].get("history")}) if g["world"].get("history") else []
+
+    def stands(p, period):   # a part as the world shows it in a period (finding 37: overlap is checked per period)
+        r = recs.get(p["placement"]) or {}
+        if period is not None and r.get("periods") is not None and period not in r["periods"]:
+            return False
+        ws = p.get("world_state")
+        if ws is None:
+            return True
+        return ((ws.get("periods") or {}).get(period, ws) if period is not None else ws)["present"]
+
+    def gather(period, any_period=False):
+        bx, po = {}, {}
+        for p in g["parts"]:
+            if not solid(p):
+                continue
+            if any_period:   # the other checks: every part that stands in some period, as before
+                if world_periods and not any(stands(p, q) for q in world_periods):
+                    continue
+            elif not stands(p, period):
+                continue
+            for b in p["instances"]:
+                lo, hi = bx.setdefault(p["placement"], [list(b["min"]), list(b["max"])])
+                for k in range(3):
+                    lo[k], hi[k] = min(lo[k], b["min"][k]), max(hi[k], b["max"][k])
+                po.setdefault(p["placement"], []).append((p["id"], b["min"], b["max"], b.get("obb")))
+        return bx, po
+    boxes, parts_of = gather(None, any_period=True)
     ground = 0.0   # the world's ground plane (a construct's own foundations may go below it)
     # each placement's part boxes on a grid, so a box is tried only against those near it (a spruce's thousands of
     # ornaments against a market's stalls were millions of pairs)
     from .audit import BoxIndex
-    indexes = {}
 
-    def meeting(pid, lo, hi):   # the indices of placement pid's part boxes that meet (lo, hi)
-        if pid not in indexes:
-            indexes[pid] = BoxIndex([(blo, bhi) for _, blo, bhi in parts_of[pid]])
-        own = parts_of[pid]
-        return [i for i in indexes[pid].near(lo, hi) if _meets((lo, hi), (own[i][1], own[i][2]))]
-    hosts = {r["on"].split("/")[0] for r in recs.values() if r.get("on")}
-    ids = [r["id"] for r in g["world"]["placements"]]
-    for i, a in enumerate(ids):
-        if a not in boxes:
-            continue
-        for b in ids[i + 1:]:
-            if b not in boxes or a in hosts and recs[b].get("on", "").split("/")[0] == a or \
-                    b in hosts and recs[a].get("on", "").split("/")[0] == b:
-                continue   # a thing and what it stands on (a chair in its house) share space by design
-            A, B = boxes[a], boxes[b]
-            if not _meets(A, B):
+    def overlaps(bx, po):
+        indexes = {}
+
+        def meeting(pid, lo, hi, ob=None):   # placement pid's part boxes that meet (lo, hi): oriented where turned
+            if pid not in indexes:
+                indexes[pid] = BoxIndex([(blo, bhi) for _, blo, bhi, _ in po[pid]])
+            own = po[pid]
+            return [i for i in indexes[pid].near(lo, hi) if _meets((lo, hi), (own[i][1], own[i][2]))
+                    and (not (ob or own[i][3]) or _oriented_meet((lo, hi, ob), own[i][1:]))]
+        hosts = {r["on"].split("/")[0] for r in recs.values() if r.get("on")}
+        ids = [r["id"] for r in g["world"]["placements"]]
+        found = {}
+        for i, a in enumerate(ids):
+            if a not in bx:
                 continue
-            # their boxes cross; do their parts? (a scooter beside a shed shares the box of the shed's yard, not a wall)
-            pb = set(meeting(b, *A)) if b in parts_of else set()
-            hits = sum(1 for _, lo, hi in parts_of.get(a, []) if _meets((lo, hi), B) and pb.intersection(meeting(b, lo, hi)))
-            if hits:
-                add("overlap", a, "%s and %s overlap (%d of %s's parts run into %s's)" % (a, b, hits, a, b))
+            for b in ids[i + 1:]:
+                if b not in bx or a in hosts and recs[b].get("on", "").split("/")[0] == a or \
+                        b in hosts and recs[a].get("on", "").split("/")[0] == b:
+                    continue   # a thing and what it stands on (a chair in its house) share space by design
+                A, B = bx[a], bx[b]
+                if not _meets(A, B):
+                    continue
+                # their boxes cross; do their parts? (a scooter beside a shed shares the box of the shed's yard)
+                pb = set(meeting(b, *A)) if b in po else set()
+                hits = sum(1 for _, lo, hi, ob in po.get(a, []) if _meets((lo, hi), B) and pb.intersection(meeting(b, lo, hi, ob)))
+                if hits:
+                    found[(a, b)] = hits
+        return found, meeting
+    found, meeting = overlaps(boxes, parts_of)
+    ids = [r["id"] for r in g["world"]["placements"]]
+    if world_periods:   # each period on its own: a THEN copy and a NOW copy at one spot never overlap
+        found = {}
+        where = {}
+        for period in world_periods:
+            got, _ = overlaps(*gather(period))
+            for pair, hits in got.items():
+                found[pair] = max(found.get(pair, 0), hits)
+                where.setdefault(pair, []).append(period)
+    for (a, b), hits in found.items():
+        note = "" if not world_periods or len(where[(a, b)]) == len(world_periods) else " in %s" % ", ".join(where[(a, b)])
+        add("overlap", a, "%s and %s overlap%s (%d of %s's parts run into %s's)" % (a, b, note, hits, a, b))
     # a thing shares space with what it stands on (a chair in its house), but not with every part of it: a car
     # parked under a house must clear its columns. Each part's boxes against the host's, all but its support.
     for pid, r in recs.items():
@@ -756,7 +828,7 @@ def audit(doc, g):
             continue
         host, _, support = on.partition("/")
         A, hits = boxes[pid], []
-        for hid, lo, hi in parts_of.get(host, []):
+        for hid, lo, hi, _ in parts_of.get(host, []):
             if support and hid == on or not _meets((lo, hi), A):
                 continue
             if meeting(pid, lo, hi):
@@ -789,6 +861,9 @@ def audit(doc, g):
             notes.append("%s: in the sky at its real angular size (%.4g°)" % (pid, r.get("angular_deg", 0)))
             continue
         if pid not in boxes:
+            continue
+        stands_on = ((r.get("ground") or {}).get("on")) if isinstance(r.get("ground"), dict) else None
+        if stands_on and stands_on in recs:   # on a terrain placement, at the height of its surface (finding 40)
             continue
         if not r.get("on") and not r.get("floating") and boxes[pid][0][1] > ground + 0.05:
             msg = ("%s stands on nothing (its lowest point is %.2f m above the ground); give it `on`, or `floating: "
@@ -1031,6 +1106,34 @@ def _wbox(g, pid):
     return [min(b["min"][k] for b in bs) for k in range(3)], [max(b["max"][k] for b in bs) for k in range(3)]
 
 
+def _oriented_meet(a, b, tol=0.01):
+    """Two boxes ((min, max, obb or None)) that interpenetrate by more than `tol`, the turned ones as oriented boxes
+    (finding 38: a long diagonal wall's axis-aligned box ran into every building near it). Separating axes."""
+    def frame(lo, hi, ob):
+        if ob:
+            c0, e = ob[0:3], [ob[3:6], ob[6:9], ob[9:12]]
+        else:
+            c0, e = lo, [[hi[0] - lo[0], 0, 0], [0, hi[1] - lo[1], 0], [0, 0, hi[2] - lo[2]]]
+        half = [[x / 2 for x in v] for v in e]
+        return [c0[k] + sum(v[k] for v in half) for k in range(3)], half
+    ca, ha = frame(*a)
+    cb, hb = frame(*b)
+    d = [cb[k] - ca[k] for k in range(3)]
+    dot = lambda u, v: u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+    cross = lambda u, v: [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    axes = ha + hb + [cross(u, v) for u in ha for v in hb]
+    for ax in axes:
+        n = math.sqrt(dot(ax, ax))
+        if n < 1e-9:
+            continue
+        ax = [x / n for x in ax]
+        ra = sum(abs(dot(v, ax)) for v in ha)
+        rb = sum(abs(dot(v, ax)) for v in hb)
+        if abs(dot(d, ax)) >= ra + rb - tol:   # a gap (or only a touch) along this axis
+            return False
+    return True
+
+
 def _meets(a, b, tol=0.01):
     """Two boxes ((min, max)) that interpenetrate by more than `tol` metres on every axis (touching is not meeting)."""
     return all(min(a[1][k], b[1][k]) - max(a[0][k], b[0][k]) > tol for k in range(3))
@@ -1145,7 +1248,9 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False):
     # the solid view (S) in the colours an export gives: each placed construct's own finish map (materials())
     from . import export as export_mod
     try:
-        maps = materials(doc, path.parent, resolver)
+        map_skipped = []
+        maps = materials(doc, path.parent, resolver, map_skipped)
+        notes = notes + map_skipped
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         maps, notes = None, notes + ["a placed construct's finish map was not read (%s): the solid view draws "
                                      "without it" % exc]
@@ -1188,17 +1293,33 @@ def format_report(report, g):
     return "\n".join(lines)
 
 
-def materials(doc, base_dir, resolver=None):
+def materials(doc, base_dir, resolver=None, notes=None):
     """One material map for the world: each placed construct's own map (beside its scene: maps/finish.json,
-    scene.materials.json or materials.json), its patterns under its placement's id."""
+    scene.materials.json or materials.json), its patterns under its placement's id. A rule that cannot be read is
+    left out and named in `notes` (with the finishes allowed), and the rest of the map still applies (finding 39:
+    one member's "finish": "stone" dropped the whole world's finishes)."""
+    from .export import ExportError, FINISHES, _load_materials, map_beside
     rules = []
     for p in doc["placements"]:
         path = Path((resolver or default_resolver)(p["construct"], base_dir))
-        from .export import map_beside
         src = map_beside(path)
         if src is None:
             continue
-        for r in json.loads(src.read_text(encoding="utf-8")).get("materials", []):
+        try:
+            own = json.loads(src.read_text(encoding="utf-8")).get("materials", [])
+        except (OSError, ValueError, AttributeError) as exc:
+            if notes is not None:
+                notes.append("%s's finish map (%s) was not read (%s): its parts draw without it" % (p["id"], src.name, exc))
+            continue
+        for i, r in enumerate(own if isinstance(own, list) else []):
+            try:
+                _load_materials({"materials": [r]})
+            except (ExportError, TypeError, KeyError) as exc:
+                if notes is not None:
+                    notes.append("%s's finish map, rule %d, was left out (%s; a finish is one of %s, or give metallic "
+                                 "and roughness): the rest of the map still applies"
+                                 % (p["id"], i, str(exc).replace("materials[0]", "materials[%d]" % i), ", ".join(FINISHES)))
+                continue
             pats = [r["parts"]] if isinstance(r["parts"], str) else r["parts"]
             q = {k: v for k, v in r.items() if k != "parts"}
             q["parts"] = ["%s/%s" % (p["id"], x) for x in pats]
@@ -1208,29 +1329,38 @@ def materials(doc, base_dir, resolver=None):
     return {"materials": rules} if rules else None
 
 
-def _export_selection(doc, g, path, cache, resolver, period=None):
-    """Select the world's placements and each child's own default state, without changing placement transforms.
+def _export_selection(doc, g, path, cache, resolver, period=None, carry=None):
+    """Select the world's placements and, in each, the parts its construct shows in the world's period (mapped to
+    the construct's own periods, as the viewer does: finding 36), without changing placement transforms.
 
-    Compile first so removing an absent roof/support cannot move another placement. Nested worlds use their
-    own default period, just as in the viewer; a world's period never overrides its children's periods.
+    Compile first so removing an absent roof/support cannot move another placement. A nested world gets the world
+    period mapped to its own periods in turn.
     """
     from . import history
     selected = period or history.default_period(doc)
     if period is not None and period not in history.period_ids(doc):
         raise WorldError("no world period %r (it has %s)" % (period, ", ".join(map(str, history.period_ids(doc))) or "none"))
     keep, placement_ids = set(), set()
+    # a plain world between carries the outer world's period on to what it holds (`carry`: that period)
+    wp = next((p for p in history.periods(doc) if p.get("id") == selected), None) or carry
+    explicit = {p["id"]: p.get("period_map") for p in doc.get("placements", []) if isinstance(p, dict) and p.get("id")}
     for rec, child in _sources(path, g, cache, resolver, True):
         if selected is not None and rec.get("periods") is not None and selected not in rec["periods"]:
             continue
         placement_ids.add(rec["id"])
         if child.get("world"):
             child_doc = _read_scene(child["_path"])
-            visible = _export_selection(child_doc, child, Path(child["_path"]), cache, resolver)
+            if wp and history.period_ids(child_doc):
+                visible = _export_selection(child_doc, child, Path(child["_path"]), cache, resolver,
+                                            history.map_period(wp, child_doc, explicit.get(rec["id"])))
+            else:
+                visible = _export_selection(child_doc, child, Path(child["_path"]), cache, resolver, None, wp)
             ids = {p["id"] for p in visible["parts"]}
         else:
             src = child["_scene"]
-            ids = {p["id"] for p in src["parts"] if history.in_state(
-                src, p, history.default_period(src), history.default_hypothesis(src))}
+            own = history.map_period(wp, src, explicit.get(rec["id"])) if wp and history.period_ids(src) else \
+                history.default_period(src)
+            ids = {p["id"] for p in src["parts"] if history.in_state(src, p, own, history.default_hypothesis(src))}
         keep.update(_pre(rec["id"], pid) for pid in ids)
 
     # Keep packed style/joint slots stable, but remap the part indices after removing invisible parts.
@@ -1279,10 +1409,12 @@ def export(world_path, out, fmt=None, wire="edges", pose="closed", materials_pat
     g, cache = _compiled_all(doc, path.parent, resolver, True)
     original_world = g["world"]
     g = _export_selection(doc, g, path, cache, resolver, period)
-    mats = materials_path if materials_path else materials(doc, path.parent, resolver)
+    map_skipped = []
+    mats = materials_path if materials_path else materials(doc, path.parent, resolver, map_skipped)
     # An absent first copy may own the shared artwork of a visible later copy. Resolve its image bytes
     # through all original records, but only for the selected geometry's artwork requests.
     images, notes = _artwork(path, dict(g, world=original_world), cache, resolver, True)
+    notes = list(notes or []) + map_skipped
     art = {"images": images, "glow": _glows(path, g, cache, resolver, True), "notes": notes}
     if fmt == "glb":
         gdoc, binary, summary = export_mod.to_gltf(g, wire, pose, mats, None, merge, colliders, pieces, False, art)

@@ -314,6 +314,16 @@ A construct is drawn to look right as light, not to be moulded, so make a kit-re
 first version made and checked by software, not yet built by a person; print one piece first. Details:
 `docs/PRINTING.md`.
 
+## A world (constructs placed together)
+A world places whole constructs in one scene (a chair in a house, buildings on a terrain); it never merges them.
+`construct world new <folder> --title T --construct <the construct that holds the rest>`, then `world place
+<folder> --construct <scene> --on <host/part> --at x,y,z --yaw d` (or `--batch file.json` for many at once),
+`world move|remove <folder> --id ID`, `world list <folder> --id ID` (the surfaces to stand on), `world view`,
+`world record` (approach and sources), `world refresh`, `world undo`. Each change is checked before it is written;
+fix every `overlap`, `collides`, `blocks` and `unsupported` warning with `world move`. Then `build
+<folder>/world.json`. A historical member follows the world's period (`--period-map` to choose). Details:
+`docs/WORLDS.md`.
+
 ## A historical reconstruction (historical mode)
 
 Only when the user asks for a ruin in its states, a place as it stood at a date, or a historical reconstruction

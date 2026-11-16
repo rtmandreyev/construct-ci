@@ -797,6 +797,10 @@
         },
         "open_max": {
          "$ref": "#/$defs/vec3"
+        },
+        "obb": {
+         "type": "array", "minItems": 12, "maxItems": 12, "items": {"type": "number"},
+         "description": "an instance turned off the axes: its own box as a corner and three edge vectors (x, y, z), for overlap checks"
         }
        }
       }
@@ -832,12 +836,14 @@
      },
      "world_state": {
       "type": "object",
-      "description": "Locked descendant selection after world flattening. The outer placement's periods remain switchable; absent inner placements and unselected hypotheses cannot ghost.",
+      "description": "A descendant's state after world flattening: at its own default (present, ghost) and in each period (periods: keyed by the containing world's period ids, the member's own period mapped from each by id, kind or date; by the member's own ids when the containing world has none). Absent inner placements and unselected hypotheses cannot ghost.",
       "additionalProperties": false,
       "required": ["present", "ghost"],
       "properties": {
        "present": {"type": "boolean"},
-       "ghost": {"type": "boolean"}
+       "ghost": {"type": "boolean"},
+       "periods": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false,
+                   "required": ["present", "ghost"], "properties": {"present": {"type": "boolean"}, "ghost": {"type": "boolean"}}}}
       }
      },
      "evidence": {

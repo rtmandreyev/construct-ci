@@ -1,4 +1,5 @@
-"""Findings 11/18: locked descendant selections survive plain/nested world flattening.
+"""Findings 11/18, revised by finding 36: descendant selections survive plain/nested world flattening, and the
+outermost world's period drives every descendant's own period (by id, kind or date), through plain worlds between.
 
 Real Chrome colour/depth comparisons physically remove forbidden primitives; independent selected
 boxes are the camera oracle. All fixtures and Chrome profiles live in repository .local/tmp.
@@ -57,10 +58,10 @@ class WorldFixtures(LocalScratch):
         self.write_doc("then.json", historical_child("then"))
         if not nested:
             doc = world_doc("plain", [{"id": "ruin", "construct": "now.json"}])
-            expected = {"ruin/" + pid for pid in NOW}
+            expected = {"default": {"ruin/" + pid for pid in NOW}}
             ghosts = {"ruin/lost-front"}
         else:
-            # The innermost world's NOW must not replace the old child's THEN, or vice versa.
+            # The outer world's period reaches every descendant, whatever each child's own default (finding 36).
             inner = world_doc("inner", [
                 {"id": "old", "construct": "then.json", "at": [-10, 0, 0]},
                 {"id": "new", "construct": "now.json", "at": [10, 0, 0]},
@@ -72,9 +73,10 @@ class WorldFixtures(LocalScratch):
             doc = world_doc("outer", [
                 {"id": "campus", "construct": "middle.json"},
                 {"id": "vanished", "construct": "middle.json", "at": [500, 0, 0], "periods": ["then"]}], True)
-            expected = {"campus/district/old/" + pid for pid in THEN}
-            expected |= {"campus/district/new/" + pid for pid in NOW}
-            ghosts = {"campus/district/new/lost-front"}
+            now = {"campus/district/%s/%s" % (c, pid) for c in ("old", "new") for pid in NOW}
+            then = {"campus/district/%s/%s" % (c, pid) for c in ("old", "new", "absent") for pid in THEN}
+            expected = {"default": now, "now": now, "then": then}
+            ghosts = {"campus/district/old/lost-front", "campus/district/new/lost-front"}
         path = self.write_doc("world.json", doc)
         g = world.compile_world(doc, str(self.d))
         solid = world.compile_world(doc, str(self.d), solid=True)
@@ -88,7 +90,7 @@ class WorldSelection(WorldFixtures):
                 _, g, _, expected, ghosts = self.fixtures(nested)
                 actual = {p["id"] for p in g["parts"] if p.get("world_state", {}).get("present")
                           and p["placement"] != "vanished"}
-                self.assertEqual(actual, expected)
+                self.assertEqual(actual, expected["default"])
                 allowed_ghosts = {p["id"] for p in g["parts"] if p["world_state"]["ghost"]
                                   and not p["world_state"]["present"] and p["placement"] != "vanished"}
                 self.assertEqual(allowed_ghosts, ghosts)
@@ -97,13 +99,14 @@ class WorldSelection(WorldFixtures):
         schema = json.loads((self.d.parents[2] / "construct_hologram" / "geometry.schema.json").read_text())
         prop = schema["properties"]["parts"]["items"]["properties"]["world_state"]
         self.assertEqual(set(prop["required"]), {"present", "ghost"})
+        self.assertIn("periods", prop["properties"])
 
     def test_plain_and_nested_glb_obj_agree_with_independently_selected_geometry(self):
         for nested in (False, True):
             src, _, _, expected, _ = self.fixtures(nested)
             for period in (("now", "then") if nested else (None,)):
-                keep = expected | ({pid.replace("campus/", "vanished/", 1) for pid in expected}
-                                   if period == "then" else set())
+                shown = expected[period or "default"]
+                keep = shown | ({pid.replace("campus/", "vanished/", 1) for pid in shown} if period == "then" else set())
                 for fmt in ("glb", "obj"):
                     with self.subTest(nested=nested, period=period, fmt=fmt):
                         out = self.d / ("selected." + fmt)
@@ -143,6 +146,7 @@ class WorldBrowser(WorldFixtures):
 
     def test_plain_world_historical_descendants_hide_colour_depth_footprints_and_fit_in_chrome(self):
         _, g, payload, keep, _ = self.fixtures(False)
+        keep = keep["default"]
         page = self.compare(g, payload, keep, "now")
         for mode in ("light", "solid", "provenance"):
             self.open(page, extra="&view=fit&hypothesis=beta&mode=" + mode)
@@ -162,7 +166,7 @@ class WorldBrowser(WorldFixtures):
         src = self.write_doc("wrapper.json", wrapper)
         out = self.d / "built"
         g, _, _ = world.build(src, out)
-        keep = {"wrapped/" + pid for pid in inner_keep}
+        keep = {"wrapped/" + pid for pid in inner_keep["default"]}
         for mode in ("light", "solid", "provenance"):
             self.open(out / "construct.html", extra="&view=fit&mode=" + mode)
             self.assertEqual(self.browser.evaluate("HOLO.history.periods()"), [])
@@ -173,11 +177,13 @@ class WorldBrowser(WorldFixtures):
         objects = {line[2:] for line in exported.read_text().splitlines() if line.startswith("o ")}
         self.assertEqual(objects, keep)
 
-    def test_nested_worlds_match_selected_pixels_depth_footprints_and_switch_only_outer_period(self):
+    def test_nested_worlds_match_selected_pixels_depth_footprints_and_follow_the_outer_period(self):
         _, g, payload, keep, _ = self.fixtures(True)
+        def seen(period):
+            return keep[period] | ({pid.replace("campus/", "vanished/", 1) for pid in keep[period]}
+                                   if period == "then" else set())
         for period in ("now", "then"):
-            expected = keep | ({pid.replace("campus/", "vanished/", 1) for pid in keep}
-                               if period == "then" else set())
+            expected = seen(period)
             page = self.compare(g, payload, expected, period)
             for mode in ("light", "solid", "provenance"):
                 with self.subTest(period=period, mode=mode):
@@ -188,14 +194,14 @@ class WorldBrowser(WorldFixtures):
                     self.assert_camera(g, expected)
             other = "then" if period == "now" else "now"
             self.browser.evaluate("HOLO.history.period(%s); HOLO.hologram.hst.dur = 0; HOLO.history.fit()" % json.dumps(other))
-            switched = keep if other == "now" else keep | {pid.replace("campus/", "vanished/", 1) for pid in keep}
-            self.assert_camera(g, switched)
+            self.assert_camera(g, seen(other))
             self.assertEqual(self.browser.evaluate("HOLO.hologram.gl.getError()"), 0)
 
     def test_nested_ghosts_and_picking_never_resurrect_absent_ancestors_or_other_hypotheses(self):
         for nested in (False, True):
             _, g, payload, keep, ghosts = self.fixtures(nested)
             full = self.page("ghost-full", g, payload)
+            keep = keep["default"]
             trimmed = self.page("ghost-trimmed", *without_absent(g, payload, keep | ghosts))
             self.open(trimmed, extra="&ghosts=1")
             expected = {(mode, solid): self.pixels(mode, solid) for mode in ("light", "provenance")

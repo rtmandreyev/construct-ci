@@ -547,6 +547,8 @@ def add_commands(sub):
     p.add_argument("--palette", choices=scene_mod.PALETTES, help="a colour the person chose (the default is the house palette)")
     p.add_argument("--identity", choices=scene_mod.IDENTITIES, help="an identity tint the person chose")
     p = sub.add_parser("video", help="render the animation to MP4 or GIF (needs ffmpeg)")
+    p.add_argument("--period", help="a historical construct or a world: film it in this period (a world's period drives "
+                                    "each placed construct's own)")
     p.add_argument("scene")
     p.add_argument("--out", required=True)
     p.add_argument("--asset-root")
@@ -802,6 +804,8 @@ def add_commands(sub):
     p.add_argument("--map", required=True, help="which part, extent, distance or count each check is measured on")
     p.add_argument("--hypothesis", help="the hypothesis to check (default: the construct's default)")
     p.add_argument("--json", help="also write the result here")
+    from . import worldcli
+    worldcli.add_parser(sub)
     p = sub.add_parser("footprints", help="place a world's constructs on surveyed footprints (GeoJSON or CityJSON): "
                                           "verified positions, orientations and footprints (docs/HISTORICAL.md)")
     p.add_argument("world", help="the world (construct-world JSON) to place into")
@@ -820,6 +824,8 @@ def add_commands(sub):
     p.add_argument("--origin", nargs=2, type=float, metavar=("X", "Y"),
                    help="projected data (metres): the data coordinates of the world's origin (default: the world's "
                         "origin lat/lon for WGS84 GeoJSON, else the first matched footprint's centre)")
+    p.add_argument("--ground", help="the terrain placement the buildings stand on: each footprint's height is sampled "
+                                    "from its surface (the lowest point under the footprint)")
     p.add_argument("--yaw-offset", type=float, default=0.0,
                    help="degrees added to each placement's yaw (if the constructs' fronts do not face +Z)")
     p.add_argument("--out", help="write the placed world here (default: overwrite the world with --force)")
@@ -838,7 +844,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "period", "footprints", "dossier", "calibrate", "explain", "compact", "metrics")
+            "period", "world", "footprints", "dossier", "calibrate", "explain", "compact", "metrics")
 
 
 def state(args):
@@ -989,6 +995,9 @@ def run(args):
             except dossier.DossierError as exc:
                 sys.stderr.write("dossier: %s\n" % exc)
                 return 1
+        if args.command == "world":
+            from . import worldcli
+            return worldcli.main(args, sys.stdout)
         if args.command == "footprints":
             from . import footprints
             try:
@@ -996,7 +1005,8 @@ def run(args):
                                                  key=args.key, source=args.source, band=args.band,
                                                  certainty=args.certainty, origin=args.origin,
                                                  yaw_offset=args.yaw_offset, source_title=args.source_title,
-                                                 source_ref=args.source_ref, rights=args.rights, licence=args.licence)
+                                                 source_ref=args.source_ref, rights=args.rights, licence=args.licence,
+                                                 ground=args.ground)
             except footprints.FootprintError as exc:
                 sys.stderr.write("footprints: %s\n" % exc)
                 return 1
@@ -1454,6 +1464,11 @@ def run(args):
                 sys.stdout.write("  %d quads, positions shared: ready to subdivide\n" % s["quads"])
             _artwork_lines(s)
             return 0
+        if args.command in ("print", "kit", "freecad") and _is_world_file(args.scene):
+            raise scene_mod.SceneError(
+                "%s makes one construct, not a world: print each member from its own project (with --period, the "
+                "period the world shows it in), or export the world whole: `construct export %s --period <id> --out "
+                "world.glb`" % (args.command, args.scene))
         if args.command == "print":
             from . import printing
             pr = printing.PRINTERS.get(args.printer or "desktop")
@@ -1575,6 +1590,8 @@ def run(args):
                     extra["camera"] = args.camera
                 if args.reactivity is not None:
                     extra["reactivity"] = "%g" % args.reactivity
+                if getattr(args, "period", None):   # a historical construct or world filmed in one period
+                    extra["period"] = args.period
                 render.frames(page_in(tmp), str(Path(tmp, "frames")), seconds, args.fps,
                               args.start, w, h, view=args.view, extra=extra)
                 out.parent.mkdir(parents=True, exist_ok=True)

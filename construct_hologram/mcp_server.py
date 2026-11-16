@@ -54,7 +54,10 @@ INSTRUCTIONS = (
     "calls, for the hosts the user agreed to; no dollars) and writes metrics.html in the project: give the user both. "
     "Reading a host's records is opt-in: before the first time, ask the user which hosts may be read (only usage "
     "numbers, nothing leaves the machine); a host with a shell stores the yes with `construct metrics --usage on "
-    "--host <host>`.\n\n" + prompts.HISTORICAL)
+    "--host <host>`. A world (whole constructs placed together: a chair in a house, buildings on a terrain) is "
+    "assembled with the command line where the host has a shell: `construct world new|place|move|remove|list|view|"
+    "record|refresh|undo <folder> ...`, each change checked before it is written, then `construct build "
+    "<folder>/world.json`.\n\n" + prompts.HISTORICAL)
 
 TOOLS = [
     {

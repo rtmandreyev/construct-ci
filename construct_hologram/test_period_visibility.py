@@ -238,7 +238,7 @@ class PeriodBrowser(LocalScratch):
         self.browser.evaluate("HOLO.history.period('now'); HOLO.hologram.hst.dur = 0")
         self.assertEqual(self.pixels("light"), expected)
 
-    def test_world_periods_remove_placements_and_their_footprints_and_respect_child_default(self):
+    def test_world_periods_remove_placements_and_their_footprints_and_drive_each_childs_period(self):
         doc = fixture()
         doc["history"]["default"] = "now"
         # A vanished roof must not determine the surviving building's ground outline either.
@@ -253,7 +253,8 @@ class PeriodBrowser(LocalScratch):
         solid_g = world.compile_world(wd, str(self.d), solid=True)
         payload = render.solid_payload(doc, g, solid=solid_g)
         for period in ("then", "now"):
-            keep = {p["id"] for p in g["parts"] if p["id"].split("/")[-1] in kept_parts(doc, "now")
+            # the world's period drives the child's own (finding 36): its THEN parts in THEN, whatever its default
+            keep = {p["id"] for p in g["parts"] if p["id"].split("/")[-1] in kept_parts(doc, period)
                     and (period == "then" or p["placement"] == "standing")}
             self.compare(g, payload, keep, period)
 
