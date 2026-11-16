@@ -46,6 +46,7 @@ SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 SESSION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 OFF = ("off", "0", "false", "no")
 PAID = ("estimated", "actual")
+EFFORT_SUFFIX = re.compile(r"-(?:low|medium|high|xhigh|max)$")
 TOKENS = ("new", "cached", "cache_write", "cache_write_1h", "output", "reasoning")
 _SESSION_COLS = ("id", "parent_session_id", "model", "billing_provider", "cost_status", "estimated_cost_usd",
                  "actual_cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
@@ -258,11 +259,38 @@ def recorded(folder):
 
 def parse_session(text):
     """"host:id" (as `construct metrics --session` and `rounds record --critic-session` take it)."""
-    host, _, sid = str(text or "").partition(":")
-    host = host.strip().lower()
-    if host not in HOSTS or not SESSION_ID.match(sid.strip()):
-        raise ValueError("a session is host:id, host one of %s (got %r)" % (", ".join(HOSTS), text))
-    return host, sid.strip()
+    host, sid, _, _ = parse_session_spec(text)
+    return host, sid
+
+
+def parse_session_spec(text):
+    """"host:id[=model[:role]]": a session with its model and role in one go (antigravity:<id>=gemini-4-hydrogen-high:critic),
+    so a builder can record a dozen critics in one call. Returns (host, id, model or None, role or None)."""
+    host, _, rest = str(text or "").strip().partition(":")
+    sid, _, spec = rest.partition("=")
+    host, sid = host.strip().lower(), sid.strip()
+    if host not in HOSTS or not SESSION_ID.match(sid):
+        raise ValueError("a session is host:id[=model[:role]], host one of %s (got %r)" % (", ".join(HOSTS), text))
+    model, role = spec.strip() or None, None
+    if model and model.rsplit(":", 1)[-1] in ROLES and ":" in model:
+        model, role = model.rsplit(":", 1)
+    elif model in ROLES:
+        model, role = None, model
+    return host, sid, model or None, role
+
+
+def sessions_file(path):
+    """A sessions file: one host:id[=model[:role]] a line; blank lines and # comments are skipped."""
+    out = []
+    for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        try:
+            out.append(parse_session_spec(line))
+        except ValueError as exc:
+            raise ValueError("%s line %d: %s" % (path, n, exc))
+    return out
 
 
 def add_session(folder, host, sid, model=None, role=None):
@@ -627,14 +655,18 @@ def price(model, path=PRICES):
     the list has no price for it."""
     if not model:
         return None
-    row = price_list(path)["models"].get(model)
+    models = price_list(path)["models"]
+    base = model
+    if base not in models:   # a host's id with an effort suffix (Antigravity: claude-opus-5-5-high) is the base model's
+        base = EFFORT_SUFFIX.sub("", model)
+    row = models.get(base)
     if not isinstance(row, dict) or not isinstance(row.get("input"), (int, float)) or not isinstance(row.get("output"), (int, float)):
         return None
     inp = float(row["input"])
     write = float(row.get("cache_write", inp))
     return {"input": inp, "cached_input": float(row.get("cached_input", inp)), "cache_write": write,
             "cache_write_1h": float(row.get("cache_write_1h", write)), "output": float(row["output"]),
-            "date": str(row.get("date") or "undated")}
+            "date": str(row.get("date") or "undated"), "priced_as": base}
 
 
 def estimate(tokens, p):
@@ -701,6 +733,8 @@ def summarise(records, prices=PRICES):
         g["estimate_usd"] = (g["estimate_usd"] or 0.0) + usd
         if p["date"] not in cost["price_dates"]:
             cost["price_dates"].append(p["date"])
+        if p["priced_as"] != r.get("model"):
+            cost.setdefault("priced_as", {})[r["model"]] = p["priced_as"]
     cost["price_dates"].sort()
     for k in ("paid_usd", "api_equivalent_usd"):
         if cost[k] is not None:
@@ -751,6 +785,8 @@ def cost_lines(cost):
             bits.append("%d with no figure from their host" % n_est)
         out.append("Cost: $%.2f, %s%s" % (cost["api_equivalent_usd"], estimate_label(cost.get("price_dates")),
                                           " (%s)" % ", ".join(bits) if bits else ""))
+        for host_id, base in sorted((cost.get("priced_as") or {}).items()):
+            out.append("  %s priced as %s (its effort suffix dropped)" % (host_id, base))
     elif cost.get("included_sessions"):
         out.append("Included in your subscription (%d session%s); no list price known for an estimate"
                    % (cost["included_sessions"], _s(cost["included_sessions"])))

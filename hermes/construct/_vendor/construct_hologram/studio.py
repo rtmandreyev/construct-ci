@@ -774,8 +774,11 @@ def add_commands(sub):
     p.add_argument("--html", action="store_true", help="also write metrics.html, a small page to open")
     p.add_argument("--session", action="append", default=[], metavar="HOST:ID",
                    help="record a session this project ran elsewhere (antigravity:<conversation id>, "
-                        "claude-code:<session id>, codex:<id>, hermes:<id>); repeatable")
-    p.add_argument("--model", help="the model of the --session (Antigravity records none)")
+                        "claude-code:<session id>, codex:<id>, hermes:<id>), optionally with its model and role "
+                        "(antigravity:<id>=gemini-4-hydrogen-high:critic); repeatable")
+    p.add_argument("--sessions-file", help="record many sessions at once: one host:id[=model[:role]] a line")
+    p.add_argument("--model", help="the model of the --session (Antigravity records none); a session's own "
+                                   "host:id=model:role wins")
     p.add_argument("--role", choices=("builder", "critic"), help="what the --session did")
     p.add_argument("--note", help="a figure read on a host's own page (\"Antigravity weekly Gemini quota: 6%%\")")
     p.add_argument("--note-host", choices=("hermes", "claude-code", "codex", "antigravity"), help="the host of --note")
@@ -913,9 +916,11 @@ def run(args):
             try:
                 if args.usage:
                     usage.set_consent(args.usage == "on", args.host or None)
-                for s in args.session:
-                    host, sid = usage.parse_session(s)
-                    usage.add_session(folder, host, sid, args.model, args.role)
+                specs = [usage.parse_session_spec(s) for s in args.session]
+                if args.sessions_file:
+                    specs += usage.sessions_file(args.sessions_file)
+                for host, sid, model, role in specs:   # a session's own =model:role wins over --model/--role
+                    usage.add_session(folder, host, sid, model or args.model, role or args.role)
                 if args.note:
                     usage.add_note(folder, args.note, args.note_host)
                 m, page = usage.write(folder, html=args.html, estimate=args.estimate)
@@ -927,8 +932,12 @@ def run(args):
             sys.stdout.write("\n".join(m["lines"]) + "\n" + usage.one_line(m["usage"], page or folder / usage.METRICS,
                                                                            args.estimate, m.get("off")) + "\n")
             unasked = [h for h, ok in m["consent"].items() if not ok]
-            if unasked and not m.get("off"):   # the question the agent puts to the user, host by host
-                sys.stdout.write("\n" + usage.ask_text(unasked) + "\n")
+            if unasked and not m.get("off"):
+                if any(m["consent"].values()):   # some host agreed: the others in one line, not the whole question again
+                    sys.stdout.write("Other hosts not read: %s (`construct metrics --usage on --host <host>` to add, after "
+                                     "asking)\n" % ", ".join(unasked))
+                else:   # nothing agreed yet: the question the agent puts to the user, host by host (not an error)
+                    sys.stdout.write("\n" + usage.ask_text(unasked) + "\n")
             return 0
         if args.command == "compact":
             from . import compact

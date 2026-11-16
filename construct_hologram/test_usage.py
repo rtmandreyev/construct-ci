@@ -287,5 +287,55 @@ class Commands(HomeAway):
         self.assertIn("construct_rounds report prints a one-line usage summary", mcp_server.INSTRUCTIONS)
 
 
+class AntigravityFindings(HomeAway):
+    """34: one line for the hosts not read once one is, the question exits 0, many sessions in one call; 35: an
+    Antigravity id with an effort suffix is priced as its base model, and says so."""
+
+    def test_sessions_with_their_model_and_role_and_a_sessions_file(self):
+        self.assertEqual(usage.parse_session_spec("antigravity:c1=gemini-4-hydrogen-high:critic"),
+                         ("antigravity", "c1", "gemini-4-hydrogen-high", "critic"))
+        self.assertEqual(usage.parse_session_spec("claude-code:s2=claude-opus-5-5"), ("claude-code", "s2", "claude-opus-5-5", None))
+        self.assertEqual(usage.parse_session_spec("codex:x=builder"), ("codex", "x", None, "builder"))
+        self.assertEqual(usage.parse_session("antigravity:c1=m:critic"), ("antigravity", "c1"))
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t, "sessions.txt")
+            f.write_text("# critics of the Parthenon run\nantigravity:c1=gemini-4-hydrogen-high:critic\n\n"
+                         "antigravity:c2=claude-opus-5-5-high:critic\nantigravity:b1=gemini-4-hydrogen-high:builder\n")
+            from .__main__ import main as cli
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(cli(["metrics", t, "--sessions-file", str(f), "--session",
+                                      "antigravity:c3=gemini-4-hydrogen-high:critic"]), 0)
+            rec = {s["id"]: (s.get("model"), s.get("role")) for s in usage.recorded(t)[0]}
+            self.assertEqual(rec, {"c1": ("gemini-4-hydrogen-high", "critic"), "c2": ("claude-opus-5-5-high", "critic"),
+                                   "b1": ("gemini-4-hydrogen-high", "builder"), "c3": ("gemini-4-hydrogen-high", "critic")})
+            f.write_text("antigravity:\n")
+            with self.assertRaisesRegex(ValueError, "line 1"):
+                usage.sessions_file(f)
+
+    def test_the_question_once_then_one_line(self):
+        from .__main__ import main as cli
+        with tempfile.TemporaryDirectory() as t:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(cli(["metrics", t]), 0)              # no yes yet: the question, and exit 0
+            self.assertIn("To show what this project used in tokens", out.getvalue())
+            usage.set_consent(True, ["antigravity"])
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(cli(["metrics", t]), 0)
+            self.assertNotIn("To show what this project used in tokens", out.getvalue())
+            self.assertIn("Other hosts not read: hermes, claude-code, codex", out.getvalue())
+
+    def test_an_effort_suffix_is_priced_as_its_base(self):
+        self.assertEqual(usage.price("claude-opus-5-5-high")["priced_as"], "claude-opus-5-5")
+        self.assertEqual(usage.price("claude-opus-5-5")["priced_as"], "claude-opus-5-5")
+        self.assertIsNone(usage.price("gemini-4-hydrogen-high"))     # no public price even without the suffix
+        rec = [{"host": "antigravity", "id": "c2", "model": "claude-opus-5-5-high", "role": "critic", "share": 1.0,
+                "cost_status": None, "tool_calls": 0, "tokens": usage._tokens(new=1_000_000, output=100_000)}]
+        lines = usage.cost_lines(usage.summarise(rec)["cost"])
+        self.assertIn("claude-opus-5-5-high priced as claude-opus-5-5", "\n".join(lines))
+        self.assertTrue(lines[0].startswith("Cost: $6.00"))             # 1M in at $4, 100k out at $20
+
+
 if __name__ == "__main__":
     unittest.main()

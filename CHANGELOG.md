@@ -71,6 +71,11 @@ sources; `construct_edit` sets `analogy`. When the gateway still runs an older p
 answer says to restart it (`plugin_stale`). The skill no longer lets the agent write its own skills for Construct
 work: what it learns goes in the report.
 
+**Usage, from the Parthenon in Antigravity.** Once a host is agreed, the others are named in one line instead of
+the whole question again, and a run with no yes prints the question and exits 0. `--session host:id=model:role` and
+`--sessions-file` record many sessions in one call. A host's model id with an effort suffix
+(`claude-opus-5-5-high`) is priced, with `--estimate`, as its base model, and says so.
+
 **Usage on every surface, opt-in.** `construct metrics <project> [--html]` shows a project's time and rounds and, for
 the hosts the user agreed to, its tokens (in, cached, out) and tool calls by host, model and role, on Hermes, Claude
 Code, Codex and Antigravity, with tokens per round and per accepted round, the builder and critic split, the largest
