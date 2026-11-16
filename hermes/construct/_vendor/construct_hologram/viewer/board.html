@@ -240,6 +240,7 @@ const parts = new Map(); let pickables = [];
 let lens = p => p.grade;        // a GRADES key, or {col, op, pat}
 let focus = null, single = null;
 function paint() {
+  STATE.lit = focus ? focus.size : 0;
   for (const p of parts.values()) {
     const L = lens(p), G = typeof L === 'object' ? L : (GRADES[L] || GRADES.unknown);
     const on = !focus || focus.has(p.id), one = single === p.id;
@@ -258,6 +259,7 @@ function P(p) { v3.copy(p).project(camera); const r = canvas.getBoundingClientRe
 function drawAnn() {
   if (ann.hide) { $('#ann').innerHTML = ''; return; }
   const W = canvas.clientWidth, H = canvas.clientHeight; let s = '';
+  const placed = [];   // what is drawn already (dimension text, balloons), so a balloon is put where none is
   for (const d of ann.dims) {
     if (!d.visible()) continue;
     const a = P(d.a), b = P(d.b), ao = P(d.a.clone().add(d.off)), bo = P(d.b.clone().add(d.off));
@@ -273,8 +275,14 @@ function drawAnn() {
       <line x1="${ao.x - t * (ux + uy) * .7}" y1="${ao.y - t * (uy - ux) * .7}" x2="${ao.x + t * (ux + uy) * .7}" y2="${ao.y + t * (uy - ux) * .7}" stroke="${c}" stroke-width="1.4"/>
       <line x1="${bo.x - t * (ux + uy) * .7}" y1="${bo.y - t * (uy - ux) * .7}" x2="${bo.x + t * (ux + uy) * .7}" y2="${bo.y + t * (uy - ux) * .7}" stroke="${c}" stroke-width="1.4"/>`;
     let ang = Math.atan2(uy, ux) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
-    const mx = (ao.x + bo.x) / 2, my = (ao.y + bo.y) / 2;
-    s += `<g class="hit" data-dim="${esc(d.id)}" transform="translate(${mx},${my}) rotate(${ang})"><text y="-6" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="12"
+    const mx = (ao.x + bo.x) / 2, my = (ao.y + bo.y) / 2, steep = Math.abs(ang) > 55;
+    { const tw = 7.2 * d.text.length, rad = ang * Math.PI / 180, hw = steep ? tw / 2 + 8 : tw / 2 * Math.abs(Math.cos(rad)) + 9 * Math.abs(Math.sin(rad)), hh = steep ? 9 : tw / 2 * Math.abs(Math.sin(rad)) + 9 * Math.abs(Math.cos(rad));
+      const cx = steep ? mx + (mx > W / 2 ? 8 + tw / 2 : -8 - tw / 2) : mx; placed.push([cx - hw, my - hh, cx + hw, my + hh]); }
+    const left = steep && mx > W / 2 ? false : steep;   // a steep line's text stands level beside it, on its outer side
+    s += steep
+      ? `<g class="hit" data-dim="${esc(d.id)}"><text x="${mx + (left ? -8 : 8)}" y="${my + 4}" text-anchor="${left ? 'end' : 'start'}" font-family="SF Mono, Menlo, monospace" font-size="12"
+      fill="${d.on ? '#ffffff' : '#dfe9ef'}" stroke="#070b10" stroke-width="4" paint-order="stroke">${esc(d.text)}</text></g>`
+      : `<g class="hit" data-dim="${esc(d.id)}" transform="translate(${mx},${my}) rotate(${ang})"><text y="-6" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="12"
       fill="${d.on ? '#ffffff' : '#dfe9ef'}" stroke="#070b10" stroke-width="4" paint-order="stroke">${esc(d.text)}</text></g>`;
   }
   for (const c of ann.cams) {
@@ -286,19 +294,32 @@ function drawAnn() {
     const pts = [[a.x, a.y], [a.x + ux * L - uy * Wd, a.y + uy * L + ux * Wd], [a.x + ux * L + uy * Wd, a.y + uy * L - ux * Wd]];
     s += `<g class="hit" data-cam="${c.i}"><circle cx="${a.x}" cy="${a.y}" r="14" fill="transparent"/><path d="M${pts.map(p => p.join(' ')).join(' L')} Z" fill="#070b10" stroke="${col}" stroke-width="1.2"/></g>`;
   }
-  const C = P(ann.centre || new T.Vector3()); const placed = [];
+  const C = P(ann.centre || new T.Vector3());
+  const cr = canvas.getBoundingClientRect(), tr = $('#tb').getBoundingClientRect();
+  const under = (x, y) => $('#tb').offsetParent && x > tr.left - cr.left && x < tr.right - cr.left && y > tr.top - cr.top && y < tr.bottom - cr.top;
   for (const b of ann.balloons) {
     if (b.visible && !b.visible()) continue;
     const a = P(b.at); if (!a.ok) continue;
+    if (a.x < 14 || a.y < 14 || a.x > W - 14 || a.y > H - 14 || under(a.x, a.y)) continue;   // its part is out of view
     let dx = a.x - C.x, dy = a.y - C.y; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
-    let x = a.x + dx * (b.reach || 46), y = a.y + dy * (b.reach || 46) - 6;
-    for (let k = 0; k < 8 && placed.some(p => Math.hypot(p.x - x, p.y - y) < 30); k++) { x += dx * 18 - dy * 14; y += dy * 18 + dx * 14; }
-    x = Math.max(28, Math.min(W - 28, x)); y = Math.max(28, Math.min(H - 28, y)); placed.push({ x, y });
-    const c = b.on ? '#ffffff' : '#3fd6f5', r = b.label.length > 2 ? 14 : b.label.length > 1 ? 12 : 11;
-    s += `<line x1="${a.x}" y1="${a.y}" x2="${x - dx * r}" y2="${y - dy * r}" stroke="${c}" stroke-opacity="${b.on ? 1 : .6}" stroke-width="1"/><circle cx="${a.x}" cy="${a.y}" r="1.8" fill="${c}"/>
+    const r = b.label.length > 2 ? 14 : b.label.length > 1 ? 12 : 11, named = b.name && (b.showName || b.on), nw = named ? 7 * b.name.length + 8 : 0;
+    // the balloon and its name as one box: moved out along its leader until it meets no other, its name on the side
+    // with room
+    const boxAt = (x, y, right) => right ? [x - r, y - r, x + r + nw, y + r] : [x - r - nw, y - r, x + r, y + r];
+    const hits = q => placed.some(p => !(q[2] < p[0] - 4 || q[0] > p[2] + 4 || q[3] < p[1] - 4 || q[1] > p[3] + 4));
+    let x, y, right = dx >= 0, q;
+    for (let k = 0; k < 14; k++) {
+      const reach = (b.reach || 46) + k * 16, side = (k % 2 ? -1 : 1) * Math.floor((k + 1) / 2) * 6;
+      x = Math.max(28, Math.min(W - 28, a.x + dx * reach - dy * side)); y = Math.max(28, Math.min(H - 28, a.y + dy * reach + dx * side - 6));
+      right = named ? (dx >= 0 ? x + r + nw < W - 4 : x - r - nw < 4) : true;
+      q = boxAt(x, y, right); if (!hits(q)) break;
+    }
+    placed.push(q);
+    const c = b.on ? '#ffffff' : '#3fd6f5', lx = x - a.x, ly = y - a.y, ll = Math.hypot(lx, ly) || 1;
+    s += `<line x1="${a.x}" y1="${a.y}" x2="${x - lx / ll * r}" y2="${y - ly / ll * r}" stroke="${c}" stroke-opacity="${b.on ? 1 : .6}" stroke-width="1"/><circle cx="${a.x}" cy="${a.y}" r="1.8" fill="${c}"/>
       <g class="hit" data-b="${esc(b.id)}"><circle cx="${x}" cy="${y}" r="${r}" fill="#070b10" stroke="${c}" stroke-width="${b.on ? 1.6 : 1}"/>
       <text x="${x}" y="${y + 4}" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="11.5" font-weight="600" fill="${c}">${esc(b.label)}</text>
-      ${b.name && (b.showName || b.on) ? `<text x="${x + (dx >= 0 ? r + 6 : -r - 6)}" y="${y + 4}" text-anchor="${dx >= 0 ? 'start' : 'end'}" font-size="12.5" fill="#dfe9ef" stroke="#070b10" stroke-width="4" paint-order="stroke">${esc(b.name)}</text>` : ''}</g>`;
+      ${named ? `<text x="${x + (right ? r + 6 : -r - 6)}" y="${y + 4}" text-anchor="${right ? 'start' : 'end'}" font-size="12.5" fill="#dfe9ef" stroke="#070b10" stroke-width="4" paint-order="stroke">${esc(b.name)}</text>` : ''}</g>`;
   }
   $('#ann').innerHTML = s;
 }
@@ -359,6 +380,7 @@ function showTab(id, arg) {
   const t = tabs.find(t => t.id === id); if (!t) return;
   tabOn = id; STATE.tab = id; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   render(t.render(arg));
+  API.onTab && API.onTab(id);
 }
 function render(page) { const body = $('#body'); body.innerHTML = page.html; body.scrollTop = 0; if (page.bind) page.bind(body); }
 function push(page) { render({ html: `<button class="back">← ${esc(tabs.find(t => t.id === tabOn).name)}</button>` + page.html,
@@ -416,6 +438,17 @@ function claim(root, partOf) {
 }
 const upFind = (o, test) => { while (o) { const c = ext(o); if (c && test(c)) return [o, c]; o = o.parent; } return [null, null]; };
 const boxOf = p => { const b = new T.Box3(); p.nodes.forEach(n => { if (visibleUp(n)) b.expandByObject(n); }); return b; };
+// a point on the part itself (its vertex nearest the middle of its box), where a balloon's leader ends
+function anchorOf(p) {
+  const c = boxOf(p).getCenter(new T.Vector3()), v = new T.Vector3(); let best = null, bd = Infinity;
+  for (const m of p.meshes.concat(p.lines)) {
+    if (!visibleUp(m) || !m.geometry || !m.geometry.attributes.position) continue;
+    const pos = m.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 400));
+    for (let i = 0; i < pos.count; i += step) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); const d = v.distanceToSquared(c); if (d < bd) { bd = d; best = v.clone(); } }
+  }
+  return best || c;
+}
+const solidPart = p => !p.c || (p.c.role !== 'ground' && !p.c.context);
 
 function revisionsHtml(R, own) {
   if (!R || !R.rounds || !R.rounds.length) return `<p class="lead">No review rounds are recorded${own ? ' for this construct' : ''}.</p>`;
@@ -471,12 +504,14 @@ const imgSrc = id => { const el = document.getElementById(id); return el ? el.te
 function periodLabel(id) { const p = (B.periods || []).find(p => p.id === id); return p ? (p.kind === 'now' ? 'now' : p.kind === 'then' ? 'then' : p.label) : ''; }
 function questionsHtml(qs) {
   if (!qs.length) return `<p class="lead">The dossier lists no open questions.</p>`;
-  const groups = new Map(); qs.forEach(q => { const g = q.about || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(q); });
+  const PG = B.part_groups || [], order = PG.map(g => g.id);
+  const groups = new Map(); qs.slice().sort((a, b) => (order.indexOf(a.group) + 1 || 99) - (order.indexOf(b.group) + 1 || 99)).forEach(q => { const g = q.group || q.about || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(q); });
   let h = '';
-  for (const [g, list] of groups) h += (groups.size > 1 || g ? `<h3>${esc(g ? human(g) : 'Other questions')}</h3>` : '') + list.map(q => `<div class="row">${q.question ? `<div class="n1">${esc(q.question)}</div>` : ''}<div class="n2" style="color:var(--ink)">${esc(q.answer)}</div>${q.sources.length ? `<div class="n2">${q.sources.map(id => `<a href="#" data-src="${esc(id)}">${esc(srcName(id))}</a>`).join(', ')}</div>` : ''}</div>`).join('');
+  for (const [g, list] of groups) h += (groups.size > 1 || g ? `<h3>${esc(g ? ((PG.find(x => x.id === g) || {}).title || human(g)) : 'The evidence itself')}</h3>` : '') + list.map(q => `<div class="row">${q.question ? `<div class="n1">${esc(q.question)}</div>` : ''}<div class="n2" style="color:var(--ink)">${esc(q.answer)}</div>${q.sources.length ? `<div class="n2">${q.sources.map(id => `<a href="#" data-src="${esc(id)}">${esc(srcName(id))}</a>`).join(', ')}</div>` : ''}</div>`).join('');
   return h;
 }
 function checkHtml(C) {
+  if (C.state === 'reported' && (C.others || []).length) return [C].concat(C.others).map(r => checkHtml(Object.assign({}, r, { others: [] }))).join('<hr style="border:0;border-top:1px solid var(--rule2);margin:22px 0">');
   if (C.state === 'reported') {
     const rate = C.rate == null ? '' : ` (${Math.round(C.rate * 100)}%)`;
     return `<h2>The check against held-out figures</h2><p class="lead">What <code>calibrate</code> reported (${esc(C.file)}): ${esc(C.inside)} of ${esc(C.checked)} inside the band${rate}${C.hypothesis ? `, hypothesis ${esc(C.hypothesis)}` : ''}.</p>
@@ -495,7 +530,7 @@ function sourcesHtml(list, rests) {
   const cnt = {}; if (rests) Object.values(rests).forEach(ids => ids.forEach(s => cnt[s] = (cnt[s] || 0) + 1));
   return list.map(s => `<div class="row click" data-s="${esc(s.id)}"><div style="display:flex"><span class="no">${s.n}</span><div>
       <div class="n1">${esc(s.cite)}</div><div class="n2">${esc(restTitle(s))}</div>
-      <div class="n2">${rests ? (cnt[s.id] ? `${cnt[s.id]} part${cnt[s.id] > 1 ? 's rest' : ' rests'} on it. ` : 'No part rests on it. ') : ''}<span style="color:var(--dim)">${rightsSay(s)}</span>${s.ref ? ` <a href="${esc(s.ref)}" target="_blank" rel="noopener">View source</a>` : ''}</div></div></div></div>`).join('');
+      <div class="n2">${s.outside_build ? '<span style="color:var(--dim)">In the dossier, not in the build input. </span>' : ''}${rests && !s.outside_build ? (cnt[s.id] ? `${cnt[s.id]} part${cnt[s.id] > 1 ? 's rest' : ' rests'} on it. ` : 'No part rests on it. ') : ''}<span style="color:var(--dim)">${rightsSay(s)}</span>${s.ref ? ` <a href="${esc(s.ref)}" target="_blank" rel="noopener">View source</a>` : ''}</div></div></div></div>`).join('');
 }
 function referencesPage() {
   const refs = (B.sources || []).filter(s => s.kind === 'reference_image');
@@ -515,31 +550,49 @@ function removeDialog() {
 function plansHtml() { return `<p class="lead">Drawings and maps. A plan may be traced only when it is public domain or openly licensed; reconstructions are cited, never traced.</p>${D.plans.length ? D.plans.map(p => `<div class="row"><div class="n1">${esc(p.cite || p.title)}</div><div class="n2">${esc(p.title)}${p.date ? `, ${esc(p.date)}` : ''}${p.scale ? `. ${esc(p.scale)}` : ''}</div>${useGrid(p.use)}${p.ref ? `<div class="n2"><a href="${esc(p.ref)}" target="_blank" rel="noopener">View the plan</a></div>` : ''}</div>`).join('') : '<p>The dossier names no plans.</p>'}`; }
 function openDataHtml(list) { return `<p class="lead">Maps, surface models and footprints you can import or trace, with what their licences ask of you.</p>${list.length ? list.map(o => `<div class="row"><div class="n1">${esc(o.title)}</div>${o.publisher || o.what ? `<div class="n2">${esc(o.publisher || '')}${o.date ? `, ${esc(o.date)}` : ''}. ${esc(o.what || '')}</div>` : ''}${o.format || o.crs ? `<div class="n2">${esc(o.format || '')}${o.crs ? `, ${esc(o.crs)}` : ''}</div>` : ''}${o.licence ? `<div class="n2">${esc(o.licence)}</div>` : ''}${useGrid(o.use)}${o.attribution || o.credit ? `<div class="n2">Credit: “${esc(o.attribution || o.credit)}”</div>` : ''}${o.ref ? `<div class="n2"><a href="${esc(o.ref)}" target="_blank" rel="noopener">View the data</a></div>` : ''}</div>`).join('') : '<p>No open data is named.</p>'}`; }
 
-/* ---------- the date bar ---------- */
+/* ---------- the date bar: the periods, and the dated events (built, dated figures, the sources' surveys and
+   publications, the photographs) as ticks; click one to show its period, or a photograph's square to stand there */
 function dateBar(periods, photos, getCur, onPick) {
-  const ys = periods.map(p => p.year).filter(y => y != null);
   const nowYear = Math.max(new Date().getFullYear(), ...photos.map(p => p.year || 0));
-  const events = periods.map(p => ({ y: p.kind === 'now' ? nowYear : (p.year ?? nowYear), lab: p.kind === 'now' ? 'now' : (p.date || p.label), p }));
-  const lo = Math.min(...events.map(e => e.y), ...photos.filter(p => p.year).map(p => p.year)), hi = nowYear;
+  const yearText = y => y < 0 ? `${-Math.round(y)} BC` : String(Math.round(y));
+  const pe = periods.map(p => ({ y: p.kind === 'now' ? nowYear : (p.year ?? nowYear), lab: p.kind === 'now' ? 'now' : yearText(p.year ?? nowYear), p, kind: 'period' }));
+  const ev = (B.events || []).filter(e => e.kind !== 'photo').map(e => ({ y: e.year, lab: e.kind === 'built' ? yearText(e.year) : yearText(e.year), kind: e.kind, title: e.label }));
+  const all = pe.concat(ev);
+  const lo = Math.min(...all.map(e => e.y), ...photos.filter(p => p.year).map(p => p.year)), hi = nowYear;
   const split = lo < 1700 && hi > 1780;
-  const tx = (y, w) => !split ? 24 + (y - lo) / Math.max(1, hi - lo) * (w - 48) : y < 1700 ? 24 + (y - lo) / Math.max(1, 1700 - lo) * (w * .2 - 48) : w * .2 + 24 + (y - 1780) / Math.max(1, hi - 1780) * (w * .8 - 48);
+  const tx = (y, w) => !split ? 24 + (y - lo) / Math.max(1, hi - lo) * (w - 48) : y < 1700 ? 24 + (y - lo) / Math.max(1, 1700 - lo) * (w * .2 - 48) : w * .2 + 24 + (Math.max(1780, y) - 1780) / Math.max(1, hi - 1780) * (w * .8 - 48);
+  const X = (y, w) => tx(Math.max(lo, Math.min(hi, y)), w);
   function draw() {
     const w = $('#tl').clientWidth; if (!w) return;
     let s = split ? `<line x1="16" y1="16" x2="${w * .2 - 8}" y2="16" stroke="#2a3a47"/><line x1="${w * .2 + 8}" y1="16" x2="${w - 16}" y2="16" stroke="#2a3a47"/><text x="${w * .2}" y="20" fill="#6d7f8b" font-size="12" text-anchor="middle">≈</text>`
       : `<line x1="16" y1="16" x2="${w - 16}" y2="16" stroke="#2a3a47"/>`;
     const cur = getCur();
-    let lastX = -99;
-    events.forEach(e => { const x = tx(Math.max(lo, Math.min(hi, e.y)), w), on = e.p.id === cur; s += `<line x1="${x}" y1="11" x2="${x}" y2="21" stroke="${on ? '#ffffff' : '#9fb1bd'}"/>`;
-      if (x - lastX >= 46) { lastX = x; const anchor = x < 80 ? 'start' : x > w - 80 ? 'end' : 'middle', lx = anchor === 'start' ? Math.max(4, x - 8) : anchor === 'end' ? Math.min(w - 4, x + 8) : x;
-        s += `<text x="${lx}" y="37" fill="${on ? '#ffffff' : '#9fb1bd'}" font-size="11.5" text-anchor="${anchor}">${esc(String(e.lab).slice(0, 26))}</text>`; } });
-    photos.forEach(ph => { if (ph.year == null) return; const x = tx(Math.max(lo, Math.min(hi, ph.year)), w); s += `<rect x="${x - 2}" y="14" width="4" height="4" fill="#3fd6f5"/>`; });
-    const e = events.find(e => e.p.id === cur); if (e) { const hx = tx(Math.max(lo, Math.min(hi, e.y)), w);
+    ev.forEach(e => { const x = X(e.y, w), c = e.kind === 'built' ? '#e9b45a' : e.kind === 'fact' ? '#9fb1bd' : '#6d7f8b';
+      s += `<line x1="${x}" y1="${e.kind === 'source' ? 13 : 11}" x2="${x}" y2="${e.kind === 'source' ? 19 : 21}" stroke="${c}"><title>${esc(e.title)}, ${esc(yearText(e.y))}</title></line>`; });
+    pe.forEach(e => { const x = X(e.y, w), on = e.p.id === cur; s += `<line x1="${x}" y1="9" x2="${x}" y2="23" stroke="${on ? '#ffffff' : '#dfe9ef'}"/>`; });
+    photos.forEach(ph => { if (ph.year == null) return; const x = X(ph.year, w); s += `<rect x="${x - 2}" y="14" width="4" height="4" fill="#3fd6f5"/>`; });
+    // labels: the periods first, then when it was built, the dated figures, the sources; never two on top of each other
+    const taken = []; const room = (x, n) => taken.every(([a, b]) => x + n / 2 < a - 6 || x - n / 2 > b + 6);
+    const label = (e, c) => { const x = X(e.y, w), n = 7 * String(e.lab).length + 4; if (!room(x, n)) return;
+      const anchor = x < 40 ? 'start' : x > w - 40 ? 'end' : 'middle', lx = anchor === 'start' ? Math.max(4, x - 6) : anchor === 'end' ? Math.min(w - 4, x + 6) : x;
+      const L = anchor === 'start' ? lx : anchor === 'end' ? lx - n : lx - n / 2; taken.push([L, L + n]);
+      s += `<text x="${lx}" y="37" fill="${c}" font-size="11.5" text-anchor="${anchor}">${esc(e.lab)}</text>`; };
+    pe.forEach(e => label(e, e.p.id === cur ? '#ffffff' : '#dfe9ef'));
+    ev.filter(e => e.kind === 'built').forEach(e => label(e, '#e9b45a'));
+    ev.filter(e => e.kind === 'fact').forEach(e => label(e, '#9fb1bd'));
+    ev.filter(e => e.kind === 'source').forEach(e => label(e, '#6d7f8b'));
+    const e = pe.find(e => e.p.id === cur); if (e) { const hx = X(e.y, w);
       s += `<line x1="${hx}" y1="3" x2="${hx}" y2="27" stroke="#fff" stroke-width="1.5"/><circle cx="${hx}" cy="16" r="5" fill="#070b10" stroke="#fff" stroke-width="1.5"/>`; }
     $('#tl').innerHTML = s;
   }
-  $('#tl').addEventListener('pointerdown', ev => { const r = $('#tl').getBoundingClientRect(), x = ev.clientX - r.left, w = r.width;
-    let best = null; events.forEach(e => { const d = Math.abs(tx(Math.max(lo, Math.min(hi, e.y)), w) - x); if (!best || d < best.d) best = { d, e }; });
-    if (best) onPick(best.e.p.id); });
+  $('#tl').addEventListener('pointerdown', ev0 => { const r = $('#tl').getBoundingClientRect(), x = ev0.clientX - r.left, w = r.width;
+    const ph = photos.filter(p => p.year != null).map(p => [Math.abs(X(p.year, w) - x), p]).sort((a, b) => a[0] - b[0])[0];
+    if (ph && ph[0] < 4 && API.openPhoto) return API.openPhoto(ph[1].i);
+    // a point on the bar shows the period in force then: the latest begun by that year (NOW at the end)
+    const y = pe.concat(ev).map(e => [Math.abs(X(e.y, w) - x), e.y]).sort((a, b) => a[0] - b[0])[0][1];
+    let pick = pe[0]; pe.forEach(e => { if (e.y <= y + 1e-6 && (e.p.kind !== 'now' || y >= nowYear - 1)) pick = e; });
+    if (pe.length && y > pe[0].y && pick === pe[0] && pe.some(e => e.p.kind === 'now') && y >= 1826) pick = pe.find(e => e.p.kind === 'now');
+    onPick(pick.p.id); });
   document.body.classList.add('dated');
   return draw;
 }
@@ -573,11 +626,20 @@ async function constructSubject() {
     text: d.diff ? `${num(d.value)} ${d.unit} documented, model ${(d.model / ({ m: 1, cm: .01, mm: .001 }[d.unit] || 1)).toFixed(d.unit === 'm' ? 2 : 0)}` : `${num(d.value)} ${d.unit}${SRC[factBy[d.key]?.source] ? ', ' + srcName(factBy[d.key].source) : ''}`,
     visible() { return (this.shown || this.on) && (!hist || !this.period || this.period === period.cur); }, open: () => openFact(d.key) }));
   ann.centre = full.getCenter(new T.Vector3());
+  const groups = (B.part_groups || []).filter(g => g.letter);
+  const groupParts = Object.fromEntries(groups.map(g => [g.id, all.filter(p => g.parts.includes(p.id))]));
+  const biggest = ps => { const sol = ps.filter(solidPart); return (sol.length ? sol : ps).map(p => [p, boxOf(p).getSize(new T.Vector3()).length()]).sort((a, b) => b[1] - a[1])[0][0]; };
+  let balloonMode = 'sources';
   function balloons() {
     ann.balloons = [];
+    balloonMode = groups.length >= 2 && !['sources', 'parts', 'references'].includes(tabOn) ? 'groups' : 'sources';
+    if (balloonMode === 'groups') {
+      groups.forEach(g => { const ps = groupParts[g.id].filter(shows); if (!ps.length) return;
+        ann.balloons.push({ id: 'g:' + g.id, label: g.letter, at: anchorOf(biggest(ps)), name: g.title, showName: true, reach: 52, open: () => openGroup(g.id) }); });
+      return;
+    }
     (B.sources || []).forEach(s => { const ps = (bySrc[s.id] || []).filter(shows); if (!ps.length) return;
-      const big = ps.map(p => [p, boxOf(p).getSize(new T.Vector3()).length()]).sort((a, b) => b[1] - a[1])[0][0];
-      ann.balloons.push({ id: s.id, label: String(s.n), at: boxOf(big).getCenter(new T.Vector3()), open: () => showTab('sources', s.id) }); });
+      ann.balloons.push({ id: s.id, label: String(s.n), at: anchorOf(biggest(ps)), open: () => showTab('sources', s.id) }); });
   }
   // photographs, standing where they were taken
   const photos = D ? D.photos : [];
@@ -663,7 +725,27 @@ async function constructSubject() {
   function unstand() { if (!ann.hide) return; document.body.classList.remove('standing'); ann.hide = false; if (saved) { camera.fov = saved.fov; camera.updateProjectionMatrix(); saved = null; } $('#overlay').style.display = 'none'; STATE.standing = null; }
 
   const nRef = (B.sources || []).filter(s => s.kind === 'reference_image').length;
-  const factTab = { id: 'facts', name: hasD || hist ? 'Figures' : 'Facts', count: B.facts.length, render: () => ({
+  const PG = B.part_groups || [];
+  const grouped = (hist || hasD) && PG.some(g => g.letter);
+  function groupLine(g) { return `${g.facts} figure${g.facts === 1 ? '' : 's'}${g.disputed ? `, <span style="color:var(--conflict)">${g.disputed} disputed</span>` : ''}${g.unsettled ? `, ${g.unsettled} not settled` : ''}`; }
+  function lightGroup(id) { const ps = (groupParts[id] || []).filter(shows); focus = ps.length ? new Set(ps.map(p => p.id)) : null; ann.balloons.forEach(b => b.on = b.id === 'g:' + id); paint(); }
+  function openGroup(id) {
+    const g = PG.find(g => g.id === id); if (!g) return;
+    if (tabOn !== 'facts') showTab('facts');
+    clear(); lightGroup(id); ann.dims.forEach(d => d.on = B.facts.some(f => f.group === id && f.key === d.key));
+    const qs = (D ? D.questions : []).filter(q => q.group === id);
+    push({ html: `<h2>${g.letter ? `<span class="no">${g.letter}</span>` : ''}${esc(g.title)}</h2><p class="lead">${groupLine(g)}.</p>
+      <h3>Figures by publication</h3>${factTable(B.facts.filter(f => f.group === id), { prefix: id })}${tableNotes}
+      ${qs.length ? `<h3>Not settled</h3>${questionsHtml(qs).replace(/<h3>.*?<\/h3>/g, '')}` : ''}`,
+      bind: el => { bindTable(el, (keys, on) => on ? lightFacts(keys) : lightGroup(id)); el.querySelectorAll('[data-src]').forEach(a => a.onclick = e => { e.preventDefault(); showTab('sources', a.dataset.src); }); } });
+  }
+  const factTab = { id: 'facts', name: hasD || hist ? 'Figures' : 'Facts', count: B.facts.length, render: () => grouped ? ({
+    html: `<p class="lead">Every figure, by part, with each publication in its own column. The letters match the drawing.</p>
+      ${PG.filter(g => g.id !== 'dates').map(g => `<div class="row click" data-grp="${esc(g.id)}">${g.letter ? `<span class="no">${g.letter}</span>` : '<span class="no" style="visibility:hidden">·</span>'}<b>${esc(g.title)}</b><div class="n2" style="margin-left:34px">${groupLine(g)}</div></div>`).join('')}
+      ${B.facts.some(f => f.group === 'dates') ? `<h3>Dates</h3>${factTable(B.facts.filter(f => f.group === 'dates'), { prefix: 'dates' })}` : ''}
+      ${B.facts.some(f => !f.group) ? `<h3>Other figures</h3>${factTable(B.facts.filter(f => !f.group), { prefix: 'other' })}` : ''}${tableNotes}`,
+    bind: el => { el.querySelectorAll('[data-grp]').forEach(r => { r.onclick = () => openGroup(r.dataset.grp); r.onmouseenter = () => lightGroup(r.dataset.grp); r.onmouseleave = () => { focus = null; ann.balloons.forEach(b => b.on = false); paint(); }; });
+      bindTable(el, (keys, on) => on ? lightFacts(keys) : clear()); } }) : ({
     html: `<p class="lead">${hasD || hist ? 'Every figure, each publication in its own column.' : 'The documented figures the construct is held to.'} ${(B.dims || []).length ? 'Those marked ⟷ are drawn as dimensions; click one to light it.' : ''}</p>${factTables(B.facts)}${tableNotes}`,
     bind: el => bindTable(el, (keys, on) => on ? lightFacts(keys) : clear()) }) };
   setTabs([
@@ -696,7 +778,8 @@ async function constructSubject() {
   ], hist || hasD ? 'facts' : 'sources');
   function search(q) { clear(); if (!q) return; focus = new Set(vis().filter(p => (p.id + ' ' + p.label + ' ' + (rests[p.id] || []).join(' ') + ' ' + (p.c.role || '')).toLowerCase().includes(q)).map(p => p.id)); paint(); }
   function home() { const b = new T.Box3(); vis().forEach(p => b.union(boxOf(p))); frame(b.isEmpty() ? full : b, new T.Vector3(-.95, .48, .85), .74, clearOfTb()); }
-  API = { openPart, openPhoto, search, home: () => { clear(); home(); }, clear, onResize: () => drawScale && drawScale(), setPeriod: id => setPeriod(id, true), lightSource, openFact };
+  API = { openPart, openPhoto, search, home: () => { clear(); home(); }, clear, onResize: () => drawScale && drawScale(), setPeriod: id => setPeriod(id, true), lightSource, openFact, openGroup,
+    onTab: () => { const was = balloonMode; balloons(); if (was !== balloonMode) paint(); } };
   refresh(); resize(); home();
 }
 

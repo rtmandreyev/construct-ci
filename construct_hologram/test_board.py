@@ -149,6 +149,26 @@ class Words(unittest.TestCase):
         self.assertIsNone(board.stand("Annotated cross-section", b))
         self.assertIsNone(board.stand("", b))
 
+    def test_keys_into_plain_words(self):
+        self.assertEqual(board.plain_label("west-central-first-now", "disturbed axes"),
+                         "Spacing, west central, first bay (today)")
+        self.assertEqual(board.plain_label("front-interaxial-north-second-2007"),
+                         "Spacing, front north, second bay (measured 2007)")
+        self.assertEqual(board.plain_label("stylobate-width-andrikou-reconstruction", "", {"andrikou"}), "Stylobate width")
+        self.assertEqual(board.plain_label("column-lower-diam"), "Column lower diameter")
+        self.assertEqual(board.plain_label("cella-length-then"), "Cella length (as built)")
+
+    def test_what_a_figure_is_about(self):
+        self.assertEqual(board.group_of("stylobate-length"), "platform")
+        self.assertEqual(board.group_of("krepis-steps"), "platform")
+        self.assertEqual(board.group_of("column-shaft-height"), "columns")
+        self.assertEqual(board.group_of("cella-wall-thickness"), "walls")
+        self.assertEqual(board.group_of("architrave-height"), "entablature")
+        self.assertEqual(board.group_of("roof-pitch"), "roof")
+        self.assertEqual(board.group_of("construction-date", "date"), "dates")
+        self.assertEqual(board.group_of("anything", None, "porch"), "porch")   # the research step's `about` wins
+        self.assertIsNone(board.group_of("lower-ratio"))
+
     def test_the_period_a_photograph_shows(self):
         periods = [{"id": "then", "kind": "then", "date": "c. 540 BC"}, {"id": "now", "kind": "now"}]
         self.assertEqual(board._photo_period(1853, periods), "now")   # no photograph shows 540 BC
@@ -208,12 +228,50 @@ class Collect(unittest.TestCase):
         self.assertEqual((data["kind"], data["facts"]), ("dossier", []))
         self.assertTrue(any("import" in n for n in data["notes"]))
 
+    def test_figures_by_part_and_the_dated_events(self):
+        d = project(self.tmp.name)
+        data, _ = board.collect(d)
+        g = {x["id"]: x for x in data["part_groups"]}
+        self.assertEqual((g["platform"]["letter"], g["platform"]["facts"], g["platform"]["disputed"]), ("A", 2, 1))
+        self.assertIn("platform", g["platform"]["parts"])
+        self.assertEqual(g["roof"]["unsettled"], 1)   # the open question about the roof
+        self.assertEqual(g["columns"]["facts"], 1)
+        years = [(e["year"], e["kind"]) for e in data["events"]]
+        self.assertIn((-500.0, "built"), years)
+        self.assertIn((2001.0, "source"), years)
+        self.assertIn((2017.0, "photo"), years)
+
+    def test_a_projects_one_construct_and_its_dossier_above_it(self):
+        d = project(self.tmp.name)
+        (d / "constructs" / "temple").mkdir(parents=True)
+        (d / "scene.json").rename(d / "constructs" / "temple" / "scene.json")
+        loc = board.locate(d)
+        self.assertEqual((loc["kind"], loc["main"].name, loc["folder"]), ("construct", "scene.json", d.resolve()))
+        self.assertEqual(loc["dossier"], d.resolve() / "dossier")
+        self.assertEqual(board.locate(d / "constructs" / "temple" / "scene.json")["folder"], d.resolve())
+        # every dossier source is listed; one the build input left out says so
+        (d / "dossier" / "sources.json").write_text(json.dumps(temple()["sources"] + [
+            {"id": "other", "kind": "report", "title": "Brown (1990), Another survey", "rights": "reference_only"}]))
+        data, _ = board.collect(d)
+        other = next(s for s in data["sources"] if s["id"] == "other")
+        self.assertTrue(other["outside_build"])
+        self.assertEqual(other["cite"], "Brown 1990")
+
     def test_the_check_once_calibrate_reported(self):
         d = project(self.tmp.name, calibration=True)
         data, _ = board.collect(d)
         self.assertEqual(data["check"]["state"], "reported")
         self.assertEqual(data["check"]["rows"][0]["truth"], 6.02)
         self.assertEqual(data["check"]["file"], "ground-truth/calibration.json")
+        self.assertEqual(data["check"]["others"], [])
+        # one calibration per hypothesis: each is shown
+        cal = d / "ground-truth" / "calibration.json"
+        cal.rename(d / "ground-truth" / "calibration-open.json")
+        (d / "ground-truth" / "calibration-closed.json").write_text(cal.parent.joinpath("calibration-open.json")
+                                                                   .read_text().replace('"open"', '"closed"'))
+        data, _ = board.collect(d)
+        self.assertEqual([data["check"]["hypothesis"]] + [o["hypothesis"] for o in data["check"]["others"]],
+                         ["closed", "open"])
 
     def test_a_page_that_fetches_nothing(self):
         d = project(self.tmp.name)
@@ -362,7 +420,14 @@ class Page(unittest.TestCase):
         time.sleep(1.2)   # the camera flies to its first view
         balloons = self.b.evaluate("document.querySelectorAll('#ann [data-b]').length")
         self.assertEqual(balloons, 2)
+        self.assertIn("Platform", self.b.evaluate("document.querySelector('#body').textContent"))
+        self.assertIn("2 figures, 1 disputed", self.b.evaluate("document.querySelector('#body').textContent"))
+        self.b.evaluate("document.querySelector('#body [data-grp=\"platform\"]').click(); 1")
         self.assertIn("Platform length", self.b.evaluate("document.querySelector('#body').textContent"))
+        # every balloon's leader ends on the drawing, inside the sheet
+        ends = json.loads(self.b.evaluate("JSON.stringify([...document.querySelectorAll('#ann line')].filter(l => l.nextElementSibling && l.nextElementSibling.tagName === 'circle').map(l => [+l.getAttribute('x1'), +l.getAttribute('y1')]))"))
+        w, h = self.b.evaluate("document.querySelector('#gl').clientWidth"), self.b.evaluate("document.querySelector('#gl').clientHeight")
+        self.assertTrue(ends and all(14 <= x <= w - 14 and 14 <= y <= h - 14 for x, y in ends), ends)
 
     def test_the_period_buttons_switch_the_drawing(self):
         self.b.evaluate("document.querySelector('#tb [data-p=\"now\"]').click(); 1")
@@ -377,8 +442,7 @@ class Page(unittest.TestCase):
     def test_a_source_lights_what_rests_on_it_and_a_photograph_is_stood_in(self):
         self.b.evaluate("BOARD_API.tab('sources'); document.querySelector('#body [data-s=\"proposal\"]').click(); 1")
         time.sleep(0.2)
-        self.assertEqual(self.b.evaluate("document.querySelector('#ann [data-b=\"proposal\"] circle').getAttribute('stroke')"),
-                         "#ffffff")
+        self.assertEqual(self.b.evaluate("BOARD_STATE.lit"), 3)   # the roof and the open porch (and its hypothesis)
         self.b.evaluate("BOARD_API.photo(0); 1")
         time.sleep(1.4)
         self.assertTrue(self.b.evaluate("document.body.classList.contains('standing')"))

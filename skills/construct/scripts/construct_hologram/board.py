@@ -78,8 +78,20 @@ def locate(target):
             proj = _json(p / "project.json", {})
             if isinstance(proj, dict) and isinstance(proj.get("scene"), str) and (p / proj["scene"]).is_file():
                 main = p / proj["scene"]
+            else:   # a project whose one construct sits in constructs/<name>/
+                found = sorted(p.glob("constructs/*/scene.json"))
+                if len(found) == 1 and not (p / "world.json").exists():
+                    main = found[0]
     else:
         main, folder = p, p.parent
+    # the project folder: where the dossier is (the scene's folder, or one or two above it)
+    home = folder
+    if main is not None:
+        for cand in [main.parent] + list(main.parent.parents)[:2]:
+            if (cand / "dossier").is_dir() or (cand / "build" / "facts.json").is_file():
+                home = cand
+                break
+        folder = home
     doc = _json(main) if main else None
     if main and not isinstance(doc, dict):
         raise BoardError("%s is not a scene or a world (JSON)" % main)
@@ -91,10 +103,12 @@ def locate(target):
             raise BoardError("%s holds no scene.json, world.json or dossier/: nothing to put on a board" % folder)
         kind = "dossier"
     first = lambda *names: next((folder / n for n in names if (folder / n).is_file()), None)
+    cals = [folder / n for n in ("ground-truth/calibration.json", "verification/calibration.json", "calibration.json")
+            if (folder / n).is_file()] or sorted(folder.glob("ground-truth/calibration-*.json"))
     return {"kind": kind, "main": main, "doc": doc, "folder": folder,
             "dossier": d if d.is_dir() else None,
             "build": folder / "build" if (folder / "build" / "facts.json").is_file() else None,
-            "calibration": first("ground-truth/calibration.json", "verification/calibration.json", "calibration.json"),
+            "calibration": cals[0] if cals else None, "calibrations": cals,
             "map": first("ground-truth/map.json", "verification/map.json"),
             "metrics": first("metrics.json"),
             "credits": d / "photos" / "credits.json" if (d / "photos" / "credits.json").is_file() else None}
@@ -195,7 +209,9 @@ def fact_row(f, kinds):
         flags.append("approx")
     row = {k: f[k] for k in ("key", "value", "unit", "tolerance", "band", "source", "note", "date", "about")
            if f.get(k) is not None}
-    row.update(quantity=qty, label=f.get("label") or human(qty), how=how, flags=flags)
+    src_words = set(re.split(r"[-_]+", str(src or "").lower())) | {"via"}
+    row.update(quantity=qty, label=f.get("label") or plain_label(qty, f.get("note"), src_words), how=how, flags=flags)
+    row["group"] = group_of("%s %s" % (qty, row["label"]), f.get("unit"), f.get("about"))
     return row
 
 
@@ -249,6 +265,143 @@ def _rounds(authoring):
     crit = a.get("critic") if isinstance(a.get("critic"), dict) else None
     return {"tier": a.get("tier"), "outcome": a.get("outcome"), "next": a.get("next"), "rounds": rounds,
             "critic": {k: crit.get(k) for k in ("verdict", "defects", "round", "scores") if k in crit} if crit else None}
+
+
+# ---------------------------------------------------------------------------- what a figure is about
+
+# a fact or part is about the group whose words its `about`, key or label names first (a building's usual parts;
+# the research step's `about` wins); the order is the drawing's (bottom to top), then dates and the rest
+GROUPS = [
+    ("platform", "Platform", r"stylobate|krepis|crepidoma|euthynteria|platform|podium|plinth|foundation|steps?\b|stair"),
+    ("columns", "Columns", r"column|shaft|capital|abacus|echinus|flute|peristyle|colonnade|interaxial|intercolumn|pier\b|"
+                           r"pilaster|entasis|spacing|interval|bay\b"),
+    ("walls", "Walls and rooms", r"cella|naos|pronaos|opisthodomos|adyton|wall|door|chamber|room|nave|aisle|floor|"
+                                 r"window|porch|cist|interior"),
+    ("entablature", "Entablature", r"architrave|epistyle|frieze|cornice|triglyph|metope|entablature|geison|mutule"),
+    ("roof", "Roof", r"roof|pediment|tympanum|tile|ridge|gable|sima|acroteri|pitch|dome|vault|spire|tower"),
+    ("dates", "Dates", None),
+]
+DATE_UNITS = {"date", "year", "years", "century"}
+
+
+def group_of(text, unit=None, about=None):
+    """The group a fact or part is about: its own `about` (as written), else the first group its words name."""
+    if about:
+        return str(about)
+    if unit in DATE_UNITS:
+        return "dates"
+    t = str(text or "").lower().replace("_", "-")
+    for gid, _, rx in GROUPS:
+        if rx and re.search(rx, t):
+            return gid
+    return None
+
+
+PERIOD_WORDS = {"now": "today", "today": "today", "current": "today", "then": "as built", "original": "as built"}
+ABBREV = {"diam": "diameter", "dia": "diameter", "ht": "height", "len": "length", "wd": "width", "w": "width",
+          "h": "height", "l": "length", "no": "number", "num": "number", "max": "maximum", "min": "minimum",
+          "approx": "approximately", "ne": "north-east", "nw": "north-west", "se": "south-east", "sw": "south-west"}
+DROP = {"reconstructed", "reconstruction", "proposed", "upper", "lower-bound", "bound", "via", "rounded", "listed",
+        "traditional"}
+ORDINAL = {"first", "second", "third", "fourth", "fifth", "sixth", "1st", "2nd", "3rd"}
+
+
+def plain_label(qty, note="", source_words=()):
+    """A key in plain words for a reader: the period it describes in brackets ("(today)"), abbreviations spelt out,
+    a spacing named as one, an ordinal as a bay; never the publication (its column says that)."""
+    words = [w for w in re.split(r"[-_\s]+", str(qty or "").lower()) if w]
+    year = next((w for w in words if re.fullmatch(r"(1[5-9]|20)\d\d", w)), None)
+    words = [w for w in words if w not in source_words and not re.fullmatch(r"\d{4}", w)]
+    when = None
+    keep = []
+    for w in words:
+        if w in PERIOD_WORDS and len(words) > 1:
+            when = PERIOD_WORDS[w]
+        elif w in DROP and len(words) > 1:
+            continue
+        else:
+            keep.append(ABBREV.get(w, w))
+    named = any(w in keep for w in ("interaxial", "spacing", "interval", "intercolumniation"))
+    keep = [w for w in keep if w not in ("interaxial", "intercolumniation")]
+    spacing = named or bool(re.search(r"\binteraxial|\binterval|\bspacing|\baxis to axis|\baxes\b", str(note or ""), re.I))
+    if spacing and keep and keep[-1] in ORDINAL:
+        keep = keep[:-1] + [keep[-1] + " bay"]
+    elif spacing and keep and keep[-2:-1] and keep[-2] in ORDINAL:
+        pass
+    if spacing and "spacing" not in keep:
+        keep = ["spacing,"] + keep
+    text = " ".join(keep).replace(" ,", ",")
+    for o in ORDINAL:   # "central first bay" reads "central, first bay"
+        text = re.sub(r"(\w) (%s bay)" % o, r"\1, \2", text)
+    text = text[:1].upper() + text[1:]
+    when = when or (("measured %s" % year) if year else None)
+    return text + (" (%s)" % when if when else "")
+
+
+def part_groups(scene, facts, questions):
+    """The figures by what they are about, lettered as on the drawing: each group's facts, how many disagree
+    between publications, the open questions about it, and the parts it is about (its words in a part's id or
+    label, or a part sized by one of its facts)."""
+    order = [g[0] for g in GROUPS]
+    titles = {g[0]: g[1] for g in GROUPS}
+    ids = []
+    for x in list(facts) + list(questions):
+        if x.get("group") and x["group"] not in ids:
+            ids.append(x["group"])
+    ids.sort(key=lambda g: order.index(g) if g in order else len(order) - 1.5)
+    out = []
+    for gid in ids:
+        fs = [f for f in facts if f.get("group") == gid]
+        by_q = {}
+        for f in fs:
+            if "ub" not in f["flags"] and "lb" not in f["flags"]:
+                by_q.setdefault((f["quantity"], f.get("unit")), set()).add(str(f.get("value")))
+        keys = {f["key"] for f in fs}
+        parts = []
+        rx = dict((g[0], g[2]) for g in GROUPS).get(gid)
+        for p in scene.get("parts") or []:
+            words = "%s %s" % (p.get("id"), p.get("label") or "")
+            if (rx and re.search(rx, words.lower())) or (not rx and gid.lower() in words.lower()) \
+                    or keys & set(p.get("basis") or []):
+                if p.get("role") != "ground" and not p.get("context"):
+                    parts.append(p["id"])
+        out.append({"id": gid, "title": titles.get(gid) or human(gid), "facts": len(fs),
+                    "disputed": sum(1 for v in by_q.values() if len(v) > 1),
+                    "unsettled": sum(1 for q in questions if q.get("group") == gid), "parts": parts})
+    n = 0
+    for g in out:   # letters for what the drawing can show
+        if g["parts"] and g["id"] != "dates":
+            g["letter"] = chr(ord("A") + n)
+            n += 1
+    return out
+
+
+def events(data, scene):
+    """The dated events for the date bar: when it was built, the dated figures (a removal, a restoration), the
+    sources' dates (excavations, surveys, publications) and the photographs'; periods are drawn apart."""
+    out = []
+    built = (scene.get("history") or {}).get("built") if isinstance(scene.get("history"), dict) else None
+    if built and history.year_of(built, last=False) is not None:
+        out.append({"year": history.year_of(built, last=False), "label": "built", "kind": "built"})
+    for f in data.get("facts") or []:
+        if f.get("group") == "dates" or f.get("unit") in DATE_UNITS:
+            y = history.year_of(f.get("value") if isinstance(f.get("value"), str) else
+                                (str(int(f["value"])) + (" BC" if f["value"] < 0 else "")) if isinstance(f.get("value"), (int, float)) else None, last=False)
+            if isinstance(f.get("value"), (int, float)) and not isinstance(f.get("value"), bool):
+                y = float(f["value"])
+            if y is not None:
+                out.append({"year": y, "label": f["label"], "kind": "fact"})
+    for s in data.get("sources") or []:
+        if s.get("kind") == "reference_image" or "commons.wikimedia" in str(s.get("ref") or ""):
+            continue   # a photograph's date is its own tick
+        y = history.year_of(str(s.get("date") or ""), last=False) if s.get("date") else s.get("year")
+        if isinstance(y, (int, float)) and 1000 < y <= 2100:
+            out.append({"year": float(y), "label": s["cite"], "kind": "source"})
+    for ph in (data.get("dossier") or {}).get("photos") or []:
+        if ph.get("year"):
+            out.append({"year": ph["year"], "label": str(int(ph["year"])), "kind": "photo", "photo": ph["i"]})
+    out.sort(key=lambda e: e["year"])
+    return out
 
 
 # ---------------------------------------------------------------------------- dimensions
@@ -345,21 +498,31 @@ def dimensions(scene, g, facts, mapping=None):
         _, box, axis, ext, period, ids = best
         tol = max(LENGTH[unit] * float(f.get("tolerance") or 0), 0.03, 0.002 * val)
         # the whole construct's spans stand outside it; a part's beside the part
-        m = 0.08 * size if not ids else max(0.04 * size, 0.3 * max(box["max"][k] - box["min"][k] for k in range(3)))
-        a, b, off = _ends(box, axis, whole if not ids else box, m)
+        # a part that spans most of the construct (a platform's length) stands outside it, like the whole's
+        major = bool(ids) and ext >= 0.6 * (whole["max"][axis] - whole["min"][axis])
+        m = 0.08 * size if not ids or major else 0.05 * size
+        a, b, off = _ends(box, axis, whole if not ids or major else box, m)
         out.append({"m": round(m, 4), "key": f["key"], "label": f["label"], "value": v, "unit": unit, "metres": round(val, 4),
                     "model": round(ext, 4), "diff": abs(ext - val) > tol, "axis": "xyz"[axis],
                     "a": [round(x, 4) for x in a], "b": [round(x, 4) for x in b], "off": [round(x, 4) for x in off],
-                    "period": period, "parts": ids, "whole": not ids})
-    order = sorted(range(len(out)), key=lambda i: (not out[i]["whole"], -out[i]["metres"]))
-    used, per_axis = set(), {}
-    for i in order:   # at most DIMS_SHOWN at once, two along any axis, never one span twice
+                    "period": period, "parts": ids, "whole": not ids, "mapped": bool(cands and len(cands[0]) > 4),
+                    "major": major})
+    by_key = {f["key"]: f for f in facts}
+    # drawn at first: the whole construct's spans and the calibration map's, and of one quantity the reading the
+    # model matches best; a part's own span appears when its figure is chosen
+    order = sorted(range(len(out)), key=lambda i: (not out[i]["whole"], not (out[i]["mapped"] or out[i]["major"]),
+                                                    by_key[out[i]["key"]]["quantity"],
+                                                    abs(out[i]["model"] - out[i]["metres"]), -out[i]["metres"]))
+    used, per_axis, qty = set(), {}, set()
+    for i in order:   # at most DIMS_SHOWN at once, two along any axis, never one span or one quantity twice
         d = out[i]
         sig = (tuple(d["a"]), tuple(d["b"]))
-        d["shown"] = (len(used) < DIMS_SHOWN and sig not in used and d["period"] in (default, None)
-                      and per_axis.get(d["axis"], 0) < 2)
+        q = by_key[d["key"]]["quantity"]
+        d["shown"] = ((d["whole"] or d["mapped"] or d["major"]) and len(used) < DIMS_SHOWN and sig not in used and d["period"] in (default, None)
+                      and per_axis.get(d["axis"], 0) < 2 and q not in qty)
         if d["shown"]:
             used.add(sig)
+            qty.add(q)
             per_axis[d["axis"]] = per_axis.get(d["axis"], 0) + 1
     stack = {}
     for i in order:   # dimensions along one axis stand off one behind another, as on a drawing
@@ -615,15 +778,20 @@ def _plans_and_data(sources, d):
 def _check(loc):
     """The held-out check as calibrate reported it; else sealed (how many figures are held out, from the import
     report: the held-out file itself is never opened)."""
-    cal = _json(loc["calibration"]) if loc["calibration"] else None
-    if isinstance(cal, dict) and isinstance(cal.get("checks"), list):
-        keep = ("key", "truth", "unit", "truth_tolerance", "source", "construct", "difference", "band",
-                "effective_band", "inside", "status", "blindness", "blind", "blind_reason", "lineage", "period",
-                "endpoints", "note")
-        rows = [{k: c[k] for k in keep if k in c} for c in cal["checks"] if isinstance(c, dict)]
-        return {"state": "reported", "hypothesis": cal.get("hypothesis"), "checked": cal.get("checked"),
-                "inside": cal.get("inside"), "rate": cal.get("rate"), "rows": rows,
-                "unmapped": cal.get("unmapped") or [], "file": loc["calibration"].relative_to(loc["folder"]).as_posix()}
+    keep = ("key", "truth", "unit", "truth_tolerance", "source", "construct", "difference", "band",
+            "effective_band", "inside", "status", "blindness", "blind", "blind_reason", "lineage", "period",
+            "endpoints", "note")
+    reports = []
+    for path in loc.get("calibrations") or ([loc["calibration"]] if loc["calibration"] else []):
+        cal = _json(path)
+        if isinstance(cal, dict) and isinstance(cal.get("checks"), list):
+            rows = [{k: c[k] for k in keep if k in c} for c in cal["checks"] if isinstance(c, dict)]
+            reports.append({"state": "reported", "hypothesis": cal.get("hypothesis"), "checked": cal.get("checked"),
+                            "inside": cal.get("inside"), "rate": cal.get("rate"), "rows": rows,
+                            "unmapped": cal.get("unmapped") or [],
+                            "file": path.relative_to(loc["folder"]).as_posix()})
+    if reports:   # each calibration calibrate wrote (one per hypothesis, say), the first shown first
+        return dict(reports[0], others=reports[1:])
     rep = _json(loc["build"] / "import-report.json", {}) if loc["build"] else {}
     if isinstance(rep, dict) and rep:
         return {"state": "sealed", "held_out": rep.get("held_out"), "truth_checks": rep.get("truth_checks"),
@@ -675,8 +843,18 @@ def collect(target, images=True, shrink=True):
     else:
         scene, box = {"sources": [], "facts": []}, None
         data.update(title=human(loc["folder"].name), summary=None, historical=False)
-    extra = build_sources or (_json(d / "sources.json", []) if d and kind == "dossier" else [])
+    # the dossier's sources: the build input's (every source but those only the held-out check cites), else the
+    # dossier's own when nothing is held out yet (or this is the dossier alone)
+    extra = list(build_sources or [])
+    in_build = {s.get("id") for s in extra if isinstance(s, dict)} | {s.get("id") for s in scene.get("sources") or []
+                                                                      if isinstance(s, dict)}
+    dossier_sources = (_json(d / "sources.json", []) or []) if d else []
+    extra += [s for s in dossier_sources if isinstance(s, dict)]
     data["sources"] = _sources(scene, extra if isinstance(extra, list) else [])
+    if loc["build"]:   # a dossier source the build input left out (the import keeps all but the check's own)
+        for s in data["sources"]:
+            if s["id"] not in in_build:
+                s["outside_build"] = True
     kinds = {s["id"]: s.get("kind") for s in data["sources"]}
     facts, seen = [], set()
     pool = list(scene.get("facts") or []) + list(build_facts if isinstance(build_facts, list) else [])
@@ -706,6 +884,12 @@ def collect(target, images=True, shrink=True):
         if open_data or plans:
             data["dossier"] = {"photos": [], "plans": plans, "open_data": open_data, "questions": [], "folder": None}
     pics += data.pop("_pics", [])
+    qs = (data.get("dossier") or {}).get("questions") or []
+    for q in qs:
+        q["group"] = group_of("%s %s" % (q.get("question") or "", q.get("answer") or ""), None, q.get("about"))
+    if kind != "world":
+        data["part_groups"] = part_groups(scene, facts, qs)
+    data["events"] = events(data, scene)
     data["check"] = _check(loc)
     data["metrics"] = _metrics(loc)
     data["images"] = {"on_page": 0, "on_disk": sum(p.stat().st_size for _, p in pics), "files": len(pics),

@@ -147,7 +147,10 @@ each construct's own board on a click. It reads only Construct's own outputs; th
 words it shows (a fact's `label` and `about`, a source's `cite`, questions as `- [about] Question? Where it
 stands.`), and the scene accepts them. Nothing is fetched: a picture is on the page only when it is already on disk
 (downloaded after the user was asked), large ones shrunk in the headless browser; `--remove-images` deletes them and
-keeps every link and credit. In Hermes it is `construct_inspect` with `board=true`, shown in the chat like a build
+keeps every link and credit. The figures are grouped by part, lettered on the drawing as in a drawing's key
+(Platform, Columns, Walls and rooms, Entablature, Roof, with how many are disputed or not settled), every leader ends
+on its part, labels read as plain words, and the date bar carries the dated events (built, removals, restorations,
+surveys, publications, photographs). In Hermes it is `construct_inspect` with `board=true`, shown in the chat like a build
 (Hermes keeps its 13 tools; a board never becomes the project's page). three.js r180 is the Hermes plugin's own
 bundle, now also in the runtime for this page (NOTICE). [docs/BOARD.md](docs/BOARD.md)
 

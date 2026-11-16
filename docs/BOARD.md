@@ -9,7 +9,9 @@ construct board <project folder> --remove-images        # ask the user first
 ```
 
 It writes one self-contained page (default `board.html` in the project folder) that opens in any WebGL2 browser
-and fetches nothing. On every host with a shell it is this command; the MCP server's hosts run it the same way; in
+and fetches nothing. A project folder may hold its construct as `scene.json` or as its one `constructs/<name>/`;
+the dossier, build input, calibration and metrics are read from the project folder (the scene's folder, or one or two
+above it). On every host with a shell it is this command; the MCP server's hosts run it the same way; in
 Hermes it is `construct_inspect` with `board=true` (shown in the chat like a build; no new tool) and
 `construct_command(argv=["board", <project>, "--remove-images"])`.
 
@@ -20,20 +22,28 @@ Hermes it is `construct_inspect` with `board=true` (shown in the chat like a bui
   (long dash, two dots) for a reconstruction (a competing hypothesis's part, or one inferred only from a scholar's
   reconstruction), dim for inferred, dotted for decoration. Hover a part for its certainty per axis, its state in
   time and band, and its sources; click it for what sizes it (its basis facts) and what it rests on.
-- **Numbered balloons** are the sources, each at the largest part resting on it (its own source, its history's,
-  its basis facts', its analogy's). Click a balloon or a source in the notes: **the source lens** lights every part
-  that rests on it.
+- **Lettered balloons** are what the figures are about (A Platform, B Columns, C Walls and rooms, D Entablature,
+  E Roof: a fact's `about`, else the first of these its key names), each on the largest part of that group;
+  **numbered balloons** (on the Sources tab, or where there are no groups) are the sources, each on the largest part
+  resting on it. A leader always ends on its part (a point of the part itself), and a balloon whose part is out of
+  view or under the title block is left off; balloons never sit on one another or on a dimension's text. Click a
+  source: **the source lens** lights every part that rests on it.
 - **Facts drawn as dimensions**: a length fact is drawn where the model has its span: the whole construct's length,
   width or height outside the drawing, a part's span beside the part, or exactly the parts and axis the calibration
   map (`ground-truth/map.json`) names for that quantity. Where the model's span differs from the documented figure
-  by more than its tolerance (at least 3 cm), the dimension says both ("4.28 m documented, model 4.24"). Four are
-  drawn at once; choosing a fact draws its own.
+  by more than its tolerance (at least 3 cm), the dimension says both ("4.28 m documented, model 4.24"). At first
+  the overall spans are drawn (the whole construct's, a part spanning most of it, the map's), at most four and one
+  per quantity (the reading the model matches best), outside the drawing with extension lines to the part; a
+  part's own span appears when its figure is chosen. The text runs along its line; a steep line's stands level
+  beside it.
 - **The title block**: what it is, the period shown (then and now as buttons, and a **date bar** under the drawing
-  with the periods and the photographs' dates), the evidence measure for that period, the counts of parts by line
+  with the periods and the dated events: when it was built, the dated figures, the sources' surveys and
+  publications, the photographs), the evidence measure for that period, the counts of parts by line
   type, the hypothesis switch, the line legend, the **revision table** (the authoring rounds, and the build time
   from `metrics.json`), the evidence counts and the pictures on disk.
-- **Notes**: Figures (every fact, each publication in its own column, disagreements marked with how far apart they
-  are, bounds, reconstructions, secondhand and rounded figures marked), Photos, Plans, Open data (what each licence
+- **Notes**: Figures (by part, lettered as on the drawing, each with "N figures, M disputed, K not settled"; in
+  each, every fact with each publication in its own column, disagreements marked with how far apart they are,
+  bounds, reconstructions, secondhand and rounded figures marked; dates apart), Photos, Plans, Open data (what each licence
   lets you do: trace, print or exhibit, use commercially, share-alike), Sources, Questions, Check, Parts, Revisions,
   References.
 
@@ -43,8 +53,8 @@ photograph shows (the latest period begun by its date; never one before photogra
 the camera flies to that viewpoint, the drawing shows that period, and the photograph can be laid over the drawing.
 The viewpoint is approximate and the board says so. Compass words read x as east and z as south, as worlds are laid
 out. **The check** is sealed until `calibrate` reports: before, the board says only how many figures are held out
-(from `build/import-report.json`); after, it shows what calibrate wrote, each figure with its band, inside or
-outside, blind or not.
+(from `build/import-report.json`); after, it shows what calibrate wrote (each `calibration*.json`, one per
+hypothesis say), each figure with its band, inside or outside, blind or not.
 
 **A world** gets a tag per construct (a construct placed 41 times has one tag), lines by what each construct rests
 on (records and pictures, pictures only, the request only), by its evidence grade or by certainty, the world's own
@@ -58,6 +68,7 @@ that is known, its sources, facts and rounds. A world with periods has a drawing
 
 Only Construct's own outputs: the scene or world (sources, facts, parts, periods, hypotheses, authoring rounds),
 its glTF export, the dossier's build input (`build/facts.json`, `build/sources.json`, `build/import-report.json`),
+the dossier's sources (`dossier/sources.json`; one the build input left out is listed as such),
 `dossier/photos/credits.json` and the pictures it lists, `dossier/open_questions.md`, `dossier/plans.json` and
 `dossier/open_data.json` when the research step wrote them, `calibration.json` (`ground-truth/` or
 `verification/`), `ground-truth/map.json` and `metrics.json`. It never opens `heldout/` or
@@ -71,8 +82,10 @@ has split them from the held-out check.
 - a source's `cite`: its short citation ("Powell 1905");
 - each line of `dossier/open_questions.md` as `- [about] A plain question? Where it stands, naming the sources.`
 
-Without them the board derives what it can: a fact's quantity in words, "Author year" from a source's author and
-year or title, the question up to its question mark.
+Without them the board derives what it can: a fact's quantity in plain words (its period in brackets, "(today)"
+or "(as built)", a survey year as "(measured 2007)", abbreviations spelt out, an axis-to-axis reading as a spacing:
+"Spacing, west central, first bay (today)"), its group from the words of its key, "Author year" from a source's
+author and year or title, the question up to its question mark.
 
 ## Pictures
 
