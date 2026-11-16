@@ -442,7 +442,8 @@ Read it first; the six steps here are the Hermes-specific guide.
    In the plan, name the kind of pair you will look for; as soon as the research shows which sources exist, choose
    what is held back **by source, before reading its numbers** ("the 2007 survey's figures are the check").
    **Seal extraction in a separate agent**, not the builder's conversation: that agent alone reads the held-out
-   publication and unsplit dossier, writes `dossier/ground_truth.json`, runs import and checks the split. The
+   publication and unsplit dossier, writes `dossier/ground_truth.json`, runs import and checks the split; raw
+   held-out material (the publication's PDFs and scans) goes under `heldout/` only, never in `dossier/`. The
    builder never writes or reads truth values before the check; it receives only sanitized `build/` inputs and
    a value-free manifest (keys, sources, endpoints, periods and contamination flags). The extractor returns paths,
    counts and diagnostics, never values or excerpts. No separate agent available: use another person, or state

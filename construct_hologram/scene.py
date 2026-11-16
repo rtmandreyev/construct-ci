@@ -234,6 +234,14 @@ def is_placeholder(v):
 
 
 # words models reach for, and the option they mean
+# an example for a choice people often get wrong (seen in a Parthenon run: a licence written as the rights)
+CHOICE_EXAMPLES = {
+    ".rights": "A licence is not a rights value: an openly licensed source (CC BY, CC BY-SA, a city's open data) is "
+               "{\"rights\": \"permitted\", \"licence\": \"CC BY-SA 4.0\"}; CC0 or out of copyright is "
+               "\"public_domain\"; a copyrighted publication cited for its numbers is \"reference_only\".",
+    ".kind": "For example {\"kind\": \"drawing\"} for a measured plan or section, \"report\" for an excavation or "
+             "survey report, \"reference_image\" for a photograph.",
+}
 SYNONYMS = {"creature": ("organism", "fictional"), "animal": ("organism",), "monster": ("fictional",),
             "plant": ("organism",), "building": ("architecture",), "house": ("architecture",),
             "device": ("machine", "object"), "instrument": ("object",), "album": ("cd",), "disc": ("cd",),
@@ -341,8 +349,10 @@ class _Check:
             syn = SYNONYMS.get(str(v).lower())
             if syn and all(x in options for x in syn):
                 near = " or ".join(syn)
+            example = next((x for k, x in CHOICE_EXAMPLES.items() if str(where).endswith(k)), None)
             self.err(where, "must be one of %s" % ", ".join(options), "choice",
-                     "Use one of: %s.%s" % (", ".join(options), " Did you mean %r?" % near if near else ""))
+                     "Use one of: %s.%s%s" % (", ".join(options), " Did you mean %r?" % near if near else "",
+                                              " " + example if example else ""))
             return False
         return True
 
@@ -934,8 +944,9 @@ def _validate_into(c, scene):
             c.err(w, "a traced part needs the drawing or reference image it was traced on as its \"source\"%s" % (
                 " (a traced shape)" if shape == "traced" and not drawn_src else
                 ", or a basis dimension the dossier import graded traced"),
-                  "certainty", "Cite the drawing or orthographic reference image in \"source\", list the traced "
-                  "dimension in \"basis\", or use \"inferred\".")
+                  "certainty", "Cite a source whose kind is %s in \"source\" (for example {\"source\": \"plan-1900\"} "
+                  "with {\"id\": \"plan-1900\", \"kind\": \"drawing\", ...} in sources), list the traced dimension in "
+                  "\"basis\", or use \"inferred\"." % " or ".join(TRACE_SOURCES))
         look = p.get("look", {})
         if c.keys(look, {"tone", "line", "fill", "glow", "weight", "alpha", "color"}, set(), w + ".look"):
             if "tone" in look:
@@ -1057,8 +1068,8 @@ def _dossier_fact_check(c, f, w):
     for k in ("grade_reason", "band_basis", "quantity"):
         if k in f:
             c.text(f[k], w + "." + k, 300)
-    if "dossier_certainty" in f:
-        c.choice(f["dossier_certainty"], CERTAINTIES, w + ".dossier_certainty")
+    if "dossier_certainty" in f:   # what the dossier said, kept beside the import's grade: a dossier may say traced
+        c.choice(f["dossier_certainty"], PART_CERTAINTIES, w + ".dossier_certainty")
     if "readings" in f:   # when a source's own drawings disagree on scale, the band covers every reading
         rd = f["readings"]
         if not isinstance(rd, list) or not 2 <= len(rd) <= 8 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in rd):

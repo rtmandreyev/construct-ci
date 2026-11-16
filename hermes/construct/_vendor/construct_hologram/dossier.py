@@ -397,6 +397,7 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
             q["band"] /= LENGTH[q["unit"]]
     used = {q.get("source") for q in out}
     only_held = ({q.get("source") for q in held} | {c.get("source") for c in truth.get("checks", [])}) - used
+    material = heldout_material(dossier_dir)
     report = {"facts": len(facts), "imported": len(out), "held_out": len(held),
               "grades": {g: sum(1 for q in out if q["grade"] == g) for g in GRADES},
               "dossier_verified": sum(1 for f in facts if f.get("certainty") == "verified"),
@@ -404,7 +405,7 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
               "renamed": len(renamed),
               "note_driven_grades": note_changes,
               **({"no_holdout": no_holdout} if no_holdout and not hold else {}),
-              "warnings": ([] if hold else ["NOTHING IS HELD OUT: the result cannot be checked against an independent "
+              "warnings": material + ([] if hold else ["NOTHING IS HELD OUT: the result cannot be checked against an independent "
                                             "source (%s)" % (no_holdout or "no ground_truth.json")]) + [
                   "legacy note-driven grade for %s: %s -> %s (%s); set an explicit grade" % (
                       c["key"], c["from"], c["to"], c["reason"]) for c in note_changes]}
@@ -424,6 +425,36 @@ def write(result, build_dir, holdout_path):
     hp = Path(holdout_path)
     hp.parent.mkdir(parents=True, exist_ok=True)
     hp.write_text(json.dumps(result["holdout"], indent=2, ensure_ascii=False) + "\n")
+
+
+HELDOUT_DIR = re.compile(r"^held[-_ ]?out", re.I)
+CORPUS_FILE = re.compile(r"[\w.()+-]+\.(?:pdf|json|csv|txt|md|png|jpe?g|tiff?|docx?|xlsx?|zip)\b", re.I)
+
+
+def heldout_material(dossier_dir):
+    """Held-out material where the builder reads (found in a Parthenon run: the extraction agent saved the raw held-out
+    PDFs in dossier/heldout-raw/): a folder named like heldout* inside the dossier, or a file the pre-registration
+    (ground-truth/preregistration.md beside the dossier) names. Raw held-out material belongs under heldout/ only.
+    Returns warning lines; the dossier's own ground_truth.json (split by the import) is not one."""
+    root = Path(dossier_dir)
+    if not root.is_dir():
+        return []
+    out = []
+    for d in sorted(p for p in root.rglob("*") if p.is_dir() and HELDOUT_DIR.match(p.name)):
+        out.append("%s is inside the dossier, which the builder reads: raw held-out material goes under heldout/ "
+                   "only" % d.relative_to(root.parent))
+    prereg = root.parent / "ground-truth" / "preregistration.md"
+    named = set()
+    if prereg.is_file():
+        try:
+            named = {m.group(0).lower() for m in CORPUS_FILE.finditer(prereg.read_text(encoding="utf-8", errors="replace"))}
+        except OSError:
+            named = set()
+    named -= {"ground_truth.json", "preregistration.md", "holdout.json", "sources.json", "facts.json"}
+    for f in sorted(p for p in root.rglob("*") if p.is_file() and p.name.lower() in named):
+        out.append("%s is named in the pre-registration's held-out corpus but sits in the dossier, which the builder "
+                   "reads: move it under heldout/" % f.relative_to(root.parent))
+    return out
 
 
 def check_build(build_paths, holdout_path):

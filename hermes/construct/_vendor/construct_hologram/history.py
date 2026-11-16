@@ -335,7 +335,13 @@ def _analogy_check(c, p, pw, part_ids, source_ids, parts):
     c.choice(an.get("strength"), STRENGTHS, pw + ".analogy.strength")
     of = an.get("of")
     if of not in part_ids and of not in source_ids:
-        c.err(pw + ".analogy.of", "names neither a part nor a source: %r" % of)
+        from . import scene as scene_mod
+        known = sorted(x for x in set(part_ids) | set(source_ids) if isinstance(x, str))
+        near = scene_mod._closest(of, known) if isinstance(of, str) else None
+        c.err(pw + ".analogy.of", "names neither a part nor a source: %r" % of, "rule",
+              "Give the exact id of a part (for example %r) or of a source in \"sources\"%s." % (
+                  next(iter(sorted(x for x in part_ids if isinstance(x, str))), "col-standing"),
+                  "; did you mean %r?" % near if near else ""))
     elif of == p.get("id"):
         c.err(pw + ".analogy.of", "a part is not its own comparable")
     elif of in part_ids:

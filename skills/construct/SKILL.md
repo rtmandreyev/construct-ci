@@ -249,7 +249,8 @@ before researching a past state or a ruin. It applies to historical films and ex
 2. **Research dossier:** measured reports, plans and open data first; record dates, rights, dimensions,
    tolerances, endpoints and questions. Audit every build source's citations for held-out figures, per key.
 3. **Pre-register/seal:** register source pair, lineage, endpoints and bands; keep append-only dated addenda.
-   A separate extraction agent writes `dossier/ground_truth.json`, runs `dossier import` to split it and gives
+   A separate extraction agent writes `dossier/ground_truth.json` (raw held-out PDFs and scans under `heldout/`
+   only, never in `dossier/`), runs `dossier import` to split it and gives
    only sanitized `build/` inputs and a value-free manifest back. The builder never writes or reads truth values,
    the unsplit dossier or `heldout/` before checking. Set quoted figures aside before exposure; otherwise mark
    affected keys non-blind. Preserve `blind`, `blind_reason` and `lineage` per check. Without a usable pair,

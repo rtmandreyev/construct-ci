@@ -58,7 +58,8 @@ Follow all six steps in order and report which were done; a historical world is 
    tolerances, endpoints and questions. Audit every build source's citations for held-out figures per key.
 3. Pre-register and seal extraction: source pair, lineage, keys, endpoints, bands and exclusions, timestamp and
    agent identities; preserve append-only dated addenda with reason, affected keys and pre/post-exposure status.
-   A separate extraction agent reads the held-out source, writes dossier/ground_truth.json, imports the split
+   A separate extraction agent reads the held-out source, keeps its raw files under heldout/ only (never in
+   dossier/, which the builder reads), writes dossier/ground_truth.json, imports the split
    and returns only sanitized build inputs, paths, keys, counts and value-free diagnostics. The builder never
    writes or reads truth values, unsplit inputs or heldout/ before the check. No separate agent: another person
    must extract, or report no blind check. Set quoted/derived figures aside before exposure; otherwise record

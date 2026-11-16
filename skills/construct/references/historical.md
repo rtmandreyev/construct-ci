@@ -35,7 +35,7 @@ presentation of the same checked reconstruction, not an exemption from this proc
    values. Save `ground-truth/preregistration.md`: source pair and lineage, check keys, endpoints, measurement
    definitions, proposed bands and exclusions, timestamp, builder identity and extractor identity. A **separate
    extraction agent**, never the builder, reads the held-out publication, writes `dossier/ground_truth.json`,
-   runs `dossier import ... --build build/ --holdout heldout/holdout.json`, and checks the split. Its handoff gives
+   runs `dossier import ... --build build/ --holdout heldout/holdout.json`, and checks the split. Raw held-out material (the held-out publication, its PDFs and scans) goes under `heldout/` only, never in `dossier/`, which the builder reads; `dossier import` and `dossier check` warn when it is there. Its handoff gives
    only paths, check keys, counts, contamination flags and diagnostics, **never held-out values**, previews or
    excerpts. The builder never writes or reads truth values, the unsplit dossier, or `heldout/` while building;
    it reads only the sanitized `build/` inputs and a value-free check manifest. A host without separate agents

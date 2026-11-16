@@ -325,7 +325,8 @@ first; it applies to films too. **In order, skipping nothing:**
 2. **Research dossier:** measured reports/plans before photos; sources, dates, rights, dimensions, tolerances,
    endpoints and open questions. Audit every build source's citations for held-out figures, per key.
 3. **Pre-register/seal:** register source pair, endpoints and bands before exposure; allow append-only dated
-   addenda. A separate extraction agent writes `dossier/ground_truth.json`, imports the split, and hands back
+   addenda. A separate extraction agent writes `dossier/ground_truth.json` (raw held-out material, the
+   publication's PDFs and scans, under `heldout/` only, never in `dossier/`), imports the split, and hands back
    only sanitized build inputs and a value-free check manifest. The builder never writes or reads truth values
    or the unsplit dossier before checking. Record `blind`, `blind_reason` and `lineage` per check; set quoted
    figures aside before exposure, otherwise mark the affected keys non-blind. No independent pair: say why and

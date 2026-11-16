@@ -960,6 +960,12 @@ def run(args):
                         raise dossier.DossierError("held-out keys in the build input: " + ", ".join(leaks))
                     return 0
                 leaks = dossier.check_build(args.paths, args.holdout)
+                for given in args.paths:   # held-out material where the builder reads: said, never silent
+                    g = Path(given)
+                    for d in {x for x in (g if g.is_dir() else g.parent, (g if g.is_dir() else g.parent).parent / "dossier")
+                              if x.name == "dossier" and x.is_dir()}:
+                        for line in dossier.heldout_material(d):
+                            sys.stderr.write("dossier check: WARNING: %s\n" % line)
                 if leaks:
                     sys.stderr.write("dossier check: held-out facts reached the build input:\n  " + "\n  ".join(leaks) + "\n")
                     return 1

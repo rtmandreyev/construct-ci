@@ -87,6 +87,12 @@ for the whole geometry). It stays read-only unless the user gives it a folder (`
 Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and
 `construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
 
+**From the Parthenon run on Gemini 4 Hydrogen.** The dossier's own grade (`dossier_certainty`, traced say) that the
+import keeps is accepted by `check`. A rejected choice gives an example: a licence written as `rights` points to
+`permitted` with `licence`; a traced part names the source kinds it needs (drawing or reference image); `analogy.of`
+says the nearest id. Raw held-out material goes under `heldout/` only, on every surface, and `dossier import` and
+`dossier check` warn about a `heldout*` folder or a file the pre-registration names inside the dossier.
+
 **From the Corinth run on Gemini 4 Hydrogen.** A pairwise packet also carries `step-2/sheet-AB.png`, one view a row,
 A always in the left column and B in the right, labelled on every panel; `rounds record` sends an answer back once
 when its vote is named by none of its own criteria and differences while the other version is (then keeps it,
