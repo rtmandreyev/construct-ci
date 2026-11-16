@@ -790,20 +790,79 @@ def _localise(step_dir):
 
 # ---------------------------------------------------------------------------- the answer
 
+# an extra key named like these would read as a second judgement beside the validated one: refused, never a note
+JUDGEMENT = {"winner", "verdict", "vote", "votes", "preferred", "preference", "choice", "better", "result", "outcome",
+             "score", "scores", "severity", "status", "rank", "grade", "pairwise", "criteria"}
+NOTE_MAX = 8000   # characters of one note (its JSON)
+
+
+def notes(obj, allowed, where, c):
+    """`obj` without the critic's own extra keys, which stay in the answer as written and are never read: a note
+    never changes a score, a winner, a ledger result or any validated field (Prague: `pairwise.evidence_scope`,
+    `evidence_notes` and `inspection` stalled a loop when refused). Refused instead, on `c`: an extra key that
+    looks like a mistyped field (`winer`), one named like a judgement (`verdict` where a winner is the judgement),
+    and one longer than NOTE_MAX. A key that extends a field's name (`evidence_scope`) is a note."""
+    import difflib
+    if not isinstance(obj, dict):
+        return obj
+    clean = {}
+    for k, v in obj.items():
+        if k in allowed:
+            clean[k] = v
+            continue
+        name = str(k).lower()
+        bare = "".join(ch for ch in name if ch.isalpha())
+        one = bare[:-3] + "y" if bare.endswith("ies") else bare[:-1] if bare.endswith("s") else bare   # one of many
+        typo = next((a for a in sorted(allowed) if a not in name
+                     and difflib.SequenceMatcher(None, name, a).ratio() >= 0.8), None)
+        if bare in JUDGEMENT or one in JUDGEMENT:
+            c.err(where, "unknown key %r: it would read as a second judgement beside the validated fields" % k,
+                  "unknown-key", "Remove %r; the judgement goes in %s." % (k, ", ".join(sorted(allowed))))
+        elif typo:
+            c.err(where, "unknown key %r (did you mean %r?)" % (k, typo), "unknown-key",
+                  "Name it %r, or give the note a name of its own." % typo)
+        elif len(json.dumps(v, ensure_ascii=False)) > NOTE_MAX:
+            c.err("%s.%s" % (where, k), "a note of at most %d characters" % NOTE_MAX, "type")
+    return clean
+
+
+def _critique(answer, c=None):
+    """The answer's critique without the critic's own extra keys at any level (an "assessment_basis", a defect's
+    "evidence", say): informational, kept in the round's answer, never read. The fields that matter are validated
+    as strictly as ever."""
+    from . import critic, scene as scene_mod
+    c = c if c is not None else scene_mod._Check()
+    crit = answer.get("critique") if isinstance(answer, dict) else None
+    if not isinstance(crit, dict):
+        return crit
+    out = notes(crit, critic.KEYS, "critique", c)
+    if isinstance(out.get("scores"), dict):
+        out["scores"] = notes(out["scores"], set(tiers.CRITERIA), "critique.scores", c)
+    if isinstance(out.get("checklist"), list):
+        out["checklist"] = [notes(x, {"feature", "present", "quality", "comment"}, "critique.checklist[%d]" % i, c)
+                            for i, x in enumerate(out["checklist"])]
+    if isinstance(out.get("defects"), list):
+        out["defects"] = [notes(x, {"rank", "severity", "criterion", "parts", "view", "problem", "fix"},
+                                "critique.defects[%d]" % i, c) for i, x in enumerate(out["defects"])]
+    return out
+
+
 def validate(doc, first=False, ids=()):
     from . import critic, scene as scene_mod
     c = scene_mod._Check()
     keys = {"format", "version", "scene_sha256", "critique", "pairwise", "reconcile", "model"}
-    if not c.keys(doc, keys, {"format", "version", "scene_sha256", "critique", "reconcile"} | (set() if first else {"pairwise"}),
-                  "scene"):
+    if not c.keys(notes(doc, keys, "scene", c), keys, {"format", "version", "scene_sha256", "critique", "reconcile"} |
+                  (set() if first else {"pairwise"}), "scene"):
         return c.items
     if doc.get("format") != ANSWER:
         c.err("scene.format", "must be %r" % ANSWER, "choice")
-    items = list(c.items) + [dict(i, where="critique." + i["where"]) for i in critic.validate_items(_critique(doc))]
+    crit = _critique(doc, c)
+    items = list(c.items) + [dict(i, where="critique." + i["where"]) for i in critic.validate_items(crit)]
     c = scene_mod._Check()
-    pw = doc.get("pairwise")
-    # a critic's own notes beside the verdict (evidence, a summary) are kept, not refused: refusing them stalled loops
-    if pw is not None and c.keys(pw, {"winner", "criteria", "differences", "reasons", "evidence", "summary", "notes"},
+    PW = {"winner", "criteria", "differences", "reasons", "evidence", "summary", "notes"}
+    pw = notes(doc.get("pairwise"), PW, "pairwise", c) if doc.get("pairwise") is not None else None
+    # a critic's own notes beside the verdict (evidence, a summary, any key of its own) are kept, not refused
+    if pw is not None and c.keys(pw, PW,
                                  {"winner", "criteria", "differences"},
                                  "pairwise"):
         c.choice(pw.get("winner"), ("A", "B", "same"), "pairwise.winner")   # a tie keeps the best: the round did not beat it
@@ -812,17 +871,20 @@ def validate(doc, first=False, ids=()):
                 c.choice(v, ("A", "B", "same"), "pairwise.criteria." + k)
         for i, d in enumerate(pw.get("differences") if isinstance(pw.get("differences"), list) else []):
             w = "pairwise.differences[%d]" % i
-            if c.keys(d, {"better", "criterion", "parts", "evidence", "notes"}, {"better", "evidence"}, w):
+            DIFF = {"better", "criterion", "parts", "evidence", "notes"}
+            if c.keys(notes(d, DIFF, w, c), DIFF, {"better", "evidence"}, w):
                 c.choice(d.get("better"), ("A", "B"), w + ".better")
                 if "criterion" in d:
                     c.choice(d["criterion"], tiers.CRITERIA, w + ".criterion")
                 c.text(d.get("evidence"), w + ".evidence", 2000)
-    rc = doc.get("reconcile")
-    if c.keys(rc, {"items", "new", "limits"}, {"items", "new"}, "reconcile"):
+    RC = {"items", "new", "limits"}
+    rc = notes(doc.get("reconcile"), RC, "reconcile", c)
+    if c.keys(rc, RC, {"items", "new"}, "reconcile"):
         seen = set()
         for i, it in enumerate(rc["items"] if isinstance(rc["items"], list) else []):
             w = "reconcile.items[%d]" % i
-            if c.keys(it, {"id", "status", "evidence", "notes"}, {"id", "status"}, w):
+            ITEM = {"id", "status", "evidence", "notes"}
+            if c.keys(notes(it, ITEM, w, c), ITEM, {"id", "status"}, w):
                 c.choice(it.get("status"), ("fixed", "open", "regressed", "inexpressible"), w + ".status")
                 if it.get("id") not in ids:
                     c.err(w + ".id", "not an open item of the packet's ledger", "choice")
@@ -837,14 +899,6 @@ def validate(doc, first=False, ids=()):
                 str(r).isdigit() and v in {m["id"] for m in MEDIUM} for r, v in rc["limits"].items())):
             c.err("reconcile.limits", "expected {rank: \"L1\"|\"L2\"|\"L3\"}", "type")
     return items + c.items
-
-
-def _critique(answer):
-    """The answer's critique without the critic's own extra keys (an "assessment_basis", say): informational, kept in
-    the round's answer, never read. The fields that matter are validated as strictly as ever."""
-    from . import critic
-    crit = answer.get("critique") if isinstance(answer, dict) else None
-    return {k: v for k, v in crit.items() if k in critic.KEYS} if isinstance(crit, dict) else crit
 
 
 def _hash_slip(got, want):

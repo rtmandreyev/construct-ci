@@ -93,8 +93,14 @@ step:
    invent defects or add author commentary. If that retry is rejected, discard the unrecorded answer and give
    the unchanged packet to a fresh critic with no earlier answer or commentary. If the original critic is
    unavailable, use a fresh critic directly. Packet-integrity failures need a valid packet restored or
-   regenerated, not coaching around the validator. The critic's own extra notes (a `notes` string or other
-   keys beside its judgement) are kept, not refused. It refuses an answer when the packet changed
+   regenerated, not coaching around the validator. The critic's own notes are kept, not refused, at any level of
+   the answer (the top, `critique` and each of its scores, checklist items and defects, `pairwise` and each of its
+   differences, `reconcile` and each of its items): a key of the critic's own (`evidence_scope`, `inspection`, a
+   `notes` string) stays in the recorded answer exactly as written and is never read, so it never changes a score,
+   a winner, a ledger result or any validated field. Still refused: a key that looks like a mistyped field
+   (`winer` for `winner`), one named like a judgement where it is not one (`verdict`, `scores`, `status`,
+   `severities` beside the validated fields), a note longer than 8000 characters, and every validated field that
+   is missing or malformed. It refuses an answer when the packet changed
    after it was written (or is gone), and a packet is answered once: a recorded blind verdict is
    not rewritten (the checkpoint's `round.json` is read-only, its hash is in the round's history,
    and `rounds report` names a round whose answer was edited afterwards). A new answer needs a

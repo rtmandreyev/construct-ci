@@ -166,6 +166,12 @@ shipped construct and world, and older 1.2/1.3 projects, make a board: with no d
 scene's, with no periods there is no timeline, with no photographs no marker, and a panel with nothing in it (no
 review rounds, no photographs) is left out rather than shown empty; a test builds one for every shipped example.
 
+**From Prague: a critic's own notes at any level.** rounds.md said a critic's extra notes are kept, but only the top
+of the critique was: a key of its own inside `pairwise` (`evidence_scope`, `evidence_notes`, `inspection`), a
+difference, a defect or a ledger item was refused as unknown and stalled the loop. Such a key is now kept verbatim
+in the recorded answer at every level and never read; a mistyped field, a key named like a second judgement and an
+over-long note are still refused, as is every malformed validated field.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

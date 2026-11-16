@@ -1731,6 +1731,58 @@ class Rounds(unittest.TestCase):
         self.assertEqual(r.state(self.d)["best_round"], 1)
         self.assertEqual(json.loads(self.scene.read_text())["parts"], self.doc["parts"])
 
+    def test_a_critics_own_keys_at_any_level_are_kept_as_notes(self):
+        # Prague: pairwise.evidence_scope, evidence_notes and inspection were refused ("unknown key") and stalled the
+        # loop; rounds.md says a critic's own notes are kept. They are kept verbatim and never change the verdict.
+        r = self.r
+        _check_in(self.d, self.doc)
+        r.record(self.d, _round_answer(self.d, 1), self.scene)
+        _check_in(self.d, self.edit([2, 2, 1]))
+        ans = _round_answer(self.d, 2)
+        ans["pairwise"]["evidence_scope"] = "hero, side and top stills only"
+        ans["pairwise"]["evidence_notes"] = {"hero": "A's roofline sits lower"}
+        ans["pairwise"]["inspection"] = ["hero.png", "still-side.png"]
+        ans["pairwise"]["differences"][0]["inspection"] = "compared at 2x"
+        ans["critique"]["defects"][0]["evidence"] = "the hero, left half"
+        ans["critique"]["checklist"] = [{"feature": "roof", "present": True, "seen_in": "hero"}]
+        ans["reconcile"]["items"][0]["inspection"] = "side still"
+        ans["reconcile"]["inspection"] = "all items read against the side still"
+        ans["inspection_time"] = "4 min"
+        self.assertIn("valid", r.check(self.d, ans))
+        plain = _round_answer(self.d, 2)
+        e = r.record(self.d, ans, self.scene)
+        self.assertTrue(e["kept"])   # the same result the plain answer gives: notes change nothing
+        self.assertEqual(r.validate(plain, ids=[i["id"] for i in r.ledger(self.d)["items"]
+                                                if i["status"] != "known-limit"]), [])
+        kept = json.loads((self.d / "checkpoints" / "round-02" / "round.json").read_text())
+        self.assertEqual(kept["pairwise"]["evidence_scope"], "hero, side and top stills only")
+        self.assertEqual(kept["pairwise"]["inspection"], ["hero.png", "still-side.png"])
+        self.assertEqual(kept["critique"]["defects"][0]["evidence"], "the hero, left half")
+        self.assertEqual(kept["inspection_time"], "4 min")
+
+    def test_a_malformed_or_second_judgement_is_still_refused(self):
+        r = self.r
+        _check_in(self.d, self.doc)
+        r.record(self.d, _round_answer(self.d, 1), self.scene)
+        _check_in(self.d, self.edit([2, 2, 1]))
+        ids = [i["id"] for i in r.ledger(self.d)["items"] if i["status"] != "known-limit"]
+        for change, where in (
+                (lambda a: a["pairwise"].__setitem__("winner", "C"), "pairwise.winner"),          # a validated field
+                (lambda a: a["pairwise"].update(winer="A"), "winer"),                             # a mistyped field
+                (lambda a: a["pairwise"].update(verdict="B"), "verdict"),                         # a second judgement
+                (lambda a: a["pairwise"]["differences"][0].update(better_overall="A"), None),     # a note: kept
+                (lambda a: a["critique"]["defects"][0].update(severities="critical"), "severities"),
+                (lambda a: a["reconcile"]["items"][0].update(status_note="seen"), None),          # a note: kept
+                (lambda a: a["pairwise"].update(notes_long="x" * 9000), "notes_long"),            # too long
+                (lambda a: a["critique"]["scores"].update(overall=3), None)):                     # a note: kept
+            ans = _round_answer(self.d, 2)
+            change(ans)
+            got = " ".join("%s %s" % (i["where"], i["message"]) for i in r.validate(ans, ids=ids))
+            if where is None:
+                self.assertEqual(got, "")
+            else:
+                self.assertIn(where, got)
+
     def fake_packets(self):
         """critic.packet without a browser: records what each packet was built from (the scene, its artwork as the
         build reads it beside the scene, the references and the request) and writes stand-in renders."""
