@@ -36,9 +36,7 @@ Hermes it is `construct_inspect` with `board=true` (shown in the chat like a bui
   per quantity (the reading the model matches best), outside the drawing with extension lines to the part; a
   part's own span appears when its figure is chosen. The text runs along its line; a steep line's stands level
   beside it.
-- **The title block**: what it is, the period shown (then and now as buttons, and a **date bar** under the drawing
-  with the periods and the dated events: when it was built, the dated figures, the sources' surveys and
-  publications, the photographs), the evidence measure for that period, the counts of parts by line
+- **The title block**: what it is, the period shown (then and now as buttons), the evidence measure for that period, the counts of parts by line
   type, the hypothesis switch, the line legend, the **revision table** (the authoring rounds, and the build time
   from `metrics.json`), the evidence counts and the pictures on disk.
 - **Notes**: Figures (by part, lettered as on the drawing, each with "N figures, M disputed, K not settled"; in
@@ -47,12 +45,27 @@ Hermes it is `construct_inspect` with `board=true` (shown in the chat like a bui
   lets you do: trace, print or exhibit, use commercially, share-alike), Sources, Questions, Check, Parts, Revisions,
   References.
 
+**The timeline** under a historical construct or world is a row of discrete stops, never a continuous slider: the
+scene has states only at its periods, and the board does not invent one between them. The stops are each period
+(as built, any dated period, today), each dated event (when it was built, a dated figure: a removal, a restoration),
+showing the state the scene has for that date and saying so, and each year with photographs, which shows the state
+they show and stands the camera where the first of them was taken. Click a stop, or move along them with the left and
+right arrow keys; the selected one is marked and a line under the row says what is shown.
+
 **A historical dossier** adds the photographs placed where they were taken: their viewpoint words ("from the NW
 corner", "looking SE", "west facade", "plan (top)", "interior") put a camera glyph on the drawing in the period the
-photograph shows (the latest period begun by its date; never one before photography). Click it to stand there:
-the camera flies to that viewpoint, the drawing shows that period, and the photograph can be laid over the drawing.
-The viewpoint is approximate and the board says so. Compass words read x as east and z as south, as worlds are laid
-out. **The check** is sealed until `calibrate` reports: before, the board says only how many figures are held out
+photograph shows (the latest period begun by its date; never one before photography). A photograph gets a camera
+only from Construct's own record or the scene's own views, never a guess: the view the builder compared it with in
+the rounds (`references` in the run's state: `now-west=…/parthenon-west.jpg`), else a scene view its viewpoint
+words name (a compass direction in the view's id or label), else, for a plan, a view looking down. The camera is that
+view fitted as the construct page fits it, its field of view the photograph's own lens where the JPEG records a 35 mm
+equivalent focal length. A photograph with no camera has no marker and leaves the view where it is. Markers stand on
+the ground just outside the construct, toward where each photograph was taken (its direction is recorded, its
+distance is not); they show with the Photos tab, or when switched on in the title block. Click a marker, a
+photograph or a photograph's stop to stand there: the drawing shows that period, the camera takes the photograph's
+angle, and the photograph is one click from being laid over the drawing, at the same scale. The board labels it an
+approximate viewpoint: no dossier yet records image points to fit a camera to. In a world, compass words read x as
+east and z as south, as worlds are laid out. **The check** is sealed until `calibrate` reports: before, the board says only how many figures are held out
 (from `build/import-report.json`); after, it shows what calibrate wrote (each `calibration*.json`, one per
 hypothesis say), each figure with its band, inside or outside, blind or not.
 
@@ -95,6 +108,12 @@ pictures are shrunk to 1600 pixels for the page in a headless browser when one i
 `--no-images` leaves them all off. `--remove-images` deletes the downloaded files and keeps `credits.json`: every
 link, credit, date and viewpoint stays, and the board shows links instead. A reference image that is
 reference-only is never put on the page.
+
+## Its colours
+
+The board's colours are the construct page's own: read when the board is made from `viewer/hologram.js` (the house
+palette: near-black, the light tones, cyan and violet) and `viewer/template.html` (its ink, dim and accent, its
+warning colour), so the two never drift apart. The page itself holds no colour of its own (a test says so).
 
 ## The page
 

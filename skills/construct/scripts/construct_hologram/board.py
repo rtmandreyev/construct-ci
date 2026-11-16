@@ -404,6 +404,60 @@ def events(data, scene):
     return out
 
 
+def _in_force(year, periods):
+    """The state the scene has for a year: the latest period begun by then; a modern record (photography's era)
+    never shows a period the scene dates before it (as a photograph never does); NOW at the end."""
+    if year is not None and year >= PHOTOGRAPHY:
+        return _photo_period(year, periods)
+    best = periods[0] if periods else None
+    for p in periods:
+        if p.get("kind") != "now" and p.get("year") is not None and year is not None and p["year"] <= year:
+            best = p
+    return best and best.get("id")
+
+
+def stops(data):
+    """The timeline's discrete stops, earliest first: each period of the scene; each dated event (when it was
+    built, a dated figure: a removal, a restoration), showing the state the scene has for it; each year with
+    photographs, showing the state they show and standing at the first one that has a camera. Nothing between
+    stops is drawn: the scene has no state there."""
+    periods = data.get("periods") or []
+    if not periods:
+        return []
+    out = []
+    now_year = max([2026] + [int(e["year"]) for e in data.get("events") or [] if e.get("year")])
+    for p in periods:
+        y = p["year"] if p.get("kind") != "now" else None
+        out.append({"kind": "period", "year": y, "sort": y if y is not None else now_year + 1,
+                    "label": "As built" if p.get("kind") == "then" else "Today" if p.get("kind") == "now" else p.get("label"),
+                    "date": p.get("date"), "period": p["id"]})
+    seen = {(s["year"], s["label"]) for s in out}
+    photos = {}
+    for e in data.get("events") or []:
+        if e["kind"] == "photo":
+            photos.setdefault(int(e["year"]), []).append(e["photo"])
+        elif e["kind"] in ("fact", "built"):
+            if e["kind"] == "built" and any(s["kind"] == "period" and s["year"] == e["year"] for s in out):
+                continue   # the as-built stop already says it
+            label = "Built" if e["kind"] == "built" else e["label"]
+            label = re.sub(r",?\s*(date|year)$", "", label, flags=re.I).strip()
+            if (e["year"], label) in seen:
+                continue
+            seen.add((e["year"], label))
+            out.append({"kind": "event", "year": e["year"], "sort": e["year"], "label": label,
+                        "period": _in_force(e["year"], periods)})
+    by_i = {ph["i"]: ph for ph in (data.get("dossier") or {}).get("photos") or []}
+    for y, idx in sorted(photos.items()):
+        first = next((i for i in idx if (by_i.get(i) or {}).get("stand")), idx[0])
+        out.append({"kind": "photo", "year": float(y), "sort": float(y),
+                    "label": "photograph" if len(idx) == 1 else "%d photographs" % len(idx),
+                    "photos": idx, "photo": first, "period": (by_i.get(first) or {}).get("period") or _in_force(y, periods)})
+    out.sort(key=lambda s: (s["sort"], {"period": 0, "event": 1, "photo": 2}[s["kind"]]))
+    for s in out:
+        s.pop("sort")
+    return out
+
+
 # ---------------------------------------------------------------------------- dimensions
 
 def _union(boxes):
@@ -617,7 +671,151 @@ def _photo_period(year, periods):
     return best.get("id")
 
 
-def photographs(loc, box, periods, images, notes):
+# ---------------------------------------------------------------------------- where a photograph was taken
+
+VIEW_FOV = 34   # the construct page's vertical field of view (viewer/hologram.js cameraFor)
+
+
+def focal35(path):
+    """A JPEG's 35 mm equivalent focal length from its EXIF (FocalLengthIn35mmFilm), or None."""
+    import struct
+    try:
+        data = Path(path).read_bytes()[:131072]
+    except OSError:
+        return None
+    i = data.find(b"Exif\0\0")
+    if not data.startswith(b"\xff\xd8") or i < 0:
+        return None
+    tiff = data[i + 6:]
+    if len(tiff) < 8 or tiff[:2] not in (b"II", b"MM"):
+        return None
+    e = "<" if tiff[:2] == b"II" else ">"
+
+    def ifd(off):
+        out = {}
+        try:
+            n = struct.unpack(e + "H", tiff[off:off + 2])[0]
+            for k in range(min(n, 400)):
+                tag, typ, cnt, val = struct.unpack(e + "HHI4s", tiff[off + 2 + 12 * k: off + 14 + 12 * k])
+                out[tag] = (typ, val)
+        except struct.error:
+            pass
+        return out
+    try:
+        top = ifd(struct.unpack(e + "I", tiff[4:8])[0])
+        if 0x8769 not in top:
+            return None
+        exif = ifd(struct.unpack(e + "I", top[0x8769][1])[0])
+        if 0xA405 in exif:
+            v = struct.unpack(e + "H", exif[0xA405][1][:2])[0]
+            return v if 8 <= v <= 1200 else None
+    except struct.error:
+        return None
+    return None
+
+
+def _view_camera(view, box, aspect=1.5, fov=VIEW_FOV):
+    """A scene view (yaw, pitch, distance) as a camera fitted to `box` the way the construct page fits one: the
+    eye, the point it looks at, its vertical field of view."""
+    lo, hi = box["min"], box["max"]
+    target = [(lo[k] + hi[k]) / 2 for k in range(3)]
+    y, p = math.radians(view.get("yaw") or 0), math.radians(view.get("pitch") or 0)
+    back = [math.sin(y) * math.cos(p), math.sin(p), math.cos(y) * math.cos(p)]
+    upw = [0, 0, -1] if abs(view.get("pitch") or 0) > 88 else [0, 1, 0]
+    right = [upw[1] * back[2] - upw[2] * back[1], upw[2] * back[0] - upw[0] * back[2], upw[0] * back[1] - upw[1] * back[0]]
+    n = math.sqrt(sum(x * x for x in right)) or 1
+    right = [x / n for x in right]
+    up = [back[1] * right[2] - back[2] * right[1], back[2] * right[0] - back[0] * right[2], back[0] * right[1] - back[1] * right[0]]
+    tan_v = math.tan(math.radians(fov) / 2)
+    tan_h, dist = tan_v * aspect, 1e-3
+    for i in range(8):
+        c = [hi[k] if i >> k & 1 else lo[k] for k in range(3)]
+        d = [c[k] - target[k] for k in range(3)]
+        x = abs(sum(d[k] * right[k] for k in range(3)))
+        yy = abs(sum(d[k] * up[k] for k in range(3)))
+        z = sum(d[k] * back[k] for k in range(3))
+        dist = max(dist, z + x / (tan_h * 0.86), z + yy / (tan_v * 0.86))
+    dist *= float(view.get("distance") or 1)
+    eye = [target[k] + dist * back[k] for k in range(3)]
+    # the marker: on the ground just outside the footprint, toward where the camera stands (its direction is
+    # recorded, its distance is not)
+    hx, hz = back[0], back[2]
+    hn = math.hypot(hx, hz)
+    reach = 0.6 * math.hypot(hi[0] - lo[0], hi[2] - lo[2]) + 0.04 * max(hi[k] - lo[k] for k in range(3))
+    ground = [target[0] + hx / hn * reach, lo[1], target[2] + hz / hn * reach] if hn > 0.2 else None
+    return {"pos": [round(x, 3) for x in eye], "aim": [round(x, 3) for x in target], "fov": round(fov, 2),
+            "ground": [round(x, 3) for x in ground] if ground else None}
+
+
+def _view_period(vid, periods):
+    """The period a view belongs to, as the page reads it: its id is a period's, or begins with one and a dash."""
+    for p in periods:
+        if vid == p["id"] or str(vid).startswith(p["id"] + "-"):
+            return p["id"]
+    return None
+
+
+def _words(text):
+    return set(re.findall(r"[a-z]+", str(text or "").lower().replace("north-", "north").replace("south-", "south")))
+
+
+def photo_cameras(loc, scene, boxes, periods):
+    """A function: a photograph's (file, viewpoint words, period) -> its camera, or None. In order: the view the
+    builder matched the photograph to in the rounds (`references`: view=file, Construct's own record); else a scene
+    view its viewpoint words name (a compass direction in the view's id or label, the photograph's period first);
+    else, for a plan seen from above, a view looking down. Nothing is guessed beyond that."""
+    views = [v for v in ((scene.get("presentation") or {}).get("views") or [])
+             if isinstance(v, dict) and v.get("id") and "yaw" in v and not v.get("distance_m")]
+    part_boxes = boxes.get("parts") or {}
+    refs = {}
+    for cand in (loc["folder"] / "rounds" / "state.json", loc["folder"] / "state.json",
+                 (loc["main"].parent / "state.json") if loc["main"] else None):
+        st = _json(cand) if cand else None
+        if isinstance(st, dict) and isinstance(st.get("references"), list):
+            for r in st["references"]:
+                if isinstance(r, str) and "=" in r:
+                    vid, path = r.split("=", 1)
+                    refs[Path(path).name] = vid
+            break
+    byid = {v["id"]: v for v in views}
+
+    def camera(file, words, period, focal=None):
+        how, view = None, None
+        if refs.get(file) in byid:
+            view, how = byid[refs[file]], "the view the builder compared it with"
+        else:
+            d, _ = _compass(words)
+            if d:
+                names = {"n": {"north", "n"}, "s": {"south", "s"}, "e": {"east", "e"}, "w": {"west", "w"},
+                         "ne": {"northeast", "ne"}, "nw": {"northwest", "nw"}, "se": {"southeast", "se"},
+                         "sw": {"southwest", "sw"}}[d]
+                hits = [v for v in views if names & (_words(v["id"]) | _words(v.get("label")))]
+                hits.sort(key=lambda v: (_view_period(v["id"], periods) != period, len(v["id"])))
+                if hits:
+                    view, how = hits[0], "the view its viewpoint words name"
+            elif re.search(r"\btop\b|\bplan\b|\baerial\b", str(words or ""), re.I):
+                tops = [v for v in views if abs(v.get("pitch") or 0) >= 70]
+                if tops:
+                    view, how = tops[0], "the view looking down on it"
+        if not view:
+            return None
+        if view.get("target"):   # a view of one part frames that part (or a placement's), as the page does
+            tid = view["target"]
+            box = _union([b for pid, b in part_boxes.items() if pid == tid or pid.startswith(tid + "/")])
+        else:
+            box = boxes.get(_view_period(view["id"], periods) or period) or boxes.get(period) or boxes.get(None)
+        if not box:
+            return None
+        fov = VIEW_FOV if not focal else round(math.degrees(2 * math.atan(12.0 / focal)), 2)
+        cam = _view_camera(view, box, 1.5, fov)
+        cam.update(how=how, view=view["id"], view_label=view.get("label") or view["id"],
+                   lens=("%d mm (35 mm equivalent) from the photograph's own record" % focal) if focal else None,
+                   recorded=how.startswith("the view the builder"))
+        return cam
+    return camera
+
+
+def photographs(loc, box, periods, images, notes, cameras=None):
     """The dossier's photographs and drawings from photos/credits.json: credit, licence, what it lets you do, where
     it was taken (a camera on the drawing) and the period it shows; the picture itself only when it is on disk."""
     credits = _json(loc["credits"], []) if loc["credits"] else []
@@ -649,7 +847,12 @@ def photographs(loc, box, periods, images, notes):
                "img": None, "state": "missing"}
         row["period"] = _photo_period(year, periods) if periods else None
         pbox = (box or {}).get(row["period"]) or (box or {}).get(None)
-        row["stand"] = stand(vp, pbox) if pbox else None
+        if drawing and not re.search(r"\btop\b|\bplan\b", vp, re.I):
+            row["stand"] = None   # a section or an elevation drawing is not a view from anywhere
+        elif cameras is not None:   # a construct: only a camera Construct's own record or the scene's views give
+            row["stand"] = cameras(Path(name).name, vp, row["period"], focal35(path) if path.is_file() else None)
+        else:   # a world: compass words read with x east and z south, as a world is laid out
+            row["stand"] = stand(vp, pbox) if pbox else None
         if path.is_file() and row["use"]["trace"] != "yes":   # only an openly licensed picture goes on the page
             row["state"] = "not on the page: its licence is not recorded as an open one"
         elif path.is_file():
@@ -873,7 +1076,8 @@ def collect(target, images=True, shrink=True):
         data["dims"] = dimensions(scene, data.pop("_g"), facts, mapping if isinstance(mapping, dict) else None)
     data["periods"] = data.get("periods") or []
     if d or loc["credits"]:
-        photos = photographs(loc, box, data["periods"], pics, notes)
+        cams = photo_cameras(loc, scene, box, data["periods"]) if kind == "construct" and box else None
+        photos = photographs(loc, box, data["periods"], pics, notes, cams)
         plans, open_data = _plans_and_data(data["sources"], d)
         cites = {s["id"]: s["cite"] for s in data["sources"]}
         data["dossier"] = {"photos": photos, "plans": plans, "open_data": open_data,
@@ -890,6 +1094,7 @@ def collect(target, images=True, shrink=True):
     if kind != "world":
         data["part_groups"] = part_groups(scene, facts, qs)
     data["events"] = events(data, scene)
+    data["stops"] = stops(data)
     data["check"] = _check(loc)
     data["metrics"] = _metrics(loc)
     data["images"] = {"on_page": 0, "on_disk": sum(p.stat().st_size for _, p in pics), "files": len(pics),
@@ -924,7 +1129,7 @@ def _construct(loc, scene, data, blobs, build_facts):
     out, summary = export.render(scene, "glb", wire="edges", asset_root=str(loc["main"].parent))
     data["models"] = [{"blob": _glb(out["glb"], blobs), "period": None, "bytes": len(out["glb"])}]
     b = g["bounds"]
-    boxes = {None: {"min": b["min"], "max": b["max"]}}
+    boxes = {None: {"min": b["min"], "max": b["max"]}, "parts": {gp["id"]: _union(gp["instances"]) for gp in g["parts"]}}
     if hist:   # what stands in each period: a photograph's camera aims at that
         hyp = history.default_hypothesis(scene)
         parts = {p["id"]: p for p in scene["parts"]}
@@ -1032,6 +1237,33 @@ def _world(loc, data, blobs, notes):
             break
 
 
+# ---------------------------------------------------------------------------- the palette
+
+def _mix(a, b, k):
+    """Colour a moved a share k of the way to b (hex)."""
+    x, y = [int(a[i:i + 2], 16) for i in (1, 3, 5)], [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(round(x[i] + (y[i] - x[i]) * k) for i in range(3))
+
+
+def palette():
+    """The board's colours, read from the construct page itself (viewer/hologram.js's house palette and
+    viewer/template.html's tokens), so the two never drift apart: near-black, the light tones, cyan, violet."""
+    js = (HERE / "viewer" / "hologram.js").read_text(encoding="utf-8")
+    tpl = (HERE / "viewer" / "template.html").read_text(encoding="utf-8")
+    m = re.search(r'violet:\s*\{\s*tones:\s*\[([^\]]+)\],\s*base:\s*"(#[0-9a-fA-F]{6})"', js)
+    tones = re.findall(r'"(#[0-9a-fA-F]{6})"', m.group(1))
+    root = dict(re.findall(r"--(ink|dim|accent):\s*(#[0-9a-fA-F]{6})", tpl))
+    bg = re.search(r"html, body \{[^}]*background:\s*(#[0-9a-fA-F]{6})", tpl).group(1)
+    swatch = dict(re.findall(r"\.legend \.(\w+) \.swatch \{ background: (#[0-9a-fA-F]{6}); \}", tpl))
+    warn = re.search(r"\.meta\.warn \{ color: (#[0-9a-fA-F]{6}); \}", tpl).group(1)
+    base, dark = m.group(2), tones[7]
+    return {"bg": bg, "sheet": base, "ink": root["ink"], "mid": root["dim"], "dim": dark, "bright": tones[1],
+            "line": tones[6], "violet": tones[4], "accent": root["accent"], "conflict": warn,
+            "ok": swatch.get("user_supplied", tones[6]),
+            "rule": _mix(bg, dark, 0.45), "rule2": _mix(bg, dark, 0.7), "hi": _mix(bg, tones[4], 0.14),
+            "hi2": _mix(bg, tones[4], 0.09), "fill": _mix(bg, tones[4], 0.06), "fillon": _mix(bg, tones[6], 0.16)}
+
+
 # ---------------------------------------------------------------------------- the page
 
 def page(data, blobs):
@@ -1043,7 +1275,10 @@ def page(data, blobs):
     title = str(data.get("title") or "Evidence board")
     out = tpl.replace("<title>Evidence board</title>", "<title>%s · evidence board</title>" % _esc(title), 1)
     out = out.replace("/*__THREE_BUNDLE__*/", safe(three), 1)
-    out = out.replace("/*__BOARD__*/", "window.BOARD = %s;" % safe(json.dumps(data, ensure_ascii=False)), 1)
+    pal = palette()
+    out = out.replace("/*__PALETTE__*/", " ".join("--%s: %s;" % kv for kv in pal.items()), 1)
+    out = out.replace("/*__BOARD__*/", "window.BOARD_PALETTE = %s;\nwindow.BOARD = %s;" % (
+        json.dumps(pal), safe(json.dumps(data, ensure_ascii=False))), 1)
     out = out.replace("<!--__BLOBS__-->", blob_tags, 1)
     return out
 

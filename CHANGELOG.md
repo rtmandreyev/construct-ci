@@ -154,6 +154,15 @@ surveys, publications, photographs). In Hermes it is `construct_inspect` with `b
 (Hermes keeps its 13 tools; a board never becomes the project's page). three.js r180 is the Hermes plugin's own
 bundle, now also in the runtime for this page (NOTICE). [docs/BOARD.md](docs/BOARD.md)
 
+**The evidence board, after the owner's review.** The timeline is a row of discrete stops, never a slider: each
+period, each dated event (showing the state the scene has for it, and saying so) and each year with photographs; click
+one or move with the arrow keys. A photograph gets a camera only from Construct's own record (the view the builder
+compared it with in the rounds) or a scene view its viewpoint words name, fitted as the construct page fits a view,
+its field of view from the photograph's lens where the JPEG records one; a photograph's stop or marker stands there,
+with the picture one click from being laid over the drawing at the same scale, labelled an approximate viewpoint.
+Markers stand on the ground just outside the construct, show with the Photos tab or a toggle, and a photograph with
+no camera has none. The board's colours are the construct page's own, read from it when the board is made.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

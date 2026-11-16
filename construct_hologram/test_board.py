@@ -58,6 +58,9 @@ def temple():
                        "note": "a proposed reconstruction", "label": "Platform length", "about": "platform"},
                       {"key": "column-count", "value": 4, "unit": "count", "certainty": "verified", "source": "survey"}],
             "parts": parts,
+            "presentation": {"views": [{"id": "now-west", "label": "Today from the west", "yaw": -90, "pitch": 5,
+                                        "distance": 1},
+                                       {"id": "then", "label": "As built", "yaw": 30, "pitch": 12, "distance": 1}]},
             "history": {"periods": [{"id": "then", "label": "As built", "date": "c. 500 BC", "kind": "then"},
                                     {"id": "now", "label": "Today", "kind": "now"}],
                         "default": "then", "built": "c. 500 BC",
@@ -169,6 +172,41 @@ class Words(unittest.TestCase):
         self.assertEqual(board.group_of("anything", None, "porch"), "porch")   # the research step's `about` wins
         self.assertIsNone(board.group_of("lower-ratio"))
 
+    def test_a_lens_from_the_photographs_own_record(self):
+        import struct
+        exif_ifd = struct.pack("<H", 1) + struct.pack("<HHI", 0xA405, 3, 1) + struct.pack("<H", 28) + b"\0\0" + b"\0" * 4
+        ifd0 = struct.pack("<H", 1) + struct.pack("<HHII", 0x8769, 4, 1, 8 + 18) + b"\0" * 4
+        tiff = b"II*\0" + struct.pack("<I", 8) + ifd0 + exif_ifd
+        app1 = b"Exif\0\0" + tiff
+        jpeg = b"\xff\xd8\xff\xe1" + struct.pack(">H", len(app1) + 2) + app1 + b"\xff\xd9"
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "x.jpg"
+            f.write_bytes(jpeg)
+            self.assertEqual(board.focal35(f), 28)
+            f.write_bytes(b"\xff\xd8\xff\xd9")
+            self.assertIsNone(board.focal35(f))
+
+    def test_a_view_as_the_construct_page_fits_it(self):
+        box = {"min": [-5, 0, -3], "max": [5, 6, 3]}
+        cam = board._view_camera({"yaw": -90, "pitch": 0, "distance": 1}, box)
+        self.assertEqual(cam["aim"], [0.0, 3.0, 0.0])
+        self.assertLess(cam["pos"][0], -5)   # yaw -90: the eye on -x, as the construct page puts it
+        self.assertAlmostEqual(cam["pos"][2], 0, 3)
+        self.assertEqual(cam["ground"][1], 0)   # the marker on the ground, just outside the footprint
+        self.assertLess(-cam["ground"][0], -cam["pos"][0])
+        self.assertIsNone(board._view_camera({"yaw": 0, "pitch": 89, "distance": 1}, box)["ground"])
+
+    def test_the_construct_pages_own_colours(self):
+        pal = board.palette()
+        js = (HERE / "viewer" / "hologram.js").read_text(encoding="utf-8")
+        tpl = (HERE / "viewer" / "template.html").read_text(encoding="utf-8")
+        for k in ("bright", "line", "violet", "dim", "sheet"):
+            self.assertIn('"%s"' % pal[k], js)
+        for k in ("ink", "mid", "accent", "bg"):
+            self.assertIn(pal[k], tpl)
+        page = (HERE / "viewer" / "board.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"#[0-9a-fA-F]{6}\b", page), [])   # no colour of its own
+
     def test_the_period_a_photograph_shows(self):
         periods = [{"id": "then", "kind": "then", "date": "c. 540 BC"}, {"id": "now", "kind": "now"}]
         self.assertEqual(board._photo_period(1853, periods), "now")   # no photograph shows 540 BC
@@ -207,7 +245,10 @@ class Collect(unittest.TestCase):
         self.assertEqual(ph[0]["state"], "on the page")
         self.assertEqual(ph[1]["state"], "missing")
         self.assertEqual(ph[0]["period"], "now")
-        self.assertLess(ph[0]["stand"]["pos"][0], -6)   # from the west: x east, so west of it
+        # a camera only from the scene's own views: "from the west" names the view now-west; "looking SE" none
+        self.assertEqual((ph[0]["stand"]["view"], ph[0]["stand"]["recorded"]), ("now-west", False))
+        self.assertLess(ph[0]["stand"]["pos"][0], -6)
+        self.assertIsNone(ph[1]["stand"])
         q = data["dossier"]["questions"]
         self.assertEqual((q[0]["about"], q[0]["question"]), ("roof", "How steep was the roof?"))
         self.assertIn("proposal", q[0]["sources"])
@@ -256,6 +297,21 @@ class Collect(unittest.TestCase):
         other = next(s for s in data["sources"] if s["id"] == "other")
         self.assertTrue(other["outside_build"])
         self.assertEqual(other["cite"], "Brown 1990")
+
+    def test_a_recorded_match_and_the_timelines_stops(self):
+        d = project(self.tmp.name)
+        (d / "rounds").mkdir()
+        (d / "rounds" / "state.json").write_text(json.dumps({"references": [
+            "then=checkpoints/references/old.jpg"]}), encoding="utf-8")
+        data, _ = board.collect(d)
+        old = data["dossier"]["photos"][1]
+        self.assertEqual((old["stand"]["view"], old["stand"]["recorded"]), ("then", True))
+        st = data["stops"]
+        # built c. 500 BC is the as-built stop itself, so it is not a stop again
+        self.assertEqual([s["kind"] for s in st], ["period", "photo", "photo", "period"])
+        self.assertEqual((st[0]["label"], st[0]["period"]), ("As built", "then"))
+        self.assertEqual(st[-1]["label"], "Today")
+        self.assertEqual((st[1]["year"], st[1]["photos"], st[1]["photo"], st[1]["period"]), (1853.0, [1], 1, "now"))
 
     def test_the_check_once_calibrate_reported(self):
         d = project(self.tmp.name, calibration=True)
@@ -439,6 +495,33 @@ class Page(unittest.TestCase):
         ends = json.loads(self.b.evaluate("JSON.stringify([...document.querySelectorAll('#ann line')].filter(l => l.nextElementSibling && l.nextElementSibling.tagName === 'circle').map(l => [+l.getAttribute('x1'), +l.getAttribute('y1')]))"))
         w, h = self.b.evaluate("document.querySelector('#gl').clientWidth"), self.b.evaluate("document.querySelector('#gl').clientHeight")
         self.assertTrue(ends and all(14 <= x <= w - 14 and 14 <= y <= h - 14 for x, y in ends), ends)
+
+    def test_the_timeline_is_discrete_stops(self):
+        self.assertIsNone(self.b.evaluate("document.querySelector('#tl')"))   # no continuous slider
+        stops = json.loads(self.b.evaluate("JSON.stringify([...document.querySelectorAll('#stops .stop')].map(b => b.className))"))
+        self.assertEqual(len(stops), 4)
+        self.assertIn("on", stops[0])
+        self.b.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true})); 1")
+        time.sleep(1.4)
+        self.assertIn("on", self.b.evaluate("document.querySelectorAll('#stops .stop')[1].className"))
+        self.assertEqual(self.b.evaluate("document.body.dataset.period"), "now")   # the 1853 photograph shows NOW
+        self.assertIn("1853", self.b.evaluate("document.querySelector('#stopnote').textContent"))
+        self.b.evaluate("document.querySelectorAll('#stops .stop')[3].click(); 1")
+        time.sleep(0.3)
+        self.assertEqual(self.b.evaluate("document.body.dataset.period"), "now")
+        self.b.evaluate("document.querySelectorAll('#stops .stop')[0].click(); 1")
+        self.assertEqual(self.b.evaluate("document.body.dataset.period"), "then")
+
+    def test_photo_markers_follow_the_photos_tab_and_a_toggle(self):
+        self.assertEqual(self.b.evaluate("BOARD_STATE.markers"), 1)   # only the photograph with a camera
+        time.sleep(1.2)
+        self.assertEqual(self.b.evaluate("document.querySelectorAll('#ann [data-cam]').length"), 0)
+        self.b.evaluate("BOARD_API.tab('photos'); 1")
+        time.sleep(0.2)
+        self.assertEqual(self.b.evaluate("document.querySelectorAll('#ann [data-cam]').length"), 1)
+        self.b.evaluate("document.querySelector('#marks').click(); 1")
+        time.sleep(0.2)
+        self.assertEqual(self.b.evaluate("document.querySelectorAll('#ann [data-cam]').length"), 0)
 
     def test_the_period_buttons_switch_the_drawing(self):
         self.b.evaluate("document.querySelector('#tb [data-p=\"now\"]').click(); 1")
