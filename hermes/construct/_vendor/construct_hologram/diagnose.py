@@ -204,8 +204,12 @@ def diagnose(scene, prior=()):
         for sev, rows in (("error", report["errors"]), ("warning", report["warnings"])):
             for r in rows:
                 path = "$.parts[%d]" % index[r["part"]] if r.get("part") in index else "$"
-                diags.append(_diag(sev, r["code"], path, (("%s: " % r["part"]) if r.get("part") else "") + r["message"],
-                                   AUDIT_HINTS.get(r["code"])))
+                d = _diag(sev, r["code"], path, (("%s: " % r["part"]) if r.get("part") else "") + r["message"],
+                          AUDIT_HINTS.get(r["code"]))
+                for k in ("measured", "fix"):   # what was measured, and the change that answers it (finding 51)
+                    if k in r:
+                        d[k] = r[k]
+                diags.append(d)
     errors = [d for d in diags if d["severity"] == "error"]
     out = {
         "ok": not errors,

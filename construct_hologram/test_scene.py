@@ -511,6 +511,31 @@ class SolidViewWarnings(unittest.TestCase):
         self.assertNotIn(("source-skin", "gis-footprint-roof"), self.codes(s))
 
 
+class SolidViewFixes(unittest.TestCase):
+    def test_each_warning_says_what_was_measured_and_the_fix(self):
+        # finding 51: every solid-view and opening warning carries `measured` and `fix`, in the audit and in check --json
+        s = pitched_house()   # an open gable
+        s["parts"][0]["id"] = "window-wall"   # a wall drawn see-through by its name
+        s["parts"].append({"id": "gable-lancets", "role": "detail", "certainty": "inferred", "stage": 2,
+                           "shape": {"type": "box", "size": [0.5, 1.4, 0.1]}, "at": [0, 5.9, 6.05],
+                           "repeat": {"count": 3, "step": {"at": [1.2, 0, 0]}}})
+        s["parts"].append({"id": "gable-1", "role": "structure", "certainty": "inferred", "stage": 1,
+                           "shape": {"type": "extrude", "axis": "z", "height": 0.2, "profile": [[-4, 0], [4, 0], [0, 3]]},
+                           "at": [0, 5, 5.8]})
+        rep = audit.audit(s, scene.compile_scene(s))
+        rows = {x["code"]: x for x in rep["warnings"] if x["code"] in audit.SOLID_VIEW_CODES}
+        self.assertTrue({"see-through-by-name", "open-roof", "repeat-anchor"} <= set(rows), sorted(rows))
+        for code, row in rows.items():
+            self.assertIn("measured", row, code)
+            self.assertIn("fix", row, code)
+        self.assertEqual(rows["repeat-anchor"]["fix"]["at"], [-1.2, 5.9, 6.05])
+        self.assertEqual(rows["repeat-anchor"]["fix"]["or_repeat"], {"anchor": "centre"})
+        d = diagnose.diagnose(s)
+        got = next(x for x in d["diagnostics"] if x["code"] == "repeat-anchor")
+        self.assertEqual(got["fix"]["at"], [-1.2, 5.9, 6.05])
+        self.assertIn("measured", got)
+
+
 class ReferenceParts(unittest.TestCase):
     """Survey or GIS geometry kept as evidence (finding 51): `"reference": true` is drawn as a faint line in the
     hologram, and left out of the solid view and exports once the modelled parts cover it."""

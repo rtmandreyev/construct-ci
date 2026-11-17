@@ -86,8 +86,13 @@ def _box_neighbours(boxes, tol):
 def audit(scene, geometry):
     errors, warnings, info = [], [], {}
 
-    def add(target, code, part, message):
-        target.append({"code": code, "part": part, "message": message})
+    def add(target, code, part, message, measured=None, fix=None):
+        row = {"code": code, "part": part, "message": message}
+        if measured is not None:   # the measured problem and the suggested change, for a program (finding 51)
+            row["measured"] = measured
+        if fix is not None:
+            row["fix"] = fix
+        target.append(row)
 
     parts = geometry["parts"]
     radius = max(geometry["bounds"]["radius"], 1e-6)
@@ -736,6 +741,10 @@ def _near(samples, target, geo, grid, cell, gap2):
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)
+# the warnings a quality stop and a world's placement ask a reason for (finding 51): each names the part, what was
+# measured (`measured`) and the change that answers it (`fix`)
+SOLID_VIEW_CODES = ("see-through-by-name", "curve-bulge", "open-roof", "source-skin", "repeat-anchor",
+                    "off-centre-opening", "lopsided-gable")
 OPEN_ROOF_AREA = 5.0        # m2 of a pitched sheet's underside seen sideways from the open air: an open gable
 BULGE_RADII = 3.0           # a smoothed tube this many radii off its own points has swept a corner into an arc
 BULGE_SPAN = 0.15           # and this share of the span it bows across (an arc through its points stays within 0.1)
@@ -764,7 +773,9 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
                 add(warnings, "see-through-by-name", pid,
                     "will be drawn see-through in the solid view (and exported as glass) because its id says glass, "
                     "though it is a %s of %.3g x %.3g m: rename it for what it is (a frame, a mullion, a facade), or "
-                    "give it its finish in the finish map (a rule naming it wins over its name)." % (p["role"], a, b))
+                    "give it its finish in the finish map (a rule naming it wins over its name)." % (p["role"], a, b),
+                    measured={"role": p["role"], "span_m": [round(a, 3), round(b, 3)]},
+                    fix={"rename": True, "or_map": {"parts": pid, "finish": "paint"}})
         if t == "tube" and p["shape"].get("smooth", True) and len(p["shape"].get("path") or []) >= 3:
             path = [tuple(x) for x in p["shape"]["path"]]
             r = p["shape"]["radius"]
@@ -777,7 +788,8 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
                 add(warnings, "curve-bulge", pid,
                     "bows %.2f m off its own points where it is smoothed (%.1f times its %.3g m radius): add points "
                     "along the bend where it should curve, or set \"smooth\": false to keep it straight between them."
-                    % (off, off / r, r))
+                    % (off, off / r, r), measured={"bow_m": round(off, 3), "radius_m": r, "span_m": round(span, 3)},
+                    fix={"shape": {"smooth": False}, "or": "add points along the bend"})
     if not building:
         return
     _openings(scene, add, warnings)
@@ -802,7 +814,9 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
             add(warnings, "open-roof", pid,
                 "is a pitched sheet whose underside is open to the side over about %.0f m2 of its %.0f m2 (a gable with "
                 "no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded "
-                "triangle under the roof), or make the roof one extruded prism." % (open_area, total))
+                "triangle under the roof), or make the roof one extruded prism." % (open_area, total),
+                measured={"open_m2": round(open_area, 1), "area_m2": round(total, 1)},
+                fix={"add": "a gable wall under each open end (extrude, a triangle under the roof)"})
     surveyed = {s["id"] for s in scene.get("sources", []) if s.get("kind") == "dataset"}
     for pid, p in parts.items():   # ---- a second skin: a surveyed outline over the modelled building
         if p.get("context") or p.get("reference") or pid not in geo or not (p.get("source") in surveyed or SOURCE_WORDS.search(pid)
@@ -823,7 +837,9 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
                 "stands as a second skin %.1f to %.1f m outside %r over about %.0f m2 (a surveyed outline over the "
                 "modelled wall or roof: the solid view shows both): mark it \"reference\": true (kept as evidence, drawn faint, "
                 "left out of the solid view and exports once the model covers it), or trim or move it onto the "
-                "modelled surface." % (SKIN_GAP[0], SKIN_GAP[1], under, area))
+                "modelled surface." % (SKIN_GAP[0], SKIN_GAP[1], under, area),
+                measured={"area_m2": round(area, 1), "gap_m": list(SKIN_GAP), "over": under},
+                fix={"reference": True})
 
 
 OPENING_WORDS = re.compile(r"(?i)window|lancet|pane|glass|door|opening|louvre|louver|slot|sash|oculus|niche|arch")
@@ -923,20 +939,28 @@ def _openings(scene, add, warnings):
                 "steps from the FIRST copy. Shift `at` back by half the run, (count-1)/2 x step: \"at\": %s (or keep "
                 "`at` and add \"anchor\": \"centre\" to the repeat)."
                 % (anchor["count"], abs(off), hid, " and overhang its edge by %.2f m" % over if over > 0.02 else "",
-                   json.dumps(moved)))
+                   json.dumps(moved)), measured={"offset_m": round(abs(off), 3), "overhang_m": round(over, 3),
+                                                 "host": hid, "copies": anchor["count"]},
+                fix={"at": moved, "or_repeat": {"anchor": "centre"}})
             continue
         dev = min(abs(off), abs(gc - h["apex"]))   # centred on the middle, or under the apex, is fine
         if (h["gable"] or h["pointed"]) and (dev > tol or over > 0.15):   # a gable, a dormer, an arch: set from its axis
             add(warnings, "off-centre-opening", hid,
                 "holds %s off its middle by %.2f m and off its apex by %.2f m (it is %.2f m wide)%s: set them from the "
                 "host's axis (its middle, or the apex for a gable)." % (", ".join(sorted({r["group"] for r in rs})),
-                    abs(off), abs(gc - h["apex"]), w, ", overhanging its edge by %.2f m" % over if over > 0.15 else ""))
+                    abs(off), abs(gc - h["apex"]), w, ", overhanging its edge by %.2f m" % over if over > 0.15 else ""),
+                measured={"off_middle_m": round(abs(off), 3), "off_apex_m": round(abs(gc - h["apex"]), 3),
+                          "overhang_m": round(over, 3), "width_m": round(w, 3),
+                          "openings": sorted({r["group"] for r in rs})},
+                fix={"move_openings_by_m": round(-off, 3), "along": "the host's own x axis"})
         elif h["gable"] and abs(h["apex"] - h["base"]) > 0.05 * w and abs(off) <= tol:
             add(warnings, "lopsided-gable", hid,
                 "is a gable whose apex stands %.2f m off its base's centre (%.0f%% of its %.2f m width) while the "
                 "openings in it (%s) keep to the middle: a traced outline off its axis? Make the outline symmetric, or "
                 "set the openings under the apex if the building is." % (abs(h["apex"] - h["base"]),
-                    100 * abs(h["apex"] - h["base"]) / w, w, ", ".join(sorted({r["group"] for r in rs}))))
+                    100 * abs(h["apex"] - h["base"]) / w, w, ", ".join(sorted({r["group"] for r in rs}))),
+                measured={"apex_off_m": round(h["apex"] - h["base"], 3), "width_m": round(w, 3)},
+                fix={"move_apex_by_m": round(h["base"] - h["apex"], 3), "along": "the profile's own x axis"})
 
 
 def reference_cover(scene, reach=SKIN_GAP[1]):
