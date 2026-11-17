@@ -33,6 +33,14 @@ one, or with `HOLOGRAM_SKIP_CAPTURE=1`, they are skipped. CI runs the suite on e
 pull request with the captures skipped, so run them locally when you change the viewer or the
 renderer.
 
+Before a release, and whenever you change the audit or an example, run the release sweep: every shipped example's
+errors and solid-view warnings against the recorded baseline (`scripts/release_sweep.json`); it fails on anything
+new. CI runs it too. When a change is meant to fix or add a finding, record it with `--update`.
+
+```sh
+python3 scripts/release_sweep.py
+```
+
 ## Principles
 
 - **Truth first.** Facts carry their certainty and sources; nothing unknown is guessed. Every

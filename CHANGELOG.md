@@ -239,6 +239,11 @@ to `repeat`, that `at` is the first copy, with an example.
 - **The critic sees it.** Every round's packet (and the compact packet's sheet) carries the solid view from the
   front, side, back and top, and a close-up of each part the audit flags (up to four), the part coloured magenta, with
   what was measured; the rubric's `density` now names rendering glitches in the solid view.
+- **Regressions kept out.** One small fixture per Prague failure (`testdata/solid-view/`: a wall drawn see-through
+  by its name, an open gable, a bowed tube, a survey's double skin, a repeat set from its middle, a lopsided gable),
+  each flagged by its check and drawn right by its engine fix, with a corrected twin that must be clean; and a
+  release sweep (`scripts/release_sweep.py`, in CI) that fails on any new error or solid-view warning in a shipped
+  example.
 
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no

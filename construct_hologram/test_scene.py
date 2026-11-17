@@ -643,6 +643,90 @@ class CriticCloseups(unittest.TestCase):
             self.assertGreater(hits, 30)
 
 
+class SolidViewRegressions(unittest.TestCase):
+    """One small scene per failure seen in Prague (testdata/solid-view): each check must flag its fixture, each
+    corrected twin (`.fixed`) must be clean, and each engine fix must draw its fixture right (finding 51)."""
+    FIX = HERE / "testdata" / "solid-view"
+    EXPECT = {"see-through-by-name": ("see-through-by-name", "window-wall"), "open-gable": ("open-roof", "roof-north"),
+              "bulging-tube": ("curve-bulge", "downpipe"), "survey-double-skin": ("source-skin", "gis-front-wall"),
+              "repeat-anchor": ("repeat-anchor", "gable-lancet-panes"), "lopsided-gable": ("lopsided-gable", "gable-1")}
+
+    def load(self, name):
+        return json.loads((self.FIX / (name + ".json")).read_text())
+
+    def flagged(self, s):
+        rep = audit.audit(s, scene.compile_scene(s))
+        return {(w["code"], w["part"]) for w in rep["warnings"] if w["code"] in audit.SOLID_VIEW_CODES}
+
+    def test_each_check_flags_its_fixture_and_not_its_fixed_twin(self):
+        self.assertEqual({p.name.split(".")[0] for p in self.FIX.glob("*.json")}, set(self.EXPECT))
+        for name, want in self.EXPECT.items():
+            self.assertIn(want, self.flagged(self.load(name)), name)
+            if (self.FIX / (name + ".fixed.json")).exists():
+                self.assertEqual(self.flagged(self.load(name + ".fixed")), set(), name + ".fixed")
+
+    def test_each_engine_fix_draws_its_fixture_right(self):
+        from . import render
+        s = self.load("see-through-by-name")   # a mullion and a facade are never glass by name (finding 46)
+        g = scene.compile_scene(s)
+        payload = render.solid_payload(s, g)
+        import base64 as b64
+        import struct
+        raw = b64.b64decode(payload["idx"])
+        w = 4 if payload["wide"] else 2
+        verts = struct.unpack("<%d%s" % (len(raw) // w, "I" if w == 4 else "H"), raw)
+        sty = b64.b64decode(payload["sty"])
+        sty = struct.unpack("<%dH" % (len(sty) // 2), sty)
+        clear = {g["parts"][int(g["styles"][sty[verts[i]]][6])]["id"] for i in range(payload["opaque"], len(verts), 3)}
+        self.assertNotIn("window-mullion", clear)
+        self.assertNotIn("window-facade", clear)
+        s = self.load("bulging-tube")   # a tube keeps its corner (finding 47)
+        g = scene.compile_scene(s)
+        pi = next(i for i, p in enumerate(g["parts"]) if p["id"] == "ridge-tube")
+        styles = {i for i, st in enumerate(g["styles"]) if int(st[6]) == pi}
+        L = g["lines"]
+        pts = [tuple(L[i + j:i + j + 3]) for i in range(0, len(L), 9) if int(L[i + 6]) in styles for j in (0, 3)]
+        self.assertLess(audit._off_polyline(pts, [(-4, 5, -6.2), (0, 8.05, -6.2), (4, 5, -6.2)]), 0.05 * 1.5)
+        s = self.load("survey-double-skin.fixed")   # a covered reference leaves the solid (finding 51)
+        g = scene.compile_scene(s, solid=True)
+        pi = next(i for i, p in enumerate(g["parts"]) if p["id"] == "gis-front-wall")
+        styles = {i for i, st in enumerate(g["styles"]) if int(st[6]) == pi}
+        self.assertFalse(any(int(g["fills"][i + 3]) in styles for i in range(0, len(g["fills"]), 15)))
+        s = self.load("repeat-anchor.fixed")   # anchor centre centres the run
+        boxes = next(p for p in scene.compile_scene(s)["parts"] if p["id"] == "gable-lancet-panes")["instances"]
+        self.assertEqual([round((b["min"][0] + b["max"][0]) / 2, 6) for b in boxes], [-1.2, 0.0, 1.2])
+
+
+class ReleaseSweep(unittest.TestCase):
+    """scripts/release_sweep.py: every shipped example's errors and solid-view warnings against the recorded
+    baseline; a new one fails it (finding 51)."""
+
+    def sweep(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("release_sweep_under_test", HERE.parent / "scripts" / "release_sweep.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_the_baseline_covers_every_example_and_a_new_finding_fails(self):
+        import contextlib
+        import io
+        mod = self.sweep()
+        base = json.loads(mod.BASELINE.read_text())
+        self.assertEqual(set(base), {p.relative_to(mod.ROOT).as_posix() for p in mod.examples()})
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(mod.main(["--only", "examples/garden-shed/", "examples/brass-orrery/"]), 0)
+        with tempfile.TemporaryDirectory() as d:
+            stale = dict(base)
+            stale["examples/brass-orrery/scene.json"] = []   # as if the orrery's bowed arms were new
+            Path(d, "b.json").write_text(json.dumps(stale))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(mod.main(["--only", "examples/brass-orrery/", "--baseline", str(Path(d, "b.json"))]), 1)
+            self.assertIn("NEW since the baseline", out.getvalue())
+            self.assertIn("curve-bulge neptune-arm", out.getvalue())
+
+
 class ReferenceParts(unittest.TestCase):
     """Survey or GIS geometry kept as evidence (finding 51): `"reference": true` is drawn as a faint line in the
     hologram, and left out of the solid view and exports once the modelled parts cover it."""
