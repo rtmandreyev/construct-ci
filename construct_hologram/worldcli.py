@@ -123,27 +123,40 @@ def _kind(dest):
     return None
 
 
+def open_warnings(scene):
+    """The solid-view and opening warnings open without a reason on a building about to come into a world (finding
+    51): each fixed, or given a reason in defects.md beside its scene. [] for a world, a scene that does not load (the
+    world's own check names it) or anything that is not architecture. The one rule the command line, the Hermes world
+    tool and the Desktop's place by hand share."""
+    from . import audit, studio
+    if Path(scene).name == "world.json":
+        return []
+    try:
+        doc = studio.load(str(scene))
+    except Exception:   # noqa: BLE001 (the world's own check names a construct that does not load)
+        return []
+    if (doc.get("subject") or {}).get("category") != "architecture":
+        return []
+    return audit.open_solid_view(doc, audit.read_reasons(Path(scene).parent / "defects.md"))
+
+
+def not_placed(name, rows):
+    """A refusal's text: what is open on `name`, each warning with its part and its fix, and how to give a reason."""
+    from . import audit
+    return "%s is not placed: %s." % (name, audit.gate_text(rows, "defects.md beside its scene"))
+
+
 def _accepted(scene, accept=None, log=None):
     """A building comes into a world only with its solid view answered (finding 51): every solid-view or opening
     warning fixed, or given a reason in defects.md beside it. Raises WorldCliError with what is open, unless the
     owner overrides it (`accept`: their reason, kept in the world's authoring.accepted_open_warnings via `log`)."""
-    from . import audit, studio
-    if Path(scene).name == "world.json":
-        return
-    try:
-        doc = studio.load(str(scene))
-    except Exception:   # noqa: BLE001 (the world's own check names a construct that does not load)
-        return
-    if (doc.get("subject") or {}).get("category") != "architecture":
-        return
-    rows = audit.open_solid_view(doc, audit.read_reasons(Path(scene).parent / "defects.md"))
+    rows = open_warnings(scene)
     if rows and accept:
         log.append({"construct": Path(scene).parent.name or str(scene), "warnings": ["%s %s" % (w["code"], w["part"])
                     for w in rows], "why": accept, "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
         return
     if rows:
-        raise WorldCliError("%s is not placed: %s." % (Path(scene).parent.name or scene,
-                                                      audit.gate_text(rows, "defects.md beside its scene")))
+        raise WorldCliError(not_placed(Path(scene).parent.name or str(scene), rows))
 
 
 def _bring(folder, name, accept=None, log=None):

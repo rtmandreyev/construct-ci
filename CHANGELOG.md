@@ -239,6 +239,10 @@ to `repeat`, that `at` is the first copy, with an example.
   clears one warning (`- <part id> (<code>): <reason>`, or the part alone when it has only one); the owner can
   override a placement in words (`--accept-open-warnings "<why>"`, kept in the world's authoring), which an agent
   never does on its own.
+- **The same gate in Hermes.** The Hermes world tool (`new`, `place` and its batch `placements`, `refresh`) and the
+  Desktop's place by hand refuse a building on the same terms as the command line, with the same text, before
+  anything is copied in; they have no override (only the owner's, on the command line). The rounds' quality stop
+  was already gated on every path (the Hermes command tool and the MCP server run the same `rounds record`).
 - **The critic sees it.** Every round's packet (and the compact packet's sheet) carries the solid view from the
   front, side, back and top, and a close-up of each part the audit flags (up to four), the part coloured magenta, with
   what was measured; the rubric's `density` now names rendering glitches in the solid view.

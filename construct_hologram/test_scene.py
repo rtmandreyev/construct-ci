@@ -1719,6 +1719,31 @@ class McpV2(unittest.TestCase):
             self.assertIn("critic's answer", res[5]["structuredContent"]["error"])
             self.assertTrue(Path(res[6]["structuredContent"]["files"]["scene"]).resolve().is_relative_to(Path(d).resolve()))
 
+    def test_a_quality_stop_over_mcp_waits_for_the_solid_view(self):
+        """construct_rounds record runs the command line's `rounds record`: every criterion at 3 is not a quality stop
+        while a solid-view warning is open on the judged version without a reason in defects.md (finding 51), and the
+        result says which, with the fix."""
+        house = pitched_house()
+        with tempfile.TemporaryDirectory() as d:
+            out = self.session([("construct_rounds", {"action": "start", "project": "house", "document": house})], workdir=d)
+            self.assertEqual(out[0]["result"]["structuredContent"]["exit"], 0, out)
+            folder = Path(d, "house")
+            for n, reasons in ((1, None), (2, "- roof-north: an open loggia\n- roof-south: the same loggia\n")):
+                if reasons:
+                    (folder / "defects.md").write_text(reasons)
+                _check_in(folder, house)
+                ans = _round_answer(folder, n, scores={k: 3 for k in tiers.CRITERIA}, defects=[])
+                res = self.session([("construct_rounds", {"action": "record", "project": "house", "answer": ans,
+                                                          "critic_model": "claude-opus-5-5"})],
+                                   workdir=d)[0]["result"]["structuredContent"]
+                self.assertEqual(res["exit"], 0, res)
+                if reasons:
+                    self.assertNotIn("not a quality stop yet", res["output"])
+                else:
+                    self.assertIn("not a quality stop yet", res["output"])
+                    self.assertIn("roof-north (open-roof), fix:", res["output"])
+                    self.assertNotIn("stopped", res)
+
     def test_limits_for_hosts(self):
         out = self.session([("construct_limits", {}),
                             ("construct_limits", {"request": "a Revox A77, tier: showcase, research: on"}),

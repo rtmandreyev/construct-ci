@@ -1372,6 +1372,8 @@ def summary(e):
         out.append("The pick contradicts the scores: %s." % e["contradiction"])
     if e.get("floor_continues"):
         out.append("Not stopped: %s; rounds and time remain, so the run goes on." % e["floor"])
+    if e.get("gate"):   # every criterion at 3, held back by the solid view (finding 51): what to answer
+        out.append("Not stopped: %s." % e["gate"])
     if e.get("awaiting_confirmation"):
         out.append("Not stopped: %s. Make the next packet (no change needed) and give it to a critic of another model "
                    "family; record its answer with --critic-model." % e["awaiting_confirmation"])

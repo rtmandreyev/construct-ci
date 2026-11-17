@@ -261,7 +261,9 @@ WORLD = _tool(
     "placed construct is a copy, so a change to its project shows only after refresh. record {world, approach?, "
     "sources?}: keep in the world how it is made (approach: {mode: standard or measured, place, date, fast?, data?}) "
     "and its sources (the attached photos with their credit, the open datasets with their licence); new takes them "
-    "too, and list shows them. construct_check checks a "
+    "too, and list shows them. A building (category architecture) comes in (new, place, refresh) only with its solid "
+    "view answered: each solid-view warning construct_check lists fixed, or given a reason in defects.md beside its "
+    "scene (- <part id> (<code>): <reason>); otherwise it is refused, naming each. construct_check checks a "
     "world; construct_export exports it whole (one glTF for Blender or a game engine, joints working).",
     {"op": {"type": "string", "enum": ["new", "place", "move", "remove", "list", "view", "tidy", "refresh", "record"]},
      "approach": {"type": "object", "description": "new or record: how a world of a real place is made, chosen once in "

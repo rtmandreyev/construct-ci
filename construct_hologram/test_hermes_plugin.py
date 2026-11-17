@@ -1027,6 +1027,80 @@ class Plugin(unittest.TestCase):
         e = self.until_done(self.call("construct_export", {"project": w, "format": "glb"}))
         self.assertTrue(e.get("success"), e)
 
+    def open_house(self, title):
+        """A project holding a building with two solid-view warnings open (both gable ends of its roof open)."""
+        from .test_scene import pitched_house
+        r = self.call("construct_start", {"example": "garden-shed", "title": title})
+        Path(r["scene"]).write_text(json.dumps(pitched_house()))
+        (Path(r["project_dir"]) / "scene.materials.json").unlink(missing_ok=True)
+        return r["project"], Path(r["project_dir"]), pitched_house()
+
+    def test_a_building_with_its_solid_view_open_is_refused_on_every_world_path(self):
+        """Finding 51 on the Hermes paths, as on the command line: the world tool's new, place (one, and a batch, before
+        any copy), refresh, and the Desktop's place by hand refuse a building with a solid-view warning open without a
+        reason in defects.md beside its scene, naming each with its fix; the tool has no override."""
+        hp, folder, _ = self.open_house("Open loggia house")
+        bad = self.call("construct_world", {"op": "new", "title": "Street", "construct": hp})
+        self.assertIn("is not placed", bad["error"])
+        self.assertIn("roof-north (open-roof), fix:", bad["error"])
+        self.assertIn("command line", bad["error"])   # the override is the owner's, not this tool's
+        self.assertNotIn("accept_open_warnings", json.dumps(self.ctx.tools["construct_world"]["schema"]))
+        w = self.until_done(self.call("construct_world", {"op": "new", "title": "Street", "construct": "garden-shed"}))
+        self.assertTrue(w.get("success"), w)
+        wf = self.data / "projects" / w["project"]
+        before = (wf / "world.json").read_text()
+        bad = self.call("construct_world", {"op": "place", "world": w["project"], "construct": hp, "at": [30, 0, 0]})
+        self.assertIn("roof-south (open-roof)", bad["error"])
+        bad = self.call("construct_world", {"op": "place", "world": w["project"], "placements": [
+            {"construct": "braun-sk4-knob", "at": [-30, 0, 0]}, {"construct": hp, "at": [30, 0, 0]}]})
+        self.assertIn("is not placed", bad["error"])
+        self.assertEqual(sorted(p.name for p in (wf / "constructs").iterdir()), ["garden-shed"])   # nothing copied
+        with self.assertRaises(self.mod.runtime.ConstructError) as hand:
+            self.mod.world_tools.place_by_hand(w["project"], hp)
+        self.assertIn("roof-north (open-roof), fix:", str(hand.exception))
+        self.assertIn("is not placed", self.mod.commands.handle("place %s %s" % (w["project"], hp)))
+        self.assertEqual((wf / "world.json").read_text(), before)
+        # each warning given its reason: it comes in
+        (folder / "defects.md").write_text("- roof-north (open-roof): an open loggia under the roof, as built\n"
+                                           "- roof-south: the same loggia\n")
+        r = self.until_done(self.call("construct_world", {"op": "place", "world": w["project"], "construct": hp,
+                                                          "id": "house", "at": [30, 0, 0]}))
+        self.assertTrue(r.get("success"), r)
+        # a reason taken back: refresh refuses, and the copy stays as it was
+        (folder / "defects.md").write_text("- roof-north (open-roof): an open loggia under the roof, as built\n")
+        bad = self.call("construct_world", {"op": "refresh", "world": w["project"], "id": "house"})
+        self.assertIn("roof-south (open-roof)", bad["error"])
+        self.assertNotIn("roof-north (open-roof)", bad["error"])
+        self.assertFalse(list(wf.glob(".refresh-*")))
+        (folder / "defects.md").write_text("- roof-north (open-roof): an open loggia\n- roof-south (open-roof): the same\n")
+        r = self.call("construct_world", {"op": "refresh", "world": w["project"], "id": "house"})
+        self.assertNotIn("error", r)
+        self.assertEqual([x["construct"] for x in r["refreshed"]], [hp])
+
+    def test_a_quality_stop_through_construct_command_waits_for_the_solid_view(self):
+        """The rounds' quality stop is the same `rounds record` through construct_command: every criterion at 3 is not
+        a stop while a solid-view warning is open on the judged version, and the result says what to answer."""
+        from . import tiers
+        from .test_scene import _check_in, _round_answer
+        hp, folder, house = self.open_house("Open loggia rounds")
+        r = self.until_done(self.call("construct_command", {"argv": ["rounds", "start", "scene.json", "--mode",
+                                                                     "masterpiece"], "project": hp}))
+        self.assertEqual(r.get("exit"), 0, r)
+        for n, reasons in ((1, None), (2, "- roof-north: an open loggia\n- roof-south: the same loggia\n")):
+            if reasons:
+                (folder / "defects.md").write_text(reasons)
+            _check_in(folder, house)
+            (folder / "answer.json").write_text(json.dumps(_round_answer(folder, n, scores={k: 3 for k in tiers.CRITERIA},
+                                                                        defects=[])))
+            r = self.until_done(self.call("construct_command", {"argv": ["rounds", "record", "answer.json"],
+                                                                "project": hp}))
+            self.assertEqual(r.get("exit"), 0, r)
+            if reasons:
+                self.assertNotIn("not a quality stop yet", r["output"])
+            else:
+                self.assertIn("Not stopped: every criterion at 3, but not a quality stop yet", r["output"])
+                self.assertIn("roof-north (open-roof), fix:", r["output"])
+
     def test_world_copies_are_named_by_their_source_and_refresh(self):
         a = self.call("construct_start", {"example": "braun-sk4-knob", "title": "Knob A"})
         b = self.call("construct_start", {"example": "braun-sk4-knob", "title": "Knob B"})

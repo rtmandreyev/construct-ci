@@ -105,9 +105,10 @@ def _copy_in(dest, scene, maps):
         shutil.copyfile(maps, dest / "scene.materials.json")
 
 
-def _bring(folder, name, shipped=False):
-    """Copy a construct into the world (constructs/<key>/), once per source; the placement's `construct` path. The
-    key is the source's project id or the scene's own id; a different construct under a taken key gets key-2."""
+def _slot(folder, name, shipped=False):
+    """Where a construct goes in the world: (the placement's `construct` path, whether that copy is here already, the
+    copy's folder, the source's scene, its material map, its origin). The key is the source's project id or the
+    scene's own id; a different construct under a taken key gets key-2."""
     key, scene, maps, _ = _source(name, shipped)
     origin, base, n = "shipped:" + name if shipped else _origin(name), key, 2
     kind = "world.json" if scene.name == "world.json" else "scene.json"
@@ -115,14 +116,60 @@ def _bring(folder, name, shipped=False):
         dest = folder / "constructs" / key
         rel = "constructs/%s/%s" % (key, kind)
         if not dest.exists():
-            break
+            return rel, False, dest, scene, maps, origin
         rec = _read_source(dest)
         if (folder / rel).is_file() and (rec.get("origin") == origin if rec else key == base):
-            return rel   # this construct is here already (a copy from before records were kept: by its name)
+            return rel, True, dest, scene, maps, origin   # here already (a copy from before records: by its name)
         key, n = "%s-%d" % (base, n), n + 1
-    _copy_in(dest, scene, maps)
-    runtime.write_json(dest / SOURCE, {"construct": name.strip(), "origin": origin, "copied": runtime.stamp_iso()})
+
+
+def _bring(folder, name, shipped=False):
+    """Copy a construct into the world (constructs/<key>/), once per source; the placement's `construct` path."""
+    rel, here, dest, scene, maps, origin = _slot(folder, name, shipped)
+    if not here:
+        _copy_in(dest, scene, maps)
+        runtime.write_json(dest / SOURCE, {"construct": name.strip(), "origin": origin, "copied": runtime.stamp_iso()})
     return rel
+
+
+GATE_OWNER = ("Only the owner can bring a building in with these open, from the command line (`construct world "
+              "place|refresh ... --accept-open-warnings \"<why>\"`, kept in the world's record); this tool never does")
+
+
+def _gate_scenes(folder, scenes):
+    """Finding 51, as on the command line: a building comes into a world only with its solid view answered, each
+    solid-view or opening warning fixed or given a reason in defects.md beside its scene. `scenes`: [(name, scene
+    path)]. Refuses, naming every open warning, its part and its fix; never overridden here."""
+    todo = [{"name": str(n).strip(), "scene": str(sc)} for n, sc in scenes]
+    if not todo:
+        return
+    spec = _temp_json(folder, ".world-gate-")
+    try:
+        runtime.write_json(spec, {"scenes": todo})
+        code, out, err = runtime.run_child("gate", str(spec), timeout=600, cwd=folder)
+    finally:
+        spec.unlink(missing_ok=True)
+    try:
+        got = json.loads(out) if code == 0 else None
+    except ValueError:
+        got = None
+    if not isinstance(got, dict):
+        raise ConstructError("Construct could not check the solid view of what is placed: %s" % (
+            (err.strip().splitlines() or ["no answer"])[-1]))
+    if got.get("open"):
+        raise ConstructError(" ".join(o["text"] for o in got["open"]) + " " + GATE_OWNER + ".")
+
+
+def _gate(folder, names):
+    """The gate for constructs about to be copied into the world by name (one already copied is not looked at
+    again: refresh brings a changed one in, through the same gate)."""
+    scenes, seen = [], set()
+    for name in names:
+        _, here, _, scene, _, _ = _slot(folder, name)
+        if not here and str(scene) not in seen:
+            seen.add(str(scene))
+            scenes.append((name, scene))
+    _gate_scenes(folder, scenes)
 
 
 def _read_source(dest):
@@ -147,22 +194,27 @@ def _refresh(slug, folder, doc, pid=None):
         parts = p["construct"].split("/")
         if len(parts) == 3 and parts[0] == "constructs":
             keys.setdefault(parts[1], []).append(p["id"])
-    refreshed, skipped, backups, res = [], [], {}, None
+    refreshed, skipped, backups, res, todo = [], [], {}, None, []
+    for key, ids in sorted(keys.items()):
+        dest = folder / "constructs" / key
+        rec = _read_source(dest)
+        name = rec["construct"] if rec else key
+        if rec is None and not (runtime.SLUG.match(key) and (runtime.projects_root() / key).is_dir()):
+            skipped.append({"construct": key, "placements": ids, "why": "no source recorded (it came with the world)"})
+            continue
+        shipped = bool(rec and str(rec.get("origin", "")).startswith("shipped:"))
+        try:
+            _, scene, maps, _ = _source(name, shipped)
+        except ConstructError as exc:
+            skipped.append({"construct": key, "placements": ids, "why": str(exc)})
+            continue
+        todo.append((key, ids, name, shipped, scene, maps))
+    # a shipped world's own constructs came in with it, accepted at release; the user's own come through the gate
+    _gate_scenes(folder, [(name, scene) for _, _, name, shipped, scene, _ in todo if not shipped])
     stash = Path(tempfile.mkdtemp(prefix=".refresh-", dir=str(folder)))
     try:
-        for key, ids in sorted(keys.items()):
+        for key, ids, name, shipped, scene, maps in todo:
             dest = folder / "constructs" / key
-            rec = _read_source(dest)
-            name = rec["construct"] if rec else key
-            if rec is None and not (runtime.SLUG.match(key) and (runtime.projects_root() / key).is_dir()):
-                skipped.append({"construct": key, "placements": ids, "why": "no source recorded (it came with the world)"})
-                continue
-            shipped = bool(rec and str(rec.get("origin", "")).startswith("shipped:"))
-            try:
-                _, scene, maps, _ = _source(name, shipped)
-            except ConstructError as exc:
-                skipped.append({"construct": key, "placements": ids, "why": str(exc)})
-                continue
             kind = "world.json" if scene.name == "world.json" else "scene.json"
             before = (dest / kind).read_bytes() if (dest / kind).is_file() else None
             shutil.move(str(dest), str(stash / key))
@@ -341,6 +393,7 @@ def world(args):
                 raise ConstructError("a new world starts from a construct to hold the rest (construct: your project, a "
                                      "shipped construct, or a path): a house, a street, a plinth")
             pid = args.get("id") or runtime.slugify(_source(host)[0])[:40]
+            _gate(folder, [host])
             p = _placement_fields(args, {"id": pid, "construct": _bring(folder, host)})
             doc["placements"].append(p)
             path = folder / "world.json"
@@ -426,6 +479,7 @@ def world(args):
         else:
             many = [args]
         added = []
+        _gate(folder, [one.get("construct") for one in many])   # all of them before any is copied in
         for one in many:
             name = one.get("construct")
             rel = _bring(folder, name)
@@ -572,6 +626,7 @@ def place_by_hand(slug, name):
         raise ConstructError("which construct? your project, a shipped construct or a gallery name")
     folder = runtime.project_dir(slug)
     path, doc = _load(folder)
+    _gate(folder, [name])   # the user's own hand, the same rule: the override is the owner's, on the command line
     rel = _bring(folder, name)
     base = runtime.slugify(_source(name)[0])[:40] or "construct"
     pid, n = base, 2

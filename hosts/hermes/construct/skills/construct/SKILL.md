@@ -278,6 +278,10 @@ too (`construct_start` lists them under `worlds`): `op: new` with `example` make
    `edits/log.jsonl` marks them `"by": "user"`. Keep them unless asked otherwise.
 9. **A placed construct is a copy.** Improve it in its own project, then `op: refresh` (`id`: one placement, or
    none for all) copies it in again and rebuilds. Never edit `constructs/` by hand.
+   A building comes in (`new`, `place`, `refresh`) only with its solid view answered: each solid-view warning
+   `construct_check` lists fixed in its project, or given a reason in `defects.md` beside its scene
+   (`- <part id> (<code>): <reason>`). A refusal names each warning, its part and its fix. The tool has no
+   override; only the owner can override, on the command line.
 10. **Exporting a world:** leave `materials` out. Export merges the constructs' own material maps; a hand-made map
     replaces them.
 

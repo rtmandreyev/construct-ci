@@ -14,6 +14,7 @@ from the user's site or the current folder is imported. Ops:
     review <spec.json>        `review`; a capture that timed out is tried once more at a smaller size
     commands                  Construct's subcommands with their one-line help (JSON)
     world <spec.json>         check a world: its errors, or its placements, audit and surfaces (JSON)
+    gate <spec.json>          the buildings about to come into a world with solid-view warnings open (JSON)
     version                   Construct's version
     netlogo-run|netlogo-draw <spec.json>   NetLogo runs and recordings drawn (netlogo_child.py)
     film <spec.json>          a film: build, frames, encode (the frames are counted for progress)
@@ -566,6 +567,21 @@ def world(spec):
     return out
 
 
+def gate(spec):
+    """The buildings about to come into a world whose solid-view or opening warnings are open without a reason in
+    defects.md beside their scene (finding 51; construct_hologram/worldcli.py, the command line's own rule):
+    {"open": [{"name", "scene", "warnings": ["code part"], "text"}]}."""
+    from construct_hologram import worldcli
+    out = []
+    for one in spec.get("scenes") or []:
+        rows = worldcli.open_warnings(one["scene"])
+        if rows:
+            out.append({"name": one["name"], "scene": one["scene"],
+                        "warnings": ["%s %s" % (w["code"], w.get("part")) for w in rows],
+                        "text": worldcli.not_placed(one["name"], rows)})
+    return {"open": out}
+
+
 def version():
     from construct_hologram import product
     return product.VERSION
@@ -628,6 +644,9 @@ def run(op, args):
         return 0
     if op == "world":
         print(json.dumps(world(json.loads(Path(args[0]).read_text(encoding="utf-8"))), ensure_ascii=False))
+        return 0
+    if op == "gate":
+        print(json.dumps(gate(json.loads(Path(args[0]).read_text(encoding="utf-8"))), ensure_ascii=False))
         return 0
     if op == "version":
         print(version())
