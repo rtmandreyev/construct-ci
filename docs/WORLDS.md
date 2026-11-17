@@ -112,7 +112,10 @@ construct world undo yard
 construct build yard/world.json --out yard/build
 ```
 
-`--construct` takes a scene, a world.json (a world placed whole) or a folder holding one. `--period-map
+`--construct` takes a scene, a world.json (a world placed whole) or a folder holding one. A building (category
+architecture) is placed, or refreshed, only with its solid view answered: every solid-view or opening warning fixed
+(`construct check` gives each one's fix), or given a reason in `defects.md` beside its scene (`- <part id>:
+<reason>`); otherwise `place` refuses and names what is open. `--period-map
 THEN=c540bc` says which of a member's own periods shows in a world period (left out: the same id, then the same
 kind, then the nearest date). `--json` prints the result for a program.
 

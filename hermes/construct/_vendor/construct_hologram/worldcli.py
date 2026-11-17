@@ -123,6 +123,24 @@ def _kind(dest):
     return None
 
 
+def _accepted(scene):
+    """A building comes into a world only with its solid view answered (finding 51): every solid-view or opening
+    warning fixed, or given a reason in defects.md beside it. Raises WorldCliError with what is open."""
+    from . import audit, studio
+    if Path(scene).name == "world.json":
+        return
+    try:
+        doc = studio.load(str(scene))
+    except Exception:   # noqa: BLE001 (the world's own check names a construct that does not load)
+        return
+    if (doc.get("subject") or {}).get("category") != "architecture":
+        return
+    rows = audit.open_solid_view(doc, audit.read_reasons(Path(scene).parent / "defects.md"))
+    if rows:
+        raise WorldCliError("%s is not placed: %s." % (Path(scene).parent.name or scene,
+                                                      audit.gate_text(rows, "defects.md beside its scene")))
+
+
 def _bring(folder, name):
     """Copy a construct into the world (constructs/<key>/), once per source; the placement's `construct` path."""
     key, scene, maps = _source(name)
@@ -136,6 +154,7 @@ def _bring(folder, name):
         if rec and rec.get("origin") == origin and _kind(dest):
             return "constructs/%s/%s" % (key, _kind(dest))
         key, n = "%s-%d" % (base, n), n + 1
+    _accepted(scene)
     _copy_in(dest, scene, maps)
     _write_json(dest / SOURCE, {"construct": name, "origin": origin, "copied": time.strftime("%Y-%m-%dT%H:%M:%S")})
     return "constructs/%s/%s" % (key, _kind(dest))
@@ -435,6 +454,7 @@ def _refresh(path, folder, doc, pid=None):
             except WorldCliError as exc:
                 skipped.append({"construct": key, "placements": ids, "why": str(exc)})
                 continue
+            _accepted(scene)
             kind = _kind(dest)
             before = (dest / kind).read_bytes() if kind else None
             shutil.move(str(dest), str(stash / key))

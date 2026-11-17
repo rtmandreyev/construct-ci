@@ -334,6 +334,23 @@ def _round_dir(folder, n):
     return Path(folder, "checkpoints", "round-%02d" % n)
 
 
+def _solid_view_gate(folder, rd):
+    """Why a round that scored every criterion at 3 is not yet a quality stop: the solid-view and opening warnings
+    on the judged version (checkpoints/round-NN/scene.json) that defects.md beside the run gives no reason for, as a
+    sentence; None when there are none (or the scene is a world, which its own placements answer for)."""
+    from . import audit, params
+    try:
+        doc = json.loads(Path(rd, "scene.json").read_text(encoding="utf-8"))
+        doc = params.expand(doc) if params.is_params(doc) else doc
+        rows = audit.open_solid_view(doc, audit.read_reasons(Path(folder, "defects.md")))
+    except Exception:   # noqa: BLE001 (a scene the audit cannot read is the critic's to judge, not this gate's)
+        return None
+    if not rows:
+        return None
+    return ("every criterion at 3, but not a quality stop yet: " + audit.gate_text(rows, "defects.md beside the run")
+            + "; the run goes on")
+
+
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 
 
@@ -1124,6 +1141,13 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     if floor:
         entry["floor"] = floor
     quality = all(v == 3 for v in scores.values()) and not floor
+    gate = _solid_view_gate(folder, rd) if quality else None
+    if gate:   # every criterion at 3, but what the solid view shows is not answered: the run goes on (finding 51)
+        quality = False
+        entry["gate"] = gate
+        st["gate"] = {"round": n, "text": gate}
+    elif quality:
+        st.pop("gate", None)
     awaiting = st.get("awaiting_confirmation")
     fam = tiers.model_family(entry["critic_model"])
     if quality and (won or awaiting):
@@ -1390,6 +1414,8 @@ def status(folder, now=None):
                      "model family confirms it (or its defects open)." % (a["round"], ", ".join(a["families"])))
     if st.get("extension_reason"):
         lines.append(st["extension_reason"] + ". The round cap and time ceiling still apply.")
+    if st.get("gate"):
+        lines.append("Round %d: %s." % (st["gate"]["round"], st["gate"]["text"]))
     if st["status"] == "running":
         lines.append("Next: " + nxt.get(st["step"], "continue"))
     return "\n".join(lines)
@@ -1416,6 +1442,9 @@ def report(folder):
     if edited:   # a recorded verdict is not rewritten; the decision stands on what was recorded
         lines += ["", "Edited after recording (the run kept the answer as recorded): round %s"
                   % ", ".join(str(n) for n in edited)]
+    held = ["round %d: %s" % (h["round"], h["gate"]) for h in st["history"] if h.get("gate")]
+    if held:   # a quality stop held back by open solid-view warnings, said plainly
+        lines += ["", "Held back from a quality stop: " + " | ".join(held[-3:])]
     contra = ["round %d (%s)" % (h["round"], h["contradiction"]) for h in st["history"] if h.get("contradiction")]
     if contra:   # the pick decides; a pick that keeps contradicting the scores is said, not hidden
         lines += ["", "The pick contradicted the scores in %s." % "; ".join(contra)]

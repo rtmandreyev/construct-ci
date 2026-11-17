@@ -536,6 +536,54 @@ class SolidViewFixes(unittest.TestCase):
         self.assertIn("measured", got)
 
 
+class SolidViewGate(unittest.TestCase):
+    """A quality stop and a building's placement in a world wait while a solid-view warning is open without a
+    written reason in defects.md (finding 51)."""
+
+    def test_a_quality_stop_waits_for_the_solid_view(self):
+        from . import rounds
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            house = dict(pitched_house(), subject={"category": "architecture", "accuracy": "approximate", "synthetic": True})
+            sp = d / "house.json"
+            sp.write_text(json.dumps(house))
+            rounds.start(str(sp), "masterpiece", d)
+            _check_in(d, house)
+            e = rounds.record(d, _round_answer(d, 1, scores={k: 3 for k in tiers.CRITERIA}, defects=[]), sp,
+                              critic_model="claude-opus-5-5")
+            self.assertIsNone(e["stop"])
+            self.assertIn("not a quality stop yet", e["gate"])
+            self.assertIn("roof-north (open-roof)", e["gate"])
+            self.assertIn("defects.md", e["gate"])
+            self.assertIn("not a quality stop yet", rounds.status(d))
+            self.assertIn("Held back from a quality stop", rounds.report(d))
+            (d / "defects.md").write_text("- roof-north: an open loggia under the roof, as built\n"
+                                          "- `roof-south`: the same loggia\n")
+            _check_in(d, house)
+            e = rounds.record(d, _round_answer(d, 2, scores={k: 3 for k in tiers.CRITERIA}, defects=[]), sp,
+                              critic_model="claude-opus-5-5")
+            self.assertNotIn("gate", e)   # every warning has its reason: the stop is the critics' again
+
+    def test_a_building_is_placed_in_a_world_only_with_its_solid_view_answered(self):
+        import contextlib
+        import io
+        from construct_hologram.__main__ import main as cli_main
+        with tempfile.TemporaryDirectory() as d:
+            house = Path(d, "house")
+            house.mkdir()
+            (house / "scene.json").write_text(json.dumps(pitched_house()))
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                code = cli_main(["world", "new", str(Path(d, "w")), "--title", "Street", "--construct", str(house)])
+            self.assertNotEqual(code, 0)
+            self.assertIn("is not placed", err.getvalue())
+            self.assertIn("open-roof", err.getvalue())
+            (house / "defects.md").write_text("- roof-north: open loggia\n- roof-south: open loggia\n")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = cli_main(["world", "new", str(Path(d, "w2")), "--title", "Street", "--construct", str(house)])
+            self.assertEqual(code, 0)
+
+
 class ReferenceParts(unittest.TestCase):
     """Survey or GIS geometry kept as evidence (finding 51): `"reference": true` is drawn as a faint line in the
     hologram, and left out of the solid view and exports once the modelled parts cover it."""

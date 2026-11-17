@@ -232,6 +232,10 @@ to `repeat`, that `at` is the first copy, with an example.
 - **Warnings a program can act on.** Each solid-view and opening warning carries `measured` (what was measured) and
   `fix` (the change that answers it: the corrected `at`, `"reference": true`, `"smooth": false`...), in the audit
   and in `check --json`.
+- **The gate.** A round that scores every criterion at 3 is not a quality stop while a solid-view or opening
+  warning is open on the judged version without a reason in `defects.md` beside the run (`- <part id>: <reason>`,
+  as the fit check's defects); `rounds record`, `status` and `report` say which. A building is placed (or
+  refreshed) in a world only on the same terms.
 
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no

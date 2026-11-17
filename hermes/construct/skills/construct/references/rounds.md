@@ -147,7 +147,11 @@ skill could not express.
 
 At the first of:
 - 2 rounds in a row that don't beat the best (any pairwise win resets the count);
-- every criterion at 3, **confirmed by a critic of another model family** (below);
+- every criterion at 3, **confirmed by a critic of another model family** (below), and **nothing open in the solid
+  view**: while any solid-view or opening warning (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`,
+  `repeat-anchor`, `off-centre-opening`, `lopsided-gable`) is open on the judged version without a reason in
+  `defects.md` beside the run (one `- <part id>: <reason>` line each), the round is not a quality stop: `rounds
+  record`, `rounds status` and `rounds report` say which, and the run goes on;
 - **masterpiece only:** 12 rounds (a default cap: in the author's own blind comparisons, on two
   subjects, no visible gain showed after about 12 rounds);
 - **masterpiece only:** 2 hours of **active time**: the author's time from `start` or `record` to the

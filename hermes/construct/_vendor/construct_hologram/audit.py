@@ -10,6 +10,7 @@ reports a part as floating when it really touches something.
 import json
 import math
 import re
+from pathlib import Path
 
 from . import export as export_mod, scene as scene_mod
 
@@ -961,6 +962,39 @@ def _openings(scene, add, warnings):
                     100 * abs(h["apex"] - h["base"]) / w, w, ", ".join(sorted({r["group"] for r in rs}))),
                 measured={"apex_off_m": round(h["apex"] - h["base"], 3), "width_m": round(w, 3)},
                 fix={"move_apex_by_m": round(h["base"] - h["apex"], 3), "along": "the profile's own x axis"})
+
+
+def read_reasons(path):
+    """A builder's reasons a warning stays: `- <part id>: <reason>` lines (defects.md); {part id: reason}."""
+    out = {}
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return out
+    for line in text.splitlines():
+        m = re.match(r"^\s*[-*]\s*`?([^`:\s][^`:]*?)`?\s*:\s*(\S.*)$", line)
+        if m:
+            out[m.group(1).strip()] = m.group(2).strip()
+    return out
+
+
+def open_solid_view(scene, reasons=None, geometry=None):
+    """The solid-view and opening warnings (SOLID_VIEW_CODES) a quality stop or a world's placement asks a reason
+    for, less those `reasons` (read_reasons) gives one for, by part id."""
+    reasons = reasons or {}
+    if scene.get("format") not in scene_mod.FORMATS:
+        return []
+    rep = audit(scene, geometry if geometry is not None else scene_mod.compile_scene(scene))
+    return [w for w in rep["warnings"] if w["code"] in SOLID_VIEW_CODES and w.get("part") not in reasons]
+
+
+def gate_text(rows, where):
+    """The plain sentence a refusal gives: what is open, and how to close it."""
+    names = "; ".join("%s (%s)" % (w["part"], w["code"]) for w in rows[:12]) + (
+        "; and %d more" % (len(rows) - 12) if len(rows) > 12 else "")
+    return ("%d solid-view warning%s open without a reason: %s. Fix each (`construct check` gives the fix), or say why "
+            "it stays in %s, one `- <part id>: <reason>` line each" % (len(rows), "" if len(rows) == 1 else "s", names,
+                                                                        where))
 
 
 def reference_cover(scene, reach=SKIN_GAP[1]):
