@@ -173,8 +173,8 @@ def build(scene_path, out_dir, asset_root=None, v1=False, force=True, frame="y-u
     root = asset_root or str(Path(scene_path).resolve().parent)
     # the solid view (S) in the colours an export gives: the finish map beside the scene (export.map_beside)
     from . import export as export_mod
-    page, glass, map_notes = export_mod.page_colours(geometry, export_mod.map_beside(scene_path))
-    html, notes = render.build_html(page, root, film=film, solid=render.solid_payload(scene, page, glass=glass))
+    page, glass, map_notes, mapped = export_mod.page_colours(geometry, export_mod.map_beside(scene_path))
+    html, notes = render.build_html(page, root, film=film, solid=render.solid_payload(scene, page, glass=glass, mapped=mapped))
     notes = map_notes + notes
     _write(out / "geometry.json", json.dumps(geometry, separators=(",", ":")) + "\n", force)
     _write(out / "construct.html", html, force)

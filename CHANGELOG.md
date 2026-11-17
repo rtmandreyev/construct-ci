@@ -192,6 +192,14 @@ world's budget and audit, each construct still compiled and checked whole and gi
 Ten 4,096-copy houses: a 27 MB page instead of 104 MB, 60 fps instead of 48. `presentation.world_detail` (auto, full,
 overview) or `construct build --world-detail`; a world that fits is written exactly as before; exports stay whole.
 
+**From Prague: what the solid view draws see-through.** The solid view took any part whose id said window, glass or
+canopy for glass, even when its finish map said copper or stone: the Old Town Hall's façade rectangles, mullions,
+lintels and the Orloj's canopy were drawn clear. A rule of the finish map that names a part now wins over its name
+(a catch-all `*` names nothing), a `facade` is never glass by its name, and a building's stone and joinery
+(mullion, transom, lintel, reveal, jamb, stone, tracery, moulding, arch, soffit, recess, shadow, shutter) is never
+glass: the last word that says either decides (a transom's glazing is glass, a glazing's transoms are not). The
+shipped Villa Savoye, garden shed, Duomo, Sainte-Chapelle and Serum now draw their frames solid.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

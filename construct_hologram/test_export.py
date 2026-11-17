@@ -708,6 +708,47 @@ class Hosts(unittest.TestCase):
         for pid in ("windscreen-frame", "window-crank", "window-seal-left", "visor-hinge"):
             self.assertFalse(export.is_glass_name(pid), pid)
 
+    def test_a_buildings_stone_and_joinery_is_not_glass(self):
+        # finding 46: Prague's Old Town Hall drew its mullions, lintels and facade see-through in the solid view
+        for pid in ("left-window-mullion-3", "window-1-lintel", "window-reveal", "window-jamb-left", "window-stone",
+                    "rose-window-tracery", "window-moulding", "window-arch", "window-soffit", "window-recess",
+                    "window-shadow", "window-shutter", "clerestory-glazing-transoms"):
+            self.assertFalse(export.is_glass_name(pid), pid)
+        # the last word that says either decides: a transom's glazing is glass
+        for pid in ("provisional-entrance-transom-glazing", "apse-window-glass-0", "skylight-glass-2"):
+            self.assertTrue(export.is_glass_name(pid), pid)
+
+    def test_the_solid_view_takes_the_finish_maps_word_over_a_name(self):
+        from . import render
+        part = lambda pid, at, shape=None: {"id": pid, "role": "structure", "certainty": "inferred", "stage": 0,
+                                            "shape": shape or {"type": "box", "size": [1, 1, 0.1], "anchor": "base"},
+                                            "at": at}
+        sc = {"format": "construct-scene", "version": 2, "id": "f46", "title": "Glass by name", "units": "m", "seed": 1,
+              "subject": {"category": "architecture", "accuracy": "generic", "synthetic": True},
+              "sources": [{"id": "req", "kind": "user_request", "title": "test", "rights": "synthetic"}],
+              "facts": [{"key": "h", "value": 1.0, "certainty": "inferred", "source": "req"}],
+              "parts": [part("wall", [0, 0, 0]), part("window-glass", [2, 0, 0]), part("canopy", [4, 0, 0]),
+                        part("tower-window-glass", [6, 0, 0]),
+                        part("window-facade", [8, 0, 0], {"type": "facade", "size": [2, 2], "rows": 2, "cols": 2,
+                                                         "opening": [0.5, 0.6]})]}
+        g = scene.compile_scene(sc)
+        ids = [p["id"] for p in g["parts"]]
+        with tempfile.TemporaryDirectory() as d:
+            m = Path(d, "map.json")
+            m.write_text(json.dumps({"materials": [{"parts": "canopy", "color": "#b87333", "finish": "brushed"},
+                                                   {"parts": "*", "color": "#999999", "finish": "paint"}]}))
+            page, glass, notes, mapped = export.page_colours(g, str(m))
+        self.assertEqual({ids[i] for i in mapped}, {"canopy"})   # a catch-all `*` names nothing
+        payload = render.solid_payload(sc, page, glass=glass, mapped=mapped)
+        idx = base64.b64decode(payload["idx"])
+        w = 4 if payload["wide"] else 2
+        verts = struct.unpack("<%d%s" % (len(idx) // w, "I" if w == 4 else "H"), idx)
+        sty = base64.b64decode(payload["sty"])
+        sty = struct.unpack("<%dH" % (len(sty) // 2), sty)
+        clear = {ids[int(page["styles"][sty[verts[i]]][6])] for i in range(payload["opaque"], len(verts), 3)}
+        # the copper canopy is the map's (metal), the facade is never glass by name; glass by name, unmapped, stays
+        self.assertEqual(clear, {"window-glass", "tower-window-glass"})
+
     def test_pieces_copies_apart_interlocked_parts_together(self):
         def part(pid, size, at, **kw):
             return dict({"id": pid, "role": "mass", "certainty": "inferred", "stage": 0,
