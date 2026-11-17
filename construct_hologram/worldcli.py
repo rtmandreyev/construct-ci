@@ -368,6 +368,10 @@ def run(args):
         if doc.get("sources"):
             res["sources"] = [{k: x.get(k) for k in ("id", "kind", "title", "credit", "licence") if x.get(k)}
                               for x in doc["sources"]]
+        from . import budget
+        got = budget.summary(folder)   # what the world's members have spent against its budget (docs/PORTABLE.md)
+        if got:
+            res["budget"] = got
         return res
     if op == "undo":
         log = folder / "edits" / "log.jsonl"
@@ -568,6 +572,8 @@ def main(args, out):
         out.write("warning: %s\n" % m)
     for m in res.get("notes") or []:
         out.write("note: %s\n" % m)
+    for line in (res.get("budget") or {}).get("lines") or []:
+        out.write("%s\n" % line)
     for k in ("changed", "undone", "refreshed", "skipped", "undo", "next"):
         if res.get(k):
             out.write("%s: %s\n" % (k, res[k] if isinstance(res[k], str) else json.dumps(res[k])))

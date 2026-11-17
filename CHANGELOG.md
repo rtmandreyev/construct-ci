@@ -255,6 +255,25 @@ to `repeat`, that `at` is the first copy, with an example.
   symmetric facade from its axis; a repeat's anchor; name a part for what it is; tubes and their corners), and
   each round starts with a solid-view self-check before the builder hands it to the critic.
 
+**Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
+workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
+
+- **`construct pack`.** One self-describing pack (a zip or a folder): a manifest with a checksum for every file and
+  the engine's version and commit; for a world, each member's own project with its state (rounds, best round and
+  scores, status, open audit and solid-view warnings, open ledger items, the next action); sources with their rights;
+  the decisions recorded; the usage so far (opt-in); a generated HANDOFF.md for whoever resumes. It only reads; what
+  can be made again is left out and listed; a coordinator's notes are carried as attachments, never interpreted.
+- **`construct resume`.** Every checksum verified (a changed, missing or added file refuses the pack); a newer
+  engine's pack refused; an older one's upgraded through the engine's migrations after a verified backup; the project
+  restored with a world's members beside it, its copies pointed at them; where to start printed. A run that was going
+  on resumes paused, never finished.
+- **Budgets.** `construct budget <project|world> --rounds N [--tokens N]` (tokens only with usage on; none unless
+  set). Checked after each round and at packet time: at the limit the run pauses with its resume point recorded,
+  never stops; `rounds status`, `world list` and the Desktop's metrics show what is spent.
+- **Every surface.** The command line, the skill, MCP (`construct_rounds` actions `pack`, `resume`, `budget`) and
+  Hermes (`construct_command`; still 13 tools).
+- **MCP `rounds record`** now takes the `critic_model` and `critic_session` its schema offered.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

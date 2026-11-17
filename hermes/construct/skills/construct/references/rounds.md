@@ -216,6 +216,15 @@ so the critic judges blind. Hosts must load the external history before strippin
 Before stepping away, `construct rounds pause`. After any interruption, `construct rounds
 status` says where the run is and what the next step is. Redo only the step it names, never a finished round.
 
+Another agent's run (a pack): `construct resume pack.zip --into DIR` checks and restores it, then `rounds
+status --dir <folder>` for each run (one that was going on resumes paused, its time since not counted) and the next
+action `HANDOFF.md` names. To hand yours on: `construct pack <folder> --out X.zip` (it only reads).
+
+A budget, only when the user sets one: `construct budget <folder> --rounds N` (and `--tokens N` with usage on; a
+world's budget counts its members). It is checked after each `record` and at `packet`: at the limit the run is
+paused, not stopped (`rounds status` says why and the resume point); only the user raises it, then `rounds status`
+resumes it. Never stop or record `limit` for a budget.
+
 Only the loop's own stop rules end a run: the critic's all-3, two rounds in a row that do not beat the best,
 the round cap, the active-time ceiling, or the user. When your session ends first (a one-shot run's budget,
 a usage limit), `rounds pause` and say the run can be resumed; do not record the outcome as `limit`, which

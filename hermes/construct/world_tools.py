@@ -448,6 +448,8 @@ def world(args):
         if got.get("errors"):
             return {"world": slug, "title": doc["title"], "errors": got["errors"]}
         res = {"world": slug, "title": doc["title"], **_summary(got)}
+        if got.get("budget"):   # what its members have spent against the world's budget
+            res["budget"] = got["budget"]["lines"]
         if (doc.get("authoring") or {}).get("approach"):   # the way it was made, chosen once: keep it
             res["approach"] = _approach(doc["authoring"]["approach"])
         if doc.get("sources"):

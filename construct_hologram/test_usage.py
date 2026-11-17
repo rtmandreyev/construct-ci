@@ -277,7 +277,7 @@ class Commands(HomeAway):
     def test_the_plugin_allows_metrics_and_the_skills_say_it(self):
         here = Path(__file__).resolve().parent
         tools = (here.parent / "hosts" / "hermes" / "construct" / "tools.py").read_text()
-        self.assertIn('"compact", "metrics"}', tools)
+        self.assertIn('"compact", "metrics"', tools)   # in COMMANDS (portable work follows)
         for skill in (here / "skill" / "SKILL.md", here.parent / "hosts" / "hermes" / "construct" / "skills" / "construct" / "SKILL.md",
                       here.parent / "scripts" / "hermes_submission" / "SKILL.md"):
             text = " ".join(skill.read_text().split())

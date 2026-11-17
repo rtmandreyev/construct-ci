@@ -324,6 +324,15 @@ fix every `overlap`, `collides`, `blocks` and `unsupported` warning with `world 
 <folder>/world.json`. A historical member follows the world's period (`--period-map` to choose). Details:
 `docs/WORLDS.md`.
 
+## Resume someone else's work (pack, resume, budget)
+Work moves between agents, providers and harnesses as a pack: `construct pack <project|world> --out X.zip`
+(`--attach` a coordinator's notes: carried, never interpreted). To take one up: `construct resume X.zip --into DIR`,
+then read its `HANDOFF.md`, then `construct rounds status --dir <folder>` for each run before anything else, and do
+the next action it names. A run that was going on resumes paused, never finished: carry on from its step, never
+redo a recorded round, never record a stop for it. A budget (`construct budget <folder> --rounds N`, tokens only with
+usage on) is set only when the user asks; at it the run pauses, and only the user raises it. Details:
+`docs/PORTABLE.md` and [rounds](references/rounds.md).
+
 ## The evidence board
 When the user asks what a construct, world or dossier stands on (its sources, how sure it is, then and now, the
 photographs), `construct board <project folder | scene | world.json>` writes `board.html`: one self-contained page

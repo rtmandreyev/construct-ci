@@ -562,6 +562,10 @@ def world(spec):
            "warnings": [x["message"] for x in report["warnings"]][:20], "notes": report["info"]["notes"][:10]}
     if spec.get("surfaces_of"):
         out["surfaces"] = _surfaces(g, spec["surfaces_of"])
+    from construct_hologram import budget
+    got = budget.summary(folder)   # what the world's members have spent against its budget (docs/PORTABLE.md)
+    if got:
+        out["budget"] = got
     if moved is not None or spec.get("settle"):
         out["doc"], out["moved"] = doc, moved or []
     return out

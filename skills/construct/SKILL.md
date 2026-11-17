@@ -100,6 +100,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
 | FreeCAD and STEP: named solids with joints (needs FreeCAD) | `freecad scene.json --out model.FCStd --step model.step` |
 | the evidence board: what a construct, world or dossier stands on (sources, facts as dimensions, then and now, photographs, licences, the check), one page; it fetches nothing | `board <project folder> --out board.html`; `board <project> --remove-images` (ask first) |
 | a world: whole constructs placed together (checked at each change, undoable) | `world new yard --title T --construct house.json`, `world place yard --construct chair.json --on house/floor --at 1,0,2`, `world move\|remove\|list\|view\|record\|refresh\|undo yard ...`, then `build yard/world.json --out out` |
+| hand a construct or a world to another agent or harness; take one up; a budget (only when the user sets one) | `pack yard --out yard.zip` (`--attach notes.md`), `resume yard.zip --into DIR`, `budget yard --rounds 40` |
 | a model kit: plates, a booklet, the steps in 3D | `kit scene.json --size 200 --printer desktop --materials map.json --out kit/` (`--plan`, `--only 12`, `--critic`) |
 
 ## Procedure
@@ -240,6 +241,16 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    name, `title`, `summary`, `looks` by data part id, its own `parts`, `facts` and `annotations` with
    source `art`, `presentation`) and redraw with `--art art.json`; compute milestones from
    `run.jsonl` with a script. The scene's `data_lock` fact makes `check` refuse any data change.
+
+## Resume someone else's work
+
+Work moves between agents, providers and harnesses as a pack (`docs/PORTABLE.md`). To take one up:
+`resume pack.zip --into DIR` checks every file and restores it (a world's members beside it); read its
+`HANDOFF.md`; then `rounds status --dir <folder>` for each run before anything else, and do the next action it names.
+A run that was going on resumes paused, never finished: carry on from its step, never redo a recorded round. To hand
+yours on: `pack <folder> --out X.zip` (it only reads; `--attach` notes ride along, never interpreted). A budget
+(`budget <folder> --rounds N`, tokens only with usage on) is set only when the user asks; at it the run pauses, and
+only the user raises it.
 
 ## Then and now: historical constructs (including films)
 

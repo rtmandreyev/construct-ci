@@ -1744,6 +1744,29 @@ class McpV2(unittest.TestCase):
                     self.assertIn("roof-north (open-roof), fix:", res["output"])
                     self.assertNotIn("stopped", res)
 
+    def test_portable_work_over_mcp(self):
+        """construct_rounds pack, budget and resume (docs/PORTABLE.md): the pack in packs/, a budget the run pauses at,
+        and a pack resumed into another output folder."""
+        import shutil
+        house = pitched_house(gables=True)
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as e:
+            out = self.session([("construct_rounds", {"action": "start", "project": "house", "document": house}),
+                                ("construct_rounds", {"action": "budget", "project": "house", "budget_rounds": 3}),
+                                ("construct_rounds", {"action": "pack", "project": "house"})], workdir=d)
+            res = [o["result"]["structuredContent"] for o in out]
+            self.assertEqual([r["exit"] for r in res], [0, 0, 0], res)
+            self.assertIn("0 of 3 rounds", res[1]["output"])
+            pack = Path(res[2]["pack"])
+            self.assertTrue(pack.is_file() and pack.parent == Path(d, "packs").resolve())
+            shutil.copyfile(pack, Path(e, pack.name))
+            out = self.session([("construct_rounds", {"action": "resume", "pack": pack.name}),
+                                ("construct_rounds", {"action": "resume", "pack": "/etc/hosts"})], workdir=e)
+            res = [o["result"] for o in out]
+            self.assertEqual(res[0]["structuredContent"]["exit"], 0, res[0])
+            self.assertIn("paused", res[0]["structuredContent"]["output"])
+            self.assertTrue(Path(e, "house", "state.json").is_file() and Path(e, "house", "budget.json").is_file())
+            self.assertIn("outside the output folder", res[1]["structuredContent"]["error"])
+
     def test_limits_for_hosts(self):
         out = self.session([("construct_limits", {}),
                             ("construct_limits", {"request": "a Revox A77, tier: showcase, research: on"}),

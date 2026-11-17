@@ -50,6 +50,7 @@ from . import metrics, tiers
 
 STATE = "state.json"
 LEDGER = "ledger.json"
+RESUMED = "resumed.json"   # beside the state of a run restored from a pack (portable.py): it resumes paused
 LOG = "rounds.md"
 ANSWER = "construct-round"
 MAX_ITEMS = 4  # ledger items worked on in one round: small batches say which edit did what
@@ -87,11 +88,14 @@ def _load(folder, name, default):
 
 
 def _save(folder, name, doc):
+    if name == STATE and isinstance(doc, dict) and "resumed" in doc:
+        doc = {k: v for k, v in doc.items() if k != "resumed"}
     p = Path(folder, name)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(p)  # never half a file: a usage limit can stop any step
     if name == STATE:   # the run's time and rounds, kept beside it so they travel with the construct
+        Path(folder, RESUMED).unlink(missing_ok=True)   # a resumed run is taken up by its first saved step
         try:
             metrics.record(folder)
         except (OSError, ValueError, TypeError):
@@ -102,6 +106,11 @@ def state(folder):
     st = _load(folder, STATE, None)
     if st is None:
         raise RoundsError("no rounds here: start with `construct rounds start scene.json`")
+    r = _load(folder, RESUMED, None)
+    if isinstance(r, dict) and r.get("format") == "construct-resumed" and st.get("status") == "running":
+        st["paused"] = True   # restored from a pack: the time since it was packed is not the author's
+        st["resumed"] = {k: r.get(k) for k in ("pack", "packed", "at")}
+        st["resumed"]["engine"] = (r.get("engine") or {}).get("version")
     return st
 
 
@@ -172,6 +181,34 @@ def pause(folder, now=None):
     st["paused"] = True
     _save(folder, STATE, st)
     return st
+
+
+def _budget_pause(folder, st, now=None):
+    """Pause the run at its budget (budget.py), its resume point recorded; returns why, or None. A run paused at its
+    budget resumes by itself once the budget allows another round (the person raised it)."""
+    from . import budget
+    why = budget.check(folder)
+    if why is None:
+        if st.get("status") == "paused" and (st.get("pause") or {}).get("kind") == "budget":
+            st["status"] = "running"
+            st["resumed_from_budget"] = st.pop("pause")
+            _save(folder, STATE, st)
+            with open(Path(folder, LOG), "a", encoding="utf-8") as f:
+                f.write("\n**Resumed: the budget allows another round.**\n")
+        return None
+    if st.get("status") == "running":
+        tick(st, now, folder)
+        st["paused"] = True   # the time until it is taken up again is not counted
+        st["status"] = "paused"
+        st["pause"] = {"kind": "budget", "why": why, "round": st["round"], "step": st.get("step"),
+                       "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                       "resume": "the person raises the budget (`construct budget <folder> --rounds N`), then "
+                                 "`construct rounds status` resumes round %d at step %s" % (st["round"], st.get("step"))}
+        _save(folder, STATE, st)
+        with open(Path(folder, LOG), "a", encoding="utf-8") as f:
+            f.write("\n**Paused at round %d: %s.** Resume point: round %d, step %s.\n" % (
+                st["round"], why, st["round"], st.get("step")))
+    return why
 
 
 def holdout_note(scene_path, folder=None):
@@ -666,6 +703,9 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
     the request are the run's kept ones unless new ones are given (see _inputs)."""
     from . import critic, diagnose
     st = state(folder)
+    if st["status"] in ("running", "paused") and _budget_pause(folder, st, now):
+        raise RoundsError("paused, not stopped: %s. Resume point: round %d, step %s; %s" % (
+            st["pause"]["why"], st["round"], st["pause"]["step"], st["pause"]["resume"]))
     if st["status"] != "running":
         raise RoundsError("the run has stopped (%s)" % st.get("stop", st["status"]))
     text = Path(scene_path).read_text(encoding="utf-8")
@@ -1186,7 +1226,10 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     entry["floor_continues"] = bool(floor and not stop and st["no_gain"] >= NO_GAIN)
     entry["floor_report"] = _floor_report(st, led)
     _write_log(folder, entry, led, stop)
-    _save(folder, STATE, dict(st, step="recorded"))
+    st["step"] = "recorded"
+    _save(folder, STATE, st)
+    if not stop and _budget_pause(folder, st, now):   # checked before each round: paused, never stopped
+        entry["paused"] = "%s; resume point: round %d. %s" % (st["pause"]["why"], st["round"], st["pause"]["resume"])
     # State holds the full history; the adjacent sidecar is its portable page/export timeline.
     # Both survive a generator replacing scene.json (the embedded timeline remains a legacy mirror).
     _save_history(folder, st, scene_path)
@@ -1372,6 +1415,8 @@ def summary(e):
         out.append("The pick contradicts the scores: %s." % e["contradiction"])
     if e.get("floor_continues"):
         out.append("Not stopped: %s; rounds and time remain, so the run goes on." % e["floor"])
+    if e.get("paused"):
+        out.append("Paused at the budget: %s." % e["paused"])
     if e.get("gate"):   # every criterion at 3, held back by the solid view (finding 51): what to answer
         out.append("Not stopped: %s." % e["gate"])
     if e.get("awaiting_confirmation"):
@@ -1382,14 +1427,19 @@ def summary(e):
     if e["stop"] and e.get("floor_report"):
         out.append(e["floor_report"])
     out.append("STOP: %s. `construct rounds report` writes the final report." % e["stop"] if e["stop"]
+               else "Paused (not stopped)." if e.get("paused")
                else "Next: round %d, at most %d ledger items." % (e["round"] + 1, MAX_ITEMS))
     return "\n".join(out)
 
 
 def status(folder, now=None):
+    from . import budget
     st = state(folder)
+    resumed = st.get("resumed")
     tick(st, now, folder)
     _save(folder, STATE, st)
+    if st["status"] in ("running", "paused"):
+        _budget_pause(folder, st, now)
     led = ledger(folder)
     nxt = {"authoring": "edit the scene on at most %d ledger items, tag each edit (`rounds change`), then `rounds packet`"
                         % MAX_ITEMS,
@@ -1418,6 +1468,16 @@ def status(folder, now=None):
         lines.append(st["extension_reason"] + ". The round cap and time ceiling still apply.")
     if st.get("gate"):
         lines.append("Round %d: %s." % (st["gate"]["round"], st["gate"]["text"]))
+    lines += budget.lines(folder)
+    if resumed:
+        lines.append("Resumed from a pack (%s, packed %s by Construct %s): it was going on, so it resumed paused; the "
+                     "time since was not counted, and it runs again from here." % (
+                         resumed.get("pack"), resumed.get("packed"), resumed.get("engine")))
+    if st["status"] == "paused":
+        p = st.get("pause") or {}
+        lines.append("Paused (not stopped): %s. Resume point: round %d, step %s. %s." % (
+            p.get("why", "paused"), p.get("round", st["round"]), p.get("step", st["step"]),
+            (p.get("resume") or "")[:1].upper() + (p.get("resume") or "")[1:]))
     if st["status"] == "running":
         lines.append("Next: " + nxt.get(st["step"], "continue"))
     return "\n".join(lines)

@@ -16,6 +16,7 @@ need them.
 | --- | --- |
 | see what is new in 1.3: worlds, one feature each | [NEW-IN-1.3.md](NEW-IN-1.3.md) |
 | place constructs together in a world, in Hermes or by hand | [for/worlds-walkthrough.md](for/worlds-walkthrough.md) and [WORLDS.md](WORLDS.md) |
+| hand a construct or a world to another agent or harness, resume one, set a budget | [PORTABLE.md](PORTABLE.md) |
 | see a world made from one picture, start to finish | [Rain Harbour](../examples/worlds/rain-harbour/) and [Stortorget](../examples/worlds/stortorget/) |
 | see what is new in 1.2, with pictures and commands | [NEW-IN-1.2.md](NEW-IN-1.2.md) |
 | see what was new in 1.1, with pictures and commands | [NEW-IN-1.1.md](NEW-IN-1.1.md) |

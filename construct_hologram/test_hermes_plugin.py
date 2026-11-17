@@ -1101,6 +1101,30 @@ class Plugin(unittest.TestCase):
                 self.assertIn("Not stopped: every criterion at 3, but not a quality stop yet", r["output"])
                 self.assertIn("roof-north (open-roof), fix:", r["output"])
 
+    def test_pack_resume_and_budget_through_construct_command(self):
+        """Portable work in Hermes (docs/PORTABLE.md), through the existing construct_command: the pack goes to the
+        plugin's data folder, resume restores projects (by default into the projects folder, never over one), and a
+        budget is the user's to set."""
+        r = self.call("construct_start", {"example": "garden-shed", "title": "Shed to hand on"})
+        p = r["project"]
+        b = self.until_done(self.call("construct_command", {"argv": ["budget", "--rounds", "4"], "project": p}))
+        self.assertEqual(b.get("exit"), 0, b)
+        self.assertTrue((Path(r["project_dir"]) / "budget.json").is_file())
+        k = self.until_done(self.call("construct_command", {"argv": ["pack"], "project": p}))
+        self.assertEqual(k.get("exit"), 0, k)
+        packs = sorted((self.data / "packs").glob("%s-*.construct-pack.zip" % p))
+        self.assertEqual(len(packs), 1, k)
+        again = self.until_done(self.call("construct_command", {"argv": ["resume", str(packs[0])]}))
+        self.assertNotEqual(again.get("exit"), 0)   # into the projects folder by default: never over a project
+        self.assertIn("already exist", again["output"])
+        into = self.data / "handed-on"
+        res = self.until_done(self.call("construct_command", {"argv": ["resume", str(packs[0]), "--into", str(into)]}))
+        self.assertEqual(res.get("exit"), 0, res)
+        self.assertTrue((into / p / "scene.json").is_file())
+        self.assertIn("error", self.call("construct_command", {"argv": ["pack", "/etc"], "project": p}))
+        self.assertIn("error", self.call("construct_command", {"argv": ["resume", "/etc/hosts"]}))
+        self.assertEqual(len(self.ctx.tools), 13)   # no new tool
+
     def test_world_copies_are_named_by_their_source_and_refresh(self):
         a = self.call("construct_start", {"example": "braun-sk4-knob", "title": "Knob A"})
         b = self.call("construct_start", {"example": "braun-sk4-knob", "title": "Knob B"})

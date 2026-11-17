@@ -813,6 +813,27 @@ def add_commands(sub):
     p.add_argument("--dry-run", action="store_true", help="change nothing: say what would go and about how much is saved")
     p.add_argument("--keep-builds", type=int, default=3, help="the newest builds kept whole (default 3)")
     p.add_argument("--keep-reviews", type=int, default=1, help="the newest reviews kept whole (default 1)")
+    p = sub.add_parser("pack", help="a construct or a world packed whole for another agent, provider or harness to "
+                                    "resume: every file checksummed, each member's state, HANDOFF.md (docs/PORTABLE.md)")
+    p.add_argument("folder", nargs="?", default=".", help="the project or world folder (only read)")
+    p.add_argument("--out", help="the pack: a .zip, or a folder (default: <name>.construct-pack.zip here)")
+    p.add_argument("--attach", action="append", default=[], metavar="NOTES",
+                   help="a free-form note to carry along as it is (a coordinator's state file); repeatable")
+    p.add_argument("--no-audit", action="store_true", help="leave each member's audit out of the manifest (faster)")
+    p.add_argument("--json", action="store_true", help="print the manifest")
+    p = sub.add_parser("resume", help="restore a pack: checksums verified, a newer engine's refused, an older one's "
+                                      "upgraded after a verified backup; prints where to start (docs/PORTABLE.md)")
+    p.add_argument("pack", help="the pack (.zip or folder)")
+    p.add_argument("--into", help="the folder to restore into (default: here): <into>/<name>/, members beside it")
+    p.add_argument("--json", action="store_true", help="print the report as JSON")
+    p = sub.add_parser("budget", help="a project's or a world's budget in rounds and/or tokens: the run pauses at it "
+                                      "(never stops); no budget unless set (docs/PORTABLE.md)")
+    p.add_argument("folder", nargs="?", default=".", help="the project, run or world folder")
+    p.add_argument("--rounds", type=int, help="at most this many recorded rounds (a world: across its members)")
+    p.add_argument("--tokens", type=int, help="at most this many tokens (only with the usage on: construct metrics "
+                                              "--usage on)")
+    p.add_argument("--clear", action="store_true", help="no budget")
+    p.add_argument("--json", action="store_true", help="print the budget and what is spent as JSON")
     p = sub.add_parser("calibrate", help="a historical construct against its held-out ground truth: how often the truth "
                                          "falls inside the bands (docs/HISTORICAL.md)")
     p.add_argument("scene")
@@ -862,7 +883,8 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics")
+            "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics",
+            "pack", "resume", "budget")
 
 
 def state(args):
@@ -972,6 +994,35 @@ def run(args):
             except compact.CompactError as exc:
                 raise scene_mod.SceneError(str(exc))
             sys.stdout.write(compact.format_report(reports, args.dry_run) + "\n")
+            return 0
+        if args.command in ("pack", "resume"):
+            from . import portable
+            try:
+                if args.command == "pack":
+                    man = portable.pack(args.folder, args.out, args.attach, audit_it=not args.no_audit)
+                    sys.stdout.write(json.dumps(man, indent=1, ensure_ascii=False) + "\n" if args.json
+                                     else portable.pack_text(man))
+                else:
+                    rep = portable.resume(args.pack, args.into)
+                    sys.stdout.write(json.dumps(rep, indent=1, ensure_ascii=False) + "\n" if args.json
+                                     else portable.resume_text(rep))
+            except (portable.PackError, OSError) as exc:
+                raise scene_mod.SceneError(str(exc))
+            return 0
+        if args.command == "budget":
+            from . import budget
+            try:
+                if args.clear or args.rounds is not None or args.tokens is not None:
+                    budget.set_budget(args.folder, args.rounds, args.tokens, args.clear)
+            except budget.BudgetError as exc:
+                raise scene_mod.SceneError(str(exc))
+            got = budget.summary(args.folder)
+            if args.json:
+                sys.stdout.write(json.dumps(got, indent=1) + "\n")
+            else:
+                text = "\n".join(budget.lines(args.folder)) or "no budget%s" % (" of its own" if budget.governing(
+                    args.folder) else "")
+                sys.stdout.write(text + "\n")
             return 0
         if args.command == "calibrate":
             from . import history

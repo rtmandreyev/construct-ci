@@ -871,7 +871,9 @@ COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "pr
             # the evidence board (also construct_inspect board=true); --remove-images deletes the dossier's pictures
             "board",
             # a long run's pictures shrunk to previews (every scene, answer and reference kept); its time and tokens
-            "compact", "metrics"}
+            "compact", "metrics",
+            # portable work (docs/PORTABLE.md): a construct or world packed whole for another agent, resumed, budgeted
+            "pack", "resume", "budget"}
 NETWORK = {"author": "it drafts with a model over the network", "trace-image": "it sends images to a model over the network"}
 # what Construct's parser makes of a command line (whole option names only), by the argument it sets
 WRITES = {"out": "--out", "output": "--output", "overlay": "--overlay", "into": "--into", "glb": "--glb", "csv": "--csv",
@@ -882,7 +884,7 @@ NETWORK_ARGS = {"base_url": "--base-url", "critic_base_url": "--critic-base-url"
 PROGRAM_ARGS = {"freecad": "--freecad", "blender": "--blender"}
 READS = {"request_file": "--request-file",   # files read whole into what Construct writes: from inside the project
          "config": "--config", "map": "--map", "calibration": "--calibration", "questions": "--questions",
-         "import_report": "--import-report", "defects": "--defects"}
+         "import_report": "--import-report", "defects": "--defects", "attach": "--attach", "pack": "resume"}
 
 
 def parsed(argv):
@@ -1009,10 +1011,11 @@ def command(args):
                 raise ConstructError("%s %s is outside the project and the plugin's data folder; write inside the project "
                                      "(a relative path)" % (flag, v))
     for name, flag in READS.items():
-        v = values.get(name)
-        if isinstance(v, str) and v and not runtime.inside(where(v), roots):
-            raise ConstructError("%s %s is outside the project and the plugin's data folder; put the file inside the "
-                                 "project (a relative path)" % (flag, v))
+        value = values.get(name)
+        for v in (value if isinstance(value, list) else [value]):
+            if isinstance(v, str) and v and not runtime.inside(where(v), roots):
+                raise ConstructError("%s %s is outside the project and the plugin's data folder; put the file inside "
+                                     "the project (a relative path)" % (flag, v))
     # commands that write beside (or into) the scene they are given: that scene must be inside a project
     scene_arg = None
     if sub == "critique" or (sub == "compare" and values.get("record")):
@@ -1029,9 +1032,14 @@ def command(args):
     if sub == "board" and not runtime.inside(where(values.get("target") or "."), roots):
         raise ConstructError("board reads (and with --remove-images deletes pictures in) %s, outside the projects and "
                              "the plugin's data folder" % values.get("target"))
-    if sub in ("compact", "metrics") and not runtime.inside(where(values.get("folder") or "."), roots):
-        raise ConstructError("%s writes in %s, outside the projects and the plugin's data folder"
-                             % (sub, values.get("folder")))
+    if sub in ("compact", "metrics", "pack", "budget") and not runtime.inside(where(values.get("folder") or "."), roots):
+        raise ConstructError("%s %s in %s, outside the projects and the plugin's data folder"
+                             % (sub, "reads" if sub == "pack" else "writes", values.get("folder")))
+    if sub == "pack" and not values.get("out"):   # beside the plugin's data, never inside what it packs
+        argv = argv + ["--out", str(runtime.data_dir() / "packs" / ("%s-%s.construct-pack.zip" % (
+            where(values.get("folder") or ".").name, time.strftime("%Y%m%dT%H%M%S"))))]
+    if sub == "resume" and not values.get("into"):   # restored as projects: the world's members beside it
+        argv = argv + ["--into", str(runtime.projects_root())]
     if isinstance(scene_arg, str) and not runtime.inside(where(scene_arg), roots):
         raise ConstructError("%s writes beside the scene; copy %s into a project first (construct_start from_path)" %
                              (sub, scene_arg))

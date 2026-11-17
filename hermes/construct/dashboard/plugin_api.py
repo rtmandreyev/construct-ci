@@ -544,7 +544,29 @@ def metrics(root, name, db_path=None):
             every += mr
         total_t, total = usage.add_times(times), _summary(usage, every)
         out["world"] = {"constructs": len(members), "time": total_t, "usage": total, "lines": usage.lines(total_t, total)}
+        line = _budget_line(Path(root) / "projects" / name, total_t, total, usage)
+        if line:
+            out["world"]["lines"].append(line)
+    else:
+        line = _budget_line(Path(root) / "projects" / name, t, own, usage)
+        if line:
+            out["lines"].append(line)
     return out
+
+
+def _budget_line(folder, t, u, usage):
+    """What is spent against the project's (or the world's) budget, if the user set one (budget.json; the engine's
+    budget.py pauses the run at it): one line for the Desktop's card, or None."""
+    b = _read_json(folder / "budget.json", {})
+    if not isinstance(b, dict) or b.get("format") != "construct-budget":
+        return None
+    bits = []
+    if isinstance(b.get("rounds"), int):
+        bits.append("%d of %d rounds" % (t.get("rounds") or 0, b["rounds"]))
+    if isinstance(b.get("tokens"), int):
+        bits.append("{:,} of {:,} tokens".format(usage.total(u["tokens"]), b["tokens"]) if u and u.get("tokens")
+                    else "tokens not read (usage is off)")
+    return ("Budget: %s." % "; ".join(bits)) if bits else None
 
 
 def metrics_table(root, db_path=None):

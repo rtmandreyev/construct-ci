@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from . import diagnose, export, hologram, params, product, prompts, scene, tiers, __version__
@@ -206,9 +207,14 @@ TOOLS += [
                     "the server instructions: plan/budget, measured dossier, preregistration/sealed extraction by a separate "
                     "agent, THEN/NOW/rounds, frozen map/calibration, explain/report. The builder never writes or reads truth "
                     "values before the check; audit citations per key, record blindness/lineage and dated addenda, and "
-                    "separate blind/non-blind results. Needs the server's output folder (--workdir).",
+                    "separate blind/non-blind results. Portable work: pack (the project, or a world with its members, "
+                    "packed whole with HANDOFF.md into packs/ for another agent or harness), resume (a pack in the "
+                    "output folder, restored there; a run that was going on resumes paused), budget (budget_rounds / "
+                    "budget_tokens, set only when the user asks: the run pauses at it, never stops). Needs the "
+                    "server's output folder (--workdir).",
      "inputSchema": {"type": "object", "properties": {
-         "action": {"type": "string", "enum": ["start", "change", "packet", "record", "status", "report", "extend", "pause"]},
+         "action": {"type": "string", "enum": ["start", "change", "packet", "record", "status", "report", "extend", "pause",
+                                               "pack", "resume", "budget"]},
          "project": {"type": "string", "description": "the project folder (default: the scene's id)"},
          "document": {"type": "object", "description": "start or packet: the scene (written as the project's scene.json)"},
          "mode": {"type": "string", "enum": ["masterpiece", "timeboxed", "unbounded"]},
@@ -225,7 +231,12 @@ TOOLS += [
          "critic_session": {"type": "string", "description": "record: the critic's own session as host:id "
                                                              "(antigravity:<conversation id>, claude-code:<session id>), "
                                                              "so its tokens count toward the project"},
-         "minutes": {"type": "integer", "minimum": 1, "maximum": 600, "description": "extend: more minutes"}},
+         "minutes": {"type": "integer", "minimum": 1, "maximum": 600, "description": "extend: more minutes"},
+         "pack": {"type": "string", "description": "resume: the pack (.zip or folder) inside the output folder"},
+         "budget_rounds": {"type": "integer", "minimum": 1, "description": "budget: at most this many recorded rounds"},
+         "budget_tokens": {"type": "integer", "minimum": 1, "description": "budget: at most this many tokens (only "
+                                                                           "with the user's usage on)"},
+         "clear_budget": {"type": "boolean", "description": "budget: remove it"}},
                      "required": ["action"], "additionalProperties": False},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False, "idempotentHint": False}},
     {"name": "construct_print",
@@ -406,7 +417,8 @@ V2_TOOLS = {"construct_diagnose": ({"text", "document"}, set()),
                                  {"document"}),
             "construct_review": ({"project", "document", "size", "show"}, set()),
             "construct_rounds": ({"action", "project", "document", "mode", "max_rounds", "references", "request", "item",
-                                  "what", "answer", "minutes", "critic_model", "critic_session"}, {"action"}),
+                                  "what", "answer", "minutes", "critic_model", "critic_session", "pack", "budget_rounds",
+                                  "budget_tokens", "clear_budget"}, {"action"}),
             "construct_print": ({"document", "format", "size", "scale", "detail", "wall", "join", "lines", "printer", "fit",
                                  "compare_printers", "exact"}, {"document"}),
             "construct_limits": ({"tier", "request", "overrides"}, set()),
@@ -622,6 +634,13 @@ def _call_folder(name, args):
         return _tool_result({"error": ENABLE, "enable": {"args": ["--workdir", "DIR"], "env": {WORKDIR_ENV: "DIR"}}},
                             is_error=True)
     try:
+        if name == "construct_rounds" and args.get("action") == "resume":   # restored into the output folder
+            if not isinstance(args.get("pack"), str) or not args["pack"]:
+                raise _ToolError("resume takes `pack`: the pack's path inside the output folder")
+            p = _inside(wd, args["pack"], wd)
+            code, out, err = _run(wd, ["resume", str(p), "--into", str(wd)])
+            return _tool_result({"action": "resume", "exit": code, "output": out.strip(),
+                                 **({"error": err.strip()} if code and err.strip() else {})}, is_error=bool(code))
         doc = args.get("document")
         if doc is not None and not isinstance(doc, dict):
             raise _RpcError(-32602, "document must be an object")
@@ -669,6 +688,23 @@ def _review(folder, args):
 
 def _rounds(wd, folder, args):
     action = args["action"]
+    if action in ("pack", "budget"):
+        if action == "pack":
+            dest = wd / "packs" / ("%s-%s.construct-pack.zip" % (folder.name, time.strftime("%Y%m%dT%H%M%S")))
+            argv = ["pack", ".", "--out", str(dest)]
+        else:
+            argv = ["budget", "."]
+            for key, flag in (("budget_rounds", "--rounds"), ("budget_tokens", "--tokens")):
+                if args.get(key) is not None:
+                    argv += [flag, str(int(args[key]))]
+            if args.get("clear_budget"):
+                argv.append("--clear")
+        code, out, err = _run(folder, argv)
+        payload = {"project": folder.name, "folder": str(folder), "action": action, "exit": code, "output": out.strip(),
+                   **({"error": err.strip()} if code and err.strip() else {})}
+        if action == "pack" and code == 0:
+            payload["pack"] = str(dest)
+        return _tool_result(payload, is_error=bool(code))
     argv = ["rounds", action]
     if action in ("start", "packet"):
         for ref in args.get("references") or []:
