@@ -74,7 +74,12 @@ off, only the time and the rounds.
 4. The project is restored as `<into>/<name>/` (default: the current folder) and, for a world, each member's
    project beside it, as a projects folder holds them; nothing existing is overwritten. A world's copies are pointed
    at their members' new places, so `world refresh` finds them.
-5. It prints where to start: `construct rounds status --dir <folder>` for each run, and its next action.
+5. The pack's `HANDOFF.md` and its `attachments/` are written into the restored project (the world's folder for a
+   world), so whoever is given only the folder sees them: byte for byte, never read for meaning. Notes that were
+   in a folder come back where they were. Packing it again writes a new handoff (the old one is left out) and
+   carries `attachments/` along.
+6. It prints the handoff, the attachments and where to start: `construct rounds status --dir <folder>` for each
+   run, and its next action.
 
 **A run that was going on resumes paused, never finished.** It gets a `resumed.json` beside its state; its first
 `rounds` command (`rounds status`) takes it up: the time since it was packed is not counted, and `status` says it was

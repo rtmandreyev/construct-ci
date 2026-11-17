@@ -255,7 +255,7 @@ with the music and end whole), report its length, camera and reactivity, and put
 project (written to the plugin's data folder; `--attach` notes ride along, never interpreted; a world's members not
 placed yet come when `construct_world` record `members` plans them, or with `--with` / `--with-glob`; read the
 WARNING naming related projects left out), and `["resume",
-"<pack>"]` restores it as projects (a world's members beside it). Read its HANDOFF.md, then `["rounds", "status"]` in
+"<pack>"]` restores it as projects (a world's members beside it). Read HANDOFF.md and attachments/ in the restored project, then `["rounds", "status"]` in
 each run's project first: a run that was going on resumes paused, never finished; carry on from its step. A budget
 (`["budget", "--rounds", "N"]`) only when the user sets one: at it the run pauses, and only the user raises it.
 

@@ -66,8 +66,10 @@ class Pack(unittest.TestCase):
         (f / "builds" / "20261117-101010-abcd" / "construct.html").write_text("<html>")
         (f / "metrics.html").write_text("<html>")
         before = _tree(f)
+        notes = self.d / "COORDINATOR.md"
+        notes.write_text("Ask before touching the roof. (never read by Construct)\n")
         for out in (self.d / "house.zip", self.d / "house-pack"):   # a zip, and a folder
-            man = portable.pack(f, out)
+            man = portable.pack(f, out, attach=[notes])
             self.assertEqual(_tree(f), before)   # packing only reads
             self.assertEqual(man["engine"]["version"], product.VERSION)
             self.assertIn("project/PRAGUE-STATE.md", man["attachments"])
@@ -78,12 +80,28 @@ class Pack(unittest.TestCase):
             rep = portable.resume(out, into)
             self.assertEqual(rep["paused"], [])
             got = _tree(into / "house")
+            # the pack's handoff and attachments are written beside it, so the folder alone carries them
+            handoff, attached = got.pop("HANDOFF.md"), got.pop("attachments/COORDINATOR.md")
+            self.assertEqual(attached[0], hashlib.sha256(notes.read_bytes()).hexdigest())
+            self.assertEqual(rep["handoff_file"], str(into.resolve() / "house" / "HANDOFF.md"))
+            self.assertIn(str(into.resolve() / "house" / "attachments" / "COORDINATOR.md"), rep["attachments"])
+            self.assertIn(str(into.resolve() / "house" / "PRAGUE-STATE.md"), rep["attachments"])
+            text = portable.resume_text(rep)
+            self.assertIn("handoff: ", text)
+            self.assertIn("Construct does not read them", text)
             want = {k: v for k, v in before.items() if not k.startswith("builds/") and k != "metrics.html"}
-            self.assertEqual(got, want)   # every file, its bytes and its time
+            self.assertEqual(got, want)   # every other file, its bytes and its time
+        restored = self.d / "dst-house.zip" / "house"
+        with zipfile.ZipFile(self.d / "house.zip") as z:
+            self.assertEqual((restored / "HANDOFF.md").read_bytes(), z.read("HANDOFF.md"))
+        again = portable.pack(restored, self.d / "again.zip")   # handed on once more: a new handoff, the notes kept
+        self.assertIn("project/HANDOFF.md", [x["path"] for x in again["excluded"]])
+        self.assertIn("project/attachments/COORDINATOR.md", again["attachments"])
         with zipfile.ZipFile(self.d / "house.zip") as z:
             handoff = z.read("HANDOFF.md").decode()
             self.assertIn("# Handoff: House", handoff)
             self.assertIn("PRAGUE-STATE.md", handoff)
+            self.assertIn("attachments/COORDINATOR.md", handoff)
             self.assertIn("Left out", handoff)
             man = json.loads(z.read("manifest.json"))
             self.assertEqual(set(man["files"]), set(z.namelist()) - {"manifest.json"})

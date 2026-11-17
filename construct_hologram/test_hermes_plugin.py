@@ -1121,6 +1121,8 @@ class Plugin(unittest.TestCase):
         res = self.until_done(self.call("construct_command", {"argv": ["resume", str(packs[0]), "--into", str(into)]}))
         self.assertEqual(res.get("exit"), 0, res)
         self.assertTrue((into / p / "scene.json").is_file())
+        self.assertTrue((into / p / "HANDOFF.md").is_file())   # the handoff is in the folder, not only in the pack
+        self.assertIn("handoff: ", res["output"])
         self.assertIn("error", self.call("construct_command", {"argv": ["pack", "/etc"], "project": p}))
         self.assertIn("error", self.call("construct_command", {"argv": ["resume", "/etc/hosts"]}))
         self.assertEqual(len(self.ctx.tools), 13)   # no new tool

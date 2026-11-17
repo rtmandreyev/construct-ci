@@ -220,7 +220,7 @@ status` says where the run is and what the next step is. Redo only the step it n
 
 Another agent's run (a pack): `python3 ${HERMES_SKILL_DIR}/scripts/cli.py resume pack.zip --into DIR` checks and restores it, then `rounds
 status --dir <folder>` for each run (one that was going on resumes paused, its time since not counted) and the next
-action `HANDOFF.md` names. To hand yours on: `python3 ${HERMES_SKILL_DIR}/scripts/cli.py pack <folder> --out X.zip` (it only reads; a world's
+action the restored folder's `HANDOFF.md` names (its `attachments/` hold the notes left for you). To hand yours on: `python3 ${HERMES_SKILL_DIR}/scripts/cli.py pack <folder> --out X.zip` (it only reads; a world's
 members not placed yet: `world record <world> --members a,b` or `--with`/`--with-glob`).
 
 A budget, only when the user sets one: `python3 ${HERMES_SKILL_DIR}/scripts/cli.py budget <folder> --rounds N` (and `--tokens N` with usage on; a

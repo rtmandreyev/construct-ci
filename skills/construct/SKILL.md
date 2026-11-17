@@ -245,8 +245,8 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
 ## Resume someone else's work
 
 Work moves between agents, providers and harnesses as a pack (`docs/PORTABLE.md`). To take one up:
-`resume pack.zip --into DIR` checks every file and restores it (a world's members beside it); read its
-`HANDOFF.md`; then `rounds status --dir <folder>` for each run before anything else, and do the next action it names.
+`resume pack.zip --into DIR` checks every file and restores it (a world's members beside it); read the restored
+folder's `HANDOFF.md` and `attachments/` (a coordinator's notes: Construct never reads them, you should); then `rounds status --dir <folder>` for each run before anything else, and do the next action it names.
 A run that was going on resumes paused, never finished: carry on from its step, never redo a recorded round. To hand
 yours on: `pack <folder> --out X.zip` (it only reads; `--attach` notes ride along, never interpreted). A world's
 members built for it and not placed yet come only when the world plans them (`world record <world> --members a,b`)

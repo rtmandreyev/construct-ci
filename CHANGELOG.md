@@ -278,6 +278,9 @@ workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
   (`--with`, `--with-glob`), shown in HANDOFF.md as "not placed yet" with their own state and restored beside the
   world. A project that looks related (the world's name's first words, or `for_world`) but is not in the pack is
   named in a WARNING and in HANDOFF.md, never taken in silently.
+- **The handoff travels into the folder.** resume writes the pack's HANDOFF.md and its attachments/ into the
+  restored project (byte for byte, never interpreted) and names them, so an agent given only the folder sees the
+  handoff and the coordinator's notes; packing it again writes a new handoff and keeps the attachments.
 - **MCP `rounds record`** now takes the `critic_model` and `critic_session` its schema offered.
 
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on

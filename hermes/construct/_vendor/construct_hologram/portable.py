@@ -37,6 +37,7 @@ VERSION = 1
 MANIFEST = "manifest.json"
 HANDOFF = "HANDOFF.md"
 RESUMED = "resumed.json"
+ATTACHMENTS = "attachments"   # a pack's notes, restored beside the project: carried, never interpreted
 # made again from what the pack holds: left out, and said so
 EXCLUDED = {"builds": "construct build makes it again", "review": "construct review captures it again",
             "exports": "construct export writes it again", "films": "construct video renders it again",
@@ -438,6 +439,8 @@ def _walk(folder, prefix):
             why = None
             if full.is_symlink():
                 why = "a link: not carried"
+            elif n == HANDOFF and not rel_root.parts:
+                why = "an earlier pack's handoff: this pack writes its own"
             elif n in EXCLUDED_FILES:
                 why = EXCLUDED_FILES[n]
             elif n.endswith(".tmp") or re.match(r"^\..*\.tmp(-\d+)?$", n) or ".tmp-" in n:
@@ -469,11 +472,17 @@ def _sha(path):
 
 
 def _notes(folder, prefix):
-    """The free-form notes at a folder's top (a coordinator's PRAGUE-STATE.md): carried, never interpreted."""
+    """The free-form notes at a folder's top (a coordinator's PRAGUE-STATE.md) and in its attachments/ (an earlier
+    pack's, restored there): carried, never interpreted."""
     out = []
-    for p in sorted(Path(folder).iterdir()):
+    folder = Path(folder)
+    for p in sorted(folder.iterdir()):
         if p.is_file() and not p.is_symlink() and p.name not in OWN and p.suffix.lower() in NOTE_SUFFIXES:
             out.append("%s/%s" % (prefix, p.name))
+    if (folder / ATTACHMENTS).is_dir() and not (folder / ATTACHMENTS).is_symlink():
+        for p in sorted((folder / ATTACHMENTS).rglob("*")):
+            if p.is_file() and not p.is_symlink():
+                out.append("%s/%s" % (prefix, p.relative_to(folder).as_posix()))
     return out
 
 
@@ -904,6 +913,7 @@ def resume(pack_path, into=None):
                 report["backup"] = str(backup)
                 report["migrated"] = _migrate(stage)
             report["origins"] = _relink(stage, man, dest)
+            report["handoff_file"], report["attachments"] = _beside(pk, man, stage, dest)
             resumed = {"format": "construct-resumed", "version": 1, "pack": Path(pk.path).name,
                        "packed": man.get("created"), "engine": man.get("engine"), "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
             report["paused"] = []
@@ -921,11 +931,37 @@ def resume(pack_path, into=None):
         for r in report["start"]:   # what was going on resumed paused, never finished
             if r["folder"] in report["paused"]:
                 r["status"] = "paused"
-        report["handoff"] = ("%s/HANDOFF.md" % pk.path if pk.zip is None else
-                             "HANDOFF.md in the pack (unzip -p %s HANDOFF.md)" % pk.path)
+        report["handoff"] = report["handoff_file"]
         return report
     finally:
         pk.close()
+
+
+def _beside(pk, man, stage, dest):
+    """The pack's HANDOFF.md and its attachments/, written into the restored project (its top), so whoever is given
+    only the folder sees them: copied byte for byte, never read for meaning. Returns their paths as restored."""
+    proj, main = stage / "project", dest["project"]
+    name = HANDOFF if not (proj / HANDOFF).exists() else "HANDOFF.pack.md"
+    (proj / name).write_bytes(pk.read(HANDOFF))
+    att_dir = ATTACHMENTS
+    taken = {n for n in man["files"] if n.startswith("project/%s/" % ATTACHMENTS)}
+    if taken:   # the project has an attachments/ of its own (an earlier pack's): this pack's go beside it
+        att_dir = "%s-%s" % (ATTACHMENTS, time.strftime("%Y%m%dT%H%M%S"))
+    restored = []
+    for n, rec in sorted(man["files"].items()):
+        if not n.startswith(ATTACHMENTS + "/"):
+            continue
+        p = proj / att_dir / n[len(ATTACHMENTS) + 1:]
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(pk.read(n))
+        if rec.get("mtime"):
+            os.utime(p, (rec["mtime"], rec["mtime"]))
+        restored.append(str(main / p.relative_to(proj)))
+    for a in man.get("attachments") or []:   # the notes that were in the folders: restored where they were
+        top = "project" if a.startswith("project/") else "/".join(a.split("/")[:2])
+        if top in dest:
+            restored.append(str(dest[top] / Path(a).relative_to(top)))
+    return str(main / name), restored
 
 
 def _rel(path, base):
@@ -1011,6 +1047,11 @@ def resume_text(report):
         L += ["  %s: %s" % (x["file"], ", ".join(x["migrations"])) for x in report["migrated"]]
     for o in report.get("origins") or []:
         L.append("  the world's copy %s now refreshes from %s" % (o["copy"], o["to"]))
+    if report.get("handoff_file"):
+        L.append("handoff: %s (read it first)" % report["handoff_file"])
+    if report.get("attachments"):
+        L.append("attachments, as they were written (Construct does not read them; you should): " +
+                 ", ".join(report["attachments"]))
     for p in report.get("paused") or []:
         L.append("paused (it was going on when packed; the time since is not counted): %s" % p)
     L.append("")
