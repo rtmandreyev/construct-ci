@@ -225,6 +225,10 @@ to `repeat`, that `at` is the first copy, with an example.
 
 - **A repeat's anchor.** `"repeat": {"count": 3, "anchor": "centre", "step": {...}}` makes `at` the middle of the run;
   the default, `"first"`, keeps every scene as it was.
+- **Reference parts.** `"reference": true` marks survey or GIS geometry kept as evidence: it stays in the scene for
+  every check, is drawn as a faint line, and is left out of the solid view and exports once the modelled parts cover
+  60% of its surface within 3 m (`presentation.references`: auto, show, hide). A surveyed second skin's warning
+  suggests it.
 
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no

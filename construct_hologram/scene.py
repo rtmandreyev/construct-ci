@@ -33,6 +33,8 @@ MAX_PARTS = 1024   # parts written by hand: each is an entry of its own in the s
 # 60 fps on an Apple-silicon Mac; finding 44)
 MAX_INSTANCES = 8192
 MAX_REPEAT = 64
+REFERENCE_MODES = ("auto", "show", "hide")   # presentation.references: reference parts in the solid view and exports
+REFERENCE_COVER = 0.6   # a reference part this much of whose surface the modelled parts cover (within 3 m) is left out
 REPEAT_ANCHORS = ("first", "centre")   # a step repeat's `at`: its first copy (the default), or the middle of the run
 MAX_LINES = 48000   # what a page carries, about 115 bytes each, a triangle about 130: at both budgets a page is about 14 MB
 MAX_TRIS = 64000
@@ -692,7 +694,8 @@ _SHAPE_KEYS = {
     "marker": {"type", "sprite", "size_px"},
 }
 PART_KEYS = {"id", "label", "role", "shape", "at", "rotate", "scale", "certainty", "basis", "source",
-             "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy", "context"}
+             "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy", "context",
+             "reference"}
 PART_REQUIRED = {"id", "role", "shape", "certainty", "stage"}
 
 
@@ -1012,6 +1015,8 @@ def _validate_into(c, scene):
             c.err(w + ".floating", "expected true or false")
         if "context" in p and not isinstance(p["context"], bool):
             c.err(w + ".context", "expected true or false (surroundings, not part of the subject)")
+        if "reference" in p and not isinstance(p["reference"], bool):
+            c.err(w + ".reference", "expected true or false (survey or GIS geometry kept as evidence: drawn faint)")
         if "artwork" in p:
             _artwork_check(c, p, asset_ids, slots, w + ".artwork")
     if instances > MAX_INSTANCES:
@@ -1161,8 +1166,10 @@ def _motion_check(c, mo, w):
 def _presentation_check(c, pr, part_ids):
     w = "scene.presentation"
     if not c.keys(pr, {"framing", "views", "atmosphere", "occlusion", "certainty_style", "background", "float",
-                       "style_hint", "still_pose", "labels"}, set(), w):
+                       "style_hint", "still_pose", "labels", "references"}, set(), w):
         return
+    if "references" in pr:
+        c.choice(pr["references"], REFERENCE_MODES, w + ".references")
     if "labels" in pr and not isinstance(pr["labels"], bool):
         c.err(w + ".labels", "expected true or false")
     hint = pr.get("style_hint", {})
@@ -1863,11 +1870,15 @@ def compile_scene(scene, solid=False):
     part_out = []
     # per stage height range for the build phase (filled in a first pass)
     built = []
+    hidden = reference_hidden(scene) if solid else set()
     for pi, part in enumerate(scene["parts"]):
         mesh = _local_mesh(part["shape"], _hash_part(seed, part["id"]), solid)
         tone, alpha, width, glow, fill, fade = ROLE_STYLE[part["role"]]
         look = part.get("look", {})
         tone = look.get("tone", tone)
+        if part.get("reference"):   # survey or GIS geometry kept as evidence: a faint reference line, never a surface
+            look = dict(look, fill="none", tone="faint", alpha=min(look.get("alpha", alpha), 0.35))
+            tone = "faint"
         cert_alpha, cert_line = CERTAINTY_STYLE[overall_certainty(part)]
         if explicit and overall_certainty(part) == "inferred":
             cert_line = "dashed"
@@ -1887,6 +1898,8 @@ def compile_scene(scene, solid=False):
             pinfo["certainty_axes"] = {"size": part["certainty"]["size"], "shape": part["certainty"]["shape"]}
         if "context" in part:
             pinfo["context"] = part["context"]
+        if part.get("reference"):
+            pinfo["reference"] = True
         if part.get("analogy"):
             pinfo["analogy"] = {"of": part["analogy"]["of"], "strength": part["analogy"]["strength"]}
         if historical:
@@ -1944,6 +1957,8 @@ def compile_scene(scene, solid=False):
                 for ai in joints[joint]:
                     arts[ai]["instances"].append([part["id"], inst_i])
             pinfo["instances"].append(inst)
+            if part["id"] in hidden:   # a covered reference: in the record (its box), out of the solid and exports
+                inst_lines, inst_tris, inst_pts = [], [], []
             built.append((pi, part, inst_lines, inst_tris, inst_pts, slot,
                           (tone, alpha, width, glow, line_kind, fade, fill, sprite_px)))
         if part.get("motion"):
@@ -2205,6 +2220,20 @@ def _anchors(scene, parts_by_id, info_by_id, lo, hi):
     else:
         out["grip"] = None
     return out
+
+
+def reference_hidden(scene):
+    """The reference parts (survey or GIS geometry kept as evidence) a solid compile leaves out: with
+    presentation.references "auto" (the default), those the modelled parts cover (REFERENCE_COVER of their surface
+    within 3 m of a modelled surface, along its normal: audit.reference_cover); "hide" every one, "show" none."""
+    refs = [p["id"] for p in scene["parts"] if p.get("reference")]
+    mode = (scene.get("presentation") or {}).get("references", "auto")
+    if not refs or mode == "show":
+        return set()
+    if mode == "hide":
+        return set(refs)
+    from . import audit
+    return {pid for pid, share in audit.reference_cover(scene).items() if share >= REFERENCE_COVER}
 
 
 def _normal_presentation(scene):

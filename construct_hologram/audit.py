@@ -805,7 +805,7 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
                 "triangle under the roof), or make the roof one extruded prism." % (open_area, total))
     surveyed = {s["id"] for s in scene.get("sources", []) if s.get("kind") == "dataset"}
     for pid, p in parts.items():   # ---- a second skin: a surveyed outline over the modelled building
-        if p.get("context") or pid not in geo or not (p.get("source") in surveyed or SOURCE_WORDS.search(pid)
+        if p.get("context") or p.get("reference") or pid not in geo or not (p.get("source") in surveyed or SOURCE_WORDS.search(pid)
                                                       or SOURCE_WORDS.search(str(p.get("label", "")))):
             continue
         area, near = 0.0, {}
@@ -821,8 +821,9 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
             under = max(near, key=near.get)
             add(warnings, "source-skin", pid,
                 "stands as a second skin %.1f to %.1f m outside %r over about %.0f m2 (a surveyed outline over the "
-                "modelled wall or roof: the solid view shows both): keep it as evidence but out of the drawing (role "
-                "\"ground\" or `context`), or trim or move it onto the modelled surface." % (SKIN_GAP[0], SKIN_GAP[1], under, area))
+                "modelled wall or roof: the solid view shows both): mark it \"reference\": true (kept as evidence, drawn faint, "
+                "left out of the solid view and exports once the model covers it), or trim or move it onto the "
+                "modelled surface." % (SKIN_GAP[0], SKIN_GAP[1], under, area))
 
 
 OPENING_WORDS = re.compile(r"(?i)window|lancet|pane|glass|door|opening|louvre|louver|slot|sash|oculus|niche|arch")
@@ -936,6 +937,29 @@ def _openings(scene, add, warnings):
                 "openings in it (%s) keep to the middle: a traced outline off its axis? Make the outline symmetric, or "
                 "set the openings under the apex if the building is." % (abs(h["apex"] - h["base"]),
                     100 * abs(h["apex"] - h["base"]) / w, w, ", ".join(sorted({r["group"] for r in rs}))))
+
+
+def reference_cover(scene, reach=SKIN_GAP[1]):
+    """How much of each reference part's surface (survey or GIS geometry kept as evidence) the modelled parts cover:
+    the share of its surface with a modelled surface within `reach` metres along its normal, either way."""
+    geo = _part_geometry(scene)
+    parts = {p["id"]: p for p in scene["parts"]}
+    modelled = {pid: g for pid, g in geo.items() if not parts[pid].get("reference") and not parts[pid].get("context")}
+    rays = _Rays(modelled)
+    out = {}
+    for pid, (_, prims) in geo.items():
+        if not parts[pid].get("reference"):
+            continue
+        total = near = 0.0
+        for q, n, each in _surface_samples(prims):
+            total += each
+            for s in (1.0, -1.0):
+                d = tuple(s * x for x in n)
+                if rays.nearest(tuple(q[k] + 0.01 * d[k] for k in range(3)), d, reach) is not None:
+                    near += each
+                    break
+        out[pid] = near / total if total else 0.0
+    return out
 
 
 def _largest_face(gpart):

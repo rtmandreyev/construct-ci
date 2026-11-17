@@ -26,8 +26,8 @@ AUDIT_HINTS = {
     "repeat-anchor": "A repeat steps from the FIRST copy: move `at` back by (count - 1) / 2 x step (the message gives it).",
     "off-centre-opening": "Set the openings from the host's axis: its middle, or under the apex of a gable or arch.",
     "lopsided-gable": "Make the gable's outline symmetric about its base, or set the openings under its apex if the building is so.",
-    "source-skin": "Keep the surveyed outline as evidence out of the drawing (`context`, or role \"ground\"), or trim it "
-                   "onto the modelled surface.",
+    "source-skin": "Mark the surveyed outline \"reference\": true (evidence, drawn faint, out of the solid view and exports "
+                   "once covered), or trim it onto the modelled surface.",
     "floating": "Move the part so its box touches what holds it (a centred box sits half its height above "
                 "its \"at\"; use \"anchor\": \"base\" to stand it on \"at\"), or set \"floating\": true only if it truly hovers.",
     "stage-order": "Give the part a stage equal to or later than the part it rests on.",

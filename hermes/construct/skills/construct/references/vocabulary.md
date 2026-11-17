@@ -53,6 +53,7 @@ errors: the closed vocabulary is the safety boundary.
 | `basis` | fact keys the part's dimensions come from |
 | `look` | `tone` (`accent, bright, hairline, structure, dust, identity, data, faint`), `line` (`auto, solid, dashed, dotted, none`), `fill` (`auto, none, glass, dark`), `glow` 0–1, `weight` 0.25–3, `alpha` 0.05–1 — use sparingly: role and certainty already set the look. `fill: glass` is only how the light draws a part: real glass (a pane, a window, a crystal) also says glass, glazing or window in its id (`hood-door-glass`), which the solid view, exports, prints and kits go by |
 | `floating` | `true` for things that truly hover (a beam of light, a halo, a creature's bell, motes); everything else must rest on something |
+| `reference` | `true` for survey or GIS geometry kept as evidence (a city's roof planes, a cadastral footprint, a scanned outline): it stays in the scene for the checks and the provenance, is drawn only as a faint line, and is left out of the solid view and exports once the modelled parts cover it (60% of its surface within 3 m of a modelled surface). `presentation.references`: `auto` (that rule, the default), `show` or `hide` |
 | `anchor` (box, sphere) | `center` (default) or `base` (sits on `at`) |
 | `artwork` | `{"slot": "cover-front", "asset": "cover", "face": "front", "mask": "rect"}` — see Artwork |
 

@@ -511,6 +511,49 @@ class SolidViewWarnings(unittest.TestCase):
         self.assertNotIn(("source-skin", "gis-footprint-roof"), self.codes(s))
 
 
+class ReferenceParts(unittest.TestCase):
+    """Survey or GIS geometry kept as evidence (finding 51): `"reference": true` is drawn as a faint line in the
+    hologram, and left out of the solid view and exports once the modelled parts cover it."""
+
+    def house(self, z=7.0, **pres):
+        s = pitched_house(gables=True)
+        if pres:
+            s["presentation"] = pres
+        s["sources"].append({"id": "gis", "kind": "dataset", "title": "city outlines", "rights": "permitted"})
+        s["parts"].append({"id": "gis-front-wall", "role": "mass", "certainty": "verified", "stage": 0, "source": "gis",
+                           "reference": True, "shape": {"type": "box", "size": [8, 5, 0.1], "anchor": "base"},
+                           "at": [0, 0, z]})
+        return s
+
+    def tris_of(self, g, pid):
+        pi = next(i for i, p in enumerate(g["parts"]) if p["id"] == pid)
+        styles = {i for i, st in enumerate(g["styles"]) if int(st[6]) == pi}
+        return sum(1 for i in range(0, len(g["fills"]), 15) if int(g["fills"][i + 3]) in styles)
+
+    def test_a_covered_reference_is_faint_and_left_out_of_the_solid(self):
+        s = self.house()
+        self.assertGreater(audit.reference_cover(s)["gis-front-wall"], scene.REFERENCE_COVER)
+        page = scene.compile_scene(s)
+        part = next(p for p in page["parts"] if p["id"] == "gis-front-wall")
+        self.assertTrue(part["reference"])
+        self.assertEqual(self.tris_of(page, "gis-front-wall"), 0)   # never a surface in the hologram
+        self.assertEqual(self.tris_of(scene.compile_scene(s, solid=True), "gis-front-wall"), 0)
+        self.assertTrue(part["instances"])   # its box stays in the record
+        shown = self.house(references="show")
+        self.assertGreater(self.tris_of(scene.compile_scene(shown, solid=True), "gis-front-wall"), 0)
+        rep = audit.audit(s, page)
+        self.assertNotIn("source-skin", {x["code"] for x in rep["warnings"]})   # declared: not a second skin
+
+    def test_an_uncovered_reference_stays_in_the_solid(self):
+        far = self.house(z=40.0)   # nothing modelled near it: the only record of that wall
+        self.assertLess(audit.reference_cover(far)["gis-front-wall"], scene.REFERENCE_COVER)
+        self.assertGreater(self.tris_of(scene.compile_scene(far, solid=True), "gis-front-wall"), 0)
+        hide = self.house(z=40.0, references="hide")
+        self.assertEqual(self.tris_of(scene.compile_scene(hide, solid=True), "gis-front-wall"), 0)
+        bad = self.house(references="sometimes")
+        self.assertIn("presentation.references", " ".join(e["where"] for e in scene.validate_items(bad)))
+
+
 class OffCentreOpenings(unittest.TestCase):
     """Openings set off the axis of what holds them (finding 50: the Old Town Hall's gable lancets, the Storch
     house's lopsided gable)."""
