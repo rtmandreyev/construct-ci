@@ -70,7 +70,8 @@ ranked defects, most severe first, in a refine pass.
   `construct terrain` and elevation data (MEASURED TERRAIN, verified); a small hand-made grid
   is `inferred` (SKETCHED TERRAIN).
 - Copies: `"repeat": {"count": n, "step": {"at": [dx,dy,dz]}}` or
-  `{"count": n, "radial": {"axis": "y", "center": [x,y,z]}}`; `"mirror": "x"`.
+  `{"count": n, "radial": {"axis": "y", "center": [x,y,z]}}`; `"mirror": "x"`. A step repeat's `at` is its FIRST
+  copy; `"anchor": "centre"` makes it the middle of the run (openings centred on a gable or bay).
 - Everything rests on something (the ground, another part) unless `"floating": true`.
 - Opening once: `articulations: [{"id", "type": hinge|slide|lift|turn, "parts", "axis",
   "pivot" (hinge/turn), "amount" (degrees or metres), "order"}]`, values in the closed pose.

@@ -221,6 +221,11 @@ arch, or over its edge) and `lopsided-gable` (an extruded gable whose apex is mo
 centre while the openings in it keep to the middle, as the Storch house's traced outline). The vocabulary says, next
 to `repeat`, that `at` is the first copy, with an example.
 
+**Safeguards (finding 51).** What the Prague buildings taught, made hard to repeat:
+
+- **A repeat's anchor.** `"repeat": {"count": 3, "anchor": "centre", "step": {...}}` makes `at` the middle of the run;
+  the default, `"first"`, keeps every scene as it was.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

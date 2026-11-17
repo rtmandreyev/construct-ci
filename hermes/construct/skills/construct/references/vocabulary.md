@@ -89,8 +89,10 @@ errors: the closed vocabulary is the safety boundary.
   stepped from the first (rotate is about each copy's own `at`). **`at` is the FIRST copy, not the group's middle:**
   three lancets 1.2 m apart centred on a gable at x = 0 start at x = -1.2 (`"at": [-1.2, y, z]`, `"step": {"at":
   [1.2, 0, 0]}`); with `"at": [0, y, z]` they run 0 to 2.4 and sit 1.2 m off the gable's axis. To centre `count`
-  copies on a point, subtract (count - 1) / 2 x step from it. The audit names the slip (`repeat-anchor`) and gives
-  the corrected `at`.
+  copies on a point, subtract (count - 1) / 2 x step from it, or say so: `"anchor": "centre"` makes `at` the middle
+  of the run (`"repeat": {"count": 3, "anchor": "centre", "step": {"at": [1.2, 0, 0]}}` at the gable's axis gives
+  -1.2, 0 and 1.2). The default, `"first"`, is how every scene so far reads. The audit names the slip
+  (`repeat-anchor`) and gives the corrected `at`.
 - `"repeat": {"count": n, "radial": {"axis": "y", "center": [x,y,z], "span": 360}}` —
   copies around an axis (railings, petals, spokes, tentacles).
 - `"phase_step": 0.083` — offsets each copy's motion phase (a ripple).

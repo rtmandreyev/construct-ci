@@ -538,6 +538,19 @@ class OffCentreOpenings(unittest.TestCase):
         self.assertIn("1.20 m off the middle of 'gable-1'", msg)
         self.assertIn('"at": [-1.2, 5.9, 6.05]', msg)   # the fix, ready to paste
         self.assertEqual(self.warnings(self.house([self.lancets(-1.2)])), {})   # set from the first copy: centred
+        centred = self.lancets(0.0)
+        centred["repeat"]["anchor"] = "centre"   # or `at` said to be the middle of the run (finding 51)
+        self.assertEqual(self.warnings(self.house([centred])), {})
+        g = scene.compile_scene(self.house([centred]))
+        boxes = next(p for p in g["parts"] if p["id"] == "gable-lancet-panes")["instances"]
+        self.assertEqual([round((b["min"][0] + b["max"][0]) / 2, 6) for b in boxes], [-1.2, 0.0, 1.2])
+
+    def test_a_repeats_anchor_is_first_or_centre(self):
+        s = self.house([self.lancets(0.0)])
+        s["parts"][-1]["repeat"]["anchor"] = "middle"
+        self.assertIn("repeat.anchor", " ".join(e["where"] for e in scene.validate_items(s)))
+        s["parts"][-1]["repeat"] = {"count": 4, "anchor": "centre", "radial": {"axis": "y", "center": [0, 6, 6]}}
+        self.assertIn("anchor is for a step repeat", " ".join(e["message"] for e in scene.validate_items(s)))
 
     def test_an_opening_off_a_gables_axis_is_named(self):
         oculus = lambda x: {"id": "gable-oculus", "role": "detail", "certainty": "inferred", "stage": 2,

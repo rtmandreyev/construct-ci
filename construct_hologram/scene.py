@@ -33,6 +33,7 @@ MAX_PARTS = 1024   # parts written by hand: each is an entry of its own in the s
 # 60 fps on an Apple-silicon Mac; finding 44)
 MAX_INSTANCES = 8192
 MAX_REPEAT = 64
+REPEAT_ANCHORS = ("first", "centre")   # a step repeat's `at`: its first copy (the default), or the middle of the run
 MAX_LINES = 48000   # what a page carries, about 115 bytes each, a triangle about 130: at both budgets a page is about 14 MB
 MAX_TRIS = 64000
 MAX_SOLID_TRIS = 267000  # a solid compile, for the 3D export only (the page's budget times 4.17, as it was)
@@ -972,7 +973,10 @@ def _validate_into(c, scene):
         count = 1
         rep = p.get("repeat")
         if rep is not None:
-            if c.keys(rep, {"count", "step", "radial", "phase_step"}, {"count"}, w + ".repeat"):
+            if c.keys(rep, {"count", "step", "radial", "phase_step", "anchor"}, {"count"}, w + ".repeat"):
+                if "anchor" in rep:   # where `at` stands in the run: its first copy (as ever) or its middle
+                    if c.choice(rep["anchor"], REPEAT_ANCHORS, w + ".repeat.anchor") and "radial" in rep:
+                        c.err(w + ".repeat.anchor", "a radial repeat turns about its center: anchor is for a step repeat")
                 if c.num(rep.get("count"), w + ".repeat.count", 2, MAX_REPEAT, True):
                     count = rep["count"]
                 if ("step" in rep) == ("radial" in rep):
@@ -1511,9 +1515,10 @@ def _instances(part):
         steps = []
         if "step" in rep:
             st = rep["step"]
+            mid = (n - 1) / 2 if rep.get("anchor") == "centre" else 0   # `at` the run's middle: step out both ways
             for i in range(n):
-                r = _rot([a * i for a in st.get("rotate", [0, 0, 0])])
-                d = [a * i for a in st.get("at", [0, 0, 0])]
+                r = _rot([a * (i - mid) for a in st.get("rotate", [0, 0, 0])])
+                d = [a * (i - mid) for a in st.get("at", [0, 0, 0])]
 
                 def f(p, r=r, d=d):
                     q = _mul(r, (p[0] - at[0], p[1] - at[1], p[2] - at[2]))

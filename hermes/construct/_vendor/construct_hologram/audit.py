@@ -919,7 +919,8 @@ def _openings(scene, add, warnings):
             moved = [round(g.get("at", [0, 0, 0])[k] - half[k], 4) for k in range(3)]
             add(warnings, "repeat-anchor", anchor["group"],
                 "its %d copies sit %.2f m off the middle of %r%s: `at` looks meant as the group's centre, but a repeat "
-                "steps from the FIRST copy. Shift `at` back by half the run, (count-1)/2 x step: \"at\": %s."
+                "steps from the FIRST copy. Shift `at` back by half the run, (count-1)/2 x step: \"at\": %s (or keep "
+                "`at` and add \"anchor\": \"centre\" to the repeat)."
                 % (anchor["count"], abs(off), hid, " and overhang its edge by %.2f m" % over if over > 0.02 else "",
                    json.dumps(moved)))
             continue
