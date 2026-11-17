@@ -234,6 +234,20 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
     shots = render.review(html, str(renders), width, height, sheets=("views", "assembly"), browser=browser,
                           rounds=False)
     shots += render.stills(html, str(renders), views, width, height, browser=browser)
+    # what the audit measured in the solid view (finding 51): each flagged part close up, coloured, for the critic
+    from . import audit as audit_mod
+    try:
+        rep = json.loads((build_dir / "audit.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rep = {}
+    flagged, seen = [], set()
+    for w in rep.get("warnings", []):
+        if w.get("code") in audit_mod.SOLID_VIEW_CODES and w.get("part") and w["part"] not in seen and len(flagged) < 4:
+            seen.add(w["part"])
+            flagged.append({"part": w["part"], "code": w["code"], "message": w["message"]})
+    close = render.closeups(html, str(renders), flagged, width, height, browser=browser) if flagged else []
+    msg = {f["part"]: f["message"] for f in flagged}
+    shots += [str(renders / c["render"]) for c in close]
     names = {Path(p).name for p in shots}
     pairs = [{"view": v or "hero", "reference": r, "render": "renders/%s" % ("hero.png" if (v or "hero") == "hero"
                                                                              else "still-%s.png" % v)}
@@ -244,6 +258,8 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
           "request": request or ((scene.get("subject") or {}).get("summary", "") if summary else ""),
           "identity": [{"feature": i["feature"], "parts": i["parts"]} for i in a.get("identity", [])],
           "pairs": pairs, "renders": sorted("renders/" + n for n in names if n.endswith(".png"))}
+    if close:
+        pk["closeups"] = [dict(c, render="renders/" + c["render"], message=msg[c["part"]][:240]) for c in close]
     if any(f.get("key") == "data_lock" for f in scene.get("facts", [])):   # a NetLogo run: judged for reading and truth
         pk["run"] = _run_brief(scene)
         if not pk["identity"]:   # what to check: every claim of the art layer
@@ -421,6 +437,11 @@ def packet_text(pk):
                          "omitted evidence as absent or endorse claims that depend on it.")
         lines.append("- Provenance budget: %d UTF-8 bytes of JSON payload; citations, values and grades are never cut mid-field."
                      % hb["budget_bytes"])
+    if pk.get("closeups"):   # finding 51: what the audit measured, shown, for the critic to judge
+        lines.append("- The audit flags these parts in the solid view; each close-up colours the part magenta. Judge "
+                     "whether each is a rendering glitch (a see-through wall, an open gable, a second skin, a bowed "
+                     "pipe, an opening off its axis) and score it under the criterion it hurts:")
+        lines += ["  - %s: %s (%s): %s" % (c["render"], c["part"], c["code"], c["message"]) for c in pk["closeups"]]
     lines.append("- Renders: " + ", ".join(pk["renders"]))
     return "\n".join(lines) + "\n"
 

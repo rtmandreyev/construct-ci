@@ -352,7 +352,9 @@ Score each criterion 0-3 (0 missing, 1 weak, 2 good, 3 striking):
 - `assembly`: the build order tells the object's story (foundations first, the reveal last);
 - `motion`: articulations and idle life bring it alive without noise (judge from the
   assembly sheet and what moves);
-- `density`: rich detail that never clutters; no hairlines, nothing hovering or poking through;
+- `density`: rich detail that never clutters; no hairlines, nothing hovering or poking through; no
+  rendering glitches in the solid view (`solid.png`, `sheet-solid.png`, each `closeup-*.png`): a wall or roof
+  drawn see-through, an open gable, a second skin, a bowed pipe, openings off their gable's axis;
 - `honesty`: labels come only from facts; inferred and decorative parts look it.
 
 Answer with one JSON object:
@@ -444,7 +446,7 @@ Score each criterion 0-3:
 Criteria: `silhouette`, `proportions`, `identity` (the checklist features, rendered with
 care), `depth` (masses, structure, detail and ornament layered), `composition` (hero framing),
 `assembly` (the build tells the story), `motion` (alive without noise), `density` (rich, never
-cluttered), `honesty` (labels from facts; inferred parts look it).
+cluttered, no rendering glitches in the solid view), `honesty` (labels from facts; inferred parts look it).
 
 Answer with one JSON object, no prose:
 

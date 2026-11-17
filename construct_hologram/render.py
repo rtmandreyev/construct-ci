@@ -536,6 +536,45 @@ def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS,
     return written
 
 
+CLOSEUP_COLOUR = "#ff2bd6"   # the flagged part, in the solid view's close-up: a colour no finish map uses
+
+
+def closeups(html_path, out_dir, rows, width=1280, height=800, scale=1.0, browser=None):
+    """A close-up of each flagged part in the solid view, the part itself coloured CLOSEUP_COLOUR and framed from the
+    hero's side (finding 51: a critic sees what the audit measured). `rows`: [{"part", "code"}]. Written as
+    closeup-<n>-<part>.png; returns [{"part", "code", "render"}] for those drawn."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    done = []
+    if not rows:
+        return done
+    b = open_browser(_url(html_path, ui=0, capture=1, motion="reduced", solid=1), width, height, scale, browser)
+    try:
+        for i, row in enumerate(rows, 1):
+            b.open(_url(html_path, ui=0, capture=1, motion="reduced", solid=1, camera="still"))
+            ok = b.evaluate("""(() => {
+              const H = window.HOLO, h = H.hologram, g = window.HOLOGRAM_GEOMETRY, id = %s;
+              const p = g.parts.find((x) => x.id === id);
+              if (!p || !p.instances.length) return false;
+              const lo = [0, 1, 2].map((k) => Math.min(...p.instances.map((b) => b.min[k])));
+              const hi = [0, 1, 2].map((k) => Math.max(...p.instances.map((b) => b.max[k])));
+              const c = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2);
+              const r = 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+              const f = H.fitted("hero"), fov = h.cameraFor("hero").fov;
+              h.userCamera = { target: c, yaw: f.yaw, pitch: f.pitch, dist: Math.max(r * 3.2, 0.3), fov: fov };
+              H.finish.preview([id], %s);   // an id is matched whole (part ids hold no * or ?)
+              H.renderAt(H.timeline().settled + 1, { solid: true });
+              return true; })()""" % (json.dumps(row["part"]), json.dumps(CLOSEUP_COLOUR)))
+            if not ok:
+                continue
+            name = "closeup-%d-%s.png" % (i, re.sub(r"[^A-Za-z0-9_.-]+", "-", row["part"])[:48])
+            b.shot(out / name)
+            done.append({"part": row["part"], "code": row["code"], "render": name})
+    finally:
+        b.close()
+    return done
+
+
 def stills(html_path, out_dir, views, width=1280, height=800, scale=1.0, browser=None):
     """A still (reduced motion, no labels) from each named view: front, side, back, top,
     three-quarter, hero or one of the scene's own views. Written as still-<view>.png."""

@@ -236,6 +236,9 @@ to `repeat`, that `at` is the first copy, with an example.
   warning is open on the judged version without a reason in `defects.md` beside the run (`- <part id>: <reason>`,
   as the fit check's defects); `rounds record`, `status` and `report` say which. A building is placed (or
   refreshed) in a world only on the same terms.
+- **The critic sees it.** Every round's packet (and the compact packet's sheet) carries the solid view from the
+  front, side, back and top, and a close-up of each part the audit flags (up to four), the part coloured magenta, with
+  what was measured; the rubric's `density` now names rendering glitches in the solid view.
 
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no

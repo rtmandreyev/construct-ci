@@ -32,7 +32,7 @@ Score each criterion 0–3 from the captures, against the references:
 | composition | strong hero framing with margin; nothing cut off; the best side | `hero.png`, each view |
 | assembly | the build order tells the object's story: foundations first, the reveal last | `sheet-assembly.png` |
 | motion | articulations and idle life bring it alive without noise, about real pivots | `sheet-motion.png`, `sheet-life.png` |
-| density | one clear object at hero scale; up close every region has something true (a bare face or empty corner is unfinished); never clutter: no hairlines, nothing hovering or poking through | every sheet, `solid.png` |
+| density | one clear object at hero scale; up close every region has something true (a bare face or empty corner is unfinished); never clutter: no hairlines, nothing hovering or poking through; **no rendering glitches in the solid view** (a wall or roof drawn see-through, an open gable you see under, a surveyed second skin over the modelled wall, a pipe bowed off its line, openings off their gable's axis) | every sheet, `solid.png`, `sheet-solid.png`, each `closeup-*.png` |
 | honesty | labels only from facts; inferred and decorative parts look it; the caption says GENERIC or APPROXIMATE when it is, ORIGINAL DESIGN for a new design | `sheet-provenance.png`, `hero.png` |
 
 It is **good** when every criterion scores 2 or more and you would show it as it is.

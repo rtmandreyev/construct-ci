@@ -584,6 +584,65 @@ class SolidViewGate(unittest.TestCase):
             self.assertEqual(code, 0)
 
 
+def _png_rows(data):
+    """A screenshot's pixel rows as RGB bytes (8-bit RGB or RGBA, the five PNG filters): enough for a test to count
+    colours."""
+    import struct
+    import zlib
+    i, idat, w = 8, b"", 0
+    while i < len(data):
+        n = struct.unpack(">I", data[i:i + 4])[0]
+        kind, body = data[i + 4:i + 8], data[i + 8:i + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, ctype = struct.unpack(">IIBB", body[:10])
+            bpp = {2: 3, 6: 4}[ctype]
+        elif kind == b"IDAT":
+            idat += body
+        i += 12 + n
+    raw, stride, rows, prev = zlib.decompress(idat), w * bpp, [], bytearray(w * bpp)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0
+            b, c = prev[x], prev[x - bpp] if x >= bpp else 0
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + b) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        prev = line
+        rows.append(bytes(line) if bpp == 3 else bytes(v for k, v in enumerate(line) if k % 4 != 3))
+    return rows
+
+
+class CriticCloseups(unittest.TestCase):
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_critic_sees_each_flagged_part_close_up(self):
+        # finding 51: the packet carries a solid close-up of each part the audit flags, the part coloured
+        with tempfile.TemporaryDirectory() as d:
+            sp = Path(d, "house.json")
+            sp.write_text(json.dumps(pitched_house()))   # its gables open
+            pk = critic.packet(str(sp), str(Path(d, "pk")))
+            close = {c["part"]: c for c in pk.get("closeups", [])}
+            self.assertIn("roof-north", close)
+            self.assertEqual(close["roof-north"]["code"], "open-roof")
+            png_path = Path(d, "pk", close["roof-north"]["render"])
+            self.assertGreater(png_path.stat().st_size, 10000)
+            self.assertIn("sheet-solid.png", {Path(r).name for r in pk["renders"]})   # every side, solid
+            text = Path(d, "pk", "packet.md").read_text()
+            self.assertIn("closeup-", text)
+            self.assertIn("colours the part magenta", text)
+            # the part is drawn in the close-up's colour: magenta pixels where the roof is
+            rows = _png_rows(png_path.read_bytes())
+            hits = sum(1 for row in rows[::3] for i in range(0, len(row) - 2, 3 * 5)
+                       if row[i] > 180 and row[i + 1] < 120 and row[i + 2] > 140)
+            self.assertGreater(hits, 30)
+
+
 class ReferenceParts(unittest.TestCase):
     """Survey or GIS geometry kept as evidence (finding 51): `"reference": true` is drawn as a faint line in the
     hologram, and left out of the solid view and exports once the modelled parts cover it."""
