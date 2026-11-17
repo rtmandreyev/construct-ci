@@ -161,7 +161,7 @@ NOT_GLASS_WORDS = ("frame", "surround", "seal", "rim", "trim", "bezel", "pillar"
                    "button", "release", "annulus", "ring", "cell", "barrel",
                    # a building's openings: their stone and joinery, their depth and shade (Prague's Old Town Hall)
                    "mullion", "transom", "lintel", "reveal", "jamb", "stone", "tracery", "moulding", "molding", "arch",
-                   "soffit", "recess", "shadow", "shutter")
+                   "soffit", "recess", "shadow", "shutter", "jack", "stud")
 
 
 MAP_NAMES = ("{stem}.materials.json", "scene.materials.json", "maps/finish.json", "materials.json")

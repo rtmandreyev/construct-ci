@@ -205,6 +205,14 @@ or a downpipe with a corner bowed off its points (0.75 m on a 3-point ridge, 1.8
 smoothed only between corners: where its path turns by more than 45°, it bends there. The Sagrada Família's pointed
 archivolts are pointed again (two sculpture clusters that rested on the old rounding moved onto their arches).
 
+**From Prague: what the solid view shows, named.** Four new audit warnings, each naming the part, what was
+measured and the fix: `see-through-by-name` (a building's mass or structure part the solid view draws clear because its id says
+window or glass), `curve-bulge` (a tube bowed more than three radii and 15% of its span off its own points),
+`open-roof` (a building's pitched sheet whose underside the open air sees sideways over more than 5 m²: an open
+gable, by casting rays along it) and `source-skin` (a surveyed or GIS outline standing 0.3 to 3 m outside the
+modelled wall or roof over more than 10 m²). A building's build checks its solids (`fit`) every time, and `review`
+adds `sheet-solid.png`: the solid from the front, side, back and top, which the critic sees too.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

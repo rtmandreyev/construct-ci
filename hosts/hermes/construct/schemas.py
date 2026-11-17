@@ -9,7 +9,7 @@ PALETTES = ["violet", "cyan", "amber", "green", "ice", "rose"]
 IDENTITIES = ["none", "warm-wood", "stone", "steel", "brass", "bio", "ember", "ice", "paper"]
 SHEETS = ["assembly", "views", "life", "motion", "provenance"]
 REVIEW_IMAGES = ["hero", "sheet-views", "sheet-assembly", "sheet-life", "sheet-motion", "sheet-provenance", "view-open",
-                 "solid", "still-reduced-motion"]
+                 "solid", "sheet-solid", "still-reduced-motion"]
 
 _TARGET = {
     "project": {"type": "string", "description": "The project id construct_start returned (its scene is used)."},

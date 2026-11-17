@@ -475,7 +475,8 @@ SHEETS = ("assembly", "views", "life", "motion", "provenance")
 def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS, browser=None, rounds=True):
     """Capture the review set: contact sheets (assembly, views, life, motion, provenance),
     a still of the reduced-motion state, a still of each of the scene's own views, the solid
-    view and a labelled hero once assembled and opened. Returns the written paths."""
+    view (its hero, and front, side, back and top on one sheet) and a labelled hero once
+    assembled and opened. Returns the written paths."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     written = []
@@ -506,6 +507,12 @@ def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS,
             # (panels that do not meet, glass outside its frame, a crumpled corner) shows here
             b.open(_url(html_path, view="hero", motion="reduced", camera="still", ui=0, capture=1, solid=1))
             p = out / "solid.png"
+            b.shot(p)
+            written.append(str(p))
+            # and from every side (front, side, back, top) on one sheet: an open gable, a roof under a second skin,
+            # a front drawn see-through show from the side the hero never looks from
+            b.open(_url(html_path, sheet="solid", ui=0, capture=1))
+            p = out / "sheet-solid.png"
             b.shot(p)
             written.append(str(p))
         if rounds and b.evaluate("JSON.stringify(((HOLOGRAM_GEOMETRY.provenance || {}).authoring || {}).rounds || [])") != "[]":

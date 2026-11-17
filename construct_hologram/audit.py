@@ -288,7 +288,9 @@ def audit(scene, geometry):
                 "is a %s with no surface (shape %s): it will be missing from a 3D export. Use a tube, a box or "
                 "another solid shape." % (p["role"], p["shape"]))
 
-    _contact_and_thickness(scene, geometry, add, warnings, errors)
+    kept = {}
+    _contact_and_thickness(scene, geometry, add, warnings, errors, keep=kept)
+    _solid_view(scene, geometry, add, warnings, kept.get("geo"))
     for pid, share, near in unsupported_bases(scene, geometry, ground, radius):   # mostly in the air (a house off its cliff)
         add(warnings, "unsupported-base", pid, support_message(pid, share, near))
     # everything inferred, though the scene holds measured evidence: the grading says nothing (seen in a Sol run)
@@ -443,7 +445,7 @@ def _part_geometry(scene):
     return out
 
 
-def _contact_and_thickness(scene, geometry, add, warnings, errors=None):
+def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=None):
     lo, hi = geometry["bounds"]["min"], geometry["bounds"]["max"]
     size = max(hi[k] - lo[k] for k in range(3)) or 1e-6
     gap = max(0.0015, GAP * size)
@@ -472,6 +474,8 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None):
 
     # ---- contact: a part whose real geometry comes near no other part's (and not the ground)
     geo = _part_geometry(scene)
+    if keep is not None:
+        keep["geo"] = geo
     cell = max(gap * 4, size / 48)
     grid = _contact_grid(geo, gap, cell)
     gap2 = gap * gap
@@ -728,6 +732,264 @@ def _near(samples, target, geo, grid, cell, gap2):
             if (_seg_dist2(sp, *pr) if len(pr) == 2 else _tri_dist2(sp, *pr)) <= gap2:
                 return True
     return False
+
+
+# ---------------------------------------------------------------------------- what the solid view shows (finding 48)
+OPEN_ROOF_AREA = 5.0        # m2 of a pitched sheet's underside seen sideways from the open air: an open gable
+BULGE_RADII = 3.0           # a smoothed tube this many radii off its own points has swept a corner into an arc
+BULGE_SPAN = 0.15           # and this share of the span it bows across (an arc through its points stays within 0.1)
+SKIN_GAP = (0.3, 3.0)       # metres: a second skin this far outside a modelled surface
+SKIN_AREA = 10.0            # m2 of such a second skin before it is named
+SKIN_PARALLEL = math.cos(math.radians(30))
+SOURCE_WORDS = re.compile(r"(?i)(^|[^a-z])(source|gis|ipr|municipal|lod2?|survey|cadastr\w*)([^a-z]|$)|footprint"
+                          r"|^(roof|wall|mass|footprint)-\d+|(^|[^0-9])\d{5,}([^0-9]|$)")   # a GIS record's own number
+
+
+def _solid_view(scene, geometry, add, warnings, geo=None):
+    """What the solid view shows that the light forgives: a front or a roof drawn see-through because its id says
+    window or glass, a smoothed tube bowed off its points, and in a building, a pitched roof sheet open to the side
+    (a gable with no end wall) and a surveyed outline standing as a second skin over the modelled one. Warnings, each
+    with the part, what was measured and what to do."""
+    parts = {p["id"]: p for p in scene["parts"]}
+    gparts = {p["id"]: p for p in geometry["parts"]}
+    building = scene["subject"].get("category") == "architecture"
+    for pid, p in parts.items():
+        t = p["shape"]["type"]
+        if building and t != "facade" and export_mod.is_glass_name(pid) and pid in gparts:   # a glass, a car's glasshouse: glass
+            a, b = _largest_face(gparts[pid])
+            # a pane, a windscreen, a crystal is detail or identity; a main or load-bearing part drawn clear is a
+            # front, a roof or a wall that only says window (unless the author drew it as glass)
+            if p["role"] in ("mass", "structure") and (p.get("look") or {}).get("fill") != "glass":
+                add(warnings, "see-through-by-name", pid,
+                    "will be drawn see-through in the solid view (and exported as glass) because its id says glass, "
+                    "though it is a %s of %.3g x %.3g m: rename it for what it is (a frame, a mullion, a facade), or "
+                    "give it its finish in the finish map (a rule naming it wins over its name)." % (p["role"], a, b))
+        if t == "tube" and p["shape"].get("smooth", True) and len(p["shape"].get("path") or []) >= 3:
+            path = [tuple(x) for x in p["shape"]["path"]]
+            r = p["shape"]["radius"]
+            r = max(r) if isinstance(r, list) else r
+            from . import shapes
+            off, span = _off_polyline(shapes.corner_smooth(path, p["shape"].get("samples", 8)), path, spans=True)
+            # an arc through its points sits inside them by a tenth of a span at most (a 45 degree turn); more is a
+            # swing past them
+            if r > 0 and off > BULGE_RADII * r and off > BULGE_SPAN * span:
+                add(warnings, "curve-bulge", pid,
+                    "bows %.2f m off its own points where it is smoothed (%.1f times its %.3g m radius): add points "
+                    "along the bend where it should curve, or set \"smooth\": false to keep it straight between them."
+                    % (off, off / r, r))
+    if not building:
+        return
+    geo = geo if geo is not None else _part_geometry(scene)
+    rays = _Rays(geo)
+    lo, hi = geometry["bounds"]["min"], geometry["bounds"]["max"]
+    reach = 1.5 * max(hi[k] - lo[k] for k in range(3)) + 1.0
+    for pid, gp in gparts.items():   # ---- open roof: a pitched sheet whose underside the open air sees sideways
+        if pid not in parts or parts[pid].get("context") or parts[pid].get("floating"):
+            continue
+        open_area, total = 0.0, 0.0
+        for inst in gp["instances"]:
+            sheet = _pitched_sheet(inst)
+            if sheet is None:
+                continue
+            points, each, along = sheet
+            total += each * len(points)
+            for q in points:
+                if not rays.hit(q, along, reach, skip=pid) or not rays.hit(q, tuple(-x for x in along), reach, skip=pid):
+                    open_area += each
+        if open_area > OPEN_ROOF_AREA:
+            add(warnings, "open-roof", pid,
+                "is a pitched sheet whose underside is open to the side over about %.0f m2 of its %.0f m2 (a gable with "
+                "no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded "
+                "triangle under the roof), or make the roof one extruded prism." % (open_area, total))
+    surveyed = {s["id"] for s in scene.get("sources", []) if s.get("kind") == "dataset"}
+    for pid, p in parts.items():   # ---- a second skin: a surveyed outline over the modelled building
+        if p.get("context") or pid not in geo or not (p.get("source") in surveyed or SOURCE_WORDS.search(pid)
+                                                      or SOURCE_WORDS.search(str(p.get("label", "")))):
+            continue
+        area, near = 0.0, {}
+        for q, n, each in _surface_samples(geo[pid][1]):
+            out = tuple(q[k] + 0.01 * n[k] for k in range(3))
+            if rays.hit(out, n, reach, skip=pid):
+                continue   # not the outside: something stands beyond it
+            hit = rays.nearest(tuple(q[k] - 0.01 * n[k] for k in range(3)), tuple(-x for x in n), SKIN_GAP[1], skip=pid)
+            if hit and hit[0] >= SKIN_GAP[0] and abs(sum(hit[2][k] * n[k] for k in range(3))) >= SKIN_PARALLEL:
+                area += each
+                near[hit[1]] = near.get(hit[1], 0.0) + each
+        if area > SKIN_AREA:
+            under = max(near, key=near.get)
+            add(warnings, "source-skin", pid,
+                "stands as a second skin %.1f to %.1f m outside %r over about %.0f m2 (a surveyed outline over the "
+                "modelled wall or roof: the solid view shows both): keep it as evidence but out of the drawing (role "
+                "\"ground\" or `context`), or trim or move it onto the modelled surface." % (SKIN_GAP[0], SKIN_GAP[1], under, area))
+
+
+def _largest_face(gpart):
+    """The two largest spans of a part's largest copy (its oriented box where it has one)."""
+    best = (0.0, 0.0)
+    for b in gpart["instances"]:
+        ob = b.get("obb")
+        if ob:
+            s = sorted((math.sqrt(sum(x * x for x in ob[3 + 3 * k:6 + 3 * k])) for k in range(3)), reverse=True)
+        else:
+            s = sorted((b["max"][k] - b["min"][k] for k in range(3)), reverse=True)
+        if s[0] * s[1] > best[0] * best[1]:
+            best = (s[0], s[1])
+    return best
+
+
+def _off_polyline(pts, path, spans=False):
+    """How far the furthest of `pts` lies from the polyline `path` (and, with `spans`, the length of the span it is
+    nearest)."""
+    def seg(p, a, b):
+        ab = [b[k] - a[k] for k in range(3)]
+        d = sum(x * x for x in ab)
+        t = 0.0 if d < 1e-18 else max(0.0, min(1.0, sum(ab[k] * (p[k] - a[k]) for k in range(3)) / d))
+        return math.sqrt(sum((p[k] - a[k] - t * ab[k]) ** 2 for k in range(3)))
+    worst, span = 0.0, 0.0
+    for p in pts:
+        d, i = min((seg(p, path[i], path[i + 1]), i) for i in range(len(path) - 1))
+        if d > worst:
+            worst, span = d, math.sqrt(sum((path[i + 1][k] - path[i][k]) ** 2 for k in range(3)))
+    return (worst, span) if spans else worst
+
+
+def _pitched_sheet(inst, most=48):
+    """A thin, pitched copy (a roof sheet): points just under its underside, the area each stands for, and the
+    horizontal direction along it (its ridge's, where a gable would close it); None for anything else."""
+    ob = inst.get("obb")
+    if not ob:
+        return None
+    o = ob[0:3]
+    edges = [tuple(ob[3 + 3 * k:6 + 3 * k]) for k in range(3)]
+    lens = [math.sqrt(sum(x * x for x in e)) for e in edges]
+    order = sorted(range(3), key=lambda k: lens[k])
+    t, a, b = order
+    if lens[t] > 0.6 or lens[t] > 0.08 * lens[a] or lens[a] * lens[b] < OPEN_ROOF_AREA:
+        return None
+    if lens[t] > 1e-9:
+        n = tuple(x / lens[t] for x in edges[t])
+    else:   # a plane: its normal across its two spans
+        ea, eb = edges[a], edges[b]
+        c = (ea[1] * eb[2] - ea[2] * eb[1], ea[2] * eb[0] - ea[0] * eb[2], ea[0] * eb[1] - ea[1] * eb[0])
+        lc = math.sqrt(sum(x * x for x in c))
+        if lc < 1e-12:
+            return None
+        n = tuple(x / lc for x in c)
+    pitch = math.degrees(math.acos(min(1.0, abs(n[1]))))
+    if not 10.0 <= pitch <= 80.0:
+        return None
+    up = n[1] > 0   # the thin edge points up: the underside is the face at the corner
+    base = o if up else tuple(o[k] + edges[t][k] for k in range(3))
+    down = tuple(-x for x in n) if up else n
+    along = (-n[2], 0.0, n[0])   # horizontal, in the sheet's plane
+    la = math.sqrt(along[0] ** 2 + along[2] ** 2)
+    along = (along[0] / la, 0.0, along[2] / la)
+    na = max(2, int(round(math.sqrt(most * lens[a] / lens[b]))))
+    nb = max(2, most // na)
+    each = lens[a] * lens[b] / (na * nb)
+    pts = []
+    for i in range(na):
+        for j in range(nb):
+            u, v = (i + 0.5) / na, (j + 0.5) / nb
+            pts.append(tuple(base[k] + u * edges[a][k] + v * edges[b][k] + 0.05 * down[k] for k in range(3)))
+    return pts, each, along
+
+
+def _surface_samples(prims, most=240):
+    """Points on a part's triangles with their outward normals and the area each stands for, at most `most`."""
+    tris = [pr for pr in prims if len(pr) == 3]
+    out, areas = [], []
+    for a, b, c in tris:
+        u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+        ln = math.sqrt(sum(x * x for x in n))
+        if ln > 1e-12:
+            areas.append((0.5 * ln, (a, b, c), tuple(x / ln for x in n)))
+    total = sum(x[0] for x in areas)
+    if not total:
+        return out
+    step = total / most
+    acc = 0.0
+    for area, (a, b, c), n in areas:   # a point at each `step` of area, at its triangle's middle
+        acc += area
+        while acc >= step:
+            acc -= step
+            out.append((tuple((a[k] + b[k] + c[k]) / 3 for k in range(3)), n, step))
+    return out
+
+
+class _Rays:
+    """Rays against every part's triangles (each part's box tested first)."""
+    def __init__(self, geo):
+        self.parts = []
+        for pid, (_, prims) in geo.items():
+            tris = [pr for pr in prims if len(pr) == 3]
+            if tris:
+                pts = [v for tr in tris for v in tr]
+                self.parts.append((pid, [min(v[k] for v in pts) for k in range(3)], [max(v[k] for v in pts) for k in range(3)], tris))
+
+    @staticmethod
+    def _box(o, d, lo, hi, tmax):
+        t0, t1 = 0.0, tmax
+        for k in range(3):
+            if abs(d[k]) < 1e-12:
+                if o[k] < lo[k] or o[k] > hi[k]:
+                    return None
+                continue
+            a, b = (lo[k] - o[k]) / d[k], (hi[k] - o[k]) / d[k]
+            if a > b:
+                a, b = b, a
+            t0, t1 = max(t0, a), min(t1, b)
+            if t0 > t1:
+                return None
+        return t0
+
+    @staticmethod
+    def _tri(o, d, a, b, c):
+        e1 = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+        e2 = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        p = (d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0])
+        det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]
+        if abs(det) < 1e-14:
+            return None
+        s = (o[0] - a[0], o[1] - a[1], o[2] - a[2])
+        u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det
+        if u < 0 or u > 1:
+            return None
+        q = (s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0])
+        v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det
+        if v < 0 or u + v > 1:
+            return None
+        t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det
+        return t if t > 1e-6 else None
+
+    def hit(self, o, d, tmax, skip=None):
+        for pid, lo, hi, tris in self.parts:
+            if pid == skip or self._box(o, d, lo, hi, tmax) is None:
+                continue
+            for a, b, c in tris:
+                t = self._tri(o, d, a, b, c)
+                if t is not None and t <= tmax:
+                    return True
+        return False
+
+    def nearest(self, o, d, tmax, skip=None):
+        """(distance, part, unit normal) of the first triangle the ray meets within tmax, or None."""
+        best = None
+        for pid, lo, hi, tris in self.parts:
+            if pid == skip:
+                continue
+            t0 = self._box(o, d, lo, hi, tmax if best is None else best[0])
+            if t0 is None:
+                continue
+            for a, b, c in tris:
+                t = self._tri(o, d, a, b, c)
+                if t is not None and t <= tmax and (best is None or t < best[0]):
+                    u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+                    n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+                    ln = math.sqrt(sum(x * x for x in n)) or 1.0
+                    best = (t, pid, tuple(x / ln for x in n))
+        return best
 
 
 class _Geo(dict):

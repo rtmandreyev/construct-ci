@@ -1906,6 +1906,8 @@ void main() {
       if (kind === "motion") { const op = holo.openTimes(), span = Math.max(7.5, op.end - end + 1.5);
         return [0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => ({ label: "MOTION " + (end + k * span).toFixed(1) + " S", t: end + k * span, view: "hero" })); }
       if (kind === "provenance") return ["hero", "front", "side"].map((v) => ({ label: "PROVENANCE " + v.toUpperCase(), t: end + 0.01, view: v, reduced: true, mode: "provenance" }));
+      // the surfaces from every side, as a modelling program shows them: what the light forgives shows here
+      if (kind === "solid") return holo.solid ? ["front", "side", "back", "top"].map((v) => ({ label: "SOLID " + v.toUpperCase(), t: end + 0.01, view: v, reduced: true, solid: true })) : [];
       if (kind === "tour") return (geo.animation.camera.tour || []).map((s) => ({ label: "TOUR " + s.view.toUpperCase() + " " + (s.at + (s.fly || 2.2)).toFixed(1) + " S", t: s.at + (s.fly || 2.2) + 0.05, view: "hero" }));
       return [];
     }
@@ -1915,16 +1917,17 @@ void main() {
       const n = cells.length, cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
       const W = canvas.width, H = canvas.height, cw = Math.floor(W / cols), chh = Math.floor(H / rows);
       sheetCaps.textContent = "";
-      const held = holo.opt.freezeCamera;
+      const held = holo.opt.freezeCamera, heldSolid = holo.opt.solid;
       cells.forEach((c, i) => {
         const col = i % cols, row = Math.floor(i / cols);
         holo.opt.freezeCamera = !!c.freezeCamera;
+        holo.opt.solid = c.solid ? true : heldSolid;
         holo.draw(c.t, [col * cw + 1, H - (row + 1) * chh + 1, cw - 2, chh - 2], c.view, { view: c.view, reduced: c.reduced, mode: c.mode });
         const cap = el("div", "cell", c.label);
         cap.style.left = (col * cw / holo.dpr + 10) + "px"; cap.style.top = (row * chh / holo.dpr + 8) + "px";
         sheetCaps.appendChild(cap);
       });
-      holo.opt.freezeCamera = held;
+      holo.opt.freezeCamera = held; holo.opt.solid = heldSolid;
       const head = el("div", "sheethead", geo.title + " — " + kind.toUpperCase() + " · " + accuracy + (subj.synthetic ? " · SYNTHETIC" : ""));
       sheetCaps.appendChild(head);
     }

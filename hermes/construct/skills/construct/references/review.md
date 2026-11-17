@@ -86,6 +86,7 @@ again.
 | `sheet-provenance.png` | certainty colours (verified ice-white, size verified cyan, shape verified violet, traced blue, user-supplied green, inferred amber, decorative magenta): is the honest story visible, and is anything amber that a cited dimension or drawing could vouch for? Pale amber (designed) on a part you read from a reference means it does not cite it. |
 | `still-reduced-motion.png` | the still state alone |
 | `solid.png` | the surfaces as a solid, as a print or a modelling program shows them (S in the page): panels that meet, glass inside its frames, nothing crumpled, faceted or poking through. The light forgives these; a print does not. |
+| `sheet-solid.png` | the solid from the front, side, back and top: what the hero never looks at. An open gable (you see under the roof), a surveyed outline standing over the modelled wall, a front or a roof drawn see-through, a pipe bowed off its line. |
 | `sheet-motion.png` | opening and part motion across seconds |
 | `view-<id>.png` | each of your scene's own views, still: is the target framed with context? |
 
@@ -128,10 +129,14 @@ again.
 | too dark/faint | role `mass`/`identity` instead of `structure`; `look.glow`; fewer competing parts |
 | wrong rotation axis in motion | axis and pivot are world values for the first copy |
 | labels collide | fewer annotations, `offset` them apart |
-| a part pokes through another in `solid.png` (a fender edge up through a bonnet, a pillar over the roof) | `check --fit` names it and where: trim it to end at the other's face |
+| a part pokes through another in `solid.png` (a fender edge up through a bonnet, a pillar over the roof) | `check --fit` names it and where (a building's build runs it every time, in its audit): trim it to end at the other's face |
 | a part through a pane (`check --fit`: crosses-glass) | stop it at the glass, or split the pane around it |
 | an open shell (`check --fit`: open): a tube end or a lathe's top you can see into | `"caps": true`, or start and end the lathe's profile on its axis |
 | a part buried in another (`check --fit`) | usually the other is far too thick (a fender that swallows the strut tower): thin it; or the buried part is not needed |
+| `see-through-by-name`: a wall, a front or a roof drawn clear in the solid view | its id says window, glass or canopy: rename it for what it is (a frame, a facade), or name it in the finish map (a rule naming it wins over its name) |
+| `open-roof`: a pitched sheet whose underside the open air sees sideways | close each gable with a wall (an extruded triangle under the roof), or make the roof one extruded prism |
+| `curve-bulge`: a tube bowed off its own points | its points are spaced unevenly round a bend: add points along the bend, or `"smooth": false` (a tube keeps its corners over 45 degrees) |
+| `source-skin`: a surveyed or GIS outline 0.3 to 3 m outside the modelled wall or roof | keep it as evidence out of the drawing (`context`, or role `ground`), or trim it onto the modelled surface |
 
 Fix, `check`, `review` again, within the tier's review rounds.
 

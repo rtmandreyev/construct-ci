@@ -19,6 +19,12 @@ from . import params as params_mod
 from . import scene as scene_mod
 
 AUDIT_HINTS = {
+    "see-through-by-name": "Rename the part for what it is (a frame, a mullion, a facade), or name it in the finish map: "
+                           "a rule naming a part wins over its name in the solid view.",
+    "curve-bulge": "Add points along the bend where the tube should curve, or set \"smooth\": false.",
+    "open-roof": "Close each gable end with a wall (an extruded triangle under the roof), or make the roof one extruded prism.",
+    "source-skin": "Keep the surveyed outline as evidence out of the drawing (`context`, or role \"ground\"), or trim it "
+                   "onto the modelled surface.",
     "floating": "Move the part so its box touches what holds it (a centred box sits half its height above "
                 "its \"at\"; use \"anchor\": \"base\" to stand it on \"at\"), or set \"floating\": true only if it truly hovers.",
     "stage-order": "Give the part a stage equal to or later than the part it rests on.",

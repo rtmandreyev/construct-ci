@@ -430,6 +430,101 @@ class AuditNear(unittest.TestCase):
         self.assertLess(took, 60)   # about 5 s on an M2 Pro (the old cell walk took minutes for such a scene)
 
 
+def pitched_house(gables=False, **over):
+    """A house of walls with a pitched roof of two sheets; `gables`: the two gable ends closed by extruded triangles."""
+    box = lambda size: {"type": "box", "size": size, "anchor": "base"}
+    pitch = math.degrees(math.atan2(3, 4))
+    sheet = math.hypot(4, 3) + 0.3
+    parts = [{"id": "walls", "role": "mass", "certainty": "inferred", "stage": 0, "shape": box([8, 5, 12]), "at": [0, 0, 0]},
+             {"id": "roof-north", "role": "structure", "certainty": "inferred", "stage": 1,
+              "shape": {"type": "box", "size": [sheet, 0.12, 12.4]}, "at": [-2, 6.5, 0], "rotate": [0, 0, pitch]},
+             {"id": "roof-south", "role": "structure", "certainty": "inferred", "stage": 1,
+              "shape": {"type": "box", "size": [sheet, 0.12, 12.4]}, "at": [2, 6.5, 0], "rotate": [0, 0, -pitch]}]
+    if gables:
+        for i, z in enumerate((-6, 5.8)):
+            parts.append({"id": "gable-%d" % i, "role": "structure", "certainty": "inferred", "stage": 1,
+                          "shape": {"type": "extrude", "axis": "z", "height": 0.2,
+                                    "profile": [[-4, 0], [4, 0], [0, 3]]}, "at": [0, 5, z]})
+    return base(subject={"category": "architecture", "accuracy": "generic", "synthetic": True}, parts=parts, **over)
+
+
+class SolidViewWarnings(unittest.TestCase):
+    """What the solid view shows that the light forgives, named with the part, what was measured and the fix
+    (finding 48): a front drawn see-through by its name, a tube bowed off its points, an open gable, a survey's
+    second skin."""
+
+    def codes(self, s):
+        rep = audit.audit(s, scene.compile_scene(s))
+        return {(x["code"], x["part"]): x["message"] for x in rep["warnings"]}
+
+    def test_an_open_gable_is_named_and_a_closed_one_is_not(self):
+        got = self.codes(pitched_house())
+        self.assertIn(("open-roof", "roof-north"), got)
+        self.assertIn("gable wall", got[("open-roof", "roof-north")])
+        self.assertRegex(got[("open-roof", "roof-north")], r"about \d+ m2")
+        closed = self.codes(pitched_house(gables=True))
+        self.assertNotIn(("open-roof", "roof-north"), closed)
+        self.assertNotIn(("open-roof", "roof-south"), closed)
+        # an object is not asked: a pitched sheet in a lamp is not a roof
+        lamp = pitched_house()
+        lamp["subject"]["category"] = "object"
+        self.assertFalse([k for k in self.codes(lamp) if k[0] == "open-roof"])
+
+    def test_a_wall_named_window_is_named(self):
+        s = pitched_house(gables=True)
+        s["parts"][0]["id"] = "window-wall"
+        got = self.codes(s)
+        self.assertIn(("see-through-by-name", "window-wall"), got)
+        self.assertIn("finish map", got[("see-through-by-name", "window-wall")])
+        s["parts"][0]["look"] = {"fill": "glass"}   # drawn as glass by the author: meant
+        self.assertNotIn(("see-through-by-name", "window-wall"), self.codes(s))
+        s = pitched_house(gables=True)
+        s["parts"].append({"id": "window-pane", "role": "detail", "certainty": "inferred", "stage": 2,
+                           "shape": {"type": "box", "size": [1, 1.4, 0.02]}, "at": [0, 2, 6.01]})
+        self.assertNotIn(("see-through-by-name", "window-pane"), self.codes(s))   # a pane is glass
+
+    def test_a_tube_swung_past_its_points_is_named(self):
+        s = pitched_house(gables=True)
+        s["parts"].append({"id": "downpipe", "role": "detail", "certainty": "inferred", "stage": 2,
+                           "shape": {"type": "tube", "radius": 0.04,
+                                     "path": [[4.1, 0, 6], [4.1, 4.9, 6], [4.1, 5.0, 5.97], [4.1, 5.05, 5.9]]},
+                           "at": [0, 0, 0]})
+        got = self.codes(s)
+        self.assertIn(("curve-bulge", "downpipe"), got)
+        self.assertIn("smooth", got[("curve-bulge", "downpipe")])
+        s["parts"][-1]["shape"]["smooth"] = False
+        self.assertNotIn(("curve-bulge", "downpipe"), self.codes(s))
+        s["parts"][-1]["shape"]["smooth"] = True   # an arc through evenly spaced points is what smoothing is for
+        s["parts"][-1]["shape"]["path"] = [[4.1, 4 + math.sin(a / 8 * math.pi), 6 - math.cos(a / 8 * math.pi)] for a in range(5)]
+        self.assertNotIn(("curve-bulge", "downpipe"), self.codes(s))
+
+    def test_a_surveyed_outline_over_the_model_is_named(self):
+        s = pitched_house(gables=True)
+        s["sources"].append({"id": "gis", "kind": "dataset", "title": "city footprints", "rights": "permitted"})
+        s["parts"].append({"id": "gis-footprint-roof", "role": "mass", "certainty": "verified", "stage": 0,
+                           "source": "gis", "shape": {"type": "box", "size": [8, 5, 0.1], "anchor": "base"},
+                           "at": [0, 0, 7.0]})   # the city's outline of the front wall, a metre in front of it
+        got = self.codes(s)
+        self.assertIn(("source-skin", "gis-footprint-roof"), got)
+        self.assertIn("evidence", got[("source-skin", "gis-footprint-roof")])
+        s["parts"][-1]["context"] = True   # kept as surroundings: not a second skin of the subject
+        self.assertNotIn(("source-skin", "gis-footprint-roof"), self.codes(s))
+
+
+class BuildFit(unittest.TestCase):
+    def test_a_buildings_build_checks_its_solids(self):
+        # finding 48: run `fit` by default for architecture; any other object only when asked (check --fit)
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "house.json")
+            p.write_text(json.dumps(pitched_house(gables=True)))
+            _, report, text = studio.build(str(p), Path(d, "out"))
+            self.assertIn("fit", report)
+            self.assertIn("fit:", text)
+            self.assertIn("fit", json.loads(Path(d, "out", "audit.json").read_text()))
+            _, report, _ = studio.build(str(EXAMPLES / "cd.json"), Path(d, "cd"))
+            self.assertNotIn("fit", report)
+
+
 class Audit(unittest.TestCase):
     def test_floating_part_is_an_error_unless_declared(self):
         s = base()
@@ -3299,6 +3394,7 @@ class Capture(unittest.TestCase):
             studio.build(str(EXAMPLES / "cd.json"), d)
             paths = render.review(str(Path(d, "construct.html")), str(Path(d, "review")), 640, 400, sheets=("views",))
             self.assertIn("solid.png", {Path(p).name for p in paths})            # the solid view, for the critic
+            self.assertIn("sheet-solid.png", {Path(p).name for p in paths})      # and from every side (finding 48)
             for p in paths:
                 data = Path(p).read_bytes()
                 self.assertTrue(data.startswith(b"\x89PNG"), p)

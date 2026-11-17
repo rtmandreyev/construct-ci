@@ -180,6 +180,18 @@ def build(scene_path, out_dir, asset_root=None, v1=False, force=True, frame="y-u
     _write(out / "construct.html", html, force)
     _write(out / "audit.json", json.dumps(report, indent=2) + "\n", force)
     text = audit_mod.format_report(report) + ("\n" + "\n".join("  note: " + n for n in notes) if notes else "")
+    if scene["subject"].get("category") == "architecture":   # a building's solids, checked on every build (finding 48)
+        from . import diagnose as diagnose_mod, fit as fit_mod
+        try:
+            fitted = fit_mod.check(scene)
+        except Exception as exc:   # the fit is a reading, never a reason the page is not written
+            fitted, text = None, text + "\n  note: the fit was not checked (%s)" % exc
+        if fitted is not None:
+            for issue in fitted["issues"]:
+                issue["hint"] = diagnose_mod.FIT_HINTS.get(issue["code"])
+            report["fit"] = fitted
+            _write(out / "audit.json", json.dumps(report, indent=2) + "\n", force)
+            text += "\n" + fit_mod.report(fitted)
     _write(out / "audit.txt", text + "\n", force)
     if v1:
         _write(out / "geometry.v1.json", json.dumps(scene_mod.to_v1(geometry), separators=(",", ":")) + "\n", force)
