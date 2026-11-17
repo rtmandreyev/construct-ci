@@ -213,6 +213,14 @@ gable, by casting rays along it) and `source-skin` (a surveyed or GIS outline st
 modelled wall or roof over more than 10 m²). A building's build checks its solids (`fit`) every time, and `review`
 adds `sheet-solid.png`: the solid from the front, side, back and top, which the critic sees too.
 
+**From Prague: openings off their axis.** The Old Town Hall's three gable lancets sat 0.80 m off centre, one over
+the gable's edge: their `at` was the gable's middle, but a repeat steps from its first copy. A building's audit now
+warns `repeat-anchor` (a repeated opening group sitting (count - 1) / 2 x step off the middle of what holds it, with
+the corrected `at` to paste), `off-centre-opening` (openings off both the middle and the apex of a gable, dormer or
+arch, or over its edge) and `lopsided-gable` (an extruded gable whose apex is more than 5% of its width off its base
+centre while the openings in it keep to the middle, as the Storch house's traced outline). The vocabulary says, next
+to `repeat`, that `at` is the first copy, with an example.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

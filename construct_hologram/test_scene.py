@@ -511,6 +511,52 @@ class SolidViewWarnings(unittest.TestCase):
         self.assertNotIn(("source-skin", "gis-footprint-roof"), self.codes(s))
 
 
+class OffCentreOpenings(unittest.TestCase):
+    """Openings set off the axis of what holds them (finding 50: the Old Town Hall's gable lancets, the Storch
+    house's lopsided gable)."""
+
+    def house(self, openings, apex=0.0):
+        s = pitched_house(gables=True)
+        s["parts"][-1]["shape"]["profile"] = [[-4, 0], [4, 0], [apex, 3]]   # gable-1, the front one (z 5.8..6.0)
+        s["parts"] += openings
+        return s
+
+    def warnings(self, s):
+        rep = audit.audit(s, scene.compile_scene(s))
+        return {(x["code"], x["part"]): x["message"] for x in rep["warnings"]
+                if x["code"] in ("repeat-anchor", "off-centre-opening", "lopsided-gable")}
+
+    def lancets(self, x):
+        return {"id": "gable-lancet-panes", "role": "detail", "certainty": "inferred", "stage": 2,
+                "shape": {"type": "box", "size": [0.5, 1.4, 0.1]}, "at": [x, 5.9, 6.05],
+                "repeat": {"count": 3, "step": {"at": [1.2, 0, 0]}}}
+
+    def test_a_repeat_set_from_its_middle_is_named_with_the_shift(self):
+        got = self.warnings(self.house([self.lancets(0.0)]))   # `at` meant as the middle of the three
+        self.assertEqual(list(got), [("repeat-anchor", "gable-lancet-panes")])
+        msg = got[("repeat-anchor", "gable-lancet-panes")]
+        self.assertIn("1.20 m off the middle of 'gable-1'", msg)
+        self.assertIn('"at": [-1.2, 5.9, 6.05]', msg)   # the fix, ready to paste
+        self.assertEqual(self.warnings(self.house([self.lancets(-1.2)])), {})   # set from the first copy: centred
+
+    def test_an_opening_off_a_gables_axis_is_named(self):
+        oculus = lambda x: {"id": "gable-oculus", "role": "detail", "certainty": "inferred", "stage": 2,
+                            "shape": {"type": "box", "size": [0.8, 0.8, 0.1]}, "at": [x, 6.6, 6.05]}
+        got = self.warnings(self.house([oculus(2.0)]))
+        self.assertIn(("off-centre-opening", "gable-1"), got)
+        self.assertIn("off its apex", got[("off-centre-opening", "gable-1")])
+        self.assertEqual(self.warnings(self.house([oculus(0.0)])), {})
+        self.assertEqual(self.warnings(self.house([oculus(0.6)], apex=0.6)), {})   # under the apex of its own gable
+
+    def test_a_lopsided_gable_over_centred_openings_is_named(self):
+        oculus = {"id": "gable-oculus", "role": "detail", "certainty": "inferred", "stage": 2,
+                  "shape": {"type": "box", "size": [0.8, 0.8, 0.1]}, "at": [0, 6.6, 6.05]}
+        got = self.warnings(self.house([oculus], apex=0.6))   # the apex 0.6 m (7.5%) off its base's centre
+        self.assertIn(("lopsided-gable", "gable-1"), got)
+        self.assertIn("apex stands 0.60 m off its base", got[("lopsided-gable", "gable-1")])
+        self.assertEqual(self.warnings(self.house([oculus], apex=0.2)), {})   # 2.5%: a traced outline's wobble
+
+
 class BuildFit(unittest.TestCase):
     def test_a_buildings_build_checks_its_solids(self):
         # finding 48: run `fit` by default for architecture; any other object only when asked (check --fit)

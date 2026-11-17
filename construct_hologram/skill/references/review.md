@@ -138,6 +138,8 @@ again.
 | `see-through-by-name`: a wall, a front or a roof drawn clear in the solid view | its id says window, glass or canopy: rename it for what it is (a frame, a facade), or name it in the finish map (a rule naming it wins over its name) |
 | `open-roof`: a pitched sheet whose underside the open air sees sideways | close each gable with a wall (an extruded triangle under the roof), or make the roof one extruded prism |
 | `curve-bulge`: a tube bowed off its own points | its points are spaced unevenly round a bend: add points along the bend, or `"smooth": false` (a tube keeps its corners over 45 degrees) |
+| `repeat-anchor`: a repeated group sitting (count - 1) / 2 x step off the middle of what holds it | `at` is the first copy, not the middle: paste the corrected `at` the message gives |
+| `off-centre-opening` / `lopsided-gable`: openings off a gable's or arch's axis, or a gable whose apex is off its base centre over centred openings | set the openings from the host's axis; make a traced gable outline symmetric if the building is |
 | `source-skin`: a surveyed or GIS outline 0.3 to 3 m outside the modelled wall or roof | keep it as evidence out of the drawing (`context`, or role `ground`), or trim it onto the modelled surface |
 
 Fix, `check`, `review` again, within the tier's review rounds.

@@ -7,6 +7,7 @@ between two boxes is necessary for contact between their parts, so the audit nev
 reports a part as floating when it really touches something.
 """
 
+import json
 import math
 import re
 
@@ -779,6 +780,7 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
                     % (off, off / r, r))
     if not building:
         return
+    _openings(scene, add, warnings)
     geo = geo if geo is not None else _part_geometry(scene)
     rays = _Rays(geo)
     lo, hi = geometry["bounds"]["min"], geometry["bounds"]["max"]
@@ -821,6 +823,118 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
                 "stands as a second skin %.1f to %.1f m outside %r over about %.0f m2 (a surveyed outline over the "
                 "modelled wall or roof: the solid view shows both): keep it as evidence but out of the drawing (role "
                 "\"ground\" or `context`), or trim or move it onto the modelled surface." % (SKIN_GAP[0], SKIN_GAP[1], under, area))
+
+
+OPENING_WORDS = re.compile(r"(?i)window|lancet|pane|glass|door|opening|louvre|louver|slot|sash|oculus|niche|arch")
+OPENING_HOST_MAX = 12.0     # metres: a host wider than this is a whole front, not the gable or bay an opening is set in
+GABLE_WORDS = re.compile(r"(?i)gable|dormer|arch|pediment|lunette|tympan|lancet-head|apse|oriel|bay-head")
+
+
+def _openings(scene, add, warnings):
+    """Openings set off-centre in what holds them (finding 50, Prague's Old Town Hall and Storch house): a repeated
+    group whose `at` was meant as its middle (repeat steps from the FIRST copy), openings off both the middle and the
+    apex of their gable, dormer or arch (or over its edge), and a gable whose apex is off its own base centre while
+    the openings in it keep to the middle. Each host is the narrowest part turned the same way that holds the group's
+    middle in its width and height, within 0.8 m in depth."""
+    parts = [p for p in scene["parts"] if p["shape"]["type"] not in ("points", "marker", "paths", "curve", "terrain")
+             and not p.get("context")]
+    local, world_box = {}, {}
+    for p in parts:
+        try:
+            m = scene_mod._local_mesh(p["shape"], scene_mod._hash_part(scene["seed"], p["id"]))
+        except Exception:   # noqa: BLE001 (a shape the audit cannot mesh is left to the compiler's own message)
+            continue
+        pts = list({v for tr in m.tris for v in tr} or {v for ln in m.lines for v in ln[:2]})
+        if not pts:
+            continue
+        pts = pts[::max(1, len(pts) // 600)]
+        copies = [[xf(v) for v in pts] for xf, *_ in scene_mod._instances(p)]
+        local[p["id"]] = (p, copies)
+        allw = [v for c in copies for v in c]
+        world_box[p["id"]] = ([min(v[k] for v in allw) for k in range(3)], [max(v[k] for v in allw) for k in range(3)])
+
+    def turned(p):
+        return [round(a, 1) for a in (p.get("rotate") or [0, 0, 0])]
+
+    def to_frame(p, pts):   # world points into a part's own turned frame (metres, origin at its `at`)
+        r = scene_mod._rot(p.get("rotate", [0, 0, 0]))
+        at = p.get("at", [0, 0, 0])
+        return [tuple(sum(r[i][k] * (v[i] - at[i]) for i in range(3)) for k in range(3)) for v in pts]
+    found = []
+    for gid, (g, copies) in local.items():
+        rp = g.get("repeat") or {}
+        if not OPENING_WORDS.search(gid + " " + str(g.get("label", ""))):
+            continue
+        if rp and not ("step" in rp and not any((rp["step"].get("rotate") or [0, 0, 0]))):
+            continue
+        if g.get("mirror"):
+            continue
+        L = to_frame(g, [v for c in copies for v in c])
+        gx0, gx1 = min(v[0] for v in L), max(v[0] for v in L)
+        gy0, gy1 = min(v[1] for v in L), max(v[1] for v in L)
+        gz0, gz1 = min(v[2] for v in L), max(v[2] for v in L)
+        gx, gy = (gx0 + gx1) / 2, (gy0 + gy1) / 2
+        wc = [sum(world_box[gid][e][k] for e in (0, 1)) / 2 for k in range(3)]
+        best = None
+        for hid, (h, hcopies) in local.items():
+            if hid == gid or h.get("repeat") or h.get("mirror") or OPENING_WORDS.search(hid) or turned(h) != turned(g):
+                continue
+            lo, hi = world_box[hid]
+            if any(wc[k] < lo[k] - 1.0 or wc[k] > hi[k] + 1.0 for k in range(3)):
+                continue
+            H = to_frame(g, hcopies[0])
+            x0, x1 = min(v[0] for v in H), max(v[0] for v in H)
+            y0, y1 = min(v[1] for v in H), max(v[1] for v in H)
+            z0, z1 = min(v[2] for v in H), max(v[2] for v in H)
+            w = x1 - x0
+            if not (x0 <= gx <= x1 and y0 <= gy <= y1) or z1 < gz0 - 0.8 or z0 > gz1 + 0.8:
+                continue
+            if w <= 0.8 * (gx1 - gx0) or w > OPENING_HOST_MAX or (y1 - y0) < 0.5 * (gy1 - gy0):
+                continue
+            if best is None or w < best["w"]:
+                top = [v[0] for v in H if v[1] > y1 - 0.02]
+                base = [v[0] for v in H if v[1] < y0 + 0.02]
+                best = {"host": hid, "w": w, "x0": x0, "x1": x1, "apex": (min(top) + max(top)) / 2,
+                        "base": (min(base) + max(base)) / 2 if base else (x0 + x1) / 2,
+                        "gable": h["shape"]["type"] == "extrude" and max(top) - min(top) < 0.25 * w,   # it rises to a point
+                        "pointed": bool(GABLE_WORDS.search(hid + " " + str(h.get("label", ""))))}
+        if best is not None:
+            step = rp.get("step", {}).get("at", [0, 0, 0]) if rp else [0, 0, 0]
+            found.append(dict(best, group=gid, count=rp.get("count", 1) if rp else 1, gx0=gx0, gx1=gx1,
+                              step=step, step_len=math.sqrt(sum(a * a for a in step))))
+    by = {}
+    for r in found:
+        by.setdefault(r["host"], []).append(r)
+    for hid, rs in sorted(by.items()):
+        h = rs[0]
+        w, mid = h["w"], (h["x0"] + h["x1"]) / 2
+        g0, g1 = min(r["gx0"] for r in rs), max(r["gx1"] for r in rs)
+        gc = (g0 + g1) / 2
+        off, over = gc - mid, max(0.0, h["x0"] - g0, g1 - h["x1"])
+        tol = max(0.12, 0.06 * w)
+        anchor = next((r for r in rs if r["count"] > 1 and abs(abs(off) - r["step_len"] * (r["count"] - 1) / 2) < 0.05), None)
+        if anchor is not None and (abs(off) > tol or over > 0.15):
+            g = local[anchor["group"]][0]
+            half = [a * (anchor["count"] - 1) / 2 for a in anchor["step"]]
+            moved = [round(g.get("at", [0, 0, 0])[k] - half[k], 4) for k in range(3)]
+            add(warnings, "repeat-anchor", anchor["group"],
+                "its %d copies sit %.2f m off the middle of %r%s: `at` looks meant as the group's centre, but a repeat "
+                "steps from the FIRST copy. Shift `at` back by half the run, (count-1)/2 x step: \"at\": %s."
+                % (anchor["count"], abs(off), hid, " and overhang its edge by %.2f m" % over if over > 0.02 else "",
+                   json.dumps(moved)))
+            continue
+        dev = min(abs(off), abs(gc - h["apex"]))   # centred on the middle, or under the apex, is fine
+        if (h["gable"] or h["pointed"]) and (dev > tol or over > 0.15):   # a gable, a dormer, an arch: set from its axis
+            add(warnings, "off-centre-opening", hid,
+                "holds %s off its middle by %.2f m and off its apex by %.2f m (it is %.2f m wide)%s: set them from the "
+                "host's axis (its middle, or the apex for a gable)." % (", ".join(sorted({r["group"] for r in rs})),
+                    abs(off), abs(gc - h["apex"]), w, ", overhanging its edge by %.2f m" % over if over > 0.15 else ""))
+        elif h["gable"] and abs(h["apex"] - h["base"]) > 0.05 * w and abs(off) <= tol:
+            add(warnings, "lopsided-gable", hid,
+                "is a gable whose apex stands %.2f m off its base's centre (%.0f%% of its %.2f m width) while the "
+                "openings in it (%s) keep to the middle: a traced outline off its axis? Make the outline symmetric, or "
+                "set the openings under the apex if the building is." % (abs(h["apex"] - h["base"]),
+                    100 * abs(h["apex"] - h["base"]) / w, w, ", ".join(sorted({r["group"] for r in rs}))))
 
 
 def _largest_face(gpart):
