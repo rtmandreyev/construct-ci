@@ -114,8 +114,10 @@ construct build yard/world.json --out yard/build
 
 `--construct` takes a scene, a world.json (a world placed whole) or a folder holding one. A building (category
 architecture) is placed, or refreshed, only with its solid view answered: every solid-view or opening warning fixed
-(`construct check` gives each one's fix), or given a reason in `defects.md` beside its scene (`- <part id>:
-<reason>`); otherwise `place` refuses and names what is open. `--period-map
+(`construct check` gives each one's fix), or given a reason in `defects.md` beside its scene (one line per
+warning, `- <part id> (<code>): <reason>`); otherwise `place` refuses and names each open warning, its part and its
+fix. The owner (only the owner: an agent never does this on its own) can override it in words,
+`--accept-open-warnings "<why>"`, kept in the world's `authoring.accepted_open_warnings`. `--period-map
 THEN=c540bc` says which of a member's own periods shows in a world period (left out: the same id, then the same
 kind, then the nearest date). `--json` prints the result for a program.
 

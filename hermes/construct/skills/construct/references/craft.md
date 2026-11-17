@@ -165,6 +165,9 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
 - **Name a part for what it is.** The solid view takes a part whose id says window, glass or canopy for glass: a
   wall or a frame named so is drawn see-through (`see-through-by-name`). Mullions, lintels, reveals and facades are
   never glass by name; a finish-map rule naming a part wins over its name.
+- **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
+  <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
+  override, in their words: never use it on your own.
 - **Pipes and ridges with corners stay straight between them.** A tube is smoothed only between corners sharper than
   45 degrees; points spaced unevenly round a bend still swing past them (`curve-bulge`): add points, or
   `"smooth": false`.

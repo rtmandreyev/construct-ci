@@ -235,7 +235,10 @@ to `repeat`, that `at` is the first copy, with an example.
 - **The gate.** A round that scores every criterion at 3 is not a quality stop while a solid-view or opening
   warning is open on the judged version without a reason in `defects.md` beside the run (`- <part id>: <reason>`,
   as the fit check's defects); `rounds record`, `status` and `report` say which. A building is placed (or
-  refreshed) in a world only on the same terms.
+  refreshed) in a world only on the same terms. A refusal names each open warning, its part and its fix; a reason
+  clears one warning (`- <part id> (<code>): <reason>`, or the part alone when it has only one); the owner can
+  override a placement in words (`--accept-open-warnings "<why>"`, kept in the world's authoring), which an agent
+  never does on its own.
 - **The critic sees it.** Every round's packet (and the compact packet's sheet) carries the solid view from the
   front, side, back and top, and a close-up of each part the audit flags (up to four), the part coloured magenta, with
   what was measured; the rubric's `density` now names rendering glitches in the solid view.

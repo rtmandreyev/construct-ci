@@ -965,16 +965,18 @@ def _openings(scene, add, warnings):
 
 
 def read_reasons(path):
-    """A builder's reasons a warning stays: `- <part id>: <reason>` lines (defects.md); {part id: reason}."""
+    """A builder's reasons a warning stays (defects.md): `- <part id>: <reason>`, or `- <part id> (<code>): <reason>`
+    for one of several warnings on a part. {"part" or "part (code)": reason}."""
     out = {}
     try:
         text = Path(path).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return out
     for line in text.splitlines():
-        m = re.match(r"^\s*[-*]\s*`?([^`:\s][^`:]*?)`?\s*:\s*(\S.*)$", line)
+        m = re.match(r"^\s*[-*]\s*`?([^`:\s(][^`:(]*?)`?\s*(?:\(\s*`?([a-z-]+)`?\s*\))?\s*:\s*(\S.*)$", line)
         if m:
-            out[m.group(1).strip()] = m.group(2).strip()
+            key = m.group(1).strip() + (" (%s)" % m.group(2) if m.group(2) else "")
+            out[key] = m.group(3).strip()
     return out
 
 
@@ -985,16 +987,25 @@ def open_solid_view(scene, reasons=None, geometry=None):
     if scene.get("format") not in scene_mod.FORMATS:
         return []
     rep = audit(scene, geometry if geometry is not None else scene_mod.compile_scene(scene))
-    return [w for w in rep["warnings"] if w["code"] in SOLID_VIEW_CODES and w.get("part") not in reasons]
+    rows = [w for w in rep["warnings"] if w["code"] in SOLID_VIEW_CODES]
+    per_part = {}
+    for w in rows:
+        per_part[w.get("part")] = per_part.get(w.get("part"), 0) + 1
+    # a reason clears one warning: `part (code)`, or `part` alone when that part has only the one
+    return [w for w in rows if "%s (%s)" % (w.get("part"), w["code"]) not in reasons
+            and not (w.get("part") in reasons and per_part[w.get("part")] == 1)]
 
 
 def gate_text(rows, where):
-    """The plain sentence a refusal gives: what is open, and how to close it."""
-    names = "; ".join("%s (%s)" % (w["part"], w["code"]) for w in rows[:12]) + (
-        "; and %d more" % (len(rows) - 12) if len(rows) > 12 else "")
-    return ("%d solid-view warning%s open without a reason: %s. Fix each (`construct check` gives the fix), or say why "
-            "it stays in %s, one `- <part id>: <reason>` line each" % (len(rows), "" if len(rows) == 1 else "s", names,
-                                                                        where))
+    """The plain text a refusal gives: each open warning with its part and its fix, and how to give a reason."""
+    def fix(w):
+        f = w.get("fix")
+        return json.dumps(f, separators=(", ", ": "))[:140] if f is not None else "see `construct check`"
+    lines = "; ".join("%s (%s), fix: %s" % (w["part"], w["code"], fix(w)) for w in rows[:12]) + (
+        "; and %d more (`construct check` lists them)" % (len(rows) - 12) if len(rows) > 12 else "")
+    return ("%d solid-view warning%s open without a reason: %s. Fix each, or say why it stays in %s: one line per "
+            "warning, `- <part id> (<code>): <reason>` (`- <part id>: <reason>` when the part has only the one)"
+            % (len(rows), "" if len(rows) == 1 else "s", lines, where))
 
 
 def reference_cover(scene, reach=SKIN_GAP[1]):

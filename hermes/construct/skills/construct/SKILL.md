@@ -160,7 +160,9 @@ show what each step makes, and wait for the user between steps.
    **Masterpiece, timeboxed and unbounded run judged rounds** ([rounds](references/rounds.md)), all through
    `construct_command`: `rounds start scene.json --mode masterpiece`; each round at most 4 ledger items, each
    edit tagged (`rounds change D3 "..."`); before each packet, a solid-view self-check (`construct_review`, the solid
-   from every side; answer each solid-view warning `construct_check` lists); `rounds packet --reference side=... --request "..."` (both kept for
+   from every side; answer each solid-view warning `construct_check` lists: fix it, or give a reason in
+   defects.md, `- <part id> (<code>): <reason>`; never use `--accept-open-warnings` yourself: it is the
+   owner's override); `rounds packet --reference side=... --request "..."` (both kept for
    later packets; a long request: `--request-file`); ONE delegated critic a round (a fresh subagent given the
    packet folder and nothing else; it returns its JSON in its reply, or writes inside the project, never outside
    it, and you save it as `answer.json`); `rounds record answer.json` (`--dry-run` checks it first; an answer whose

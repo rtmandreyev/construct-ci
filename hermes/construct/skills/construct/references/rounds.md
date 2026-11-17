@@ -45,7 +45,8 @@ step:
    `sheet-solid.png` (front, side, back, top) and `solid.png`. Answer every solid-view or opening warning
    `check` lists (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`, `repeat-anchor`,
    `off-centre-opening`, `lopsided-gable`; each says what it measured and the fix) by fixing it, or, if it is
-   meant, by a line in `defects.md` beside the run: `- <part id>: <reason>`. A quality stop waits for every one.
+   meant, by a line in `defects.md` beside the run: `- <part id> (<code>): <reason>`. A quality stop waits for
+   every one.
    Then `construct rounds packet --reference side=side.jpg
    --reference top=top.jpg ...`. That checks the scene in to `checkpoints/round-NN/` (with
    its artwork, so the critic sees the signs and covers) and writes one packet to
@@ -155,8 +156,9 @@ At the first of:
 - every criterion at 3, **confirmed by a critic of another model family** (below), and **nothing open in the solid
   view**: while any solid-view or opening warning (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`,
   `repeat-anchor`, `off-centre-opening`, `lopsided-gable`) is open on the judged version without a reason in
-  `defects.md` beside the run (one `- <part id>: <reason>` line each), the round is not a quality stop: `rounds
-  record`, `rounds status` and `rounds report` say which, and the run goes on;
+  `defects.md` beside the run (one line per warning: `- <part id> (<code>): <reason>`, or `- <part id>: <reason>`
+  when the part has only the one), the round is not a quality stop: `rounds record`, `rounds status` and `rounds
+  report` say which, with each warning's fix, and the run goes on;
 - **masterpiece only:** 12 rounds (a default cap: in the author's own blind comparisons, on two
   subjects, no visible gain showed after about 12 rounds);
 - **masterpiece only:** 2 hours of **active time**: the author's time from `start` or `record` to the

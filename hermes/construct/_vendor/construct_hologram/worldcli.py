@@ -123,9 +123,10 @@ def _kind(dest):
     return None
 
 
-def _accepted(scene):
+def _accepted(scene, accept=None, log=None):
     """A building comes into a world only with its solid view answered (finding 51): every solid-view or opening
-    warning fixed, or given a reason in defects.md beside it. Raises WorldCliError with what is open."""
+    warning fixed, or given a reason in defects.md beside it. Raises WorldCliError with what is open, unless the
+    owner overrides it (`accept`: their reason, kept in the world's authoring.accepted_open_warnings via `log`)."""
     from . import audit, studio
     if Path(scene).name == "world.json":
         return
@@ -136,12 +137,16 @@ def _accepted(scene):
     if (doc.get("subject") or {}).get("category") != "architecture":
         return
     rows = audit.open_solid_view(doc, audit.read_reasons(Path(scene).parent / "defects.md"))
+    if rows and accept:
+        log.append({"construct": Path(scene).parent.name or str(scene), "warnings": ["%s %s" % (w["code"], w["part"])
+                    for w in rows], "why": accept, "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
+        return
     if rows:
         raise WorldCliError("%s is not placed: %s." % (Path(scene).parent.name or scene,
                                                       audit.gate_text(rows, "defects.md beside its scene")))
 
 
-def _bring(folder, name):
+def _bring(folder, name, accept=None, log=None):
     """Copy a construct into the world (constructs/<key>/), once per source; the placement's `construct` path."""
     key, scene, maps = _source(name)
     origin = str(scene.resolve())
@@ -154,7 +159,7 @@ def _bring(folder, name):
         if rec and rec.get("origin") == origin and _kind(dest):
             return "constructs/%s/%s" % (key, _kind(dest))
         key, n = "%s-%d" % (base, n), n + 1
-    _accepted(scene)
+    _accepted(scene, accept, log)
     _copy_in(dest, scene, maps)
     _write_json(dest / SOURCE, {"construct": name, "origin": origin, "copied": time.strftime("%Y-%m-%dT%H:%M:%S")})
     return "constructs/%s/%s" % (key, _kind(dest))
@@ -305,6 +310,14 @@ def run(args):
     """One world operation; the result as a dict (what the command line prints)."""
     op = args.op
     folder = Path(args.folder).expanduser()
+    accept = getattr(args, "accept_open_warnings", None)   # the owner's override, never an agent's own choice
+    if accept is not None and len(accept.strip()) < 8:
+        raise WorldCliError("--accept-open-warnings takes the owner's reason, in words")
+    log = []
+
+    def logged(doc):
+        if log:
+            doc.setdefault("authoring", {}).setdefault("accepted_open_warnings", []).extend(log)
     if op == "new":
         if (folder / "world.json").exists():
             raise WorldCliError("%s already holds a world.json; change it with place, move or remove" % folder)
@@ -321,9 +334,10 @@ def run(args):
         _record(doc, _json_arg(args.approach, "--approach"), _json_arg(args.sources, "--sources"))
         made = not (folder / "constructs").exists()
         try:
-            rel = _bring(folder, args.construct[0])
+            rel = _bring(folder, args.construct[0], accept, log)
             pid = args.id or _source(args.construct[0])[0][:40]
             doc["placements"].append(_fields(args, {"id": pid, "construct": rel}))
+            logged(doc)
             res = _save(folder / "world.json", doc, folder, "new", pid, surfaces_of=pid)
         except Exception:
             if made:
@@ -363,7 +377,11 @@ def run(args):
         return dict(res, approach=(doc.get("authoring") or {}).get("approach"),
                     sources=[x["id"] for x in doc.get("sources", [])])
     if op == "refresh":
-        return _refresh(path, folder, doc, args.id)
+        res = _refresh(path, folder, doc, args.id, accept, log)
+        if log:
+            logged(doc)
+            _save(path, doc, folder, "refresh", args.id or "")
+        return res
     pid = args.id
     if op == "place":
         if args.batch:
@@ -380,7 +398,7 @@ def run(args):
             name = one.get("construct")
             if not isinstance(name, str):
                 raise WorldCliError("each placement names its construct (a scene's path)")
-            rel = _bring(folder, name)
+            rel = _bring(folder, name, accept, log)
             p = {k: v for k, v in one.items() if k != "construct"}
             p["id"] = _unique(doc, p.get("id") or (args.id if args.id and len(many) == 1 else _source(name)[0][:40]))
             p["construct"] = rel
@@ -388,6 +406,7 @@ def run(args):
                 _fields(args, p)
             doc["placements"].append(p)
             added.append(p["id"])
+        logged(doc)
         pid = ", ".join(added)
     elif op == "view":
         vid = args.id or (_slug(args.label) if args.label else None)
@@ -427,7 +446,7 @@ def run(args):
     return dict(res, changed=pid, undo="construct world undo %s" % folder)
 
 
-def _refresh(path, folder, doc, pid=None):
+def _refresh(path, folder, doc, pid=None, accept=None, log=None):
     """Re-copy the placed constructs (one placement's, or all) from where they were copied from; on a failed check
     the copies go back as they were."""
     placements = doc["placements"]
@@ -454,7 +473,7 @@ def _refresh(path, folder, doc, pid=None):
             except WorldCliError as exc:
                 skipped.append({"construct": key, "placements": ids, "why": str(exc)})
                 continue
-            _accepted(scene)
+            _accepted(scene, accept, log)
             kind = _kind(dest)
             before = (dest / kind).read_bytes() if kind else None
             shutil.move(str(dest), str(stash / key))
@@ -494,6 +513,9 @@ def add_parser(sub):
     p.add_argument("--on", help="the placement (or placement/part) it stands on; '' to stand it on the ground")
     p.add_argument("--floating", choices=("true", "false"), help="it hovers on purpose")
     p.add_argument("--note", help="a note kept with the placement")
+    p.add_argument("--accept-open-warnings", metavar="WHY",
+                   help="new, place, refresh: the OWNER's override of the solid-view gate, in words, kept in the "
+                        "world's authoring.accepted_open_warnings; an agent never uses it on its own")
     p.add_argument("--label", help="a placement's label, or a view's button")
     p.add_argument("--period-map", action="append", metavar="WORLD=MEMBER",
                    help="which of the member's own periods shows in a world period (repeat per period); left out, "

@@ -727,6 +727,55 @@ class ReleaseSweep(unittest.TestCase):
             self.assertIn("curve-bulge neptune-arm", out.getvalue())
 
 
+class SolidViewGateReasons(unittest.TestCase):
+    """The gate's terms (finding 51): a refusal names each warning, its part and its fix and the reason line; a
+    reason clears that one warning only; the owner's override is explicit and kept in the world."""
+
+    def house(self):
+        s = pitched_house()   # open gables: open-roof on both sheets
+        s["parts"][1]["id"] = "window-roof-north"   # and drawn see-through by its name: two warnings on one part
+        return s
+
+    def test_a_reason_clears_one_warning(self):
+        s = self.house()
+        both = {(w["code"], w["part"]) for w in audit.open_solid_view(s)}
+        self.assertIn(("open-roof", "window-roof-north"), both)
+        self.assertIn(("see-through-by-name", "window-roof-north"), both)
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d, "defects.md")
+            f.write_text("- window-roof-north: an open loggia\n- roof-south: an open loggia\n")
+            left = {(w["code"], w["part"]) for w in audit.open_solid_view(s, audit.read_reasons(f))}
+            self.assertEqual(left, {("open-roof", "window-roof-north"), ("see-through-by-name", "window-roof-north")})
+            f.write_text("- window-roof-north (open-roof): an open loggia\n- `roof-south`: an open loggia\n")
+            left = {(w["code"], w["part"]) for w in audit.open_solid_view(s, audit.read_reasons(f))}
+            self.assertEqual(left, {("see-through-by-name", "window-roof-north")})
+            text = audit.gate_text(audit.open_solid_view(s, audit.read_reasons(f)), "defects.md")
+            self.assertIn("window-roof-north (see-through-by-name), fix:", text)
+            self.assertIn('"rename": true', text)
+            self.assertIn("`- <part id> (<code>): <reason>`", text)
+
+    def test_the_owners_override_is_explicit_and_kept(self):
+        import contextlib
+        import io
+        from construct_hologram.__main__ import main as cli_main
+        with tempfile.TemporaryDirectory() as d:
+            house = Path(d, "house")
+            house.mkdir()
+            (house / "scene.json").write_text(json.dumps(self.house()))
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                code = cli_main(["world", "new", str(Path(d, "w")), "--title", "Street", "--construct", str(house)])
+            self.assertNotEqual(code, 0)
+            self.assertIn("fix:", err.getvalue())
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = cli_main(["world", "new", str(Path(d, "w")), "--title", "Street", "--construct", str(house),
+                                 "--accept-open-warnings", "the owner: shown as drafted for the market preview"])
+            self.assertEqual(code, 0)
+            kept = json.loads(Path(d, "w", "world.json").read_text())["authoring"]["accepted_open_warnings"]
+            self.assertEqual(kept[0]["why"], "the owner: shown as drafted for the market preview")
+            self.assertIn("open-roof roof-south", kept[0]["warnings"])
+
+
 class ReferenceParts(unittest.TestCase):
     """Survey or GIS geometry kept as evidence (finding 51): `"reference": true` is drawn as a faint line in the
     hologram, and left out of the solid view and exports once the modelled parts cover it."""
