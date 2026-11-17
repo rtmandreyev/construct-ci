@@ -100,7 +100,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
 | FreeCAD and STEP: named solids with joints (needs FreeCAD) | `freecad scene.json --out model.FCStd --step model.step` |
 | the evidence board: what a construct, world or dossier stands on (sources, facts as dimensions, then and now, photographs, licences, the check), one page; it fetches nothing | `board <project folder> --out board.html`; `board <project> --remove-images` (ask first) |
 | a world: whole constructs placed together (checked at each change, undoable) | `world new yard --title T --construct house.json`, `world place yard --construct chair.json --on house/floor --at 1,0,2`, `world move\|remove\|list\|view\|record\|refresh\|undo yard ...`, then `build yard/world.json --out out` |
-| hand a construct or a world to another agent or harness; take one up; a budget (only when the user sets one) | `pack yard --out yard.zip` (`--attach notes.md`), `resume yard.zip --into DIR`, `budget yard --rounds 40` |
+| hand a construct or a world to another agent or harness; take one up; a budget (only when the user sets one) | `pack yard --out yard.zip` (`--attach notes.md`; a world's members not placed yet: `world record yard --members a,b`, or `--with a --with-glob 'yard-*'`), `resume yard.zip --into DIR`, `budget yard --rounds 40` |
 | a model kit: plates, a booklet, the steps in 3D | `kit scene.json --size 200 --printer desktop --materials map.json --out kit/` (`--plan`, `--only 12`, `--critic`) |
 
 ## Procedure
@@ -248,7 +248,9 @@ Work moves between agents, providers and harnesses as a pack (`docs/PORTABLE.md`
 `resume pack.zip --into DIR` checks every file and restores it (a world's members beside it); read its
 `HANDOFF.md`; then `rounds status --dir <folder>` for each run before anything else, and do the next action it names.
 A run that was going on resumes paused, never finished: carry on from its step, never redo a recorded round. To hand
-yours on: `pack <folder> --out X.zip` (it only reads; `--attach` notes ride along, never interpreted). A budget
+yours on: `pack <folder> --out X.zip` (it only reads; `--attach` notes ride along, never interpreted). A world's
+members built for it and not placed yet come only when the world plans them (`world record <world> --members a,b`)
+or you name them (`--with`, `--with-glob`); read the pack's WARNING for related projects left out. A budget
 (`budget <folder> --rounds N`, tokens only with usage on) is set only when the user asks; at it the run pauses, and
 only the user raises it.
 

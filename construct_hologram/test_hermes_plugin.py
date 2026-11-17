@@ -1125,6 +1125,31 @@ class Plugin(unittest.TestCase):
         self.assertIn("error", self.call("construct_command", {"argv": ["resume", "/etc/hosts"]}))
         self.assertEqual(len(self.ctx.tools), 13)   # no new tool
 
+    def test_a_worlds_unplaced_members_travel_with_it(self):
+        """A world plans members not placed yet (op record, members): its pack carries them; --with names more; a
+        project that looks related but is not named is warned about, never packed silently."""
+        w = self.until_done(self.call("construct_world", {"op": "new", "title": "Planned street", "construct": "garden-shed"}))
+        self.assertTrue(w.get("success"), w)
+        one = self.call("construct_start", {"example": "garden-shed", "title": "Planned street bd3 one"})
+        two = self.call("construct_start", {"example": "garden-shed", "title": "Planned street bd3 two"})
+        r = self.call("construct_world", {"op": "record", "world": w["project"], "members": [one["project"]]})
+        self.assertNotIn("error", r)
+        self.assertIn("error", self.call("construct_world", {"op": "record", "world": w["project"], "members": "x"}))
+        k = self.until_done(self.call("construct_command", {"argv": ["pack", "--no-audit"], "project": w["project"]}))
+        self.assertEqual(k.get("exit"), 0, k)
+        self.assertIn("WARNING: 1 project", k["output"])
+        self.assertIn(two["project"], k["output"])
+        pack = sorted((self.data / "packs").glob("%s-*.zip" % w["project"]))[-1]
+        with zipfile.ZipFile(pack) as z:
+            got = {m["key"]: m for m in json.loads(z.read("manifest.json"))["members"]}
+        self.assertFalse(got[one["project"]]["placed"])
+        self.assertNotIn(two["project"], got)
+        k = self.until_done(self.call("construct_command", {"argv": ["pack", "--no-audit", "--with", two["project"]],
+                                                            "project": w["project"]}))
+        self.assertEqual(k.get("exit"), 0, k)
+        self.assertNotIn("WARNING", k["output"])
+        self.assertIn("not placed yet, packed with it: 2", k["output"])
+
     def test_world_copies_are_named_by_their_source_and_refresh(self):
         a = self.call("construct_start", {"example": "braun-sk4-knob", "title": "Knob A"})
         b = self.call("construct_start", {"example": "braun-sk4-knob", "title": "Knob B"})

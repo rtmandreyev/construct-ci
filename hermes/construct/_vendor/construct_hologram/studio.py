@@ -819,6 +819,11 @@ def add_commands(sub):
     p.add_argument("--out", help="the pack: a .zip, or a folder (default: <name>.construct-pack.zip here)")
     p.add_argument("--attach", action="append", default=[], metavar="NOTES",
                    help="a free-form note to carry along as it is (a coordinator's state file); repeatable")
+    p.add_argument("--with", dest="with_projects", action="append", default=[], metavar="PROJECT",
+                   help="a world: a member built for it and not placed yet (a project beside the world, or a path); "
+                        "repeatable. The world's own plan (world record --members) comes without asking")
+    p.add_argument("--with-glob", action="append", default=[], metavar="PATTERN",
+                   help="a world: every project beside it whose name matches ('prague-christmas-2023-*'); repeatable")
     p.add_argument("--no-audit", action="store_true", help="leave each member's audit out of the manifest (faster)")
     p.add_argument("--json", action="store_true", help="print the manifest")
     p = sub.add_parser("resume", help="restore a pack: checksums verified, a newer engine's refused, an older one's "
@@ -999,7 +1004,8 @@ def run(args):
             from . import portable
             try:
                 if args.command == "pack":
-                    man = portable.pack(args.folder, args.out, args.attach, audit_it=not args.no_audit)
+                    man = portable.pack(args.folder, args.out, args.attach, audit_it=not args.no_audit,
+                                        with_=args.with_projects, with_glob=args.with_glob)
                     sys.stdout.write(json.dumps(man, indent=1, ensure_ascii=False) + "\n" if args.json
                                      else portable.pack_text(man))
                 else:

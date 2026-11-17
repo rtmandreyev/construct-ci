@@ -326,7 +326,9 @@ fix every `overlap`, `collides`, `blocks` and `unsupported` warning with `world 
 
 ## Resume someone else's work (pack, resume, budget)
 Work moves between agents, providers and harnesses as a pack: `construct pack <project|world> --out X.zip`
-(`--attach` a coordinator's notes: carried, never interpreted). To take one up: `construct resume X.zip --into DIR`,
+(`--attach` a coordinator's notes: carried, never interpreted; a world's members not placed yet come when the world
+plans them, `construct world record <world> --members a,b`, or with `--with`/`--with-glob`; heed the WARNING naming
+related projects left out). To take one up: `construct resume X.zip --into DIR`,
 then read its `HANDOFF.md`, then `construct rounds status --dir <folder>` for each run before anything else, and do
 the next action it names. A run that was going on resumes paused, never finished: carry on from its step, never
 redo a recorded round, never record a stop for it. A budget (`construct budget <folder> --rounds N`, tokens only with

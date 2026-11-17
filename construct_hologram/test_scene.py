@@ -1766,6 +1766,10 @@ class McpV2(unittest.TestCase):
             self.assertIn("paused", res[0]["structuredContent"]["output"])
             self.assertTrue(Path(e, "house", "state.json").is_file() and Path(e, "house", "budget.json").is_file())
             self.assertIn("outside the output folder", res[1]["structuredContent"]["error"])
+            # a world's member not placed yet comes when named; a name with a path is refused
+            out = self.session([("construct_rounds", {"action": "pack", "project": "house", "with_projects": ["../x"]})],
+                               workdir=d)
+            self.assertIn("names beside the project", out[0]["result"]["structuredContent"]["error"])
 
     def test_limits_for_hosts(self):
         out = self.session([("construct_limits", {}),

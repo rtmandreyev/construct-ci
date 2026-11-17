@@ -327,5 +327,79 @@ class Worlds(unittest.TestCase):
             self.assertIn("the world street's budget of 2 rounds is spent", e["paused"])
 
 
+    def test_unplaced_members_come_when_named_or_planned_and_related_ones_are_never_silent(self):
+        """A world's members built for it but not placed yet (placeholders stand in): packed with it when the world
+        plans them (authoring.members) or the pack names them (--with, --with-glob); projects that look related but
+        are not named are listed in a warning, never taken in silently; resume restores them beside the world."""
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            root = d / "projects"
+            a, ha = _project(root, "house-a")
+            one, h1 = _project(root, "old-town-bd3-one")
+            _project(root, "old-town-bd3-two")
+            _project(root, "old-town-bd3-three")
+            tower, _ = _project(root, "tower-x")
+            (tower / "project.json").write_text(json.dumps({"slug": "tower-x", "scene": "scene.json",
+                                                            "for_world": "Old Town Square"}))
+            _project(root, "kitchen-chair")
+            rounds.start(str(one / "scene.json"), "masterpiece", one)
+            _one_round(one, h1, 1)
+            w = root / "old-town-square"
+            self.assertEqual(_cli("world", "new", str(w), "--title", "Old Town Square", "--construct", str(a))[0], 0)
+            # nothing named: the related ones are listed, none packed
+            code, said = _cli("pack", str(w), "--out", str(d / "p1.zip"), "--no-audit")
+            self.assertEqual(code, 0, said)
+            self.assertIn("WARNING: 4 projects beside the world look related", said)
+            for name in ("old-town-bd3-one", "old-town-bd3-two", "old-town-bd3-three", "tower-x"):
+                self.assertIn(name, said)
+            self.assertNotIn("kitchen-chair", said)
+            with zipfile.ZipFile(d / "p1.zip") as z:
+                self.assertFalse([n for n in z.namelist() if n.startswith("members/old-town")])
+                self.assertIn("Not in this pack, though they look related", z.read("HANDOFF.md").decode())
+            # the world's own plan: carried without asking
+            self.assertEqual(_cli("world", "record", str(w), "--members", "old-town-bd3-one")[0], 0)
+            self.assertEqual(json.loads((w / "world.json").read_text())["authoring"]["members"], ["old-town-bd3-one"])
+            self.assertEqual(budget.spent(w)["rounds"], 1)   # a planned member's rounds count toward the world
+            man = portable.pack(w, d / "p2.zip", audit_it=False)
+            got = {m["key"]: m for m in man["members"]}
+            self.assertEqual((got["old-town-bd3-one"]["placed"], got["old-town-bd3-one"]["status"]), (False, "in progress"))
+            self.assertIn("authoring.members", got["old-town-bd3-one"]["planned_by"])
+            self.assertIn("not placed yet", got["old-town-bd3-one"]["next"])
+            self.assertEqual(len(man["related_left_out"]), 3)
+            # named at packing: every one, nothing left to warn about
+            code, said = _cli("pack", str(w), "--out", str(d / "p3.zip"), "--with-glob", "old-town-bd3-*",
+                              "--with", "tower-x")
+            self.assertEqual(code, 0, said)
+            self.assertNotIn("WARNING", said)
+            self.assertIn("not placed yet, packed with it: 4", said)
+            with zipfile.ZipFile(d / "p3.zip") as z:
+                man = json.loads(z.read("manifest.json"))
+                handoff = z.read("HANDOFF.md").decode()
+            self.assertEqual(sorted(m["key"] for m in man["members"] if not m["placed"]),
+                             ["old-town-bd3-one", "old-town-bd3-three", "old-town-bd3-two", "tower-x"])
+            self.assertIn("| in progress, not placed yet |", handoff)
+            self.assertIn("Not placed yet (a member by", handoff)
+            rep = portable.resume(d / "p3.zip", d / "dst")
+            dst = (d / "dst").resolve()
+            self.assertEqual(sorted(p.name for p in dst.iterdir()),
+                             ["house-a", "old-town-bd3-one", "old-town-bd3-three", "old-town-bd3-two", "old-town-square",
+                              "tower-x"])
+            self.assertEqual(_tree(dst / "old-town-bd3-two"), _tree(root / "old-town-bd3-two"))
+            start = {r["what"]: r for r in rep["start"]}
+            self.assertEqual(start["Old Town Bd3 One"]["status"], "paused")
+            self.assertIn(str(dst / "old-town-bd3-two"), start["Old Town Bd3 Two"]["next"])
+            # refused: a name that is no project, a pattern matching nothing, --with on a construct
+            for argv in (["--with", "nowhere"], ["--with-glob", "nothing-*"]):
+                code, said = _cli("pack", str(w), "--out", str(d / "x.zip"), *argv)
+                self.assertNotEqual(code, 0, argv)
+            with self.assertRaises(portable.PackError):
+                portable.plan(a, with_=["tower-x"])
+            # a world's plan that is not a list of names is refused by the world's own check
+            from . import world as world_mod
+            doc = json.loads((w / "world.json").read_text())
+            doc["authoring"]["members"] = "old-town-bd3-one"
+            self.assertTrue(any("authoring.members" in e for e in world_mod.validate(doc)))
+
+
 if __name__ == "__main__":
     unittest.main()

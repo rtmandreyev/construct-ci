@@ -15,12 +15,24 @@ construct budget prague-square --rounds 60
 `--out X.zip` writes a zip, `--out DIR` a folder (default: `<name>.construct-pack.zip` in the current folder).
 Packing only reads: nothing in the source changes, and a pack is never written inside what it packs.
 
+**A world's members not placed yet.** A world's pack holds its placed members' projects. Members built for it and
+not placed yet (a placeholder stands in) come too when the world plans them, `construct world record <world>
+--members a,b` (kept as `authoring.members`; the world's budget counts them), or when the pack names them:
+`--with NAME` (a project beside the world, or a path; repeatable) and `--with-glob 'prague-christmas-2023-*'`. They
+are packed beside the world as `members/<name>/`, show in HANDOFF.md as "not placed yet" with their own state, and
+resume restores them beside the world like the placed ones.
+
+**Nothing related is left out silently.** A project beside the world that looks like part of it (its name shares
+the world's first two words or more, or its project.json records it as built for this world) but is not in the pack
+is named in a WARNING when packing, and in HANDOFF.md under "Not in this pack, though they look related". It is
+never taken in without being named.
+
 | in the pack | what it is |
 |---|---|
 | `manifest.json` | the pack's format and version; the engine's version, commit and contract; a sha256, size and time for every file; the state of the project and, for a world, of each member; the sources with their rights; the decisions recorded; the budget; the usage so far; the attachments; what was left out |
 | `HANDOFF.md` | written for whoever resumes, human or model: how to resume, where each run stands, the next action for each, open warnings and ledger items, sources and rights, decisions, usage, attachments |
 | `project/` | the project's (or the world's) folder as it is |
-| `members/<name>/` | a world: each member's own project, where its rounds ran (the world's `constructs/` holds only copies) |
+| `members/<name>/` | a world: each member's own project, where its rounds ran (the world's `constructs/` holds only copies); and the members not placed yet that the world plans or the pack names |
 | `attachments/` | notes given with `--attach` |
 
 **Each member's state** (also the project's own): rounds recorded, the best round and its scores, the run's step and
@@ -93,5 +105,5 @@ run; Hermes Desktop's metrics show it too.
 | | pack | resume | budget |
 |---|---|---|---|
 | command line | `construct pack` | `construct resume` | `construct budget` |
-| MCP | `construct_rounds` action `pack` (written to `packs/` in the output folder) | action `resume` with `pack` | action `budget` with `budget_rounds` / `budget_tokens` / `clear_budget` |
-| Hermes | `construct_command` `["pack"]` (written to the plugin's data folder) | `["resume", "<pack>"]` (restored as projects) | `["budget", "--rounds", "N"]` |
+| MCP | `construct_rounds` action `pack` (a world's planned members come with it) (written to `packs/` in the output folder) | action `resume` with `pack` | action `budget` with `budget_rounds` / `budget_tokens` / `clear_budget` |
+| Hermes | `construct_command` `["pack"]` (written to the plugin's data folder; `--with`, `--with-glob`; `construct_world` record `members` plans them) | `["resume", "<pack>"]` (restored as projects) | `["budget", "--rounds", "N"]` |

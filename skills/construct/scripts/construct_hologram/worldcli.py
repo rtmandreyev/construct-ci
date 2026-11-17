@@ -282,7 +282,26 @@ def _save(path, doc, folder, op, placement, surfaces_of=None):
     return res
 
 
-def _record(doc, approach=None, sources=None):
+def _members_arg(text):
+    """--members: a JSON list, a JSON file, or names separated by commas."""
+    if text is None:
+        return None
+    t = text.strip()
+    got = _json_arg(t, "--members") if t.startswith("[") or (t.endswith(".json") and Path(t).expanduser().is_file()) \
+        else [x.strip() for x in t.split(",") if x.strip()]
+    if not isinstance(got, list) or not all(isinstance(x, str) and x.strip() for x in got):
+        raise WorldCliError("--members is the world's planned member projects: names beside the world (or paths), "
+                            "comma separated or a JSON list")
+    return got
+
+
+def _record(doc, approach=None, sources=None, members=None):
+    if members is not None:   # the world's plan: projects built for it, not placed yet (a pack carries them)
+        auth = doc.setdefault("authoring", {})
+        if members:
+            auth["members"] = list(dict.fromkeys(x.strip() for x in members))
+        else:
+            auth.pop("members", None)
     if approach is not None:
         if not isinstance(approach, dict):
             raise WorldCliError("--approach is JSON {mode: \"standard\" (a world) or \"measured\" (a measured world), "
@@ -344,7 +363,8 @@ def run(args):
                "placements": []}
         if args.summary:
             doc["summary"] = args.summary[:400]
-        _record(doc, _json_arg(args.approach, "--approach"), _json_arg(args.sources, "--sources"))
+        _record(doc, _json_arg(args.approach, "--approach"), _json_arg(args.sources, "--sources"),
+                _members_arg(getattr(args, "members", None)))
         made = not (folder / "constructs").exists()
         try:
             rel = _bring(folder, args.construct[0], accept, log)
@@ -387,12 +407,14 @@ def run(args):
                 return dict(check(doc, folder), undone=last.get("op"), placement=last.get("placement"))
         raise WorldCliError("nothing to undo")
     if op == "record":
-        if args.approach is None and args.sources is None:
-            raise WorldCliError("record takes --approach JSON and/or --sources JSON (or a JSON file's path)")
-        _record(doc, _json_arg(args.approach, "--approach"), _json_arg(args.sources, "--sources"))
+        if args.approach is None and args.sources is None and args.members is None:
+            raise WorldCliError("record takes --approach JSON, --sources JSON (or a JSON file's path) and/or --members")
+        _record(doc, _json_arg(args.approach, "--approach"), _json_arg(args.sources, "--sources"),
+                _members_arg(getattr(args, "members", None)))
         res = _save(path, doc, folder, "record", "")
         return dict(res, approach=(doc.get("authoring") or {}).get("approach"),
-                    sources=[x["id"] for x in doc.get("sources", [])])
+                    sources=[x["id"] for x in doc.get("sources", [])],
+                    members=(doc.get("authoring") or {}).get("members", []))
     if op == "refresh":
         res = _refresh(path, folder, doc, args.id, accept, log)
         if log:
@@ -539,6 +561,9 @@ def add_parser(sub):
                         "the same id, then the same kind, then the nearest date")
     p.add_argument("--approach", help="new, record: JSON {mode: standard|measured, place?, date?, fast?, data?}, or a file")
     p.add_argument("--sources", help="new, record: a JSON list of sources, or a file")
+    p.add_argument("--members", help="new, record: the world's planned member projects, built for it and not placed "
+                                     "yet (names beside the world, or paths; comma separated or a JSON list; \"\" "
+                                     "clears it): `construct pack` carries them with the world")
     p.add_argument("--target", help="view: a placement id, or x,y,z")
     p.add_argument("--pitch", type=float, help="view: degrees")
     p.add_argument("--distance", type=float, help="view: metres")

@@ -218,7 +218,8 @@ status` says where the run is and what the next step is. Redo only the step it n
 
 Another agent's run (a pack): `construct resume pack.zip --into DIR` checks and restores it, then `rounds
 status --dir <folder>` for each run (one that was going on resumes paused, its time since not counted) and the next
-action `HANDOFF.md` names. To hand yours on: `construct pack <folder> --out X.zip` (it only reads).
+action `HANDOFF.md` names. To hand yours on: `construct pack <folder> --out X.zip` (it only reads; a world's
+members not placed yet: `world record <world> --members a,b` or `--with`/`--with-glob`).
 
 A budget, only when the user sets one: `construct budget <folder> --rounds N` (and `--tokens N` with usage on; a
 world's budget counts its members). It is checked after each `record` and at `packet`: at the limit the run is

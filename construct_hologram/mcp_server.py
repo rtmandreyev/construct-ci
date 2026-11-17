@@ -233,6 +233,11 @@ TOOLS += [
                                                              "so its tokens count toward the project"},
          "minutes": {"type": "integer", "minimum": 1, "maximum": 600, "description": "extend: more minutes"},
          "pack": {"type": "string", "description": "resume: the pack (.zip or folder) inside the output folder"},
+         "with_projects": {"type": "array", "items": {"type": "string"},
+                           "description": "pack, a world: its members built for it and not placed yet (project "
+                                          "folders beside it in the output folder)"},
+         "with_glob": {"type": "array", "items": {"type": "string"},
+                       "description": "pack, a world: every project beside it whose name matches (prague-2023-*)"},
          "budget_rounds": {"type": "integer", "minimum": 1, "description": "budget: at most this many recorded rounds"},
          "budget_tokens": {"type": "integer", "minimum": 1, "description": "budget: at most this many tokens (only "
                                                                            "with the user's usage on)"},
@@ -418,7 +423,7 @@ V2_TOOLS = {"construct_diagnose": ({"text", "document"}, set()),
             "construct_review": ({"project", "document", "size", "show"}, set()),
             "construct_rounds": ({"action", "project", "document", "mode", "max_rounds", "references", "request", "item",
                                   "what", "answer", "minutes", "critic_model", "critic_session", "pack", "budget_rounds",
-                                  "budget_tokens", "clear_budget"}, {"action"}),
+                                  "budget_tokens", "clear_budget", "with_projects", "with_glob"}, {"action"}),
             "construct_print": ({"document", "format", "size", "scale", "detail", "wall", "join", "lines", "printer", "fit",
                                  "compare_printers", "exact"}, {"document"}),
             "construct_limits": ({"tier", "request", "overrides"}, set()),
@@ -692,6 +697,11 @@ def _rounds(wd, folder, args):
         if action == "pack":
             dest = wd / "packs" / ("%s-%s.construct-pack.zip" % (folder.name, time.strftime("%Y%m%dT%H%M%S")))
             argv = ["pack", ".", "--out", str(dest)]
+            for key, flag in (("with_projects", "--with"), ("with_glob", "--with-glob")):
+                for v in args.get(key) or []:
+                    if not isinstance(v, str) or not v or "/" in v or v.startswith("."):
+                        raise _ToolError("%s holds names beside the project in the output folder" % key)
+                    argv += [flag, v]
         else:
             argv = ["budget", "."]
             for key, flag in (("budget_rounds", "--rounds"), ("budget_tokens", "--tokens")):

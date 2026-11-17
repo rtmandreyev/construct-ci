@@ -19,6 +19,7 @@ its members beside it, as a projects folder holds them) and says where to start.
 paused (resumed.json beside its state: the first `rounds` command takes it), never finished.
 """
 
+import fnmatch
 import hashlib
 import json
 import os
@@ -130,7 +131,26 @@ def _project_of(path):
     return f
 
 
-def members(world):
+def _planned(world, name, why):
+    """A member the world plans but has not placed yet (a placeholder stands in): its own project, packed with the
+    world. `why`: how it came in (the world's own plan, authoring.members, or `pack --with`)."""
+    p = Path(name).expanduser()
+    f = p if p.is_absolute() else Path(world).parent / name
+    f = _project_of(f) if f.exists() else f
+    m = {"key": f.name, "construct": None, "placements": [], "copy": None, "origin": name, "kind": "planned",
+         "folder": None, "scene": None, "placed": False, "planned_by": why}
+    if f.is_dir() and kind_of(f):
+        m["folder"] = str(f.resolve())
+        sp = scene_path(f)
+        m["scene"] = str(sp) if sp else None
+    else:
+        m["kind"] = "planned-missing"
+    sc = _json(m["scene"]) if m["scene"] else None
+    m["title"] = (sc or {}).get("title") or m["key"]
+    return m
+
+
+def members(world, extra=()):
     """A world's placed constructs, one per copy: {key, construct, placements, title, copy, origin, kind, folder,
     scene}. kind: project (its own project, where its rounds ran: packed beside the world), inside (it lives in the
     world's folder), shipped (a construct the engine or the gallery ships), copy (no source recorded: it came with
@@ -168,7 +188,57 @@ def members(world):
             m.update(kind="inside", folder=str(copy.resolve()))   # its rounds ran in the world's copy
         sc = _json(m["scene"]) or {}
         m["title"] = sc.get("title") or m["key"]
+        m["placed"] = True
         out.append(m)
+    # planned and not placed yet: the world's own plan (authoring.members), then any named at packing (`--with`)
+    seen = {str(Path(m["folder"]).resolve()) for m in out if m.get("folder")} | {str(world)}
+    planned = (doc.get("authoring") or {}).get("members") if isinstance(doc.get("authoring"), dict) else None
+    for name, why in [(n, "the world's plan (authoring.members)") for n in (planned if isinstance(planned, list) else [])
+                      if isinstance(n, str) and n.strip()] + [(n, "named at packing (--with)") for n in extra]:
+        m = _planned(world, name.strip(), why)
+        if m["folder"] in seen or (m["folder"] is None and any(x["origin"] == m["origin"] for x in out)):
+            continue
+        if m["folder"]:
+            seen.add(m["folder"])
+        out.append(m)
+    return out
+
+
+def _tokens(name):
+    return [t for t in re.split(r"[-_.\s]+", name.lower()) if t]
+
+
+def related_left_out(world, packed):
+    """Projects beside the world that look like part of it but are not in the pack (never taken in silently):
+    sharing the world's name's first words (prague-christmas-2023-*), or recorded as built for it (project.json
+    for_world)."""
+    world = Path(world).resolve()
+    doc = _json(world / "world.json") or {}
+    names = {str(x).strip().lower() for x in (doc.get("title"), doc.get("id"), world.name) if x}
+    wt = _tokens(world.name)
+    out = []
+    try:
+        sibs = sorted(p for p in world.parent.iterdir() if p.is_dir() and not p.name.startswith("."))
+    except OSError:
+        return out
+    for p in sibs:
+        r = p.resolve()
+        if r == world or str(r) in packed or not kind_of(p):
+            continue
+        why = []
+        pt = _tokens(p.name)
+        common = 0
+        while common < min(len(wt), len(pt)) and wt[common] == pt[common]:
+            common += 1
+        if common >= 2:
+            why.append("its name shares the world's \"%s-\"" % "-".join(wt[:common]))
+        info = _json(p / "project.json") or {}
+        fw = info.get("for_world")
+        if isinstance(fw, str) and fw.strip().lower() in names:
+            why.append("recorded as built for this world (project.json for_world)")
+        if why:
+            out.append({"project": p.name, "why": "; ".join(why), "archived": bool(info.get("archived")),
+                        "state": state_of(p, audit_it=False)["status"]})
     return out
 
 
@@ -407,17 +477,37 @@ def _notes(folder, prefix):
     return out
 
 
-def plan(target, attach=(), audit_it=True):
+def _with(target, names, globs):
+    """The projects named at packing to come with a world (`--with NAME|PATH`, `--with-glob 'prague-2023-*'`)."""
+    out = []
+    for n in names or ():
+        p = Path(n).expanduser()
+        f = p if p.is_absolute() else target.parent / n
+        if not (f.is_dir() and kind_of(f)):
+            raise PackError("--with %s: no construct project there (a name beside the world, or a path)" % n)
+        out.append(str(f) if p.is_absolute() else n)
+    for g in globs or ():
+        hits = sorted(p.name for p in target.parent.iterdir() if p.is_dir() and fnmatch.fnmatch(p.name, g)
+                      and p.resolve() != target and kind_of(p))
+        if not hits:
+            raise PackError("--with-glob %s: no project beside the world matches" % g)
+        out += hits
+    return list(dict.fromkeys(out))
+
+
+def plan(target, attach=(), audit_it=True, with_=(), with_glob=()):
     """What a pack of `target` holds, without writing: the manifest (no checksums yet) and the files."""
     target = Path(target).expanduser().resolve()
     kind = kind_of(target)
     if kind is None:
         raise PackError("%s holds no construct or world (no scene.json, world.json, project.json or state.json)" % target)
+    if kind != "world" and (with_ or with_glob):
+        raise PackError("--with and --with-glob bring a world's unplaced members; %s is not a world" % target.name)
     folders = [("project", target)]
-    mems = members(target) if kind == "world" else []
+    mems = members(target, _with(target, with_, with_glob)) if kind == "world" else []
     used = set()
     for m in mems:
-        if m["kind"] != "project":
+        if m["kind"] not in ("project", "planned") or not m.get("folder"):
             continue
         name = Path(m["folder"]).name
         base, n = name, 2
@@ -456,7 +546,24 @@ def plan(target, attach=(), audit_it=True):
     if kind == "world":
         for m in mems:
             row = {k: m[k] for k in ("key", "title", "placements", "kind", "origin")}
-            row["construct"] = m["construct"]
+            row["construct"], row["placed"] = m["construct"], m.get("placed", True)
+            if m["kind"] in ("planned", "planned-missing"):
+                row["planned_by"] = m["planned_by"]
+                if not m.get("folder"):
+                    row.update(status="missing", packed=None, rounds=0,
+                               next="not placed yet, and its project (%s) is not on this machine: not in the pack"
+                                    % m["origin"])
+                    rows.append(row)
+                    continue
+                row["packed"] = m["packed"]
+                s = state_of(m["folder"], m["scene"], audit_it)
+                s["next"] = next_action(s["status"], _json(Path(m["folder"]) / "state.json") or {},
+                                        Path(m["packed"]).name, len(s.get("gate") or [])) + (
+                    "; not placed yet (a placeholder may stand in): `construct world place <world> --construct "
+                    "<its folder>` when it is ready")
+                row.update(s)
+                rows.append(row)
+                continue
             if m.get("packed"):
                 row["packed"] = m["packed"]
                 where = Path(m["packed"]).name
@@ -489,14 +596,16 @@ def plan(target, attach=(), audit_it=True):
            "state": own, "members": rows, "sources": sources, "decisions": decisions,
            "budget": budget.summary(target), "usage": {p: _usage(f) for p, f in folders},
            "attachments": notes, "excluded": excluded,
+           "related_left_out": related_left_out(target, {str(Path(f).resolve()) for _, f in folders})
+           if kind == "world" else [],
            "how_to_regenerate": "construct build / review / export from the scene; nothing left out is needed to go on"}
     return man, files, [f for _, f in folders]
 
 
-def pack(target, out=None, attach=(), audit_it=True):
+def pack(target, out=None, attach=(), audit_it=True, with_=(), with_glob=()):
     """Write the pack of `target` (a folder, or a .zip by its name) and return its manifest. The source is only read."""
     target = Path(target).expanduser().resolve()
-    man, files, folders = plan(target, attach, audit_it)
+    man, files, folders = plan(target, attach, audit_it, with_, with_glob)
     out = Path(out).expanduser() if out else Path.cwd() / ("%s.construct-pack.zip" % target.name)
     out = out.resolve()
     if out.exists():
@@ -578,12 +687,14 @@ def handoff_text(man):
         L += ["## Members", "",
               "| member | status | rounds | best | where |", "|---|---|---|---|---|"]
         for m in man["members"]:
-            L.append("| %s (%s) | %s | %s | %s | %s |" % (m["title"], m["key"], m["status"], m.get("rounds", 0),
-                                                         m.get("best_round") or "-", m["packed"]))
+            L.append("| %s (%s) | %s%s | %s | %s | %s |" % (
+                m["title"], m["key"], m["status"], "" if m.get("placed", True) else ", not placed yet",
+                m.get("rounds", 0), m.get("best_round") or "-", m.get("packed") or "not in the pack"))
         L.append("")
         for m in man["members"]:
             L += ["### %s" % m["title"], "",
-                  "- Placed as: %s; source: %s" % (", ".join(str(i) for i in m["placements"]), m["kind"]),
+                  ("- Placed as: %s; source: %s" % (", ".join(str(i) for i in m["placements"]), m["kind"])
+                   if m.get("placed", True) else "- Not placed yet (a member by %s)" % m.get("planned_by")),
                   "- Status: **%s**%s; best round %s, scores: %s" % (m["status"], " (%s)" % m["stop"] if m.get("stop")
                                                                      else "", m.get("best_round"), _scores(m.get("scores"))),
                   "- Next: %s" % m["next"]]
@@ -591,6 +702,13 @@ def handoff_text(man):
             L.append("")
         if s.get("rounds"):
             L += ["The world's own run: %s, %d rounds; next: %s" % (s["status"], s["rounds"], s["next"]), ""]
+    if man.get("related_left_out"):
+        L += ["## Not in this pack, though they look related", "",
+              "Projects beside the world that look like part of it but were not packed (never taken in silently). "
+              "If they belong to it, they are not here: ask whoever packed it.", ""]
+        L += ["- %s (%s%s): %s" % (x["project"], x["state"], ", archived" if x["archived"] else "", x["why"])
+              for x in man["related_left_out"]]
+        L.append("")
     if man.get("budget"):
         L += ["## Budget", ""] + ["- " + x for x in man["budget"]["lines"]] + [""]
     L += ["## Sources and rights", ""]
@@ -867,7 +985,10 @@ def _start(man, dest):
                     "status_command": "construct rounds status --dir %s" % main,
                     "next": s["next"].replace("--dir %s" % man["name"], "--dir %s" % main)})
     for m in man.get("members") or []:
-        p = m["packed"]
+        p = m.get("packed")
+        if not p:
+            out.append({"what": m["title"], "folder": None, "status": m["status"], "next": m.get("next", "")})
+            continue
         folder = dest[p] if p in dest else main / Path(p).relative_to("project")
         row = {"what": m["title"], "folder": str(folder), "status": m["status"]}
         if (Path(folder) / "state.json").is_file():
@@ -910,6 +1031,17 @@ def pack_text(man):
         L.append("members: " + "; ".join("%s %s" % (m["key"], m["status"]) for m in man["members"]))
     else:
         L.append("status: %s; next: %s" % (man["state"]["status"], man["state"]["next"]))
+    planned = [m for m in man.get("members") or [] if not m.get("placed", True)]
+    if planned:
+        L.append("not placed yet, packed with it: %d (%s)" % (len(planned), ", ".join(
+            "%s %s" % (m["key"], m["status"]) for m in planned[:8]) + (" ..." if len(planned) > 8 else "")))
+    rel = man.get("related_left_out") or []
+    if rel:
+        L.append("WARNING: %d project%s beside the world look%s related but %s NOT in this pack: %s. If they belong "
+                 "to it: pack again with --with NAME or --with-glob 'PATTERN', or declare them in the world "
+                 "(`construct world record <world> --members a,b`)." % (
+                     len(rel), "" if len(rel) == 1 else "s", "s" if len(rel) == 1 else "", "is" if len(rel) == 1 else "are",
+                     ", ".join("%s (%s)" % (x["project"], x["why"]) for x in rel[:10]) + (" ..." if len(rel) > 10 else "")))
     if man["attachments"]:
         L.append("attachments (carried, not read): " + ", ".join(man["attachments"]))
     if man["excluded"]:

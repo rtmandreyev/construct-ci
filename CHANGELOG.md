@@ -272,6 +272,12 @@ workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
   never stops; `rounds status`, `world list` and the Desktop's metrics show what is spent.
 - **Every surface.** The command line, the skill, MCP (`construct_rounds` actions `pack`, `resume`, `budget`) and
   Hermes (`construct_command`; still 13 tools).
+- **A world's members not placed yet.** From the Prague field test, where 42 of a world's buildings were projects
+  beside it with placeholders standing in: a world's pack carries the members its plan names (`world record
+  --members`, kept as `authoring.members`; Hermes `construct_world` record `members`) and those named at packing
+  (`--with`, `--with-glob`), shown in HANDOFF.md as "not placed yet" with their own state and restored beside the
+  world. A project that looks related (the world's name's first words, or `for_world`) but is not in the pack is
+  named in a WARNING and in HANDOFF.md, never taken in silently.
 - **MCP `rounds record`** now takes the `critic_model` and `critic_session` its schema offered.
 
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on

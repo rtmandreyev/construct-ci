@@ -432,14 +432,14 @@ def world(args):
             res.update(world=_summary(checked), refreshed=refreshed, skipped=skipped)
         return res
     if op == "record":   # how the world is made (a world, or a measured world) and its sources: no rebuild
-        if args.get("approach") is None and args.get("sources") is None:
-            raise ConstructError("record takes approach {mode, place?, date?, fast?, data?} and/or sources [{id, kind, "
-                                 "title, rights, ref?, date?, licence?, credit?}]")
+        if args.get("approach") is None and args.get("sources") is None and args.get("members") is None:
+            raise ConstructError("record takes approach {mode, place?, date?, fast?, data?}, sources [{id, kind, "
+                                 "title, rights, ref?, date?, licence?, credit?}] and/or members [project ids]")
         before = json.loads(path.read_text(encoding="utf-8"))
         _record(doc, args)
         checked = _save_checked(path, doc, folder)
         _log(folder, before, {"op": "record", "by": "agent", "placement": "",
-                              "args": {k: v for k, v in args.items() if k in ("approach", "sources")}})
+                              "args": {k: v for k, v in args.items() if k in ("approach", "sources", "members")}})
         return {"world": slug, "approach": _approach((doc.get("authoring") or {}).get("approach")),
                 "sources": [x["id"] for x in doc.get("sources", [])], **_summary(checked),
                 "next": "kept in the world's record: later changes read it (op list) and keep its mode"}
@@ -546,7 +546,17 @@ def _approach(a):
 
 
 def _record(doc, args):
-    """approach into authoring.approach (merged), sources into sources (replaced by id, else added)."""
+    """approach into authoring.approach (merged), sources into sources (replaced by id, else added), members into
+    authoring.members (the world's planned member projects, not placed yet: replaced; [] clears it)."""
+    mem = args.get("members")
+    if mem is not None:
+        if not isinstance(mem, list) or len(mem) > 500 or not all(isinstance(x, str) and x.strip() for x in mem):
+            raise ConstructError("members is a list of project ids: what is built for the world and not placed yet")
+        auth = doc.setdefault("authoring", {})
+        if mem:
+            auth["members"] = list(dict.fromkeys(x.strip() for x in mem))
+        else:
+            auth.pop("members", None)
     a = args.get("approach")
     if a is not None:
         if not isinstance(a, dict):

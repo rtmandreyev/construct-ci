@@ -81,6 +81,11 @@ def validate(doc):
         return ["world: expected an object"]
     for k in sorted(set(doc) - TOP):
         err("world." + k, "unknown key (allowed: %s)" % ", ".join(sorted(TOP)))
+    planned = (doc.get("authoring") or {}).get("members") if isinstance(doc.get("authoring"), dict) else None
+    if planned is not None and not (isinstance(planned, list) and len(planned) <= 500 and all(
+            isinstance(x, str) and 0 < len(x.strip()) <= 400 for x in planned)):
+        err("world.authoring.members", "expected a list of the world's planned member projects (names beside the "
+                                       "world, or paths): what is built for it and not placed yet (docs/PORTABLE.md)")
     if doc.get("format") != WORLD_FORMAT:
         err("world.format", "expected %r" % WORLD_FORMAT)
     if doc.get("version") != WORLD_VERSION:

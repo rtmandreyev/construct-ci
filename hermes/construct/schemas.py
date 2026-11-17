@@ -282,6 +282,10 @@ WORLD = _tool(
                                 "(reference_image for a photo, dataset for open data), title, rights (user_private for "
                                 "the user's own photos, permitted for an open licence), ref (a path in the project or a "
                                 "link), date?, licence?, credit (the photographer, the data's attribution)}."},
+     "members": {"type": "array", "items": {"type": "string"},
+                 "description": "new or record: the world's planned member projects (project ids), built for it and "
+                                "not placed yet (a placeholder stands in): a pack of the world (construct_command "
+                                "[\"pack\"]) carries them with it; [] clears the list."},
      "projects": {"type": "array", "items": {"type": "string"},
                   "description": "tidy: project ids of scratch work for this world (trial copies, superseded builds) to "
                                  "archive: kept, out of the Constructs page's way."},
