@@ -29,7 +29,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import product
+from . import procenv, product
 
 FORMAT = "construct-pack"
 VERSION = 1
@@ -61,7 +61,8 @@ def engine_commit():
     if not (root / ".git").exists():
         return None
     try:
-        r = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10,
+                           env=procenv.minimal())
     except (OSError, subprocess.SubprocessError):
         return None
     v = r.stdout.strip()
