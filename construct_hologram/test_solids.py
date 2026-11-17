@@ -100,3 +100,49 @@ class Winding(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _off_path(pts, path):
+    """How far the furthest of `pts` lies from the polyline `path`."""
+    import math
+
+    def seg(p, a, b):
+        ab = [b[k] - a[k] for k in range(3)]
+        t = max(0.0, min(1.0, sum(ab[k] * (p[k] - a[k]) for k in range(3)) / max(1e-12, sum(x * x for x in ab))))
+        return math.dist(p, [a[k] + t * ab[k] for k in range(3)])
+    return max(min(seg(p, path[i], path[i + 1]) for i in range(len(path) - 1)) for p in pts)
+
+
+class TubeCorners(unittest.TestCase):
+    """A smoothed tube bends round its points but keeps its corners (finding 47: a 3-point ridge swept through its
+    corner bowed 0.75 m off the roof; a rear ridge 1.86 m)."""
+
+    def test_a_sharp_corner_is_kept(self):
+        roof = [(0, 0, 0), (5, 5, 0), (10, 0, 0)]   # a 90 degree ridge
+        self.assertGreater(_off_path(shapes.catmull_rom(roof, 8), roof), 0.4)   # what uniform smoothing did
+        self.assertLess(_off_path(shapes.corner_smooth(roof, 8), roof), 1e-9)
+        # the tube's own surface stays within its radius of the path
+        m = shapes.tube(roof, 0.05)
+        pts = [p for line in m.lines for p in line[:2]]
+        self.assertLess(_off_path(pts, roof), 0.05 * 1.5)
+
+    def test_a_gentle_bend_is_still_smooth(self):
+        arc = [(0, 0, 0), (1, 0.2, 0), (2, 0.3, 0), (3, 0.2, 0), (4, 0, 0)]
+        self.assertEqual(shapes.corner_smooth(arc, 8), shapes.catmull_rom(arc, 8))
+        # a corner in the middle of a gentle run: both runs smooth, the corner kept
+        bent = [(0, 0, 0), (1, 0.1, 0), (2, 0, 0), (2, 1, 0), (2.1, 2, 0), (2, 3, 0)]
+        out = shapes.corner_smooth(bent, 8)
+        self.assertIn((2, 0, 0), out)
+        self.assertGreater(len(out), len(bent))
+
+    def test_a_scene_tube_keeps_its_corner(self):
+        s = {"format": "construct-scene", "version": 2, "id": "t", "title": "T", "units": "m", "seed": 1,
+             "subject": {"category": "architecture", "accuracy": "generic", "synthetic": True},
+             "sources": [{"id": "req", "kind": "user_request", "title": "test", "rights": "synthetic"}],
+             "facts": [{"key": "h", "value": 1.0, "certainty": "inferred", "source": "req"}],
+             "parts": [{"id": "ridge", "role": "structure", "certainty": "inferred", "stage": 0,
+                        "shape": {"type": "tube", "path": [[0, 0, 0], [5, 5, 0], [10, 0, 0]], "radius": 0.05}}]}
+        g = scene.compile_scene(s)
+        L = g["lines"]
+        pts = [tuple(L[i + j:i + j + 3]) for i in range(0, len(L), 9) for j in (0, 3)]
+        self.assertLess(_off_path(pts, [(0, 0, 0), (5, 5, 0), (10, 0, 0)]), 0.05 * 1.5)

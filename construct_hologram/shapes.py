@@ -73,6 +73,36 @@ def catmull_rom(points, samples_per_span):
     return out
 
 
+CORNER_DEG = 45.0   # a path that turns more than this at a point has a corner there: a tube is never smoothed through it
+
+
+def corner_smooth(points, samples_per_span, corner_deg=CORNER_DEG):
+    """A smooth curve through the points that keeps their corners: each run between points where the path turns by
+    more than `corner_deg` is smoothed on its own (Catmull-Rom), so a ridge or a downpipe bends where it bends and
+    never bulges off its points (a 3-point ridge swept through its corner bowed 0.75 m)."""
+    pts = [tuple(p) for p in points]
+    if len(pts) < 3:
+        return pts
+    cut = [0]
+    for i in range(1, len(pts) - 1):
+        a, b = _sub(pts[i], pts[i - 1]), _sub(pts[i + 1], pts[i])
+        la, lb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(x * x for x in b))
+        if la < 1e-12 or lb < 1e-12:
+            continue
+        cos = max(-1.0, min(1.0, sum(a[k] * b[k] for k in range(3)) / (la * lb)))
+        if math.degrees(math.acos(cos)) > corner_deg:
+            cut.append(i)
+    cut.append(len(pts) - 1)
+    if len(cut) == 2:
+        return catmull_rom(pts, samples_per_span)
+    out = []
+    for s, e in zip(cut, cut[1:]):
+        run = pts[s:e + 1]
+        seg = catmull_rom(run, samples_per_span) if len(run) >= 3 else run
+        out.extend(seg if not out else seg[1:])
+    return out
+
+
 def _sub(a, b):
     return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
@@ -460,8 +490,9 @@ def _frames(path):
 
 def tube(path, radii, sides=8, smooth=True, samples=8, ring_every=2, longitudinal=4, caps=False):
     """Sweep a circle along a 3-D path: limbs, tentacles, cables, branches, pipes.
-    `radii` is one radius or one per path point (tapered between them)."""
-    pts = catmull_rom(path, samples) if smooth and len(path) >= 3 else [tuple(p) for p in path]
+    `radii` is one radius or one per path point (tapered between them). Smoothed, it bends round its points but
+    keeps its corners (more than CORNER_DEG): see corner_smooth."""
+    pts = corner_smooth(path, samples) if smooth and len(path) >= 3 else [tuple(p) for p in path]
     n = len(pts)
     if isinstance(radii, (int, float)):
         rad = [float(radii)] * n

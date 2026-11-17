@@ -200,6 +200,11 @@ lintels and the Orloj's canopy were drawn clear. A rule of the finish map that n
 glass: the last word that says either decides (a transom's glazing is glass, a glazing's transoms are not). The
 shipped Villa Savoye, garden shed, Duomo, Sainte-Chapelle and Serum now draw their frames solid.
 
+**From Prague: a tube keeps its corners.** A smoothed tube was swept through every point as one curve, so a ridge
+or a downpipe with a corner bowed off its points (0.75 m on a 3-point ridge, 1.86 m on another). A tube is now
+smoothed only between corners: where its path turns by more than 45°, it bends there. The Sagrada Família's pointed
+archivolts are pointed again (two sculpture clusters that rested on the old rounding moved onto their arches).
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders
