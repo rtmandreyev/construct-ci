@@ -2204,9 +2204,55 @@ void main() {
       lastInput = performance.now(); kick();
     }, { passive: false });
     // double-click: the camera turns about what was clicked, close enough to see it
+    // a world drawn as an overview (each construct without its detail parts, docs/WORLDS.md): a double-click opens the
+    // construct under it whole, its own page over the world; ← WORLD (or Esc) comes back, where the world was left
+    const overview = !!(geo.world && geo.world.detail === "overview");
+    const memberBox = el("div", "member");
+    let memberOpen = null;
+    function openMember(id) {
+      const rec = overview && geo.world.placements.find((r) => r.id === id);
+      const page = rec && rec.detail && rec.detail.page;
+      if (!page) return false;
+      // a host that shows the page from text (Hermes's card) has no folder beside it: it opens the member itself
+      if (window.HOLO && typeof window.HOLO.onMember === "function") {
+        window.HOLO.onMember({ placement: id, member: page.split("/")[1], label: String(rec.label || rec.id) });
+        return true;
+      }
+      memberBox.textContent = "";
+      const bar = el("div", "bar");
+      bar.appendChild(el("span", "", String(rec.label || rec.id).toUpperCase() + " · WHOLE"));
+      const back = el("button", "", "\u2190 WORLD");
+      back.addEventListener("click", closeMember);
+      bar.appendChild(back);
+      const link = el("a", "", "ITS OWN PAGE \u2197");
+      link.href = page; link.target = "_blank"; link.rel = "noopener";
+      bar.appendChild(link);
+      const h = window.HOLO && window.HOLO.history, period = h && h.current ? h.current() : null;
+      const frame = document.createElement("iframe");
+      frame.title = String(rec.label || rec.id) + ", whole";
+      frame.src = page + "?tour=0" + (period ? "&period=" + encodeURIComponent(period) : "");
+      memberBox.appendChild(frame);
+      memberBox.appendChild(bar);
+      memberBox.classList.add("open");
+      memberOpen = id;
+      return true;
+    }
+    function closeMember() {
+      if (!memberOpen) return false;
+      memberBox.classList.remove("open"); memberBox.textContent = ""; memberOpen = null;
+      kick(); return true;
+    }
+    if (overview) {
+      document.body.appendChild(memberBox);
+      caption.appendChild(el("div", "meta", "OVERVIEW: EACH CONSTRUCT WITHOUT ITS DETAIL \u00b7 DOUBLE-CLICK ONE TO SEE IT WHOLE"));
+    }
     canvas.addEventListener("dblclick", (e) => {
       const r = canvas.getBoundingClientRect(), hit = holo.pickPart(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
       if (!hit) return;
+      if (overview) {
+        const part = geo.parts.find((p) => p.id === hit.id);
+        if (part && part.placement && openMember(part.placement.split("/")[0])) return;
+      }
       if (!holo.userCamera) holo.userCamera = holo.cameraAt(now(), holo.cameraFor(opt.view));
       const c = holo.userCamera;
       c.target = hit.point; c.focus = Math.max(0.05, hit.radius); c.dist = Math.max(0.15, Math.min(c.dist, hit.radius * 3.2));
@@ -2235,6 +2281,7 @@ void main() {
     window.addEventListener("keyup", (e) => { held.delete(flyKey(e)); if (e.key === "Alt") held.delete("Alt"); });
     window.addEventListener("blur", () => held.clear());
     window.addEventListener("keydown", (e) => {
+      if (memberOpen) { if (e.key === "Escape") closeMember(); return; }
       if ((e.metaKey || e.ctrlKey) && (e.key === "z" || e.key === "Z") && arrangeOn()) { stepBack(!e.shiftKey); e.preventDefault(); return; }
       if (e.metaKey || e.ctrlKey) return;
       if (arrangeOn() && (e.key === "n" || e.key === "N")) { holo.arr.snap = !holo.arr.snap; arrangeTell(); return; }
@@ -2285,7 +2332,7 @@ void main() {
     });
     let pausedStamp = 0;
     const keysBox = el("div", "keys");
-    [["Drag", "turn around"], ["Wheel", "closer, then on through"], ["Double-click", "look at that part"], ["Arrows", "fly across"],
+    [["Drag", "turn around"], ["Wheel", "closer, then on through"], ["Double-click", geo.world && geo.world.detail === "overview" ? "see that construct whole" : "look at that part"], ["Arrows", "fly across"],
      ["Space / Shift", "up / down (Alt: faster)"], ["F", "finish the assembly"], ["R", "replay"], ["1–6", "front, side, back, top…"],
      ["P", "how each part is known"], ["S", "solid"], ["L / T", "labels / printed text"], [".", "pause"]]
       .concat(geo.world ? [["A", "arrange: click one, drag it onto anything; Q/E or Shift-drag turn; PgUp/PgDn lift; ⌫ put back"]] : [])
@@ -2304,7 +2351,8 @@ void main() {
       fly(ts);
       if (ts - lastFrame >= interval - 1) { lastFrame = ts; frame(); }
       const still = (frozen !== null || paused || (opt.reduced && !holo.userCamera)) && !held.size;
-      if (!still && !document.hidden) raf = requestAnimationFrame(loop); else running = false;
+      // a construct opened whole over the world: the world, hidden under it, is not drawn meanwhile
+      if (!still && !document.hidden && !memberOpen) raf = requestAnimationFrame(loop); else running = false;
     }
     function kick() { if (!raf) { running = true; raf = requestAnimationFrame(loop); } }
     window.addEventListener("resize", () => { resize(); kick(); });
@@ -2397,6 +2445,10 @@ void main() {
         },
       },
       onFinish: null,
+      // a world drawn as an overview: a placement opened whole over the world (its own page), and back
+      member(id) { return id === null || id === undefined ? closeMember() : openMember(id); },
+      memberOpen() { return memberOpen; },
+      onMember: null,
     };
     if (geo.world) { overlay.appendChild(arrangeBox); arrangeTell(); }
   }

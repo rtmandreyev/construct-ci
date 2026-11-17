@@ -54,6 +54,9 @@ VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cuta
 MAX_VIEWS = 48
 
 
+DETAILS = ("auto", "full", "overview")   # presentation.world_detail: how much of each member the world's page draws
+
+
 class WorldError(ValueError):
     pass
 
@@ -170,8 +173,10 @@ def validate(doc):
                 err("world.animation.assembly.order", "expected placement ids")
     pr = doc.get("presentation")
     if pr is not None:
-        if not isinstance(pr, dict) or set(pr) - {"framing", "views"}:
-            err("world.presentation", "expected {framing?, views?}")
+        if not isinstance(pr, dict) or set(pr) - {"framing", "views", "world_detail"}:
+            err("world.presentation", "expected {framing?, views?, world_detail?}")
+        elif "world_detail" in pr and pr["world_detail"] not in DETAILS:
+            err("world.presentation.world_detail", "expected one of %s" % ", ".join(DETAILS))
         else:
             views = pr.get("views", [])
             if not isinstance(views, list) or len(views) > MAX_VIEWS:
@@ -289,11 +294,17 @@ _r = scene_mod._r
 
 # ---------------------------------------------------------------------------- compiling
 
-def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stack=(), _cache=None, blind=False):
+def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stack=(), _cache=None, blind=False,
+                  detail=None):
     """The world as one geometry (the shape a construct compiles to, plus `world`). Raises WorldError.
 
     Blind builds strip run history before compiling every child, including nested worlds, so neither
     placement verdicts nor geometry hashes encode a sidecar timeline. The per-build cache is private.
+
+    `detail` (else the world's presentation.world_detail, else auto; a solid compile, for exports, is full unless
+    asked): full draws every member whole; overview draws each member without its `detail` parts (a part whose tone
+    is identity stays), so a world of full-detail buildings fits the world's budget, each member still compiled, and
+    checked, whole; auto is overview only when full would exceed the world's budget.
     """
     from .critic import blind_scene
     if blind:
@@ -319,19 +330,30 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
     for pid in order:
         start[pid] = acc / total
         acc += weight[pid]
-    records, sky_parts = [], set()
-    for p in placements:
+    requested = detail or ("full" if solid else (doc.get("presentation") or {}).get("world_detail", "auto"))
+    if requested not in DETAILS:
+        raise WorldError("world_detail: expected one of %s" % ", ".join(DETAILS))
+
+    def member(p, mode):
+        """The construct or world a placement places, compiled whole (a world placed in a world: at `mode`)."""
         path = resolve(p["construct"], base_dir)
-        key = (str(Path(path).resolve()), solid)
-        if key in _stack:
+        where = (str(Path(path).resolve()), solid)
+        if where in _stack:
             raise WorldError("placement %r: %s places itself" % (p["id"], p["construct"]))
-        if key not in cache:
+        kind = ("kind",) + where
+        if kind not in cache:
             src = _read_scene(path)
-            if blind:
-                src = blind_scene(src)
-            if is_world(src):
-                g = compile_world(src, Path(path).parent, resolver, solid, _depth + 1, _stack + (key,), cache,
-                                  blind=blind)
+            cache[kind] = is_world(src)
+            cache[("src",) + where] = blind_scene(src) if blind else src
+        key = where + (mode,) if cache[kind] else where
+        if key not in cache:
+            src = cache.get(("src",) + where)
+            if src is None:
+                src = _read_scene(path)
+                src = blind_scene(src) if blind else src
+            if cache[kind]:
+                g = compile_world(src, Path(path).parent, resolver, solid, _depth + 1, _stack + (where,), cache,
+                                  blind=blind, detail=mode)
             else:
                 try:
                     g = scene_mod.compile_scene(src, solid=solid)
@@ -341,7 +363,21 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
                 g["_scene"] = src
             g["_path"] = str(path)
             cache[key] = g
-        g = cache[key]
+        return cache[key]
+
+    shown = requested
+    if requested == "auto" and not solid:   # full, unless the members whole come to more than the world's budget
+        whole = [member(p, "auto")["counts"] for p in placements]
+        over = (sum(c["lines"] for c in whole) > WORLD_MAX_LINES or sum(c["triangles"] for c in whole) > WORLD_MAX_TRIS
+                or sum(c["points"] for c in whole) > WORLD_MAX_POINTS)
+        shown = "overview" if over else "full"
+    elif requested == "auto":
+        shown = "full"
+    inner = "overview" if shown == "overview" else requested if requested == "full" else "auto"
+    records, sky_parts = [], set()
+    for p in placements:
+        whole = member(p, inner)
+        g = whole if shown == "full" or whole.get("world") else _overview(whole)
         xf, info = _placement_xf(p, g, out)
         span = weight[p["id"]] / total
         from . import history
@@ -363,6 +399,10 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
             rec["critic"] = {"verdict": critic.get("verdict"), "round": critic.get("round")}
         if g.get("world"):
             rec["placements"] = len(g["world"]["placements"])
+        if shown == "overview":   # what the world draws of it, and what its own page draws (each member's whole)
+            rec["detail"] = {"drawn": {k: g["counts"][k] for k in ("lines", "triangles")},
+                             "whole": dict(whole.get("whole_counts") or {k: whole["counts"][k] for k in ("lines", "triangles")}),
+                             "page": _member_page(p["construct"])}
         records.append(rec)
     n = len(out.lines) // 9, len(out.fills) // 15, len(out.points) // 7
     if not solid and (n[0] > WORLD_MAX_LINES or n[1] > WORLD_MAX_TRIS or n[2] > WORLD_MAX_POINTS):
@@ -370,7 +410,79 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
                          % (n[0], WORLD_MAX_LINES, n[1], WORLD_MAX_TRIS, n[2], WORLD_MAX_POINTS))
     if solid and n[1] > WORLD_MAX_SOLID_TRIS:
         raise WorldError("world budget exceeded: %d solid triangles (max %d)" % (n[1], WORLD_MAX_SOLID_TRIS))
-    return _finish(doc, out, records, n, solid)
+    g = _finish(doc, out, records, n, solid)
+    if shown == "overview":   # a world drawn whole is written as it always was
+        g["world"]["detail"] = shown
+        if requested == "auto":
+            g["world"]["detail_asked"] = requested
+        g["whole_counts"] = {k: sum(r["detail"]["whole"][k] for r in records) for k in ("lines", "triangles")}
+    return g
+
+
+IDENTITY_TONE = scene_mod.TONES.index("identity")
+
+
+def _member_page(construct):
+    """Where a world's build writes a member's own page, beside the world's (members/<its folder>/construct.html)."""
+    q = Path(construct)
+    name = q.parent.name if q.suffix == ".json" else q.name
+    return "members/%s/construct.html" % (name or "member")
+
+
+def _overview(g):
+    """A construct's geometry without its `detail` parts (a part drawn in the identity tone stays): what a world's
+    overview draws of it. Everything that names a left-out part goes with it; the rest is renumbered."""
+    parts = g["parts"]
+    toned = {row[6] for row in g["styles"] if row[0] == IDENTITY_TONE and row[6] >= 0}
+    keep = [i for i, q in enumerate(parts) if q.get("role") != "detail" or i in toned]
+    if len(keep) == len(parts):
+        return g
+    pmap = {old: new for new, old in enumerate(keep)}
+    gone = {q["id"] for i, q in enumerate(parts) if i not in pmap}
+    smap, styles, cols, light = {}, [], [], []
+    sc, sl = g.get("style_colors"), g.get("style_light")
+    for si, row in enumerate(g["styles"]):
+        if row[6] >= 0 and row[6] not in pmap:
+            continue
+        r = list(row)
+        if r[6] >= 0:
+            r[6] = pmap[r[6]]
+        smap[si] = len(styles)
+        styles.append(r)
+        if sc:
+            cols.append(sc[si])
+        if sl:
+            light.append(sl[si])
+
+    def keep_rows(a, stride, at):
+        out = []
+        for i in range(0, len(a), stride):
+            s = int(a[i + at])
+            if s in smap:
+                row = a[i:i + stride]
+                row[at] = smap[s]
+                out.extend(row)
+        return out
+    lines, fills, points = keep_rows(g["lines"], 9, 6), keep_rows(g["fills"], 5, 3), keep_rows(g["points"], 7, 4)
+    arts = []
+    for a in g.get("articulations", []):
+        q = dict(a, parts=[x for x in a["parts"] if x not in gone])
+        q["instances"] = [[pmap[x] if isinstance(x, int) else x, i] for x, i in a.get("instances", [])
+                          if (x in pmap if isinstance(x, int) else x not in gone)]
+        arts.append(q)
+    out = dict(g, parts=[parts[i] for i in keep], styles=styles, lines=lines, fills=fills, points=points,
+               articulations=arts,
+               artwork=[a for a in g.get("artwork", []) if a["part"] not in gone],
+               labels=[a for a in g.get("labels", []) if a["part"] not in gone],
+               annotations=[a for a in g.get("annotations", []) if a["part"] not in gone])
+    if sc:
+        out["style_colors"] = cols
+    if sl:
+        out["style_light"] = light
+    out["counts"] = dict(g["counts"], lines=len(lines) // 9, triangles=len(fills) // 15, points=len(points) // 7,
+                         labels=len(out["labels"]), instances=sum(len(q["instances"]) for q in out["parts"]))
+    out["whole_counts"] = {k: g["counts"][k] for k in ("lines", "triangles")}
+    return out
 
 
 class _Empty:
@@ -1192,9 +1304,9 @@ def check(world_path, resolver=None):
 
 # ---------------------------------------------------------------------------- build and export
 
-def _compiled_all(doc, base_dir, resolver, solid, blind=False):
+def _compiled_all(doc, base_dir, resolver, solid, blind=False, detail=None):
     cache = {}
-    g = compile_world(doc, base_dir, resolver, solid, _cache=cache, blind=blind)
+    g = compile_world(doc, base_dir, resolver, solid, _cache=cache, blind=blind, detail=detail)
     return g, cache
 
 
@@ -1202,7 +1314,7 @@ def _sources(path, g, cache, resolver, solid):
     """Each placement record with the compiled construct it places (from the compile's cache)."""
     for r in g["world"]["placements"]:
         where = Path((resolver or default_resolver)(r["construct"], path.parent)).resolve()
-        src = next((c for (k, sld), c in cache.items() if sld == solid and c.get("_path") and
+        src = next((c for key, c in cache.items() if key[0] not in ("kind", "src") and key[1] == solid and c.get("_path") and
                     Path(c["_path"]).resolve() == where), None)
         if src is not None:
             yield r, src
@@ -1233,18 +1345,20 @@ def _glows(path, g, cache, resolver, solid):
     return out
 
 
-def build(world_path, out_dir, resolver=None, force=True, blind=False):
-    """A world's page, like a construct's (construct.html, geometry.json, audit.json and audit.txt)."""
+def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=None):
+    """A world's page, like a construct's (construct.html, geometry.json, audit.json and audit.txt). A world drawn
+    as an overview (presentation.world_detail) also gets each member's own page, whole, in members/<its folder>/:
+    the world's page opens it over the world when a member is double-clicked."""
     from . import render
     path = Path(world_path)
     doc = load(path)
     if blind:
         from .critic import blind_scene
         doc = blind_scene(doc)
-    g, cache = _compiled_all(doc, path.parent, resolver, False, blind=blind)
+    g, cache = _compiled_all(doc, path.parent, resolver, False, blind=blind, detail=detail)
     report = audit(doc, g)
     images, notes = _artwork(path, g, cache, resolver, False)
-    solid_g, _ = _compiled_all(doc, path.parent, resolver, True, blind=blind)
+    solid_g, _ = _compiled_all(doc, path.parent, resolver, True, blind=blind, detail=g["world"].get("detail", "full"))
     # the solid view (S) in the colours an export gives: each placed construct's own finish map (materials())
     from . import export as export_mod
     try:
@@ -1263,6 +1377,26 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False):
     for name, text in (("geometry.json", json.dumps(g, separators=(",", ":")) + "\n"), ("construct.html", html),
                        ("audit.json", json.dumps(report, indent=2) + "\n")):
         _write(out / name, text, force)
+    if g["world"].get("detail") == "overview":   # each member whole, on its own page beside the world's (and checked so)
+        from . import studio
+        done = set()
+        for r in g["world"]["placements"]:
+            page = (r.get("detail") or {}).get("page")
+            if not page or page in done:
+                continue
+            done.add(page)
+            src = Path((resolver or default_resolver)(r["construct"], path.parent))
+            _, member_report, _ = studio.build(str(src), str(out / Path(page).parent), resolver=resolver, force=True,
+                                               blind=blind)
+            if not member_report.get("ok", True):
+                notes.append("%s (its own page, whole): the audit fails, %d errors (%s)"
+                             % (r["id"], len(member_report.get("errors", [])), (out / Path(page).parent / "audit.txt")))
+        w = g["world"]
+        notes.insert(0, "drawn as an overview (%s): each construct without its detail parts, %d lines and %d triangles "
+                        "of %d and %d whole; each one whole on its own page (members/), opened by a double-click"
+                     % ("the whole would exceed the world's budget" if w.get("detail_asked") == "auto" else "asked",
+                        g["counts"]["lines"], g["counts"]["triangles"], g["whole_counts"]["lines"],
+                        g["whole_counts"]["triangles"]))
     text = format_report(report, g) + ("\n" + "\n".join("  note: " + n for n in notes) if notes else "")
     _write(out / "audit.txt", text + "\n", force)
     return g, report, text

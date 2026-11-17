@@ -4208,6 +4208,7 @@ function MetricsTable({ onOpen }) {
 // route that answers {html, loader, card}; `kind` is what the loader checks it as (construct, assembly, booklet).
 // a world's page reports what was moved by hand: only well-formed changes pass, to be saved by /construct arrange
 const PLACE_ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/
+const MEMBER = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/   // a world overview's member page: members/<its folder>/
 const FINISH_PART = /^[A-Za-z0-9_.*?\[\]-]{1,120}$/   // a part's id or a pattern of ids, as a material map names them
 const HEXCOL = /^#[0-9a-fA-F]{6}$/
 const FINISH_NAMES = ['paint', 'brushed', 'chrome', 'wood', 'rubber', 'plastic', 'glass', 'light']
@@ -4360,7 +4361,7 @@ async function gunzipText(b64) {
   return text
 }
 
-function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, onOpenSteps, onArrange, onFinish }) {
+function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, onOpenSteps, onArrange, onFinish, onOpenMember }) {
   const frameRef = useRef(null)
   const htmlRef = useRef(null)
   const readyRef = useRef(false)
@@ -4479,9 +4480,11 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
         cameraWait.current = null
       } else if (d.type === 'construct:open-steps' && onOpenSteps) {
         onOpenSteps(typeof d.step === 'number' && d.step >= 1 && d.step < 1000 ? Math.floor(d.step) : 1)
+      } else if (d.type === 'construct:open-member' && onOpenMember && typeof d.member === 'string' && MEMBER.test(d.member)) {
+        onOpenMember({ name: d.member, label: String(d.label || d.member).slice(0, 120) })
       }
     })
-  }, [deliver, onState, onOpenSteps, onArrange, onFinish])
+  }, [deliver, onState, onOpenSteps, onArrange, onFinish, onOpenMember])
 
   useEffect(() => {
     if (control) {
@@ -4560,6 +4563,7 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
   // the round menu: the card opens the project's newest build; earlier rounds' builds are one choice away
   const [builds, setBuilds] = useState(null)   // the project's builds, newest first
   const [chosen, setChosen] = useState(null)   // a build picked from the menu
+  const [member, setMember] = useState(null)   // a world drawn as an overview: one construct shown whole ({name, label})
   useEffect(() => {
     let live = true
     rest('/project?' + query({ project })).then(p => {
@@ -4770,6 +4774,8 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
               children: 'Round ' + (builds.length - i) + ' of ' + builds.length + (b.build === build ? ' · this message' : '') }, b.build)) }, 'rounds') : null,
           latest && latest !== build && !chosen ? jsx('span', { style: S.chip, title: 'This message showed an earlier build; the card opens the newest',
             children: 'a newer build exists: showing it' }, 'newer') : null,
+          member ? jsx(Button, { label: 'Back to the world', icon: 'arrow-left', title: member.label + ' is shown whole; the world draws an overview',
+            onClick: () => setMember(null) }, 'member') : null,
           jsx(Button, { icon: 'graph', active: metricsOpen, title: 'Metrics: time, rounds, tokens and cost', onClick: () => setMetricsOpen(!metricsOpen) }, 'metrics'),
           jsx(Button, { label: full ? 'Exit full screen' : 'Full screen', icon: full ? 'screen-normal' : 'screen-full', active: full,
             title: full ? 'Back to the card (Esc)' : 'The whole window, inside Hermes', onClick: () => setFull(!full) }, 'full'),
@@ -4783,8 +4789,9 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
             color: 'var(--ui-text-secondary)', fontSize: 13, flexDirection: 'column', gap: 12 },
             children: [jsx('div', { children: note || 'Placing it and rebuilding the world (half a minute or so for a big one)…' }, 't'),
               jsx('div', { style: { width: 240 }, children: jsx(BusyBar, {}) }, 'b')] })
-        : jsx(PageFrame, { route: '/view?' + query({ project, build: shownBuild }), kind: 'construct',
-          loaderUrl: shownBuild === build ? loaderUrl : null, height: frameHeight, onCard: setCard, onState: setView, control,
+        : jsx(PageFrame, { route: '/view?' + query({ project, build: shownBuild, member: member ? member.name : null }), kind: 'construct',
+          loaderUrl: shownBuild === build && !member ? loaderUrl : null, height: frameHeight, onCard: setCard, onState: setView, control,
+          onOpenMember: setMember,
           onArrange: setArr, onFinish: pick => setFin(f => Object.assign({}, f, { pick,
             scope: pick && pick.material ? 'material' : pick && pick.pattern ? 'kind' : 'one',
             color: (pick && pick.color) || f.color, finish: (pick && pick.finish) || 'paint' })) }),

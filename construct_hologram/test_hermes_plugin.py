@@ -423,6 +423,28 @@ class Plugin(unittest.TestCase):
         self.assertTrue(Path(b["page"]).resolve().is_relative_to(self.data.resolve()))
         self.assertEqual(sorted(p.name for p in src.parent.iterdir()), ["lamp.json"])   # nothing written beside it
 
+    def test_a_world_overview_opens_a_member_whole_in_the_card(self):
+        # a world drawn as an overview: the page asks the card (onMember, relayed by the loader) and the card shows
+        # the member's own page from the build's members/ folder
+        with tempfile.TemporaryDirectory() as d:
+            build = Path(d, "shown", "street", "20261116-200000-abcd")
+            Path(build, "members", "house").mkdir(parents=True)
+            Path(build, "loader.html").write_text("<!doctype html><title>Street</title><body data-page=\"construct.html\">")
+            Path(build, "construct.html").write_text("<!doctype html><title>Street</title>the world")
+            Path(build, "members", "house", "construct.html").write_text("<!doctype html><title>House</title>the house whole")
+            v = self.api.view(d, "street", build.name, member="house")
+            self.assertIn("the house whole", v["html"])
+            self.assertEqual(v["member"], "house")
+            self.assertIn("the world", self.api.view(d, "street", build.name)["html"])
+            for bad in ("../street", "..", "nope", "a/b", ""):
+                with self.assertRaises(self.api.NotFound):
+                    self.api.view(d, "street", build.name, member=bad)
+        loader = (self.pkg / "templates" / "loader.html").read_text(encoding="utf-8")
+        self.assertIn("construct:open-member", loader)
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertIn("construct:open-member", js)
+        self.assertIn("Back to the world", js)
+
     def test_inspect_board_shows_the_evidence_board(self):
         """construct_inspect board=true: the evidence board, shown in the chat like a build (no new tool), but never
         the project's page or one of its builds on the Constructs page."""

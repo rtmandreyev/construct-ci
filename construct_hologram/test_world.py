@@ -420,6 +420,116 @@ class Build(unittest.TestCase):
             self.assertNotIn("style_colors", g)                   # and geometry.json keeps only own colours
 
 
+def detailed_house(rows=56):
+    """A synthetic house in full detail: a mass and a roof that carry it, a window drawn in the identity tone, and
+    `rows` rows of 64 detail elements (about 43,000 lines): ten of them come to more than a world's 400,000."""
+    part = lambda pid, role, shape, at, **kw: dict({"id": pid, "role": role, "certainty": "inferred", "stage": 1,
+                                                    "shape": shape, "at": at}, **kw)
+    parts = [part("body", "mass", {"type": "box", "size": [12, 9, 8], "anchor": "base"}, [0, 0, 0], stage=0),
+             part("roof", "structure", {"type": "box", "size": [12.4, 0.4, 8.4], "anchor": "base"}, [0, 9, 0]),
+             part("oriel", "detail", {"type": "box", "size": [2, 2.5, 0.6], "anchor": "base"}, [0, 3, 4.3],
+                  look={"tone": "identity"})]
+    for r in range(rows):
+        parts.append(part("row-%d" % r, "detail", {"type": "box", "size": [0.15, 0.3, 0.1], "anchor": "base"},
+                          [-5.6 + (r % 7) * 0.01, 0.4 + (r // 7) * 1.05 + (r % 7) * 0.15, 4.05],
+                          repeat={"count": 64, "step": {"at": [0.175, 0, 0]}}))
+    return {"format": "construct-scene", "version": 2, "id": "house", "title": "Detailed house", "units": "m", "seed": 1,
+            "subject": {"category": "architecture", "accuracy": "generic", "synthetic": True},
+            "sources": [{"id": "req", "kind": "user_request", "title": "test", "rights": "synthetic"}],
+            "facts": [{"key": "h", "value": 9.4, "certainty": "inferred", "source": "req"}], "parts": parts}
+
+
+class Overview(unittest.TestCase):
+    """A world of full-detail constructs draws each one without its detail parts (an overview) when the whole would
+    exceed the world's budget, and opens each one whole on its own page; a world that fits is drawn as before."""
+
+    def street(self, d, n=10, **top):
+        Path(d, "house").mkdir()
+        Path(d, "house", "scene.json").write_text(json.dumps(detailed_house()))
+        doc = place(*[{"id": "house-%d" % i, "construct": "house/scene.json", "at": [i * 14.0, 0, 0]} for i in range(n)],
+                    **top)
+        w = Path(d, "world.json")
+        w.write_text(json.dumps(doc))
+        return w, doc
+
+    def test_a_street_over_the_budget_is_drawn_as_an_overview(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = self.street(d)
+            whole = scene.compile_scene(detailed_house())["counts"]["lines"]
+            self.assertGreater(10 * whole, world.WORLD_MAX_LINES)
+            g = world.compile_world(doc, d)
+            self.assertEqual(g["world"]["detail"], "overview")
+            self.assertEqual(g["world"]["detail_asked"], "auto")
+            self.assertLessEqual(g["counts"]["lines"], world.WORLD_MAX_LINES)
+            self.assertEqual(g["whole_counts"]["lines"], 10 * whole)
+            ids = {p["id"] for p in g["parts"]}
+            self.assertIn("house-3/body", ids)
+            self.assertIn("house-3/oriel", ids)   # a detail part in the identity tone stays
+            self.assertNotIn("house-3/row-0", ids)
+            rec = g["world"]["placements"][3]
+            self.assertEqual(rec["detail"]["page"], "members/house/construct.html")
+            self.assertEqual(rec["detail"]["whole"]["lines"], whole)
+            self.assertLess(rec["detail"]["drawn"]["lines"], whole)
+            # every style, line and fill names a part that is there
+            n = len(g["parts"])
+            self.assertTrue(all(row[6] < n for row in g["styles"]))
+            self.assertTrue(all(int(g["lines"][i + 6]) < len(g["styles"]) for i in range(0, len(g["lines"]), 9)))
+            self.assertTrue(world.audit(doc, g)["ok"])   # the world's audit takes what the world draws
+            with self.assertRaises(world.WorldError) as e:   # asked whole, it is over the budget, as before
+                world.compile_world(doc, d, detail="full")
+            self.assertIn("world budget exceeded", str(e.exception))
+
+    def test_a_world_that_fits_is_drawn_whole_as_before(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = self.street(d, n=2)
+            g = world.compile_world(doc, d)
+            self.assertNotIn("detail", g["world"])   # written as it always was
+            self.assertNotIn("detail", g["world"]["placements"][0])
+            self.assertEqual(json.dumps(g, sort_keys=True), json.dumps(world.compile_world(doc, d, detail="full"),
+                                                                       sort_keys=True))
+            asked = dict(doc, presentation={"world_detail": "overview"})
+            self.assertEqual(world.validate(asked), [])
+            self.assertEqual(world.compile_world(asked, d)["world"]["detail"], "overview")
+            self.assertIn("world_detail", " ".join(world.validate(dict(doc, presentation={"world_detail": "some"}))))
+
+    def test_the_build_writes_each_member_whole_beside_the_world(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = self.street(d)
+            g, rep, text = studio.build(str(w), Path(d, "out"))
+            self.assertTrue(rep["ok"], text)
+            self.assertIn("drawn as an overview", text)
+            member = Path(d, "out", "members", "house", "construct.html")
+            self.assertTrue(member.exists())
+            mg = json.loads(Path(d, "out", "members", "house", "geometry.json").read_text())
+            self.assertEqual(mg["counts"]["lines"], scene.compile_scene(detailed_house())["counts"]["lines"])
+            # the export is whole: an overview is the page's, never the model's
+            s = world.export(w, Path(d, "w.glb"), pieces="glued")
+            self.assertEqual(s["placements"], 10)
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_a_double_click_opens_a_member_whole_over_the_world(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = self.street(d, n=10)
+            studio.build(str(w), Path(d, "out"))
+            b = render.open_browser(render._url(Path(d, "out", "construct.html"), tour=0), 640, 400, 1.0)
+            try:
+                caption = b.evaluate("document.querySelector('.caption').innerText")
+                hit = b.evaluate("(() => { const c = HOLO.project([14 * 3, 4.5, 4]); return c; })()")
+                b.call("Input.dispatchMouseEvent", type="mousePressed", x=hit[0], y=hit[1], button="left", clickCount=2)
+                b.call("Input.dispatchMouseEvent", type="mouseReleased", x=hit[0], y=hit[1], button="left", clickCount=2)
+                opened = b.evaluate("new Promise((r) => setTimeout(() => r(HOLO.memberOpen()), 300))")
+                src = b.evaluate("(document.querySelector('.member iframe') || {}).src || ''")
+                back = b.evaluate("HOLO.member(null)")
+                after = b.evaluate("HOLO.memberOpen()")
+            finally:
+                b.close()
+            self.assertIn("OVERVIEW", caption)
+            self.assertTrue(opened and opened.startswith("house-"), opened)
+            self.assertTrue(src.endswith("members/house/construct.html?tour=0"), src)
+            self.assertTrue(back)
+            self.assertIsNone(after)
+
+
 class Viewer(unittest.TestCase):
     """The viewer carries any number of joints and motions (a texture, not 16 fixed slots)."""
 

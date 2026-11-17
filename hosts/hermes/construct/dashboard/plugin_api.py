@@ -341,9 +341,20 @@ def _current_loader(stored):
     return template.read_text(encoding="utf-8").replace("__TITLE__", title.group(1)).replace("__PAGE__", page.group(1))
 
 
-def view(root, project, build=None):
+MEMBER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
+
+
+def view(root, project, build=None, member=None):
+    """A build's page; `member`: a world drawn as an overview, one of its constructs whole (members/<member>/)."""
     folder = build_dir(root, project, build)
-    return dict(_page(folder / "construct.html", folder / "loader.html"), card=_card(folder), kind="construct")
+    if member is None:
+        return dict(_page(folder / "construct.html", folder / "loader.html"), card=_card(folder), kind="construct")
+    if not isinstance(member, str) or not MEMBER.match(member) or ".." in member:
+        raise NotFound("no such member")
+    page = (folder / "members" / member / "construct.html").resolve()
+    if page.parent.parent != (folder / "members").resolve():
+        raise NotFound("no such member")
+    return dict(_page(page, folder / "loader.html"), card=_card(folder), kind="construct", member=member)
 
 
 def kit(root, project, kit_id, page="assembly"):
@@ -587,8 +598,8 @@ if APIRouter is not None:
         return _answer(globals()["project"], project)
 
     @router.get("/view")
-    def get_view(project: str, build: str = None):
-        return _answer(view, project, build)
+    def get_view(project: str, build: str = None, member: str = None):
+        return _answer(view, project, build, member)
 
     @router.get("/thumb")
     def get_thumb(project: str, build: str = None):

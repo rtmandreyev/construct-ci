@@ -133,6 +133,14 @@
           catch (e) { /* the host went away */ }
         };
       }
+      // a world drawn as an overview: a member double-clicked opens whole in the card (its own page, from the plugin)
+      if (window.HOLO && "onMember" in window.HOLO) {
+        window.HOLO.onMember = function (m) {
+          try { parent.postMessage({ type: "construct:open-member", member: String(m.member || ""), placement: String(m.placement || ""),
+                                     label: String(m.label || "").slice(0, 120) }, "*"); }
+          catch (e) { /* the host went away */ }
+        };
+      }
       if (window.HOLO && window.HOLO.ready) window.HOLO.ready.then(tell, tell); else tell();
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(hook, 0); });

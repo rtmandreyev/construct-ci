@@ -185,6 +185,13 @@ and triangles cost about 115 and 130 bytes each and a little frame time. A const
 (48,000) and the scene file (1 MiB) are as they were. The skill says what to do at the part limit: a row of like
 elements is one part with `repeat`, a symmetric front a `mirror`, elements never seen apart one part.
 
+**A world of full-detail buildings: an overview.** A world whose constructs, whole, would exceed its page's budget
+is drawn as an overview: each construct without its `detail` parts (identity-toned parts stay), counted so by the
+world's budget and audit, each construct still compiled and checked whole and given its own page beside the world's
+(`members/`). A double-click opens a construct whole over the world (in Hermes, in the card, with Back to the world).
+Ten 4,096-copy houses: a 27 MB page instead of 104 MB, 60 fps instead of 48. `presentation.world_detail` (auto, full,
+overview) or `construct build --world-detail`; a world that fits is written exactly as before; exports stay whole.
+
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders

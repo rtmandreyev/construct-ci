@@ -152,11 +152,11 @@ def load(path):
 
 
 def build(scene_path, out_dir, asset_root=None, v1=False, force=True, frame="y-up", palette=None, identity=None,
-          film=False, resolver=None, blind=False):
+          film=False, resolver=None, blind=False, world_detail=None):
     if _is_world_file(scene_path):   # a world: constructs placed together, each kept whole (world.py)
         from . import world as world_mod
         try:
-            return world_mod.build(scene_path, out_dir, resolver=resolver, force=force, blind=blind)
+            return world_mod.build(scene_path, out_dir, resolver=resolver, force=force, blind=blind, detail=world_detail)
         except world_mod.WorldError as exc:
             raise scene_mod.SceneError(str(exc))
     scene = load(scene_path)
@@ -538,6 +538,10 @@ def add_commands(sub):
     p.add_argument("--identity", choices=scene_mod.IDENTITIES, help="an identity tint the person chose")
     p.add_argument("--film", action="store_true", help="also embed film mode, for ?assembly=, ?audio=, ?reactivity= "
                                                         "and ?camera=steady (docs/FILM.md)")
+    p.add_argument("--world-detail", choices=("auto", "full", "overview"),
+                   help="a world: draw each construct whole (full) or without its detail parts, each whole on its own "
+                        "page (overview); auto (the default, else the world's presentation.world_detail) is overview "
+                        "only when the whole would exceed the world's budget (docs/WORLDS.md)")
     p = sub.add_parser("review", help="build, then capture contact sheets and stills")
     p.add_argument("scene")
     p.add_argument("--out", required=True)
@@ -1261,7 +1265,8 @@ def run(args):
             return 0 if report["ok"] else 1
         if args.command == "build":
             _, report, text = build(args.scene, args.out, args.asset_root, args.v1, frame=args.frame,
-                                    palette=args.palette, identity=args.identity, film=args.film)
+                                    palette=args.palette, identity=args.identity, film=args.film,
+                                    world_detail=args.world_detail)
             sys.stdout.write(text + "\nwrote %s\n" % Path(args.out, "construct.html"))
             return 0 if report["ok"] else 1
         if args.command == "review":

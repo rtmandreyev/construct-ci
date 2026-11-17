@@ -432,6 +432,7 @@
     // a host drives it by name, as it drives the page's other actions
     window.HOLO.history = {
       periods: () => periods.map((p) => ({ id: p.id, label: p.label, date: p.date, kind: p.kind })),
+      current: () => state.period,
       hypotheses: () => hyps.map((h) => ({ id: h.id, label: h.label, confidence: h.confidence })),
       period(id) { if (!periods.some((p) => p.id === id)) return false; setPeriod(id); return true; },
       // a view chosen on the page (or by a host) that belongs to a period or a hypothesis shows it; the view frames

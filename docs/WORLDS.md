@@ -200,7 +200,27 @@ to the original shows only after `op: refresh`.
 | Extent | 500 m | 1,000 km |
 
 A world's page grows with what it holds. The thirteen placements of the Villa Savoye example come to about
-120,000 lines and 125,000 triangles; Stortorget's 53 to about 210,000 lines and 275,000 triangles. Larger worlds (a city) will need what a construct page never needed:
+120,000 lines and 125,000 triangles; Stortorget's 53 to about 210,000 lines and 275,000 triangles.
+
+**An overview of full-detail constructs.** A world of buildings each at full detail (ten Prague houses of 4,096 copies
+come to 475,000 lines) would not fit its page. Such a world is drawn as an **overview**: each construct without its
+`detail` parts (a part drawn in the `identity` tone stays), so its masses, structure and identity features stand
+where they are, and the world's budget and its audit count what is drawn. Each construct is still compiled and
+checked whole, and the build writes each one's own page, whole, beside the world's (`members/<its folder>/`):
+double-click a construct on the world's page and it opens whole over the world (← WORLD, or Esc, comes back; in
+Hermes the card shows it, with **Back to the world**). Measured on a Retina Mac, the ten houses as an overview are a
+27 MB page (104 MB whole), first frame in 0.2 s (0.8 s), 60 fps orbiting (48). The switch is
+`presentation.world_detail` in `world.json`, or `construct build --world-detail`:
+
+- `auto` (the default): an overview only when the constructs whole would exceed the world's budget; a world that fits
+  is drawn and written exactly as before;
+- `full`: every construct whole (over the budget, the build refuses, as before);
+- `overview`: always an overview.
+
+Exports are always whole: an overview is the page's, never the model's. The caption says when a world is an overview,
+and the build's report gives the lines drawn and whole.
+
+Larger worlds (a city) will need what a construct page never needed:
 - drawing each repeated construct once, instanced;
 - leaving out what is off screen;
 - far placements as outlines;
