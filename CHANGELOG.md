@@ -244,6 +244,9 @@ to `repeat`, that `at` is the first copy, with an example.
   each flagged by its check and drawn right by its engine fix, with a corrected twin that must be clean; and a
   release sweep (`scripts/release_sweep.py`, in CI) that fails on any new error or solid-view warning in a shipped
   example.
+- **The skill.** craft.md gains an Architecture section (survey geometry is reference; close every gable; a
+  symmetric facade from its axis; a repeat's anchor; name a part for what it is; tubes and their corners), and
+  each round starts with a solid-view self-check before the builder hands it to the critic.
 
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no

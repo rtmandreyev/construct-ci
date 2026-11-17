@@ -98,7 +98,7 @@ show what each step makes, and wait for the user between steps.
    - **masterpiece:** judged rounds ([rounds](references/rounds.md)): a defect ledger, at most 4 items a round,
      one independent critic a round who compares each version with the best so far; it stops after 2 rounds
      without a win (once every major axis is 3 and no major defect is open: the masterpiece floor), at every
-     criterion 3, at 12 rounds or at 2 hours of active work. A named subject whose
+     criterion 3 (with nothing open in the solid view: each solid-view warning fixed or given a reason in defects.md), at 12 rounds or at 2 hours of active work. A named subject whose
      likeness matters.
    - **timeboxed:** masterpiece in 2 hours in all, the critic's time included. Only when the user asks for it.
    - **unbounded:** the same rounds with only the stop rules. Only when the user asks for it by name.
@@ -159,7 +159,8 @@ show what each step makes, and wait for the user between steps.
    rounds modes.
    **Masterpiece, timeboxed and unbounded run judged rounds** ([rounds](references/rounds.md)), all through
    `construct_command`: `rounds start scene.json --mode masterpiece`; each round at most 4 ledger items, each
-   edit tagged (`rounds change D3 "..."`); `rounds packet --reference side=... --request "..."` (both kept for
+   edit tagged (`rounds change D3 "..."`); before each packet, a solid-view self-check (`construct_review`, the solid
+   from every side; answer each solid-view warning `construct_check` lists); `rounds packet --reference side=... --request "..."` (both kept for
    later packets; a long request: `--request-file`); ONE delegated critic a round (a fresh subagent given the
    packet folder and nothing else; it returns its JSON in its reply, or writes inside the project, never outside
    it, and you save it as `answer.json`); `rounds record answer.json` (`--dry-run` checks it first; an answer whose

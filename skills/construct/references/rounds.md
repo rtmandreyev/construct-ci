@@ -41,7 +41,12 @@ step:
    `python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds change D3 "lowered the bonnet 40 mm at the axle"`. In round 1 the tag
    is `draft`. A fifth item is refused: check the round in and let the critic judge first.
    Small batches tell you which edit did what.
-2. **`check` until clean,** then `python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds packet --reference side=side.jpg
+2. **`check` until clean, then look at the solid view yourself** before a critic does: `review` and open
+   `sheet-solid.png` (front, side, back, top) and `solid.png`. Answer every solid-view or opening warning
+   `check` lists (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`, `repeat-anchor`,
+   `off-centre-opening`, `lopsided-gable`; each says what it measured and the fix) by fixing it, or, if it is
+   meant, by a line in `defects.md` beside the run: `- <part id>: <reason>`. A quality stop waits for every one.
+   Then `python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds packet --reference side=side.jpg
    --reference top=top.jpg ...`. That checks the scene in to `checkpoints/round-NN/` (with
    its artwork, so the critic sees the signs and covers) and writes one packet to
    `packets/round-NN/` in the run's folder (or `--out`, a folder inside the project), with the

@@ -146,6 +146,29 @@ Three weaknesses a second critic sees where the first one passes them (the Parth
 - **Views never crop the building.** Every named view frames the whole subject (or the one feature it
   is named for) with a margin; check every view's still, not only the hero.
 
+## 7. Architecture
+
+What Prague's full-detail buildings taught (the solid view shows all of it; the light forgives it):
+- **Survey and GIS geometry is reference.** A city's roof planes, a cadastral footprint, a scanned outline are
+  evidence: keep them as parts marked `"reference": true` (drawn faint, left out of the solid view and exports once
+  your modelled parts cover them), and model the building's own walls and roofs on them. Never leave a surveyed
+  plane standing as a second skin a metre outside the modelled wall (`source-skin`).
+- **Close every gable.** A pitched roof of two sheets leaves its ends open: under it, the solid view sees the sky
+  (`open-roof`). Close each end with a gable wall (an `extrude` of the triangle under the roof), or make the roof
+  one extruded prism.
+- **A symmetric facade is built from its axis.** Set the openings from the middle of what holds them, or under the
+  apex of a gable or arch, and keep a traced gable outline symmetric when the building is (`off-centre-opening`,
+  `lopsided-gable`). Draw one half and `mirror` it where you can.
+- **A repeat steps from its first copy.** `at` is the first window, not the middle of the row: three lancets centred
+  on a gable start at -(count - 1) / 2 x step, or say `"anchor": "centre"` (`repeat-anchor` names the slip and gives
+  the corrected `at`).
+- **Name a part for what it is.** The solid view takes a part whose id says window, glass or canopy for glass: a
+  wall or a frame named so is drawn see-through (`see-through-by-name`). Mullions, lintels, reveals and facades are
+  never glass by name; a finish-map rule naming a part wins over its name.
+- **Pipes and ridges with corners stay straight between them.** A tube is smoothed only between corners sharper than
+  45 degrees; points spaced unevenly round a bend still swing past them (`curve-bulge`): add points, or
+  `"smooth": false`.
+
 ## What does not help
 
 - More code. The strongest generators were 160–420 lines; the rest were longer.

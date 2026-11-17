@@ -45,7 +45,7 @@ if no browser is available, say so and deliver the HTML without captures.
    - **masterpiece:** judged rounds ([rounds](references/rounds.md)): a defect ledger, at most
      4 items a round, one critic who compares each version with the best so far; it stops
      after 2 rounds without a win (once every major axis is 3 and no major defect is open: the
-     masterpiece floor), at every criterion 3, at 12 rounds or at 2 hours of active work. A named subject whose likeness matters. Frontier-model token cost.
+     masterpiece floor), at every criterion 3 (with nothing open in the solid view: each solid-view warning fixed or given a reason in defects.md), at 12 rounds or at 2 hours of active work. A named subject whose likeness matters. Frontier-model token cost.
    - **timeboxed:** masterpiece in 2 hours in all: the same rounds and stop rules, but the
      2-hour ceiling counts the critic's time with yours, so a slow critic means fewer rounds,
      not a longer wait. **Only when the user asks for it** (by name, or for masterpiece
