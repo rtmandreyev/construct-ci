@@ -332,28 +332,94 @@ def _board(args):
     was asked); nothing is fetched."""
     slug, folder, scene = runtime.resolve(args)
     page = folder / "board.html"
+    inputs = _plugin_api().board_inputs(scene)
     try:
         code, out, err = runtime.run_child("cli", "board", str(scene), "--out", str(page), "--json",
                                            timeout=BOARD_TIMEOUT, cwd=folder)
     except runtime.ChildTimeout:
         raise ConstructError("the board took longer than %d s; nothing is shown" % BOARD_TIMEOUT)
-    try:
-        res = json.loads(out[out.index("{"):]) if code == 0 and "{" in out else None
-    except ValueError:
-        res = None
-    if code or not isinstance(res, dict) or not page.is_file():
-        raise ConstructError("could not make the board: %s" % ((err or out).strip()[-2000:] or "no answer"))
-    build_id = runtime.new_id()
-    card = {"project": slug, "build": build_id, "title": res.get("title") or slug, "kind": "board",
-            "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene)}
-    shown = runtime.show(slug, build_id, page, card)
+    res, shown = _publish_board(slug, runtime.new_id(), scene, page, code, out, err, inputs)
     first = shown / "loader.html" if _desktop_or_local() else shown / "construct.html"
-    res.update(project=slug, file_path=str(first), media_tag="MEDIA:%s" % first, media=media(first),
+    res.update(project=slug, build=shown.name, shown_as="board", file_path=str(first), media_tag="MEDIA:%s" % first,
+               media=media(first),
                next="put the MEDIA line in your reply: the board shows the sources as numbered balloons, the facts "
                     "as dimensions and how each part is known as its line type. To put pictures on it, ask the "
                     "user first; to take them off, ask, then construct_command(argv=['board', <project>, "
                     "'--remove-images'])")
     return res
+
+
+def _plugin_api():
+    from .commands import _plugin_api as load
+    return load()
+
+
+def _publish_board(slug, build_id, scene, page, code, out, err, inputs):
+    """A board the CLI wrote, shown as a board build (card kind board; never the project's page). `inputs`: what it
+    was made from (the scene and the dossier, as a stamp), so the Constructs page can say when it is stale."""
+    try:
+        res = json.loads(out[out.index("{"):]) if code == 0 and "{" in out else None
+    except ValueError:
+        res = None
+    if code or not isinstance(res, dict) or not Path(page).is_file():
+        raise ConstructError("could not make the board: %s" % ((err or out).strip()[-2000:] or "no answer"))
+    card = {"project": slug, "build": build_id, "title": res.get("title") or slug, "kind": "board",
+            "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene), "inputs": inputs}
+    card.update(runtime.scene_stamp(scene))
+    return res, runtime.show(slug, build_id, Path(page), card)
+
+
+def board_later(slug):
+    """The evidence board made without waiting (the Constructs page's Evidence board): a job that publishes it as a
+    board build once it ends; the page follows it with /construct job <id>."""
+    slug, folder, scene = runtime.resolve({"project": slug})
+    build_id, page = runtime.new_id(), folder / "board.html"
+    job_id = jobs.start("board", "cli", ["board", str(scene), "--out", str(page), "--json"], project=slug,
+                        label="evidence board of %s" % slug, cwd=folder,
+                        finish={"slug": slug, "build": build_id, "scene": str(scene), "page": str(page),
+                                "inputs": _plugin_api().board_inputs(scene)})
+    return build_id, job_id
+
+
+def _finish_board(rec, done, tail):
+    f = rec["finish"]
+    res, _ = _publish_board(f["slug"], f["build"], f["scene"], f["page"], done.get("code"), tail, "", f["inputs"])
+    return {"state": "done", "build": f["build"], "project": f["slug"], "title": res.get("title")}
+
+
+def explain_later(slug):
+    """A historical construct's (or world's) report, `construct explain`, as a job: with the check calibrate wrote,
+    the open questions, the import report and the reasons for known defects, each where the dossier keeps them.
+    The report is kept beside the shown builds (shown/<project>/explain.json) for the Constructs page."""
+    slug, folder, scene = runtime.resolve({"project": slug})
+    api = _plugin_api()
+    home = api.home(scene)
+    argv = ["explain", str(scene)]
+    cals = [home / n for n in ("ground-truth/calibration.json", "verification/calibration.json", "calibration.json")
+            if (home / n).is_file()] or sorted(home.glob("ground-truth/calibration-*.json"))
+    for flag, path in (("--calibration", cals[0] if cals else None), ("--questions", home / "dossier" / "open_questions.md"),
+                       ("--import-report", home / "build" / "import-report.json"), ("--defects", home / "defects.md")):
+        if path is not None and Path(path).is_file():
+            argv += [flag, str(path)]
+    out = runtime.shown_root() / slug / (".explain-%s.md" % runtime.new_id())
+    out.parent.mkdir(parents=True, exist_ok=True)
+    argv += ["--out", str(out)]
+    return jobs.start("explain", "cli", argv, project=slug, label="report of %s" % slug, cwd=folder,
+                      finish={"slug": slug, "scene": str(scene), "out": str(out), "inputs": api.board_inputs(scene)})
+
+
+def _finish_explain(rec, done, tail):
+    f = rec["finish"]
+    out = Path(f["out"])
+    try:
+        text = out.read_text(encoding="utf-8") if done.get("code") == 0 and out.is_file() else None
+    finally:
+        out.unlink(missing_ok=True)
+    if not text:
+        raise ConstructError("could not write the report: %s" % (tail.strip()[-2000:] or "no answer"))
+    runtime.write_json(runtime.shown_root() / f["slug"] / "explain.json",
+                       {"text": text, "created": runtime.stamp_iso(), "inputs": f["inputs"], "scene": f["scene"]})
+    return {"state": "done", "project": f["slug"], "chars": len(text)}
 
 
 # ---------------------------------------------------------------------------- edit
@@ -490,7 +556,7 @@ def publish(slug, build_id, out, scene, tail="", kind="construct", extra_card=No
     card = {"project": slug, "build": build_id, "title": title, "parts": info.get("parts"), "kind": kind,
             "counts": info.get("counts", {}), "size_m": info.get("dimensions_m"), "audit_ok": audit.get("ok"),
             "warnings": [str(x.get("message", x) if isinstance(x, dict) else x)[:200] for x in (audit.get("warnings") or [])][:12],
-            "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene)}
+            "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene), "engine": runtime.version()}
     card.update(runtime.scene_stamp(scene))
     card.update(extra_card or {})
     shown = runtime.show(slug, build_id, page, card, thumb=Path(out) / "thumb.png")
@@ -1163,6 +1229,8 @@ jobs.register_finisher("review", _finish_review)
 jobs.register_finisher("export", _finish_export)
 jobs.register_finisher("film", _finish_film)
 jobs.register_finisher("command", _finish_command)
+jobs.register_finisher("board", _finish_board)
+jobs.register_finisher("explain", _finish_explain)
 
 HANDLERS = {"construct_start": start, "construct_edit": edit, "construct_check": check, "construct_inspect": inspect, "construct_build": build,
             "construct_review": review, "construct_export": export, "construct_film": film, "construct_job": job,

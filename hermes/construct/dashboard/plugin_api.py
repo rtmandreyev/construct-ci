@@ -15,6 +15,12 @@ Routes (mounted at /api/plugins/construct/):
     GET /tutorials                       the Learn page's tutorials (skills/construct/tutorials/*.md)
     GET /metrics?project=                one project's time, rounds, tokens and cost (a world: with its constructs')
     GET /metrics-table                   every project's, for the Constructs page's table (behind its Metrics button)
+    GET /history?project=                a historical construct's periods and grade, its check, its report, its board
+    GET /board?project=&build=           its evidence board (the newest when no build is named), and whether it is stale
+    GET /made?project=                   how it was made: Construct's own record always; usage only with the user's yes
+
+A historical construct (one with periods) and a researched one (sources and facts) are marked on /projects too. The
+board and the report are made on request by /construct board and /construct explain (jobs: this file only reads).
 
 Built pages are read from <data>/shown/<project>/, by ids that must match their patterns. A project's files are found
 through the index the plugin's tools write (shown/<project>/items.json), by item id, and only when the file lies in
@@ -38,7 +44,7 @@ ITEM_TYPES = {".glb": "model/gltf-binary", ".obj": "text/plain", ".stl": "model/
               ".step": "model/step", ".stp": "model/step", ".fcstd": "application/zip", ".mp4": "video/mp4",
               ".jsonl": "application/json", ".json": "application/json", ".csv": "text/csv"}
 CARD_KEYS = ("title", "parts", "counts", "size_m", "audit_ok", "created", "page", "has_thumb", "kind", "preview", "job_id",
-             "ticks", "source", "placements", "scene", "warnings")
+             "ticks", "source", "placements", "scene", "warnings", "engine")
 
 
 class NotFound(Exception):
@@ -300,7 +306,194 @@ def projects(root):
             r["in_world"] = next((w["title"] for w in rows if w.get("world") and fw in (w["project"], w["title"])), fw)
         if r["project"] in parts and not r.get("world"):
             r["in_world"] = parts[r["project"]]
+        r.update(_marks(root, r))
     return rows
+
+
+# ---------------------------------------------------------------------------- historical, researched, the board
+
+DOC_MAX = 32 * 1024 * 1024     # a scene or world read whole (a historical construct's periods, sources and facts)
+AUDIT_MAX = 8 * 1024 * 1024
+_doc_cache = {}                # (path, mtime, size) -> the parsed document; the last few, in memory only
+# what a check or a board reads beside the dossier: a change to any of them makes a board (or a report) stale
+INPUTS = ("ground-truth/calibration.json", "verification/calibration.json", "calibration.json", "ground-truth/map.json",
+          "build/facts.json", "build/sources.json", "build/import-report.json", "dossier/photos/credits.json",
+          "dossier/open_questions.md", "defects.md")
+
+
+def _doc(path):
+    """A scene or a world, parsed (cached by its size and time); None when it is not there or not JSON."""
+    try:
+        st = Path(path).stat()
+    except (OSError, TypeError):
+        return None
+    if st.st_size > DOC_MAX:
+        return None
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _doc_cache:
+        while len(_doc_cache) >= 64:
+            _doc_cache.pop(next(iter(_doc_cache)))
+        doc = _read_json(path, {})
+        _doc_cache[key] = doc if doc else None
+    return _doc_cache[key]
+
+
+def home(scene):
+    """The project folder a scene's dossier lives in: the scene's own, or one or two above it (as the board finds
+    it: a construct placed in a world keeps its copy in constructs/<name>/)."""
+    scene = Path(scene)
+    for cand in [scene.parent] + list(scene.parent.parents)[:2]:
+        if (cand / "dossier").is_dir() or (cand / "build" / "facts.json").is_file():
+            return cand
+    return scene.parent
+
+
+def board_inputs(scene):
+    """What a board (or a report) was made from, as one stamp: the scene and the dossier files beside it."""
+    stamps = []
+    for path in [Path(scene)] + [home(scene) / n for n in INPUTS] + sorted(home(scene).glob("ground-truth/calibration-*.json")):
+        try:
+            st = path.stat()
+            stamps.append("%s:%d:%d" % (path.name, st.st_mtime_ns, st.st_size))
+        except OSError:
+            continue
+    return "|".join(stamps)
+
+
+def _periods(doc):
+    h = doc.get("history") if isinstance(doc, dict) else None
+    rows = h.get("periods") if isinstance(h, dict) else None
+    out = []
+    for x in rows if isinstance(rows, list) else []:
+        if isinstance(x, dict) and isinstance(x.get("id"), str) and MEMBER.match(x["id"]):
+            out.append({"id": x["id"], "label": str(x.get("label") or x["id"])[:60],
+                        "date": str(x["date"])[:40] if x.get("date") else None,
+                        "kind": x.get("kind") if x.get("kind") in ("then", "between", "now") else None})
+    return out[:12]
+
+
+def _audit_history(card):
+    """The measure the audit computed for a build (audit.json beside its page): {period: grade}, its default."""
+    page = card.get("page")
+    if not isinstance(page, str):
+        return {}, None
+    audit = Path(page).parent / "audit.json"
+    try:
+        if audit.stat().st_size > AUDIT_MAX:
+            return {}, None
+    except OSError:
+        return {}, None
+    h = (_read_json(audit, {}).get("info") or {}).get("history")
+    if not isinstance(h, dict):
+        return {}, None
+    measure = h.get("measure") if isinstance(h.get("measure"), dict) else {}
+    grades = {k: v["grade"] for k, v in measure.items() if isinstance(v, dict) and isinstance(v.get("grade"), str)}
+    return grades, h.get("default") if isinstance(h.get("default"), str) else None
+
+
+def _boards(folder):
+    """A project's evidence boards, newest first (each a build whose card says kind board)."""
+    return [p for p in sorted((p for p in Path(folder).iterdir() if p.is_dir() and BUILD.match(p.name)),
+                              key=lambda p: p.name, reverse=True) if _is_board(p)]
+
+
+def _board_state(folder):
+    """The newest board: {build, created, stale}, or None. Stale: the scene or the dossier changed after it."""
+    boards = _boards(folder)
+    if not boards:
+        return None
+    raw = _read_json(boards[0] / "card.json", {})
+    scene = raw.get("scene")
+    stale = isinstance(scene, str) and isinstance(raw.get("inputs"), str) and board_inputs(scene) != raw["inputs"]
+    return {"build": boards[0].name, "created": raw.get("created"), "stale": bool(stale or _changed(raw)),
+            "title": raw.get("title")}
+
+
+def _marks(root, row):
+    """A row's historical and researched marks for the Constructs page: periods, grade, board."""
+    card = row.get("newest") or {}
+    doc = _doc(card.get("scene")) if isinstance(card.get("scene"), str) else None
+    if not isinstance(doc, dict):
+        return {"historical": False, "researched": False, "history": None, "board": None}
+    periods = _periods(doc)
+    sources = doc.get("sources") if isinstance(doc.get("sources"), list) else []
+    facts = doc.get("facts") if isinstance(doc.get("facts"), list) else []
+    dossier = (home(card["scene"]) / "dossier").is_dir()
+    out = {"historical": bool(periods), "researched": bool(periods) or dossier or bool(sources and facts),
+           "history": None, "board": _board_state(_project_folder(root, row["project"]))}
+    if periods:
+        grades, default = _audit_history(card)
+        h = doc.get("history") if isinstance(doc.get("history"), dict) else {}
+        default = default or (h.get("default") if isinstance(h.get("default"), str) else None) or periods[0]["id"]
+        out["history"] = {"periods": periods, "default": default, "grades": grades,
+                          "grade": grades.get(default)}   # the audit's, never the scene's claim
+    return out
+
+
+def _check(folder):
+    """The held-out check, as calibrate reported it (never the held-out file): a line and its numbers."""
+    folder = Path(folder)
+    cals = [folder / n for n in ("ground-truth/calibration.json", "verification/calibration.json", "calibration.json")
+            if (folder / n).is_file()] or sorted(folder.glob("ground-truth/calibration-*.json"))
+    rows = []
+    for path in cals:
+        cal = _read_json(path, {})
+        checked, inside = cal.get("checked"), cal.get("inside")
+        if isinstance(checked, int) and isinstance(inside, int) and not isinstance(checked, bool):
+            rows.append({"file": path.relative_to(folder).as_posix(), "hypothesis": cal.get("hypothesis"),
+                         "checked": checked, "inside": inside,
+                         "line": "%d of %d within band" % (inside, checked) if checked else "nothing was checked",
+                         "unmapped": len(cal.get("unmapped") or [])})
+    if rows:
+        return dict(rows[0], state="reported", others=rows[1:])
+    rep = _read_json(folder / "build" / "import-report.json", {})
+    if isinstance(rep.get("no_holdout"), str) and rep["no_holdout"].strip():
+        return {"state": "none", "line": "No independent check", "why": rep["no_holdout"].strip()[:400]}
+    if isinstance(rep.get("held_out"), int) and rep["held_out"] > 0:
+        return {"state": "sealed", "line": "Not checked yet: %d held out, sealed until calibrate" % rep["held_out"],
+                "held_out": rep["held_out"]}
+    return {"state": "none", "line": "No independent check"}
+
+
+def _report(root, name, scene):
+    """The report /construct explain wrote (shown/<project>/explain.json), and whether it is stale."""
+    doc = _read_json(_project_folder(root, name) / "explain.json", {})
+    if not isinstance(doc.get("text"), str):
+        return None
+    return {"text": doc["text"][:200000], "created": doc.get("created"),
+            "stale": isinstance(scene, str) and doc.get("inputs") != board_inputs(scene)}
+
+
+def history(root, name):
+    """The project view's historical actions: its periods and grades, the check, the report, the board."""
+    row = next((r for r in projects(root) if r["project"] == name), None)
+    if row is None:
+        _project_folder(root, name)
+        raise NotFound("nothing made yet")
+    scene = (row.get("newest") or {}).get("scene")
+    out = {"project": name, "title": row["title"], "historical": row["historical"], "researched": row["researched"],
+           "history": row["history"], "board": row["board"], "check": None, "report": None}
+    if row["historical"] and isinstance(scene, str):
+        out["check"] = _check(home(scene))
+        out["report"] = _report(root, name, scene)
+    return out
+
+
+def board(root, project, build=None):
+    """An evidence board's page: the one named, else the newest; with its card and whether it is stale."""
+    folder = _project_folder(root, project)
+    if build is None:
+        boards = _boards(folder)
+        if not boards:
+            raise NotFound("no evidence board yet")
+        target = boards[0]
+    else:
+        target = _child(folder, build)
+        if not _is_board(target):
+            raise NotFound("not an evidence board")
+    state = _board_state(folder)
+    return dict(_page(target / "construct.html", target / "loader.html"), card=_card(target), kind="board",
+                stale=bool(state and state["build"] == target.name and state["stale"]))
 
 
 GZ_FROM = 1024 * 1024          # a page larger than this travels gzipped (a world's is tens of megabytes of JSON)
@@ -348,7 +541,8 @@ def view(root, project, build=None, member=None):
     """A build's page; `member`: a world drawn as an overview, one of its constructs whole (members/<member>/)."""
     folder = build_dir(root, project, build)
     if member is None:
-        return dict(_page(folder / "construct.html", folder / "loader.html"), card=_card(folder), kind="construct")
+        return dict(_page(folder / "construct.html", folder / "loader.html"), card=_card(folder),
+                    kind="board" if _is_board(folder) else "construct")
     if not isinstance(member, str) or not MEMBER.match(member) or ".." in member:
         raise NotFound("no such member")
     page = (folder / "members" / member / "construct.html").resolve()
@@ -569,6 +763,177 @@ def _budget_line(folder, t, u, usage):
     return ("Budget: %s." % "; ".join(bits)) if bits else None
 
 
+# ---------------------------------------------------------------------------- how it was made
+
+HOST_NAMES = {"hermes": "Hermes", "claude-code": "Claude Code", "codex": "Codex", "antigravity": "Antigravity"}
+# what each host's records hold beyond new, cached and output tokens and tool calls (None in a row: not recorded)
+HOST_RECORDS = {"hermes": {"reasoning", "cache_write", "api_calls", "subagents", "cost"},
+                "claude-code": {"cache_write", "api_calls"},
+                "codex": {"reasoning", "cache_write"},
+                "antigravity": set()}
+TOOLS_SHOWN = 12
+
+
+def _state(folder):
+    st = _read_json(Path(folder) / "state.json", {})
+    return st if st.get("format") == "construct-rounds" else {}
+
+
+def _epoch_iso(ts):
+    import time as _t
+    try:
+        return _t.strftime("%Y-%m-%dT%H:%M:%S%z", _t.localtime(float(ts))) if ts else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _own_record(root, name, row):
+    """What Construct itself recorded of how a project was made: its mode, rounds, best round and scores, why it
+    stopped, its time, the engine and the models by role. Nothing here needs the user's yes; what is missing is
+    None (the panel says "not recorded")."""
+    usage = _usage()
+    folder = Path(root) / "projects" / name
+    st = _state(folder)
+    t = usage.time_of(folder)
+    scene = (row.get("newest") or {}).get("scene") if row else None
+    doc = _doc(scene) if isinstance(scene, str) else None
+    authoring = doc.get("authoring") if isinstance(doc, dict) and isinstance(doc.get("authoring"), dict) else {}
+    hist = [h for h in st.get("history") or [] if isinstance(h, dict)]
+    best = next((h for h in hist if h.get("round") == st.get("best_round")), None)
+    scores = best.get("scores") if best and isinstance(best.get("scores"), dict) else None
+    status = st.get("status")
+    stop = st.get("stop") if status == "stopped" else None
+    if status == "paused":
+        why = (st.get("pause") or {}).get("why") if isinstance(st.get("pause"), dict) else None
+        stop = "paused" + (": " + str(why) if why else "")
+    elif status == "running":
+        stop = "still running"
+    metrics = _read_json(folder / "metrics.json", {})
+    engine = metrics.get("engine") if isinstance(metrics.get("engine"), dict) else {}
+    cards = [b for b in (row or {}).get("builds") or []]
+    engine_v = engine.get("version") or next((c.get("engine") for c in cards if isinstance(c.get("engine"), str)), None)
+    models = []
+    def add(role, model, host=None, how="recorded"):
+        if isinstance(model, str) and model.strip() and not any(m["role"] == role and m["model"] == model for m in models):
+            models.append({"role": role, "model": model.strip()[:120], "host": host, "how": how})
+    add("builder", st.get("builder_model"), how="the run")
+    for h in hist:
+        add("critic", h.get("critic_model"), how="the round's critic")
+    for sess in usage.recorded(folder)[0]:
+        add(sess.get("role") or "builder", sess.get("model"), sess.get("host"), "a recorded session")
+    stamps = [x for x in (t.get("first_build"), (row or {}).get("created")) if x]
+    lasts = [x for x in (t.get("last_build"), _epoch_iso(st.get("last_step_at")), (row or {}).get("updated")) if x]
+    return {"mode": st.get("tier") or (authoring.get("tier") if isinstance(authoring.get("tier"), str) else None),
+            "rounds": len(hist) if st else None, "best_round": st.get("best_round") if st else None,
+            "best_scores": {k: v for k, v in scores.items() if isinstance(v, (int, float))} if scores else None,
+            "best_verdict": str(best.get("verdict"))[:400] if best and best.get("verdict") else None,
+            "stop": str(stop)[:400] if stop else None,
+            "active_seconds": t.get("active_seconds") if st else None,
+            "critic_seconds": t.get("critic_seconds") if st else None,
+            "first_activity": min(stamps) if stamps else None, "last_activity": max(lasts) if lasts else None,
+            "engine": engine_v, "engine_first": engine.get("first") if engine.get("first") != engine_v else None,
+            "models": models}
+
+
+def _cost_words(host, g):
+    """A row's money, labelled by where it comes from (never a guess)."""
+    if host == "hermes":
+        st = g.get("cost_status") or {}
+        bits = []
+        paid = [k for k in ("estimated", "actual") if st.get(k)]
+        if g.get("host_usd") is not None and paid:
+            bits.append({"usd": g["host_usd"], "label": "Hermes's own %s cost" % " and ".join(paid)})
+        if st.get("included"):
+            bits.append({"usd": None, "label": "included in a subscription (%d session%s)" % (
+                st["included"], "" if st["included"] == 1 else "s")})
+        if st.get("unknown"):
+            bits.append({"usd": None, "label": "unknown: Hermes recorded no cost (%d session%s)" % (
+                st["unknown"], "" if st["unknown"] == 1 else "s")})
+        return bits or [{"usd": None, "label": "not recorded"}]
+    if g.get("estimate_usd") is not None:
+        return [{"usd": g["estimate_usd"], "label": "estimate at API list prices, not a bill"}]
+    return [{"usd": None, "label": "no public list price: tokens only" if g.get("model") else "model not recorded"}]
+
+
+def _host_block(usage, host, records):
+    s = usage.summarise(records)
+    k = s["tokens"]
+    has = HOST_RECORDS.get(host, set())
+    rows = []
+    for g in s["by"]:
+        t = g["tokens"]
+        inp = t["new"] + t["cached"] + t["cache_write"] + t.get("cache_write_1h", 0)
+        tools = [[k, n] for k, n in g.get("tools", {}).items()]
+        rows.append({"model": g.get("model"), "role": g["role"], "sessions": g["sessions"],
+                     "new": t["new"], "cached": t["cached"], "output": t["output"],
+                     "reasoning": t["reasoning"] if "reasoning" in has else None,
+                     "cache_write": t["cache_write"] + t.get("cache_write_1h", 0) if "cache_write" in has else None,
+                     "api_calls": g.get("api_calls") if "api_calls" in has else None,
+                     "api_calls_missing": g.get("api_calls_missing", 0) if "api_calls" in has else 0,
+                     "tool_calls": g["tool_calls"], "tools": tools[:TOOLS_SHOWN],
+                     "tools_other": sum(n for _, n in tools[TOOLS_SHOWN:]),
+                     "tools_unnamed": max(0, g["tool_calls"] - sum(n for _, n in tools)),
+                     "subagents": g.get("subagents", 0) if "subagents" in has else None,
+                     "cache_hit": round(t["cached"] / inp, 4) if inp else None,
+                     "cost": _cost_words(host, g)})
+    return {"host": host, "name": HOST_NAMES.get(host, host), "sessions": k["sessions"], "tokens": usage.total(k),
+            "rows": rows, "subagents": sum(r["subagents"] or 0 for r in rows) if "subagents" in has else None,
+            "critic_subagents": sum(r["subagents"] or 0 for r in rows if r["role"] == "critic") if "subagents" in has else None,
+            "cost_lines": usage.cost_lines(s["cost"]) if host != "hermes" else []}
+
+
+def _usage_part(root, names, db):
+    """The usage half: per host that may be read, its rows by model and role; per host that may not, what it would
+    read and the question to ask. `names`: the project and, for a world, its constructs."""
+    usage = _usage()
+    consent = usage.consent()
+    relevant = {"hermes"}
+    for n in names:
+        relevant |= {x["host"] for x in usage.recorded(Path(root) / "projects" / n)[0]}
+    on = [h for h in usage.HOSTS if h in relevant and consent.get(h)]
+    off = [{"host": h, "name": HOST_NAMES.get(h, h), "would_read": usage.HOST_FILES[h], "ask": usage.ask_text([h])}
+           for h in usage.HOSTS if h in relevant and not consent.get(h)]
+    blocks = []
+    if on:
+        owned = usage.hermes_attribute(db) if consent.get("hermes") else {}
+        records = []
+        for n in names:
+            records += usage.project_sessions(Path(root) / "projects" / n, n, db, attributed=owned)
+        every = sum(usage.total(r["tokens"]) * r.get("share", 1.0) for r in records) or 0
+        for h in on:
+            mine = [r for r in records if r["host"] == h]
+            b = _host_block(usage, h, mine)
+            b["share"] = round(b["tokens"] / every, 4) if every else None
+            blocks.append(b)
+    return {"state": "on" if on and not off else "partial" if on else "off", "hosts": blocks, "off": off,
+            "reads": "Construct's own record above needs nothing. The hosts' records are read only with your yes, "
+                     "host by host, and only their usage numbers."}
+
+
+def made(root, name, db_path=None):
+    """How a project was made (the card's and the project view's info panel): Construct's own record, then the
+    usage the user agreed may be read, host by host. A world adds its constructs' records."""
+    _project_folder(root, name)
+    rows = projects(root)
+    row = next((r for r in rows if r["project"] == name), None)
+    usage = _usage()
+    db = db_path or usage.state_db(root)
+    out = {"project": name, "title": (row or {}).get("title") or name, "world": bool(row and row.get("world")),
+           "own": _own_record(root, name, row), "members": []}
+    names = [name]
+    if row and row.get("world"):
+        for m in _world_members(rows, row):
+            mrow = next((r for r in rows if r["project"] == m), None)
+            rec = _own_record(root, m, mrow)
+            out["members"].append({"project": m, "title": (mrow or {}).get("title") or m, "mode": rec["mode"],
+                                   "rounds": rec["rounds"], "best_round": rec["best_round"],
+                                   "active_seconds": rec["active_seconds"], "engine": rec["engine"]})
+            names.append(m)
+    out["usage"] = _usage_part(root, names, db)
+    out["budget"] = _budget_line(Path(root) / "projects" / name, usage.time_of(Path(root) / "projects" / name), None, usage)
+    return out
+
+
 def metrics_table(root, db_path=None):
     """Every project's numbers in one table (a world's row with its constructs' added)."""
     usage = _usage()
@@ -676,3 +1041,15 @@ if APIRouter is not None:
     @router.get("/metrics-table")
     def get_metrics_table():
         return {"rows": metrics_table(data_dir())}
+
+    @router.get("/history")
+    def get_history(project: str):
+        return _answer(history, project)
+
+    @router.get("/board")
+    def get_board(project: str, build: str = None):
+        return _answer(board, project, build)
+
+    @router.get("/made")
+    def get_made(project: str):
+        return _answer(made, project)

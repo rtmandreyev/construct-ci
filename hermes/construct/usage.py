@@ -5,8 +5,9 @@ Opt-in, host by host: nothing is read until the user agrees for that host (the a
 with ask_text(); the answer is stored in Construct's config, ~/.config/construct/config.json or
 %APPDATA%\\construct\\config.json, by `construct metrics --usage on|off [--host X]`, and can be taken back). Without a
 yes only the time and the rounds are recorded. Read only, local, no network. Of each record only the usage numbers
-are read (tokens in, cached, written to the cache, out, and the number of tool calls) with the model id, the
-session id, the working folder and the time needed to match it to a project; the conversation text is never kept,
+are read (tokens in, cached, written to the cache, out and reasoning, the number of model calls where the host
+counts them, and the tool calls with each tool's name) with the model id, the session id, the parent session (a
+Hermes subagent), the working folder and the time needed to match it to a project; the conversation text is never kept,
 copied or sent anywhere. CONSTRUCT_USAGE=off turns every host off for a process.
 
 Which sessions count toward a project:
@@ -50,7 +51,7 @@ EFFORT_SUFFIX = re.compile(r"-(?:low|medium|high|xhigh|max)$")
 TOKENS = ("new", "cached", "cache_write", "cache_write_1h", "output", "reasoning")
 _SESSION_COLS = ("id", "parent_session_id", "model", "billing_provider", "cost_status", "estimated_cost_usd",
                  "actual_cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
-                 "reasoning_tokens", "started_at", "last_activity_at", "cwd")
+                 "reasoning_tokens", "started_at", "last_activity_at", "cwd", "api_call_count")
 _lock = threading.Lock()
 _scans = {}   # Hermes db path -> {"last": newest message id read, "calls": {session: Counter(project)}}
 
@@ -121,8 +122,8 @@ def ask_text(hosts=None):
     lines = ["To show what this project used in tokens, Construct can read the usage numbers in this machine's own "
              "records of these hosts:"]
     lines += ["- %s: %s" % (h, HOST_FILES[h]) for h in hosts]
-    lines.append("Only token counts, tool-call counts, the model, the session id, the working folder and the time are "
-                 "read; no conversation text is kept, and nothing leaves this machine. Say yes for any of them "
+    lines.append("Only token counts, tool calls (how many, and which tool), model calls, the model, the session id, the "
+                 "working folder and the time are read; no conversation text is kept, and nothing leaves this machine. Say yes for any of them "
                  "(`construct metrics --usage on --host <host>`); `--usage off` takes it back at any time. Without a "
                  "yes, only the time and the rounds are recorded.")
     return "\n".join(lines)
@@ -158,6 +159,17 @@ def _inside(path, folder):
 
 def _num(v):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else 0
+
+
+TOOL_NAME = re.compile(r"^[A-Za-z0-9_.:/-]{1,80}$")
+
+
+def _named(counts, names):
+    """Tool calls counted by the tool's name (a name that is not a plain identifier is not kept)."""
+    for n in names:
+        if isinstance(n, str) and TOOL_NAME.match(n):
+            counts[n] = counts.get(n, 0) + 1
+    return counts
 
 
 def _tokens(**kw):
@@ -372,17 +384,22 @@ def _hermes(db_path):
     try:
         key = str(Path(db_path).resolve())
         with _lock:
-            scan = _scans.setdefault(key, {"last": 0, "calls": {}, "tools": Counter()})
-            if "role" in {r[1] for r in db.execute("pragma table_info(messages)")}:
-                rows = db.execute(r"select id, session_id, role, tool_calls from messages where id > ? and (role = 'tool' "
-                                  r"or tool_calls like '%construct\_%' escape '\') order by id", (scan["last"],)).fetchall()
+            scan = _scans.setdefault(key, {"last": 0, "calls": {}, "tools": Counter(), "names": {}})
+            have = {r[1] for r in db.execute("pragma table_info(messages)")}
+            name = "tool_name" if "tool_name" in have else "null"   # which tool: only where Hermes records it
+            if "role" in have:
+                rows = db.execute(r"select id, session_id, role, tool_calls, %s from messages where id > ? and (role = 'tool' "
+                                  r"or tool_calls like '%%construct\_%%' escape '\') order by id" % name,
+                                  (scan["last"],)).fetchall()
             else:   # an older database: the Construct calls only
-                rows = db.execute(r"select id, session_id, null, tool_calls from messages where id > ? and tool_calls like "
-                                  r"'%construct\_%' escape '\' order by id", (scan["last"],)).fetchall()
-            for mid, session, role, raw in rows:
+                rows = db.execute(r"select id, session_id, null, tool_calls, null from messages where id > ? and tool_calls "
+                                  r"like '%construct\_%' escape '\' order by id", (scan["last"],)).fetchall()
+            for mid, session, role, raw, tool in rows:
                 scan["last"] = max(scan["last"], mid)
                 if role == "tool":   # one tool result: one tool call
                     scan["tools"][session] += 1
+                    if isinstance(tool, str) and TOOL_NAME.match(tool):
+                        scan["names"].setdefault(session, Counter())[tool] += 1
                     continue
                 try:
                     found = []
@@ -393,6 +410,7 @@ def _hermes(db_path):
                     scan["calls"].setdefault(session, Counter()).update(found)
             calls = {s: Counter(c) for s, c in scan["calls"].items()}
             tools = Counter(scan["tools"])
+            names = {s: dict(c) for s, c in scan["names"].items()}
         db.row_factory = sqlite3.Row
         have = {r[1] for r in db.execute("pragma table_info(sessions)")}
         cols = ", ".join(c if c in have else "null as " + c for c in _SESSION_COLS)
@@ -401,12 +419,19 @@ def _hermes(db_path):
         db.close()
     for sid, row in sessions.items():
         row["tool_calls"] = tools.get(sid, 0)
+        row["tool_names"] = names.get(sid, {})
     return sessions, calls
 
 
 def _hermes_record(row, share, role=None):
+    calls = row.get("api_call_count")
     return {"host": "hermes", "id": row["id"], "model": row.get("model"), "role": role or "builder", "share": share,
-            "tool_calls": row.get("tool_calls") or 0,
+            "tool_calls": row.get("tool_calls") or 0, "tools": dict(row.get("tool_names") or {}),
+            "api_calls": int(calls) if isinstance(calls, (int, float)) and not isinstance(calls, bool) else None,
+            "parent": row.get("parent_session_id"),
+            "started": _iso(row["started_at"]) if isinstance(row.get("started_at"), (int, float)) and row["started_at"] else None,
+            "last": _iso(row["last_activity_at"]) if isinstance(row.get("last_activity_at"), (int, float))
+            and row["last_activity_at"] else None,
             "tokens": _tokens(new=row.get("input_tokens"), cached=row.get("cache_read_tokens"),
                               cache_write=row.get("cache_write_tokens"), output=row.get("output_tokens"),
                               reasoning=row.get("reasoning_tokens")),
@@ -499,11 +524,12 @@ def claude_code_sessions(folder=None, ids=(), roles=None, root=None):
             sid = d.get("sessionId") or owner
             sid = owner if f.parent.name == "subagents" else sid
             key = (sid, m["model"])
-            calls = [b.get("id") for b in m.get("content") or [] if isinstance(b, dict) and b.get("type") == "tool_use"]
-            fresh = [c for c in calls if c not in tools]
-            tools.update(fresh)
+            calls = [b for b in m.get("content") or [] if isinstance(b, dict) and b.get("type") == "tool_use"]
+            fresh = [c for c in calls if c.get("id") not in tools]
+            tools.update(c.get("id") for c in fresh)
             if fresh and key in agg:
                 agg[key]["tool_calls"] += len(fresh)
+                _named(agg[key]["tools"], (c.get("name") for c in fresh))
             mid = m.get("id") or d.get("requestId") or d.get("uuid")
             if mid in seen:   # one message is written once per content block, with the same usage
                 continue
@@ -516,7 +542,9 @@ def claude_code_sessions(folder=None, ids=(), roles=None, root=None):
             rec = agg.get(key)
             if rec is None:
                 rec = agg[key] = {"host": "claude-code", "id": sid, "model": m["model"], "role": roles.get(sid, "builder"),
-                                  "share": 1.0, "tokens": _tokens(), "cost_status": None, "tool_calls": len(fresh)}
+                                  "share": 1.0, "tokens": _tokens(), "cost_status": None, "tool_calls": len(fresh),
+                                  "tools": _named({}, (c.get("name") for c in fresh)), "api_calls": 0}
+            rec["api_calls"] += 1   # one model response, one call (its blocks are written as several lines)
             for k in TOKENS:
                 rec["tokens"][k] += t[k]
     return list(agg.values())
@@ -542,13 +570,14 @@ def codex_sessions(folder=None, ids=(), roles=None, root=None):
         sid = str(meta.get("id") or meta.get("session_id") or f.stem)
         if sid not in ids and not (folder and _inside(meta.get("cwd"), folder)):
             continue
-        models, last, calls = Counter(), None, 0
+        models, last, calls, named = Counter(), None, 0, {}
         for d in _lines(f):
             p = d.get("payload") if isinstance(d.get("payload"), dict) else {}
             if d.get("type") == "turn_context" and p.get("model"):
                 models[p["model"]] += 1
             elif d.get("type") == "response_item" and p.get("type") in ("function_call", "custom_tool_call", "local_shell_call"):
                 calls += 1
+                _named(named, [p.get("name") or ("shell" if p.get("type") == "local_shell_call" else None)])
             elif p.get("type") == "token_count" and isinstance(p.get("info"), dict):
                 total = p["info"].get("total_token_usage")
                 if isinstance(total, dict):
@@ -559,6 +588,7 @@ def codex_sessions(folder=None, ids=(), roles=None, root=None):
             _num(last.get("cache_write_input_tokens"))
         out.append({"host": "codex", "id": sid, "model": models.most_common(1)[0][0] if models else None,
                     "role": roles.get(sid, "builder"), "share": 1.0, "cost_status": None, "tool_calls": calls,
+                    "tools": named, "api_calls": None,
                     "tokens": _tokens(new=max(0, inp - cached - write), cached=cached, cache_write=write,
                                       output=last.get("output_tokens"), reasoning=last.get("reasoning_output_tokens"))})
     return out
@@ -576,14 +606,15 @@ def antigravity_sessions(ids=(), models=None, roles=None, root=None):
         f = root / sid / ".system_generated" / "logs" / "transcript_full.jsonl"
         if not f.is_file():
             continue
-        t, calls = _tokens(), 0
+        t, calls, named = _tokens(), 0, {}
         for d in _lines(f, "_tokens"):
             for k, src in (("new", "input_tokens"), ("cached", "cache_read_tokens"), ("output", "output_tokens")):
                 t[k] += _num(d.get(src))
             if isinstance(d.get("tool_calls"), list):
                 calls += len(d["tool_calls"])
+                _named(named, (c.get("name") for c in d["tool_calls"] if isinstance(c, dict)))
         out.append({"host": "antigravity", "id": sid, "model": models.get(sid), "role": roles.get(sid, "builder"),
-                    "share": 1.0, "cost_status": None, "tokens": t, "tool_calls": calls})
+                    "share": 1.0, "cost_status": None, "tokens": t, "tool_calls": calls, "tools": named, "api_calls": None})
     return out
 
 
@@ -697,9 +728,20 @@ def summarise(records, prices=PRICES):
         g = groups.setdefault((r["host"], r.get("model") or "", r.get("role") or "builder"),
                               {"host": r["host"], "model": r.get("model"), "role": r.get("role") or "builder",
                                "sessions": 0, "tokens": {k: 0.0 for k in TOKENS}, "tool_calls": 0.0,
-                               "estimate_usd": None, "note": None})
+                               "estimate_usd": None, "note": None, "api_calls": None, "api_calls_missing": 0,
+                               "tools": {}, "subagents": 0, "host_usd": None, "cost_status": {}})
         g["sessions"] += first
         g["tool_calls"] += (r.get("tool_calls") or 0) * share
+        # the detail "how it was made" shows: model calls where the host counts them, tools by name, subagents
+        if isinstance(r.get("api_calls"), (int, float)):
+            g["api_calls"] = (g["api_calls"] or 0.0) + r["api_calls"] * share
+        elif first:
+            g["api_calls_missing"] += 1
+        for name, n in (r.get("tools") or {}).items():
+            g["tools"][name] = g["tools"].get(name, 0.0) + n * share
+        g["subagents"] += bool(first and r.get("parent"))
+        if first and r.get("cost_status"):
+            g["cost_status"][r["cost_status"]] = g["cost_status"].get(r["cost_status"], 0) + 1
         tool_calls += (r.get("tool_calls") or 0) * share
         for k in TOKENS:
             tok[k] += r["tokens"].get(k, 0) * share
@@ -710,6 +752,7 @@ def summarise(records, prices=PRICES):
             if status not in cost["paid_status"]:
                 cost["paid_status"].append(status)
             g["note"] = "Hermes's own %s figure" % status
+            g["host_usd"] = (g["host_usd"] or 0.0) + float(r.get("host_usd") or 0.0) * share
             continue
         if status == "unknown":
             cost["unknown_sessions"] += first
@@ -746,6 +789,10 @@ def summarise(records, prices=PRICES):
         g["tokens"] = {k: int(round(v)) for k, v in g["tokens"].items()}
         g["tool_calls"] = int(round(g["tool_calls"]))
         g["estimate_usd"] = round(g["estimate_usd"], 4) if g["estimate_usd"] is not None else None
+        g["host_usd"] = round(g["host_usd"], 4) if g["host_usd"] is not None else None
+        g["api_calls"] = int(round(g["api_calls"])) if g["api_calls"] is not None else None
+        g["tools"] = dict(sorted(((k, int(round(v))) for k, v in g["tools"].items() if round(v)),
+                                 key=lambda kv: (-kv[1], kv[0])))
         by.append(g)
     by.sort(key=lambda g: (g["host"], g["role"], g["model"] or ""))
     return {"tokens": tokens, "cost": cost, "by": by}

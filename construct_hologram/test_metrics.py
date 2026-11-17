@@ -281,7 +281,7 @@ class DesktopRoutes(HomeAway):
         self.assertIn("const [metricsOpen, setMetricsOpen] = useState(false)", js)      # closed by default
         self.assertIn("metricsOpen ? jsx(MetricsPanel, { project }, 'metrics') : null", js)
         self.assertIn("jsx(Folded, { title: 'Metrics', children: jsx(MetricsTable", js)  # the table is folded
-        self.assertIn("rest('/metrics?' + query({ project }))", js)
+        self.assertIn("rest('/made?' + query({ project }))", js)                      # How it was made
         api = (PLUGIN / "dashboard" / "plugin_api.py").read_text(encoding="utf-8")
         self.assertNotIn("@router.post", api)                                            # reading only
 

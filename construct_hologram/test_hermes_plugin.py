@@ -472,6 +472,66 @@ class Plugin(unittest.TestCase):
         out = self.call("construct_command", {"argv": ["board", "/", "--remove-images"]})
         self.assertIn("outside", json.dumps(out))
 
+    def test_desktop_board_report_and_consent_commands(self):
+        """The project view's Evidence board and Report (jobs started by /construct board and /construct explain), a
+        build card's engine version, and the info panel's Turn on (/construct usage), with no new tool."""
+        from .test_board import project as temple_project
+        folder = temple_project(self.mod.runtime.projects_root(), calibration=True)
+        cal = folder / "ground-truth" / "calibration.json"
+        doc = json.loads(cal.read_text())
+        for row in doc["checks"]:
+            row["status"] = "checked"   # as calibrate writes each row
+        cal.write_text(json.dumps(doc))
+        built = self.call("construct_build", {"project": "temple", "thumbnail": False})
+        self.assertEqual(self.api.card(self.data, "temple", built["build"])["engine"], self.mod.runtime.version())
+        handle = self.mod.commands.handle
+        rows = {r["project"]: r for r in self.api.projects(self.data)}
+        self.assertTrue(rows["temple"]["historical"])
+        self.assertIsNone(rows["temple"]["board"])
+        out = handle("board temple")
+        m = re.search(r"\(build (\S+), job ([0-9a-f]{12})\)", out)
+        self.assertTrue(m, out)
+        self.mod.jobs.wait(m.group(2), 600)
+        self.assertIn("(build %s)" % m.group(1), handle("job " + m.group(2)))
+        h = self.api.history(self.data, "temple")
+        self.assertEqual((h["board"]["build"], h["board"]["stale"]), (m.group(1), False))
+        self.assertEqual(h["check"]["line"], "1 of 1 within band")
+        b = self.api.board(self.data, "temple")
+        self.assertIn("window.BOARD = ", html_of(b))
+        self.assertEqual(self.api.view(self.data, "temple")["card"]["build"], built["build"])   # the page stays the construct's
+        out = handle("explain temple")
+        job = re.search(r"job ([0-9a-f]{12})", out).group(1)
+        self.mod.jobs.wait(job, 600)
+        self.assertIn("finished", handle("job " + job))
+        report = self.api.history(self.data, "temple")["report"]
+        self.assertIn("Test temple", report["text"])
+        self.assertFalse(report["stale"])
+        self.assertFalse(list((self.data / "shown" / "temple").glob(".explain-*")))   # its work file is gone
+        self.assertIn("Usage: /construct usage on|off", handle("usage maybe hermes"))
+        with tempfile.TemporaryDirectory() as cfg:
+            old = os.environ.get("XDG_CONFIG_HOME"), os.environ.pop("CONSTRUCT_USAGE", None)
+            os.environ["XDG_CONFIG_HOME"] = cfg
+            try:
+                self.assertIn("may now read hermes", handle("usage on hermes"))
+                self.assertTrue(self.mod.usage.enabled("hermes"))
+                self.assertIn("no longer reads", handle("usage off hermes"))
+                self.assertFalse(self.mod.usage.enabled("hermes"))
+            finally:
+                if old[0] is None:
+                    os.environ.pop("XDG_CONFIG_HOME", None)
+                else:
+                    os.environ["XDG_CONFIG_HOME"] = old[0]
+                if old[1] is not None:
+                    os.environ["CONSTRUCT_USAGE"] = old[1]
+        self.assertEqual(len(self.ctx.tools), 13)
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        for needle in ("'Historical'", "'Then & Now'", "construct:period", "'construct board '", "'construct usage on '",
+                       "How it was made", "kind: 'board'"):
+            self.assertIn(needle, js)
+        loader = (self.pkg / "templates" / "loader.html").read_text(encoding="utf-8")
+        self.assertIn('kind === "board"', loader)
+        self.assertIn("construct:link", loader)
+
     def test_inspect_t1_reads_its_record(self):
         r = self.call("construct_start", {"example": "volkswagen-t1-samba"})
         self.assertTrue(Path(r["project_dir"], "scene.materials.json").is_file())

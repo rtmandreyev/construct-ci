@@ -26,6 +26,10 @@
     /construct delete <project>             an archived construct or world, for good (the page asks first)
     /construct prune <project>              keep only its newest build (older builds removed)
     /construct job <id>           one background job's state (an ended build is published here)
+    /construct board <project>    its evidence board, made in the background (the project view's Evidence board)
+    /construct explain <project>  a historical construct's report, written in the background (the view's Report)
+    /construct usage on|off <host>   let Construct read a host's usage records, or stop (the info panel's Turn on,
+                                  after its own question; the same answer `construct metrics --usage` stores)
 """
 
 from pathlib import Path
@@ -334,6 +338,26 @@ def handle(raw_args="", event=None, inject=None, **kwargs):
                                      " (build %s)" % st["build"] if st.get("build") else
                                      " (file %s)" % st["file_path"] if st.get("file_path") else
                                      (": " + str(st.get("error"))[:300] if st.get("error") else ""))
+        if verb == "board":   # the project view's Evidence board: made in the background, shown as a board build
+            if len(words) < 2:
+                return "Which project? /construct board <project>"
+            from . import tools
+            build, job_id = tools.board_later(words[1].lower())
+            return "Making the evidence board of %s (build %s, job %s)." % (words[1].lower(), build, job_id)
+        if verb == "explain":   # the project view's Report: `construct explain`, kept for the Constructs page
+            if len(words) < 2:
+                return "Which project? /construct explain <project>"
+            from . import tools
+            job_id = tools.explain_later(words[1].lower())
+            return "Writing the report of %s (job %s)." % (words[1].lower(), job_id)
+        if verb == "usage":   # the info panel's Turn on: the user's own yes, for one host, after the panel's question
+            from . import usage
+            if len(words) < 3 or words[1] not in ("on", "off") or words[2] not in usage.HOSTS:
+                return "Usage: /construct usage on|off <host> (hosts: %s)" % ", ".join(usage.HOSTS)
+            usage.set_consent(words[1] == "on", [words[2]])
+            return ("Construct may now read %s's usage records: %s. /construct usage off %s takes it back." % (
+                words[2], usage.HOST_FILES[words[2]], words[2]) if words[1] == "on" else
+                "Construct no longer reads %s's usage records." % words[2])
         if verb == "jobs":
             rows = jobs.recent()
             if not rows:

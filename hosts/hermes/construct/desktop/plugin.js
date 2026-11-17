@@ -272,33 +272,175 @@ function Head({ icon, title, meta, children }) {
   })
 }
 
-// ---------------------------------------------------------------------------- metrics (behind a button)
+// ---------------------------------------------------------------------------- how it was made (behind the info button)
 
-// One project's numbers, small: the backend's lines ("Key: value"), a world's with its constructs' beside them.
-function MetricLines({ lines }) {
-  return jsx('div', { style: S.rows, children: (lines || []).flatMap((l, i) => {
-    const at = String(l).indexOf(': ')
-    return at > 0 && at < 14
-      ? [jsx('div', { style: S.key, children: l.slice(0, at) }, 'k' + i), jsx('div', { style: S.value, children: l.slice(at + 2) }, 'v' + i)]
-      : [jsx('div', { style: Object.assign({}, S.value, { gridColumn: '1 / -1' }), children: l }, 'l' + i)]
-  }) })
+// Construct's own record of how a project was made, always; what each host recorded of it (tokens, model calls,
+// tools, cost) only for the hosts the user agreed may be read. What was not recorded says so: nothing is guessed.
+const NOT_RECORDED = 'not recorded'
+const LABEL = { fontSize: 10.5, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ui-text-tertiary)', fontWeight: 600 }
+
+function minutesText(s) {
+  if (typeof s !== 'number') return null
+  const m = Math.round(s / 60)
+  return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + ' min'
+}
+
+function count(n) {
+  return typeof n === 'number' ? Math.round(n).toLocaleString() : null
+}
+
+function usd(n) {
+  return typeof n === 'number' ? '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2)) : null
+}
+
+function ROLE(r) {
+  return r === 'critic' ? 'Critic' : 'Builder'
+}
+
+function Missing() {
+  return jsx('span', { style: { color: 'var(--ui-text-tertiary)', fontStyle: 'italic' }, children: NOT_RECORDED })
+}
+
+// key and value pairs, the key small and quiet, the value in the text's own colour
+function Pairs({ rows }) {
+  return jsx('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(110px, max-content) 1fr', gap: '6px 16px', fontSize: 12.5 },
+    children: rows.filter(Boolean).flatMap(([k, v], i) => [
+      jsx('div', { style: { color: 'var(--ui-text-tertiary)', whiteSpace: 'nowrap' }, children: k }, 'k' + i),
+      jsx('div', { style: { color: 'var(--ui-text-primary)', minWidth: 0, overflowWrap: 'anywhere' }, children: v === null || v === undefined || v === '' ? jsx(Missing, {}) : v }, 'v' + i)]) })
+}
+
+function Section({ title, aside, children, first }) {
+  return jsxs('div', { style: { padding: '14px 16px', borderTop: first ? 0 : '1px solid var(--ui-stroke-secondary)' }, children: [
+    jsxs('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }, children: [
+      jsx('div', { style: LABEL, children: title }), jsx('div', { style: S.grow }),
+      aside ? jsx('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' }, children: aside }) : null] }),
+    children] })
+}
+
+function Stat({ label, value, title }) {
+  return jsxs('div', { title, style: { minWidth: 0 }, children: [
+    jsx('div', { style: Object.assign({}, LABEL, { fontWeight: 500, letterSpacing: '.06em', marginBottom: 2 }), children: label }),
+    jsx('div', { style: { fontSize: 13, color: value === null ? 'var(--ui-text-tertiary)' : 'var(--ui-text-primary)', fontStyle: value === null ? 'italic' : 'normal',
+      fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, children: value === null ? NOT_RECORDED : value })] })
+}
+
+function ownRows(o) {
+  const scores = o.best_scores ? Object.keys(o.best_scores).map(k => k.replace(/_/g, ' ') + ' ' + o.best_scores[k]).join(', ') : null
+  const byRole = role => o.models.filter(m => m.role === role).map(m => m.model + (m.host ? ' (' + m.host + ')' : '')).join(', ') || null
+  return [
+    ['Mode', o.mode ? o.mode.charAt(0).toUpperCase() + o.mode.slice(1) : null],
+    ['Rounds', typeof o.rounds === 'number' ? plural(o.rounds, 'round') + ' run' + (o.best_round ? ', the best is round ' + o.best_round : '') : null],
+    ['Best round scores', scores],
+    ['Stopped', o.stop],
+    ['Active time', minutesText(o.active_seconds)],
+    ['Critic time', minutesText(o.critic_seconds)],
+    ['First activity', o.first_activity ? when(o.first_activity) : null],
+    ['Last activity', o.last_activity ? when(o.last_activity) : null],
+    ['Engine', o.engine ? 'Construct ' + o.engine + (o.engine_first ? ', started on ' + o.engine_first : '') : null],
+    ['Builder model', byRole('builder')],
+    ['Critic model', byRole('critic')]]
+}
+
+function ModelUse({ host, row }) {
+  const cost = (row.cost || []).map((c, i) => jsxs('div', { children: [c.usd !== null ? jsx('span', { style: { color: 'var(--ui-text-primary)', fontVariantNumeric: 'tabular-nums', marginRight: 6 }, children: usd(c.usd) }) : null,
+    jsx('span', { style: { color: 'var(--ui-text-secondary)' }, children: c.label })] }, i))
+  const tools = (row.tools || []).map(([name, n]) => jsxs('span', { style: S.chip, children: [name, jsx('span', { style: { marginLeft: 6, color: 'var(--ui-text-tertiary)' }, children: n })] }, name))
+  if (row.tools_other) tools.push(jsx('span', { style: S.chip, children: 'other tools ' + row.tools_other }, '_other'))
+  if (row.tools_unnamed) tools.push(jsx('span', { style: S.chip, title: 'Tool calls whose tool the host did not record', children: 'name not recorded ' + row.tools_unnamed }, '_unnamed'))
+  return jsxs('div', { style: { padding: '10px 0', borderTop: '1px solid var(--ui-stroke-secondary)' }, children: [
+    jsxs('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8, flexWrap: 'wrap' }, children: [
+      jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: row.model || 'Model not recorded' }),
+      jsx('div', { style: { fontSize: 12, color: 'var(--ui-text-secondary)' }, children: ROLE(row.role) }),
+      jsx('div', { style: S.grow }),
+      jsx('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' }, children: plural(row.sessions, 'session') })] }),
+    jsx('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '10px 14px' }, children: [
+      jsx(Stat, { label: 'New', value: count(row.new) }, 'n'), jsx(Stat, { label: 'Cached', value: count(row.cached) }, 'c'),
+      jsx(Stat, { label: 'Output', value: count(row.output) }, 'o'), jsx(Stat, { label: 'Reasoning', value: count(row.reasoning) }, 'r'),
+      jsx(Stat, { label: 'Cache writes', value: count(row.cache_write) }, 'w'),
+      jsx(Stat, { label: 'Cache hits', value: typeof row.cache_hit === 'number' ? Math.round(row.cache_hit * 100) + '%' : null,
+        title: 'Cached input as a share of all input' }, 'h'),
+      jsx(Stat, { label: 'API calls', value: count(row.api_calls), title: row.api_calls_missing ? row.api_calls_missing + ' session(s) without a count' : 'Model calls the host counted' }, 'a'),
+      jsx(Stat, { label: 'Tool calls', value: count(row.tool_calls) }, 't'),
+      host === 'hermes' ? jsx(Stat, { label: 'Subagents', value: count(row.subagents), title: 'Sessions this one started (Hermes records the parent)' }, 's') : null] }),
+    tools.length ? jsx('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }, children: tools }) : null,
+    jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(110px, max-content) 1fr', gap: '4px 16px', marginTop: 10, fontSize: 12.5 }, children: [
+      jsx('div', { style: { color: 'var(--ui-text-tertiary)' }, children: 'Cost' }), jsx('div', { children: cost })] })] })
+}
+
+function HostUse({ block }) {
+  const aside = [block.share !== null && block.share !== undefined ? Math.round(block.share * 100) + '% of the tokens' : null, plural(block.sessions, 'session')].filter(Boolean)
+  return jsx(Section, { title: block.name, aside: aside.join(', '), children: jsxs('div', { children: [
+    block.rows.length ? null : jsx('div', { style: S.text, children: 'No sessions of this project in ' + block.name + '\'s records (a build from before they were kept, or one run elsewhere).' }),
+    ...block.rows.map((r, i) => jsx(ModelUse, { host: block.host, row: r }, i)),
+    block.host === 'hermes' && block.rows.length ? jsx('div', { style: Object.assign({}, S.text, { marginTop: 8 }), children:
+      'Subagent sessions: ' + (block.subagents || 0) + '. Recorded as critic: ' + (block.critic_subagents || 0) + '.' }) : null,
+    ...(block.cost_lines || []).map((l, i) => jsx('div', { style: Object.assign({}, S.text, { marginTop: 6 }), children: l }, 'c' + i))] }) })
+}
+
+// usage reading is off for a host: what it would read, and the user's own yes behind a plain question
+function TurnOn({ off, onDone }) {
+  const [asking, setAsking] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const allow = async host => {
+    setBusy(true)
+    try {
+      const out = await runCommand(null, 'construct usage on ' + host)
+      if (!/may now read/.test(out)) throw new Error(out.slice(0, 200))
+      setAsking(null)
+      onDone()
+    } catch (err) { setError(errorText(err)) } finally { setBusy(false) }
+  }
+  return jsxs('div', { children: [
+    ...off.map(o => jsxs('div', { style: { padding: '8px 0', borderTop: '1px solid var(--ui-stroke-secondary)' }, children: [
+      jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }, children: [
+        jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: o.name }),
+        jsx('div', { style: { fontSize: 12, color: 'var(--ui-text-secondary)' }, children: 'Usage reading is off' }),
+        jsx('div', { style: S.grow }),
+        asking === o.host ? null : jsx(Button, { label: 'Turn on for ' + o.name, icon: 'unlock', onClick: () => setAsking(o.host) })] }),
+      jsx('div', { style: Object.assign({}, S.text, { marginTop: 6 }), children: 'With your yes, Construct reads ' + o.would_read + '.' }),
+      asking === o.host ? jsxs('div', { role: 'alertdialog', 'aria-label': 'Allow Construct to read ' + o.name + '\'s usage records',
+        style: { marginTop: 10, padding: 12, borderRadius: 8, border: '1px solid var(--ui-accent, var(--ui-stroke-secondary))' }, children: [
+          jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)', marginBottom: 6 }, children: 'Allow Construct to read ' + o.name + '\'s usage records?' }),
+          jsx('div', { style: Object.assign({}, S.text, { whiteSpace: 'pre-wrap' }), children: o.ask.replace(/\s*Say yes for any of them[\s\S]*$/, '') }),
+          jsx('div', { style: Object.assign({}, S.text, { marginTop: 6 }), children: 'This applies to every project, and you can turn it off again with /construct usage off ' + o.host + '.' }),
+          jsxs('div', { style: { display: 'flex', gap: 8, marginTop: 10 }, children: [
+            jsx(Button, { label: 'Allow', icon: 'check', active: true, disabled: busy, onClick: () => allow(o.host) }),
+            jsx(Button, { label: 'Not now', icon: 'close', disabled: busy, onClick: () => setAsking(null) })] }),
+          error ? jsx('div', { style: Object.assign({}, S.meta, { marginTop: 6, whiteSpace: 'normal' }), children: error }) : null] }) : null] }, o.host))] })
+}
+
+function MadeView({ m, onReload }) {
+  const u = m.usage || { hosts: [], off: [] }
+  return jsxs('div', { children: [
+    jsx(Section, { first: true, title: m.world ? 'How this world was made' : 'How it was made', aside: 'Construct\'s own record',
+      children: jsx(Pairs, { rows: ownRows(m.own).concat(m.budget ? [['Budget', m.budget.replace(/^Budget: /, '').replace(/\.$/, '')]] : []) }) }),
+    m.world && m.members.length ? jsx(Section, { title: 'Its constructs', aside: plural(m.members.length, 'construct'), children: jsx('table', {
+      style: { borderCollapse: 'collapse', fontSize: 12.5, width: '100%' }, children: [
+        jsx('thead', { children: jsx('tr', { children: ['Construct', 'Mode', 'Rounds', 'Active', 'Engine'].map((h, i) => jsx('th', { style: Object.assign({}, LABEL, { textAlign: i ? 'right' : 'left', padding: '0 0 6px 12px', paddingLeft: i ? 12 : 0 }), children: h }, h)) }) }, 'h'),
+        jsx('tbody', { children: m.members.map(x => jsx('tr', { children: [x.title, x.mode, x.rounds, minutesText(x.active_seconds), x.engine].map((v, i) => jsx('td', {
+          style: { padding: '5px 0 5px 12px', paddingLeft: i ? 12 : 0, textAlign: i ? 'right' : 'left', borderTop: '1px solid var(--ui-stroke-secondary)', fontVariantNumeric: 'tabular-nums',
+            color: v === null || v === undefined ? 'var(--ui-text-tertiary)' : 'var(--ui-text-primary)', fontStyle: v === null || v === undefined ? 'italic' : 'normal' },
+          children: v === null || v === undefined ? NOT_RECORDED : String(v) }, i)) }, x.project)) }, 'b')] }) }) : null,
+    ...u.hosts.map(b => jsx(HostUse, { block: b }, b.host)),
+    u.off.length ? jsx(Section, { title: u.hosts.length ? 'Not read' : 'Usage', aside: 'only with your yes, host by host', children: jsxs('div', { children: [
+      jsx('div', { style: Object.assign({}, S.text, { marginBottom: 8 }), children: u.reads }),
+      jsx(TurnOn, { off: u.off, onDone: onReload })] }) }) : null] })
 }
 
 function MetricsPanel({ project }) {
   const [m, setM] = useState(null)
   const [error, setError] = useState('')
+  const [tick, setTick] = useState(0)
   useEffect(() => {
     let live = true
-    rest('/metrics?' + query({ project })).then(r => live && setM(r), err => live && setError(errorText(err)))
+    rest('/made?' + query({ project })).then(r => live && setM(r), err => live && setError(errorText(err)))
     return () => { live = false }
-  }, [project])
-  const head = text => jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px 0', textTransform: 'uppercase', letterSpacing: '.08em' }), children: text })
+  }, [project, tick])
   return jsx('div', { style: { borderBottom: '1px solid var(--ui-stroke-secondary)' }, children:
-    error ? jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px' }), children: error })
-      : !m ? jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px' }), children: 'Reading the numbers…' })
-      : m.world ? jsxs('div', { children: [head('This world'), jsx(MetricLines, { lines: m.lines }),
-          head('With its ' + plural(m.world.constructs, 'construct')), jsx(MetricLines, { lines: m.world.lines })] })
-      : jsx(MetricLines, { lines: m.lines }) })
+    error ? jsx('div', { style: Object.assign({}, S.meta, { padding: '10px 16px' }), children: error })
+      : !m ? jsx('div', { style: Object.assign({}, S.meta, { padding: '10px 16px' }), children: 'Reading the records…' })
+      : jsx(MadeView, { m, onReload: () => setTick(t => t + 1) }) })
 }
 
 const METRIC_COLS = [['title', 'Construct'], ['rounds', 'Rounds'], ['active_seconds', 'Active'], ['critic_seconds', 'Critic'],
@@ -515,6 +657,7 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
   const [failed, setFailed] = useState('')
   const [shown, setShown] = useState(false)
   const cameraWait = useRef(null)
+  const kindRef = useRef(kind)   // what the backend says the page is (a board shown from a chat's build) wins
 
   const post = useCallback(message => {
     const frame = frameRef.current
@@ -523,9 +666,9 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
 
   const deliver = useCallback(() => {
     if (!readyRef.current || !htmlRef.current) return
-    post({ type: 'construct:page', html: htmlRef.current, kind })
+    post({ type: 'construct:page', html: htmlRef.current, kind: kindRef.current })
     setShown(true)
-  }, [post, kind])
+  }, [post])
 
   useEffect(() => {
     let live = true
@@ -552,7 +695,8 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
           return
         }
         htmlRef.current = html
-        if (view.card && onCard) onCard(view.card)
+        kindRef.current = view.kind === 'board' ? 'board' : kind
+        if (view.card && onCard) onCard(view.kind === 'board' ? Object.assign({}, view.card, { kind: 'board', stale: view.stale === true }) : view.card)
         // the plugin's current loader, also for a card shown before an update (its message keeps the old one)
         const loader = view.loader
         if (typeof loader === 'string' && loader.length <= LOADER_MAX) {
@@ -577,7 +721,7 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
     return () => {
       live = false
     }
-  }, [route, loaderUrl, deliver, post, onCard])
+  }, [route, loaderUrl, deliver, post, onCard, kind])
 
   useEffect(() => {
     if (loaderUrl && !htmlRef.current) setSrc(loaderUrl)
@@ -600,7 +744,10 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
           canFinish: d.canFinish === true, finishing: d.finishing === true,
           hasReading: d.hasReading === true,
           views: Array.isArray(d.views) ? d.views.filter(v => v && typeof v.id === 'string' && v.id.length < 80).slice(0, 300)
-            .map(v => ({ id: v.id, label: String(v.label || v.id).slice(0, 80) })) : null })
+            .map(v => ({ id: v.id, label: String(v.label || v.id).slice(0, 80) })) : null,
+          periods: Array.isArray(d.periods) ? d.periods.filter(p => p && MEMBER.test(String(p.id))).slice(0, 12)
+            .map(p => ({ id: p.id, label: String(p.label || p.id).slice(0, 60), date: typeof p.date === 'string' ? p.date.slice(0, 40) : '' })) : null,
+          period: typeof d.period === 'string' && MEMBER.test(d.period) ? d.period : null })
       } else if (d.type === 'construct:arranged' && onArrange) {
         onArrange({ on: d.on === true, selected: typeof d.selected === 'string' ? d.selected.slice(0, 64) : null,
           changes: arrangeChanges(d.changes), hits: Array.isArray(d.hits) ? d.hits.slice(0, 4).map(h => String(h).slice(0, 80)) : [],
@@ -626,6 +773,9 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
         onOpenSteps(typeof d.step === 'number' && d.step >= 1 && d.step < 1000 ? Math.floor(d.step) : 1)
       } else if (d.type === 'construct:open-member' && onOpenMember && typeof d.member === 'string' && MEMBER.test(d.member)) {
         onOpenMember({ name: d.member, label: String(d.label || d.member).slice(0, 120) })
+      } else if (d.type === 'construct:link' && typeof d.url === 'string' && /^https?:\/\/[^\s"<>]+$/i.test(d.url) && d.url.length < 2000) {
+        // a source cited on an evidence board: in the browser, never in the frame
+        if (CTX && CTX.os && typeof CTX.os.openExternal === 'function') CTX.os.openExternal(d.url)
       }
     })
   }, [deliver, onState, onOpenSteps, onArrange, onFinish, onOpenMember])
@@ -646,7 +796,8 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
           : action === 'preview' && Array.isArray(parts) && parts.every(x => FINISH_PART.test(x)) && HEXCOL.test(color) &&
             post({ type: 'construct:finish', action, parts, color, material: typeof material === 'string' ? material.slice(0, 120) : null }),
         action: name => ['solid', 'provenance', 'replay', 'skip', 'home', 'keys'].includes(name) && post({ type: 'construct:action', name }),
-        view: id => typeof id === 'string' && id.length < 80 && post({ type: 'construct:view', id })
+        view: id => typeof id === 'string' && id.length < 80 && post({ type: 'construct:view', id }),
+        period: id => typeof id === 'string' && MEMBER.test(id) && post({ type: 'construct:period', id })
       }
     }
   }, [control, post])
@@ -679,7 +830,7 @@ function useRunPreview(project, jobId) {
 }
 
 // The toolbar and title around a live construct; `sessionId` enables the actions that ask the agent.
-function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, height, extra, jobId, drop }) {
+function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, height, extra, jobId, drop, period, onPeriod }) {
   const control = useRef(null)
   const [card, setCard] = useState(null)
   const [view, setView] = useState({ ready: false, mode: 'light', solid: false, hasSolid: false })
@@ -696,7 +847,7 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
   const [picking, setPicking] = useState(false)
   const [selectNext, setSelectNext] = useState(drop && drop.select ? drop.select : null)   // a construct just placed: chosen once its build is shown
   const [full, setFull] = useState(false)               // the card over the whole window, inside Hermes
-  const [metricsOpen, setMetricsOpen] = useState(false)   // the small Metrics panel under the title (closed by default)
+  const [metricsOpen, setMetricsOpen] = useState(false)   // How it was made, under the title (closed by default)
   const [choosing, setChoosing] = useState(false)       // a construct's card: choosing the world to drop it into
   // Finish: colours chosen by hand in the solid view; the part clicked, the colour and finish chosen, this part or its kind
   const [fin, setFin] = useState({ on: false, pick: null, color: '#888888', finish: 'paint', scope: 'one' })
@@ -775,6 +926,14 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
       setSaving(false)
     }
   }
+  const periodAsked = useRef(null)
+  useEffect(() => {   // a period asked for by the project view (Then, Now, a dated one): shown once the page is ready
+    if (period && view.ready && control.current && periodAsked.current !== period) {
+      periodAsked.current = period
+      control.current.period(period)
+    }
+  }, [period, view.ready])
+  useEffect(() => { if (onPeriod && view.period) onPeriod(view.period) }, [view.period])   // chosen on the page itself too
   useEffect(() => {   // the construct just placed is chosen, ready to drag, once its new build is on the page
     if (selectNext && follow && follow.ready && view.ready && view.canArrange && control.current) {
       control.current.select(selectNext)
@@ -894,6 +1053,7 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
   const views = view.views || null
   const working = saving || (follow && !follow.ready) || /…$/.test(note)
   // full screen: the picture gives room to what is open under it (the library, the chosen construct's bar)
+  if (card && card.kind === 'board') return jsx(BoardCard, { project, build: shownBuild, title: name, sessionId, height })
   const below = (isWorld ? 140 : 110) + (picking ? 360 : 0) + (arr.selected ? 50 : 0) + (choosing ? 200 : 0) + (fin.on ? 50 : 0)
   const frameHeight = full ? 'calc(100vh - ' + (FULL_TOP + below) + 'px)' : height || 420
   return jsxs('div', {
@@ -920,7 +1080,8 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
             children: 'a newer build exists: showing it' }, 'newer') : null,
           member ? jsx(Button, { label: 'Back to the world', icon: 'arrow-left', title: member.label + ' is shown whole; the world draws an overview',
             onClick: () => setMember(null) }, 'member') : null,
-          jsx(Button, { icon: 'graph', active: metricsOpen, title: 'Metrics: time, rounds, tokens and cost', onClick: () => setMetricsOpen(!metricsOpen) }, 'metrics'),
+          jsx(Button, { icon: 'info', active: metricsOpen, title: 'How it was made: mode, rounds, time, models; tokens and cost with your yes',
+            onClick: () => setMetricsOpen(!metricsOpen) }, 'metrics'),
           jsx(Button, { label: full ? 'Exit full screen' : 'Full screen', icon: full ? 'screen-normal' : 'screen-full', active: full,
             title: full ? 'Back to the card (Esc)' : 'The whole window, inside Hermes', onClick: () => setFull(!full) }, 'full'),
           jsx(Button, { label: 'Open in browser', icon: 'link-external', disabled: !(card && card.page), onClick: () => openPath(card.page),
@@ -1544,6 +1705,9 @@ function ToolMedia({ file, result, sessionId, fallback }) {
     if (!ids) return fallback || null
     if (url === null) return jsx('div', { style: Object.assign({}, S.card, { height: 120 }) }) // the loader's address is on its way
     // without the host's address for the loader (''), the card reads the loader from the plugin's backend instead
+    if (r && r.shown_as === 'board' && r.project === ids.project && r.build === ids.build) {
+      return jsx(BoardCard, { project: ids.project, build: ids.build, title: str(r.title, 160), sessionId, loaderUrl: url || null })
+    }
     return jsx(ConstructCard, { project: ids.project, build: ids.build, title: ids.title, parts: ids.parts, sessionId,
       loaderUrl: url || null, jobId: ids.jobId })
   }
@@ -1612,7 +1776,17 @@ function Img({ load, deps, icon }) {
   })
 }
 
-function Tile({ title, lines, badge, image, onOpen, actions }) {
+// a historical construct's marks: Then & Now, and the grade its audit computed (never its claim)
+function historyBadges(row) {
+  if (!row || !row.historical || !row.history) return []
+  const grade = row.history.grade
+  return [jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-primary)', borderColor: 'var(--ui-text-tertiary)' }),
+      title: row.history.periods.map(p => p.label + (p.date ? ' (' + p.date + ')' : '')).join(', '), children: 'Then & Now' }, 'tn'),
+    grade ? jsx('span', { style: S.chip, title: 'The evidence grade the audit computed for ' + (row.history.periods.find(p => p.id === row.history.default) || {}).label,
+      children: grade.charAt(0) + grade.slice(1).toLowerCase() }, 'g') : null].filter(Boolean)
+}
+
+function Tile({ title, lines, badge, badges, image, onOpen, actions }) {
   return jsxs('div', {
     style: { display: 'flex', flexDirection: 'column', borderRadius: 10, overflow: 'hidden', border: '1px solid var(--ui-stroke-secondary)', minWidth: 0 },
     children: [
@@ -1627,12 +1801,13 @@ function Tile({ title, lines, badge, image, onOpen, actions }) {
             children: [
               jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 },
                 children: [jsx('div', { style: S.title, children: title }), badge ? jsx('span', { style: S.chip, children: badge }) : null] }),
+              badges && badges.length ? jsx('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', margin: '2px 0 1px' }, children: badges }) : null,
               ...(lines || []).filter(Boolean).map((l, i) => jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal' }), children: l }, i))
             ]
           })
         ]
       }),
-      actions ? jsx('div', { style: { display: 'flex', gap: 6, padding: '0 10px 10px', flexWrap: 'wrap' }, children: actions }) : null
+      actions ? jsx('div', { style: { display: 'flex', gap: 6, padding: '0 10px 10px', flexWrap: 'wrap', alignItems: 'center' }, children: actions }) : null
     ]
   })
 }
@@ -1689,9 +1864,203 @@ function ItemView({ project, item }) {
   return jsx(ExportCard, { name: item.name, path: item.path, format, verified, load: format === 'glb' ? load : null, project, height: 480 })
 }
 
-function ProjectView({ row, onBack, backLabel, drop }) {
+// ---------------------------------------------------------------------------- then and now, the evidence board
+
+// a historical construct's periods as one segmented control: THEN, NOW and every dated period between
+function Periods({ periods, current, disabled, onPick }) {
+  return jsx('div', { role: 'group', 'aria-label': 'Period', style: { display: 'inline-flex', border: '1px solid var(--ui-stroke-secondary)', borderRadius: 6, overflow: 'hidden' },
+    children: periods.map((p, i) => jsx('button', { type: 'button', disabled: !!disabled, 'aria-pressed': p.id === current, title: p.date ? p.label + ', ' + p.date : p.label,
+      onClick: () => onPick(p.id),
+      style: { height: 24, padding: '0 10px', fontSize: 12, border: 0, borderLeft: i ? '1px solid var(--ui-stroke-secondary)' : 0, cursor: disabled ? 'default' : 'pointer',
+        background: p.id === current ? 'var(--ui-stroke-secondary)' : 'transparent', color: p.id === current ? 'var(--ui-text-primary)' : 'var(--ui-text-secondary)',
+        whiteSpace: 'nowrap', opacity: disabled ? 0.45 : 1 }, children: p.label }, p.id)) })
+}
+
+// a background job the page started (/construct board, /construct explain), followed until it ends
+async function followJob(sessionId, out, onNote) {
+  const job = /job ([0-9a-f]{12})/.exec(out)
+  if (!job) throw new Error(out.slice(0, 300) || 'no answer')
+  for (let i = 0; i < 400; i++) {
+    await sleep(2000)
+    let st = ''
+    try { st = await runCommand(sessionId, 'construct job ' + job[1]) } catch { continue }
+    if (/ is running/.test(st)) { if (onNote && i % 5 === 4) onNote(); continue }
+    if (/ failed/.test(st)) throw new Error(st.replace(/^Job [0-9a-f]+ failed:?\s*/, '').slice(0, 300) || 'it failed')
+    return st
+  }
+  throw new Error('It is taking long: it appears here when it is done.')
+}
+
+// The evidence board in the large frame construct pages use: made on request, kept as a board build, its sources'
+// links open in the browser. `build`: one board; none: the project's newest (or the offer to make one).
+function BoardCard({ project, build, title, sessionId, height, loaderUrl, wide }) {
+  const [card, setCard] = useState(null)
+  const [shown, setShown] = useState(build || null)
+  const [none, setNone] = useState(false)
+  const [making, setMaking] = useState('')
+  const [error, setError] = useState('')
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    if (!full || !CTX) return undefined
+    return CTX.addEventListener(window, 'keydown', e => { if (e.key === 'Escape') setFull(false) })
+  }, [full])
+  useEffect(() => {
+    let live = true
+    if (shown) return undefined
+    rest('/history?' + query({ project })).then(h => {
+      if (!live) return
+      if (h && h.board && BUILD_ID.test(String(h.board.build))) setShown(h.board.build)
+      else setNone(true)
+    }, err => live && setError(errorText(err)))
+    return () => { live = false }
+  }, [project, shown])
+  const make = async () => {
+    setError('')
+    setMaking('Reading the dossier and drawing the board…')
+    try {
+      const out = await runCommand(sessionId, 'construct board ' + project)
+      const b = /\(build (\d{8}-\d{6}-[0-9a-f]{4}), job/.exec(out)
+      await followJob(sessionId, out, () => setMaking('Still drawing: a large dossier with photographs takes a minute or two…'))
+      setNone(false)
+      setCard(null)
+      setShown(b ? b[1] : null)
+    } catch (err) { setError(errorText(err)) } finally { setMaking('') }
+  }
+  const stale = !!(card && card.stale)
+  const frameHeight = full ? 'calc(100vh - ' + (FULL_TOP + 52) + 'px)' : height || 640
+  const head = jsx(Head, { icon: 'checklist', title: 'Evidence board',
+    meta: [title || (card && card.title) || project, card && card.created ? 'made ' + when(card.created) : null],
+    children: [stale ? jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-warning, #e0a040)', borderColor: 'currentColor' }),
+        title: 'The construct or its dossier changed after this board was made', children: 'older than the construct' }, 'stale') : null,
+      shown || stale ? jsx(Button, { label: making ? 'Making…' : stale ? 'Make it again' : 'Make again', icon: 'refresh', disabled: !!making,
+        title: 'Draw the board again from the construct and its dossier as they are now', onClick: make }, 'again') : null,
+      jsx(Button, { label: full ? 'Exit full screen' : 'Full screen', icon: full ? 'screen-normal' : 'screen-full', active: full, disabled: !shown,
+        title: full ? 'Back (Esc)' : 'The whole window, inside Hermes', onClick: () => setFull(!full) }, 'full'),
+      jsx(Button, { label: 'Open in browser', icon: 'link-external', disabled: !(card && card.page), onClick: () => openPath(card.page),
+        title: 'Open the board in your browser' }, 'open')] })
+  const empty = jsxs('div', { style: { height: typeof frameHeight === 'number' ? Math.min(frameHeight, 360) : 360, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+    gap: 12, padding: 24, textAlign: 'center' }, children: [
+      jsx('div', { style: { fontSize: 15, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: 'No evidence board yet' }),
+      jsx('div', { style: Object.assign({}, S.text, { maxWidth: 440 }), children: 'The board draws what this construct stands on: its sources as numbered balloons, its facts as dimensions, how each part is known as its line type' +
+        ', and for a then and now its periods, photographs and the held-out check. It is made from the files already here; nothing is fetched.' }),
+      making ? jsx('div', { style: { width: 260 }, children: jsx(BusyBar, {}) }) : jsx(Button, { label: 'Make the evidence board', icon: 'checklist', onClick: make }),
+      making ? jsx('div', { style: S.meta, children: making }) : null,
+      error ? jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal' }), children: error }) : null] })
+  return jsxs('div', {
+    style: full ? Object.assign({}, S.card, { position: 'fixed', top: FULL_TOP, left: 0, right: 0, bottom: 0, zIndex: 900, borderRadius: 0, margin: 0, maxWidth: 'none',
+      background: 'var(--ui-bg-chrome, var(--ui-bg-sidebar, #0b0b10))' }) : Object.assign({}, S.card, wide ? { maxWidth: 'none' } : {}),
+    children: [head,
+      making && shown ? jsxs('div', { style: Object.assign({}, S.bar, { borderTop: 0, borderBottom: '1px solid var(--ui-stroke-secondary)' }), children: [
+        jsx('div', { style: Object.assign({}, S.meta, { flex: '1 1 auto' }), children: making }), jsx('div', { style: { width: 160 }, children: jsx(BusyBar, {}) })] }) : null,
+      error && shown ? jsx('div', { style: Object.assign({}, S.meta, { padding: '6px 12px', whiteSpace: 'normal' }), children: error }) : null,
+      shown ? jsx(PageFrame, { route: '/board?' + query({ project, build: shown }), kind: 'board', loaderUrl: shown === build ? loaderUrl : null,
+        height: frameHeight, onCard: setCard }, shown)
+        : none ? empty : jsx('div', { style: Object.assign({}, S.wait, { position: 'relative', height: 160, background: 'transparent' }), children: error || 'Opening…' })]
+  })
+}
+
+// the report's own Markdown as type: its headings, lists and bold, nothing else (text only, never HTML)
+function inline(text, key) {
+  return String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map((t, i) =>
+    /^\*\*[^*]+\*\*$/.test(t) ? jsx('strong', { style: { fontWeight: 600, color: 'var(--ui-text-primary)' }, children: t.slice(2, -2) }, key + i)
+      : /^`[^`]+`$/.test(t) ? jsx('code', { style: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 11.5 }, children: t.slice(1, -1) }, key + i)
+      : t)
+}
+
+function ReportText({ text }) {
+  const out = []
+  let list = null
+  const flush = () => { if (list) { out.push(jsx('ul', { style: { margin: '4px 0 10px', paddingLeft: 18 }, children: list }, 'u' + out.length)); list = null } }
+  String(text).split('\n').forEach((line, i) => {
+    const h = /^(#{1,3})\s+(.*)$/.exec(line)
+    const li = /^\s*[-*]\s+(.*)$/.exec(line)
+    if (h) {
+      flush()
+      out.push(h[1].length === 1
+        ? jsx('div', { style: { fontSize: 16, fontWeight: 600, color: 'var(--ui-text-primary)', margin: '0 0 10px' }, children: inline(h[2], 'h' + i) }, i)
+        : jsx('div', { style: Object.assign({}, LABEL, { margin: '16px 0 6px' }), children: h[2] }, i))
+    } else if (li) {
+      (list = list || []).push(jsx('li', { style: { margin: '3px 0' }, children: inline(li[1], 'l' + i) }, i))
+    } else if (/^\s+\S/.test(line) && list) {
+      list.push(jsx('div', { style: { color: 'var(--ui-text-tertiary)', margin: '0 0 3px' }, children: inline(line.trim(), 'c' + i) }, i))
+    } else if (line.trim()) {
+      flush()
+      out.push(jsx('p', { style: { margin: '0 0 6px' }, children: inline(line, 'p' + i) }, i))
+    } else flush()
+  })
+  flush()
+  return jsx('div', { style: { fontSize: 13, lineHeight: 1.55, color: 'var(--ui-text-secondary)', maxWidth: 720 }, children: out })
+}
+
+// a historical construct's report (`construct explain`), written on request and kept
+function ReportPanel({ project, report, onDone }) {
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const write = async () => {
+    setError('')
+    setBusy('Writing the report: each period\'s grade, the check, what survives, the open questions…')
+    try {
+      const out = await runCommand(null, 'construct explain ' + project)
+      await followJob(null, out)
+      onDone()
+    } catch (err) { setError(errorText(err)) } finally { setBusy('') }
+  }
+  return jsxs('div', { style: { padding: '14px 16px' }, children: [
+    jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }, children: [
+      jsx('div', { style: LABEL, children: 'Report' }),
+      report ? jsx('div', { style: S.meta, children: 'written ' + when(report.created) }) : null,
+      report && report.stale ? jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-warning, #e0a040)', borderColor: 'currentColor' }), children: 'older than the construct' }) : null,
+      jsx('div', { style: S.grow }),
+      jsx(Button, { label: busy ? 'Writing…' : report ? 'Write it again' : 'Write the report', icon: 'output', disabled: !!busy, onClick: write })] }),
+    busy ? jsxs('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }, children: [jsx('div', { style: S.meta, children: busy }), jsx(BusyBar, {})] }) : null,
+    error ? jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal', marginBottom: 8 }), children: error }) : null,
+    report ? jsx('div', { style: { maxHeight: 520, overflow: 'auto', paddingRight: 8 }, children: jsx(ReportText, { text: report.text }) })
+      : busy ? null : jsx('div', { style: S.text, children: 'Not written yet. The report says how sure each period is, what survives, the check\'s result and the open questions, in plain words.' })] })
+}
+
+function CheckPanel({ check }) {
+  const rows = [['Result', check.line], check.hypothesis ? ['Hypothesis', check.hypothesis] : null,
+    typeof check.unmapped === 'number' && check.unmapped ? ['Not mapped', plural(check.unmapped, 'figure')] : null,
+    check.why ? ['Why none', check.why] : null, check.file ? ['From', check.file] : null]
+    .concat((check.others || []).map(o => [o.hypothesis ? 'Also, ' + o.hypothesis : 'Also', o.line]))
+  return jsxs('div', { style: { padding: '14px 16px' }, children: [
+    jsx('div', { style: Object.assign({}, LABEL, { marginBottom: 10 }), children: 'Independent check' }),
+    jsx(Pairs, { rows }),
+    jsx('div', { style: Object.assign({}, S.text, { marginTop: 10 }), children: check.state === 'reported'
+      ? 'Figures held out of the build, compared with the construct after it was frozen, each within its band or not.'
+      : check.state === 'sealed' ? 'The held-out figures stay sealed until the construct is frozen and calibrate is run.'
+      : 'Nothing was held out of the build to check it against. Comparisons with the build\'s own figures are consistency checks, not validation.' })] })
+}
+
+// the project view's actions for a historical construct (and the board for a researched one)
+function HistoryBar({ row, h, open, showing, onPick }) {
+  const hist = row.history
+  const pick = (kind, extra) => onPick(Object.assign({ kind }, extra || {}))
+  const on = kind => open.kind === kind
+  return jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '0 0 12px' }, children: [
+    hist ? jsx(Periods, { periods: hist.periods, current: open.kind === 'build' ? showing || open.period || hist.default : null,
+      onPick: id => pick('build', { id: row.newest ? row.newest.build : null, period: id }) }) : null,
+    hist ? jsx('div', { style: S.sep }) : null,
+    jsx(Button, { label: 'Evidence board', icon: 'checklist', active: on('board'), onClick: () => pick('board'),
+      title: row.board ? 'Its sources, facts and how each part is known' + (row.board.stale ? ' (older than the construct)' : '') : 'Make the evidence board' }),
+    hist ? jsx(Button, { label: 'Check', icon: 'pass', active: on('check'), onClick: () => pick('check'),
+      title: h && h.check ? h.check.line : 'The held-out check' }) : null,
+    hist ? jsx(Button, { label: 'Report', icon: 'output', active: on('report'), onClick: () => pick('report'), title: 'The report in plain words' }) : null,
+    hist && h && h.check ? jsx('div', { style: Object.assign({}, S.meta, { marginLeft: 4 }), children: h.check.line }) : null] })
+}
+
+function ProjectView({ row, onBack, backLabel, drop, made }) {
   const [open, setOpen] = useState({ kind: 'build', id: row.newest ? row.newest.build : null })
-  const [metricsOpen, setMetricsOpen] = useState(false)
+  const [metricsOpen, setMetricsOpen] = useState(!!made)
+  const [h, setH] = useState(null)   // a historical or researched construct's periods, check, report and board
+  const [showing, setShowing] = useState(null)   // the period the construct's page shows now
+  const [hTick, setHTick] = useState(0)
+  useEffect(() => {
+    let live = true
+    if (!row.historical && !row.researched) return undefined
+    rest('/history?' + query({ project: row.project })).then(r => live && setH(r), () => {})
+    return () => { live = false }
+  }, [row.project, row.historical, row.researched, hTick])
   const [onlyNewest, setOnlyNewest] = useState(false)   // older builds just removed (Keep only the newest)
   const [pruning, setPruning] = useState(false)
   const builds = onlyNewest && row.newest ? row.builds.filter(b => b.build === row.newest.build) : row.builds
@@ -1709,7 +2078,13 @@ function ProjectView({ row, onBack, backLabel, drop }) {
   if (open.kind === 'build' && open.id) {
     const b = row.builds.find(x => x.build === open.id) || row.newest
     body = jsx(ConstructCard, { project: row.project, build: b.build, title: b.title, parts: b.parts, sessionId: null, height: 560, drop,
-      extra: jsx('div', { style: S.meta, children: when(b.created) }) }, b.build)
+      period: open.period || null, onPeriod: setShowing, extra: jsx('div', { style: S.meta, children: when(b.created) }) }, b.build)
+  } else if (open.kind === 'board') {
+    body = jsx(BoardCard, { project: row.project, title: row.title, height: 640, wide: true }, 'board')
+  } else if (open.kind === 'check') {
+    body = jsx('div', { style: S.card, children: h && h.check ? jsx(CheckPanel, { check: h.check }) : jsx('div', { style: Object.assign({}, S.meta, { padding: 16 }), children: 'Reading the check…' }) })
+  } else if (open.kind === 'report') {
+    body = jsx('div', { style: S.card, children: jsx(ReportPanel, { project: row.project, report: h && h.report, onDone: () => setHTick(t => t + 1) }) })
   } else if (open.kind === 'kit') {
     body = jsx(KitCard, { project: row.project, kit: open.id, height: 560 }, open.id)
   } else if (open.kind === 'item') {
@@ -1724,11 +2099,14 @@ function ProjectView({ row, onBack, backLabel, drop }) {
         children: [jsx(Button, { label: backLabel || 'All constructs', icon: 'arrow-left', onClick: onBack }),
           jsx('div', { style: { fontSize: 16, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: row.title }),
           jsx('span', { style: S.chip, children: row.project }),
+          ...historyBadges(row),
           jsx('div', { style: S.meta, children: 'started ' + when(row.created) + ' · last ' + when(row.updated) }),
           row.changed_since ? jsx('span', { style: S.chip, title: 'The scene was changed after its newest build: build it again to see the change', children: 'scene changed since the last build' }) : null,
           jsx('div', { style: S.grow }),
-          jsx(Button, { label: 'Metrics', icon: 'graph', active: metricsOpen, title: 'Time, rounds, tokens and cost', onClick: () => setMetricsOpen(!metricsOpen) })] }),
+          jsx(Button, { label: 'How it was made', icon: 'info', active: metricsOpen, title: 'Mode, rounds, time, models; tokens and cost with your yes',
+            onClick: () => setMetricsOpen(!metricsOpen) })] }),
       metricsOpen ? jsx('div', { style: Object.assign({}, S.card, { marginBottom: 12 }), children: jsx(MetricsPanel, { project: row.project }) }) : null,
+      row.historical || row.researched ? jsx(HistoryBar, { row, h, open, showing, onPick: setOpen }) : null,
       body,
       builds.length > 1 ? jsx('div', { style: { marginTop: 18, marginBottom: -12, display: 'flex', justifyContent: 'flex-end' },
         children: jsx(Button, { label: 'Keep only the newest', icon: 'trash', disabled: pruning,
@@ -1785,7 +2163,7 @@ function MoreMenu({ row, groups, onRename, onNewGroup, onDelete, tidy, outLabel,
   return jsx('select', {
     value: '', onChange: choose, title: 'Rename, move to a ' + (groupWord || 'group') + ', archive or delete',
     style: { font: 'inherit', fontSize: 12, padding: '3px 6px', borderRadius: 6, border: '1px solid var(--ui-stroke-secondary)',
-      background: 'transparent', color: 'var(--ui-text-secondary)', cursor: 'pointer', maxWidth: 120 },
+      background: 'transparent', color: 'var(--ui-text-secondary)', cursor: 'pointer', maxWidth: 120, minWidth: 64, flex: '0 1 auto' },
     children: [opt('', 'More…'), opt('rename', 'Rename'),
       opt('archive', row.archived ? 'Restore from the archive' : 'Archive (nothing is deleted)'),
       row.archived ? opt('delete', 'Delete for good…') : null,
@@ -1805,6 +2183,8 @@ function Projects({ focus }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(focus || null)
+  const [madeOpen, setMadeOpen] = useState(false)   // opened from a tile's info control: How it was made shows first
+  const [filter, setFilter] = useState('All')
   const thumbsAsked = useRef(false)
   const [renaming, setRenaming] = useState(null)
   const [deleting, setDeleting] = useState(null)   // the archived construct whose tile asks before deleting it
@@ -1854,7 +2234,7 @@ function Projects({ focus }) {
   if (error) return jsx('div', { style: S.text, children: error })
   if (!rows) return jsx('div', { style: S.meta, children: 'Loading…' })
   const row = open && rows.find(r => r.project === open)
-  if (row) return jsx(ProjectView, { row, onBack: () => setOpen(null) }, row.project)
+  if (row) return jsx(ProjectView, { row, made: madeOpen, onBack: () => { setOpen(null); setMadeOpen(false) } }, row.project)
   if (!rows.length) {
     return jsxs('div', { style: { padding: '40px 0', textAlign: 'center', color: 'var(--ui-text-tertiary)', fontSize: 13 },
       children: [jsx('div', { style: { fontSize: 15, color: 'var(--ui-text-secondary)', marginBottom: 6 }, children: 'No constructs yet' }),
@@ -1874,6 +2254,7 @@ function Projects({ focus }) {
     const typing = renaming && renaming.project === r.project ? renaming : null   // a new name or a new group being typed
     return jsx(Tile, {
       title: (r.favourite ? '★ ' : '') + r.title, badge: titles[r.title] > 1 ? r.project : r.world ? 'world' : null, onOpen: () => setOpen(r.project),
+      badges: historyBadges(r),
       actions: deleting === r.project ? DeleteAsk({ row: r, onDelete: () => tidy(r.project, 'delete'), onCancel: () => setDeleting(null) })
         : typing ? [jsx('input', { key: 'n', autoFocus: true, defaultValue: typing.verb === 'rename' ? r.title : '',
           placeholder: typing.verb === 'group' ? 'A new group: Props, Client work…' : null, maxLength: typing.verb === 'group' ? 40 : 120,
@@ -1882,6 +2263,7 @@ function Projects({ focus }) {
             color: 'var(--ui-text-primary)', width: '100%' } })]
         : [jsx(Button, { label: r.favourite ? 'Unstar' : 'Star', icon: r.favourite ? 'star-full' : 'star-empty', title: 'Favourites come first',
             onClick: () => tidy(r.project, r.favourite ? 'unfavourite' : 'favourite') }, 'f'),
+          jsx(Button, { icon: 'info', title: 'How it was made', onClick: () => { setMadeOpen(true); setOpen(r.project) } }, 'i'),
           jsx(MoreMenu, { key: 'm', row: r, groups: allGroups, onRename: () => setRenaming({ project: r.project, verb: 'rename' }),
             onNewGroup: () => setRenaming({ project: r.project, verb: 'group' }), onDelete: () => setDeleting(r.project), tidy })],
       image: jsx(Img, { load: n && n.has_thumb ? () => rest('/thumb?' + query({ project: r.project, build: n.build })) : null, deps: [r.project, n && n.build, n && n.has_thumb] }),
@@ -1900,14 +2282,23 @@ function Projects({ focus }) {
   rows.filter(r => r.in_world && !r.archived).forEach(r => (parts[r.in_world] = parts[r.in_world] || []).push(r))
   const head = (text, extra) => jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '18px 0 8px' }, children: [
     jsx('div', { style: Object.assign({}, S.meta, { textTransform: 'uppercase', letterSpacing: '.08em' }), children: text }), extra || null] })
+  // the filter: every group, and Historical (constructs with periods, wherever they sit: in a world too)
+  const historical = rows.filter(r => r.historical && !r.archived)
+  const choices = ['All'].concat(groups.map(([g]) => g), historical.length ? ['Historical'] : [])
+  const chosen = choices.includes(filter) ? filter : 'All'
+  const shownGroups = chosen === 'All' ? groups : chosen === 'Historical' ? [['Historical', historical]] : groups.filter(([g]) => g === chosen)
+  const filterBar = choices.length > 2 ? jsx('div', { role: 'tablist', 'aria-label': 'Show', style: { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '4px 0 2px' },
+    children: choices.map(c => jsx(Button, { label: c, active: c === chosen, title: c === 'Historical' ? 'Then and now: constructs with periods' : 'Show ' + c.toLowerCase(),
+      onClick: () => setFilter(c) }, c)) }) : null
   return jsxs('div', {
     children: [
-      ...groups.map(([g, list]) => jsxs('div', { children: [head(g + ' (' + list.length + ')'), jsx('div', { style: GRID, children: list.map(tile) })] }, g)),
-      ...Object.keys(parts).sort().map(w => jsx(Folded, { title: 'Made for ' + w + ' (' + parts[w].length + ')', children: jsx('div', { style: GRID, children: parts[w].map(tile) }) }, 'w' + w)),
-      archived.length ? jsx(Folded, { title: 'Archived (' + archived.length + ')', children: jsx('div', { style: GRID, children: archived.map(tile) }) }, 'archived') : null,
-      jsx(Folded, { title: 'Metrics', children: jsx(MetricsTable, { onOpen: setOpen }) }, 'metrics'),
-      head('Shipped constructs to start from'),
-      jsx(Examples, { onOpen: project => { load(); setOpen(project) }, groups: allGroups })
+      filterBar,
+      ...shownGroups.map(([g, list]) => jsxs('div', { children: [head(g + ' (' + list.length + ')'), jsx('div', { style: GRID, children: list.map(tile) })] }, g)),
+      ...(chosen !== 'All' ? [] : Object.keys(parts).sort().map(w => jsx(Folded, { title: 'Made for ' + w + ' (' + parts[w].length + ')', children: jsx('div', { style: GRID, children: parts[w].map(tile) }) }, 'w' + w))),
+      chosen === 'All' && archived.length ? jsx(Folded, { title: 'Archived (' + archived.length + ')', children: jsx('div', { style: GRID, children: archived.map(tile) }) }, 'archived') : null,
+      chosen === 'All' ? jsx(Folded, { title: 'Metrics', children: jsx(MetricsTable, { onOpen: setOpen }) }, 'metrics') : null,
+      chosen === 'All' ? head('Shipped constructs to start from') : null,
+      chosen === 'All' ? jsx(Examples, { onOpen: project => { load(); setOpen(project) }, groups: allGroups }) : null
     ]
   })
 }

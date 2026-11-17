@@ -17,7 +17,8 @@
    stands in for it. Opened from disk, it goes to the page beside it. Shown by the Construct plugin in Hermes Desktop,
    it asks the host for the page, checks what arrives and replaces itself with it, adding a small relay that turns
    the host's toolbar into the viewer's own keys. The same loader shows a model kit's pages: its steps in 3D
-   (assembly.html, a construct page) and its booklet (static HTML, its pictures inlined, no scripts of its own). */
+   (assembly.html, a construct page) and its booklet (static HTML, its pictures inlined, no scripts of its own), and
+   an evidence board (its drawing and notes; its links open in the browser through the host). */
 (function () {
   "use strict";
   var MAX = 192 * 1024 * 1024;   // the plugin's PAGE_MAX (plugin.js, plugin_api.py): a big world is tens of megabytes
@@ -42,7 +43,9 @@
                canArrange: !!(window.HOLO && window.HOLO.arrange), canAct: !!(window.HOLO && window.HOLO.action),
                canFinish: !!(window.HOLO && window.HOLO.finish), finishing: !!(window.HOLO && window.HOLO.finish && window.HOLO.finish.on()),
                hasReading: !!document.querySelector(".rd-how"),
-               views: window.HOLO && window.HOLO.views ? window.HOLO.views().slice(0, 300) : null };
+               views: window.HOLO && window.HOLO.views ? window.HOLO.views().slice(0, 300) : null,
+               periods: window.HOLO && window.HOLO.history ? window.HOLO.history.periods().slice(0, 12) : null,
+               period: window.HOLO && window.HOLO.history ? window.HOLO.history.current() : null };
     }
     function tell() { try { parent.postMessage(state(), "*"); } catch (e) { /* the host went away */ } }
     function stepOf(url) { var m = /#step-(\d+)/.exec(String(url || "")); if (m) { step = parseInt(m[1], 10); tell(); } }
@@ -74,6 +77,14 @@
       } else if (d.type === "construct:camera" && window.HOLO && window.HOLO.camera) {
         // where the camera is now: for a picture or a saved view
         try { parent.postMessage({ type: "construct:camera", camera: window.HOLO.camera() }, "*"); } catch (e2) { /* the host went away */ }
+      } else if (d.type === "construct:period" && typeof d.id === "string" && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(d.id)) {
+        // a historical construct's period (THEN, NOW, a date between), chosen on the card; the page may still be
+        // starting, so it is asked again for a few seconds
+        var tries = 40;
+        (function go() {
+          if (window.HOLO && window.HOLO.history) { window.HOLO.history.period(d.id); setTimeout(tell, 80); }
+          else if (tries-- > 0) setTimeout(go, 125);
+        })();
       } else if (d.type === "construct:view" && typeof d.id === "string" && window.HOLO && window.HOLO.view) {
         window.HOLO.view(d.id);
         setTimeout(tell, 60);
@@ -173,6 +184,23 @@
     "body:has(.rd-bar) .caption{display:none!important}" +
     "</style>";
 
+  // Runs inside an evidence board: a source's link opens in the browser (through the host, which checks it); the
+  // board's own title steps aside for the card's, and its notes keep their room in a narrower frame.
+  var BOARD = "<script>(" + String(function () {
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a) return;
+      var href = a.getAttribute("href") || "";
+      if (href.charAt(0) === "#") return;
+      e.preventDefault();
+      if (/^https?:\/\//i.test(href) && href.length < 2000) {
+        try { parent.postMessage({ type: "construct:link", url: href }, "*"); } catch (err) { /* no host */ }
+      }
+    }, true);
+  }) + ")();<\/script>";
+  var BOARD_CSS = "<style>#top .mark,#top #title{display:none!important}" +
+    "@media (min-width:961px) and (max-width:1320px){#sheet{right:400px!important}#notes{width:400px!important}}</style>";
+
   var done = false;
   window.addEventListener("message", function (e) {
     if (done || e.source !== parent) return;
@@ -192,6 +220,9 @@
     } else if (kind === "booklet") {
       if (/<script/i.test(html)) return;   // a booklet is static: anything with a script is not one
       add = BOOKLET;
+    } else if (kind === "board") {
+      if (html.indexOf('<main id="sheet">') < 0 || html.indexOf('<aside id="notes">') < 0 || html.indexOf("window.BOARD = ") < 0) return;
+      add = BOARD_CSS + BOARD;
     } else {
       return;
     }

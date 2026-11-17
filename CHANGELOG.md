@@ -255,6 +255,31 @@ to `repeat`, that `at` is the first copy, with an example.
   symmetric facade from its axis; a repeat's anchor; name a part for what it is; tubes and their corners), and
   each round starts with a solid-view self-check before the builder hands it to the critic.
 
+**Hermes Desktop: then and now, the evidence board, how it was made.** No new tab and no new tool.
+
+- **The gallery.** A construct with periods carries a Then & Now mark and the evidence grade its audit computed
+  (never the scene's claim); the Constructs page gains a Historical filter beside its groups.
+- **The project view.** A historical construct opens at any of its periods (Then, Now, any dated one), and has
+  Evidence board, Check (what `calibrate` reported, "2 of 3 within band", or no independent check, with why) and
+  Report (`construct explain`, written on request, kept, and marked when the construct changed since). A
+  researched construct (sources and facts, or a dossier) gets the Evidence board too; a draft does not.
+- **The evidence board inside Hermes,** in the large frame construct pages use: made on request
+  (`/construct board`, a job), kept as a board build, marked when the construct or its dossier changed since, its
+  sources' links opening in the browser, with Open in browser and full screen. A board shown in a chat now opens
+  as a board.
+- **How it was made,** behind an info control on every card and tile and in the project view: Construct's own
+  record always (mode, rounds, the best round and its scores, why it stopped, active and critic time, first and
+  last activity, the engine version, the models by role); with the user's yes for a host, per model and role its
+  tokens (new, cached, output, reasoning and cache writes where the host records them), model calls, tool calls by
+  tool, subagent sessions and cache hits, and the cost: Hermes's own figure labelled by its status (estimated,
+  actual, included, unknown), other hosts only at the plugin's list prices. A build spanning hosts shows each
+  host's share; what a host does not record says "not recorded". With usage off, the panel says what it would
+  read and asks before turning it on for that host (`/construct usage on|off <host>`, the same consent
+  `construct metrics --usage` stores).
+- **Records.** metrics.json records the Construct version that wrote it (and the first); build cards in Hermes
+  record theirs. The usage readers keep model calls (Hermes's `api_call_count`, Claude Code's responses), tool
+  names (Hermes's `tool_name`, Claude Code, Codex, Antigravity) and Hermes's parent sessions.
+
 **Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
 workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
 

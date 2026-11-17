@@ -2,7 +2,8 @@
 numbers travel with the construct.
 
 The engine records what every host can know: the rounds (active and critic seconds, rounds, the best round, how the
-run ended) and the builds kept in the folder (how many, the first and the last). A host may add what only it knows
+run ended), the builds kept in the folder (how many, the first and the last) and the Construct version that wrote
+the record (`engine`: this one and the first). A host may add what only it knows
 under its own keys (the Hermes plugin adds `tokens` and `cost` from Hermes's own session records); the engine keeps
 those keys when it rewrites the file, and never reads another application's logs.
 
@@ -21,7 +22,7 @@ NAME = "metrics.json"
 FORMAT = "construct-metrics"
 VERSION = 1
 BUILD = re.compile(r"^(\d{8})-(\d{6})-[0-9a-f]{4}$")
-OWN = ("format", "version", "updated", "time")   # what the engine writes; anything else is a host's
+OWN = ("format", "version", "updated", "time", "engine")   # what the engine writes; anything else is a host's
 
 
 def _read(path):
@@ -64,13 +65,21 @@ def measure(folder):
     return out
 
 
+def _engine(old):
+    """The Construct version that wrote this record, and the first one that did (a run resumed on a newer one)."""
+    from .product import VERSION as current
+    first = old.get("first") if isinstance(old, dict) and isinstance(old.get("first"), str) else current
+    return {"version": current, "first": first}
+
+
 def record(folder, extra=None):
     """Write metrics.json into the folder: the engine's numbers, a host's keys kept (or replaced by `extra`)."""
     folder = Path(folder)
     old = _read(folder / NAME) or {}
     doc = {k: v for k, v in old.items() if k not in OWN}
     doc.update(extra or {})
-    doc.update(format=FORMAT, version=VERSION, updated=_iso(time.time()), time=measure(folder))
+    doc.update(format=FORMAT, version=VERSION, updated=_iso(time.time()), time=measure(folder),
+               engine=_engine(old.get("engine")))
     path = folder / NAME
     tmp = path.with_suffix(".tmp-%d" % os.getpid())
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

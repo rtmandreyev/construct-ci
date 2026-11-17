@@ -401,6 +401,13 @@ def scene_stamp(scene):
         return {}
 
 
+def version():
+    """The Construct version this plugin runs (its plugin.yaml's), as build cards record it."""
+    m = re.search(r'^version:\s*"?([0-9][0-9A-Za-z.+-]*)"?\s*$', (HERE / "plugin.yaml").read_text(encoding="utf-8"), re.M) \
+        if (HERE / "plugin.yaml").is_file() else None
+    return m.group(1) if m else None
+
+
 def stamp_iso():
     return time.strftime("%Y-%m-%dT%H:%M:%S%z")
 
