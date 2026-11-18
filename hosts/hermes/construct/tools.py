@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import shutil
+import threading
 import time
 from pathlib import Path
 
@@ -1102,8 +1103,7 @@ def command(args):
         raise ConstructError("%s %s in %s, outside the projects and the plugin's data folder"
                              % (sub, "reads" if sub == "pack" else "writes", values.get("folder")))
     if sub == "pack" and not values.get("out"):   # beside the plugin's data, never inside what it packs
-        argv = argv + ["--out", str(runtime.data_dir() / "packs" / ("%s-%s.construct-pack.zip" % (
-            where(values.get("folder") or ".").name, time.strftime("%Y%m%dT%H%M%S"))))]
+        argv = argv + ["--out", str(pack_out(where(values.get("folder") or ".").name))]
     if sub == "resume" and not values.get("into"):   # restored as projects: the world's members beside it
         argv = argv + ["--into", str(runtime.projects_root())]
     if isinstance(scene_arg, str) and not runtime.inside(where(scene_arg), roots):
@@ -1115,6 +1115,29 @@ def command(args):
     job_id = jobs.start("command", "cli", argv, project=project, label=label, cwd=folder,
                         finish={"folder": str(folder), "since": started, "argv": argv, "before": _snapshot(folder)})
     return _waited(job_id, "command", wait, label)
+
+
+_pack_names = set()   # default pack names handed out by this process: a pack still being written is not on disk yet
+_pack_lock = threading.Lock()
+
+
+def pack_out(name, now=None):
+    """A new pack's default path, <data>/packs/<name>-<time to the microsecond>.construct-pack.zip: in time order,
+    and never one already on disk or already handed to a pack still being written (two packs in the same second, or
+    the same microsecond, each get their own)."""
+    folder = runtime.data_dir() / "packs"
+    t = time.time() if now is None else now
+    stamp, micro = time.strftime("%Y%m%dT%H%M%S", time.localtime(t)), int(round((t % 1) * 1e6)) % 1000000
+    with _pack_lock:
+        while True:
+            path = folder / ("%s-%s-%06d.construct-pack.zip" % (name, stamp, micro))
+            if str(path) not in _pack_names and not path.exists():
+                _pack_names.add(str(path))
+                return path
+            micro += 1
+            if micro > 999999:   # a whole second of packs: the next second's names
+                t = int(t) + 1
+                stamp, micro = time.strftime("%Y%m%dT%H%M%S", time.localtime(t)), 0
 
 
 def _snapshot(folder):

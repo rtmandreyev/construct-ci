@@ -472,6 +472,35 @@ class Plugin(unittest.TestCase):
         out = self.call("construct_command", {"argv": ["board", "/", "--remove-images"]})
         self.assertIn("outside", json.dumps(out))
 
+    def test_two_packs_in_the_same_second_never_share_a_name(self):
+        """The default pack name in Hermes: two packs of one world started in the same second (or the same
+        microsecond, the first still being written) each get their own file, and a pack on disk is never reused."""
+        tools = self.mod.tools
+        t = time.mktime(time.strptime("2026-11-17 21:00:08", "%Y-%m-%d %H:%M:%S")) + 0.25
+        a, b = tools.pack_out("street-a", now=t), tools.pack_out("street-a", now=t)   # nothing written yet
+        self.assertNotEqual(a, b)
+        self.assertEqual(sorted([b.name, a.name]), [a.name, b.name])   # in the order they were made
+        c = tools.pack_out("street-a", now=t + 0.5)
+        self.assertEqual(len({a, b, c}), 3)
+        self.assertTrue(all(p.name.startswith("street-a-20261117T210008-") for p in (a, b, c)))
+        # a pack already on disk from another process: its name is passed over, the file never touched
+        d = self.mod.runtime.data_dir() / "packs" / "street-b-20261117T210008-250000.construct-pack.zip"
+        d.parent.mkdir(parents=True, exist_ok=True)
+        d.write_bytes(b"an earlier pack")
+        e = tools.pack_out("street-b", now=t)
+        self.assertNotEqual(e, d)
+        self.assertEqual(d.read_bytes(), b"an earlier pack")
+        # through construct_command, two packs of the same world back to back both finish, each in its own file
+        w = self.until_done(self.call("construct_world", {"op": "new", "title": "Same second street", "construct": "garden-shed"}))
+        self.assertTrue(w.get("success"), w)
+        jobs = [self.until_done(self.call("construct_command", {"argv": ["pack", "--no-audit"], "project": w["project"]}))
+                for _ in range(2)]
+        for k in jobs:
+            self.assertEqual(k.get("exit"), 0, k)
+        outs = [k["argv"][k["argv"].index("--out") + 1] for k in jobs]
+        self.assertNotEqual(outs[0], outs[1])
+        self.assertTrue(all(Path(o).is_file() for o in outs))
+
     def test_desktop_board_report_and_consent_commands(self):
         """The project view's Evidence board and Report (jobs started by /construct board and /construct explain), a
         build card's engine version, and the info panel's Turn on (/construct usage), with no new tool."""

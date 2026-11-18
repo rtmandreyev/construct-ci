@@ -12,7 +12,9 @@ construct budget prague-square --rounds 60
 
 ## `construct pack <project|world>`
 
-`--out X.zip` writes a zip, `--out DIR` a folder (default: `<name>.construct-pack.zip` in the current folder).
+`--out X.zip` writes a zip, `--out DIR` a folder (default: `<name>.construct-pack.zip` in the current folder). In Hermes the
+default is `<data>/packs/<name>-<time to the microsecond>.construct-pack.zip`: two packs made in the same second
+each get their own name, and an existing pack is never overwritten.
 Packing only reads: nothing in the source changes, and a pack is never written inside what it packs.
 
 **A world's members not placed yet.** A world's pack holds its placed members' projects. Members built for it and
