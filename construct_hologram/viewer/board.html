@@ -48,6 +48,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #tb > div.more { flex: 0 0 auto; min-width: 0; display: flex; align-items: center; border-right: 0; }
 /* fewer details: only what the reader acts on and reads first (the band stays one row high) */
 body.tbmin #tb > div:not(.keep):not(.more) { display: none; }
+body.tbmin #tb { flex-wrap: wrap; }
+body.tbmin #tb > div { padding: 4px 12px; min-width: 0; flex: 0 0 auto; border-bottom: 0; white-space: nowrap; }
+body.tbmin #tb .seg { flex-wrap: nowrap; }
+body.tbmin #tb > div.more { margin-left: auto; order: 9; }
+/* the controls first: what is shown and which reading, then how sure; the title needs no caption here */
+body.tbmin #tb > div[data-k="Showing"] { order: 1; } body.tbmin #tb > div[data-k="Hypothesis"] { order: 2; }
+body.tbmin #tb > div[data-k="Lines show"] { order: 2; } body.tbmin #tb > div[data-k="How sure"] { order: 3; }
+body.tbmin #tb > div:first-child:not(.more) { display: none; }   /* the page's head (and Hermes's card) names it */
+body.tbmin #tb > div > div, body.tbmin #tb .l2 { display: none; }   /* a cell's first line only */
+body.tbmin #tb .t { font-size: 13px; white-space: nowrap; }
+body.tbmin #tb .k { margin-bottom: 1px; }
 #tb .k { display: block; font: 600 9.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
 #tb .t { font-size: 14px; font-weight: 600; }
 .lt { display: grid; grid-template-columns: 34px auto; gap: 2px 8px; align-items: center; }
@@ -70,7 +81,7 @@ body.dated #scale { display: block; }
 .stop b { display: block; font: 600 11.5px var(--mono); color: var(--ink); }
 .stop span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stop.period { border-color: var(--rule2); } .stop.period b { color: var(--bright); }
-.stop.photo span::before { content: "Photograph: "; color: var(--dim); }
+
 .stop:hover { border-color: var(--mid); } .stop.on { border-color: var(--line); background: var(--hi); color: var(--bright); }
 #stopnote { font-size: 11.5px; color: var(--dim); padding: 1px 12px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -90,10 +101,12 @@ details { margin-top: 10px; color: var(--mid); } summary { cursor: pointer; colo
 .ovcap { position: absolute; left: 24px; top: 24px; z-index: 4; font-size: 12px; color: var(--ink); background: rgba(7,11,16,.8); padding: 4px 8px; display: none; }
 body.standing .ovcap { display: block; } body.standing #tb { display: none; }
 /* I: what a switch of hypothesis changed, over the drawing's corner until the reader closes it */
-#hypnote { position: absolute; left: 18px; top: 18px; z-index: 5; max-width: min(380px, calc(100% - 36px)); background: var(--sheet);
-  border: 1px solid var(--rule2); padding: 10px 12px; font-size: 12.5px; display: none; }
+#hypnote { position: absolute; left: 18px; top: 18px; z-index: 5; max-width: min(320px, calc(100% - 36px)); max-height: calc(100% - 36px);
+  overflow: auto; background: var(--sheet); border: 1px solid var(--rule2); padding: 8px 10px; font-size: 12px; line-height: 1.4; display: none; }
 #hypnote b { font-weight: 600; color: var(--bright); } #hypnote .add { color: var(--bright); } #hypnote .gone { color: var(--conflict); }
 #hypnote .x { position: absolute; right: 8px; top: 6px; color: var(--mid); }
+/* on a narrow drawing the note runs along its foot, clear of the middle where a changed part usually is */
+#hypnote.low { top: auto; bottom: 12px; left: 12px; right: 12px; max-width: none; max-height: 38%; }
 .back { color: var(--mid); font-size: 13px; margin-bottom: 10px; display: inline-block; } .back:hover { color: var(--ink); }
 .row { padding: 9px 0; border-bottom: 1px solid var(--rule); }
 .row.click { cursor: pointer; } .row.click:hover .n1, .row.click:hover b { color: var(--bright); text-decoration: underline; }
@@ -424,7 +437,7 @@ const TB_KEEP = new Set(['Showing', 'How sure', 'Hypothesis', 'Lines show']);   
 function titleBlock(cells) {
   const list = cells.filter(Boolean).map((c, i) => Object.assign({}, c, { keep: c.keep || i === 0 || TB_KEEP.has(c.k) }));
   const extra = list.filter(c => !c.keep).length;
-  $('#tb').innerHTML = list.map(c => `<div class="${c.cls || ''}${c.keep ? ' keep' : ''}"><span class="k">${esc(c.k)}</span>${c.v}</div>`).join('') +
+  $('#tb').innerHTML = list.map(c => `<div class="${c.cls || ''}${c.keep ? ' keep' : ''}" data-k="${esc(c.k)}"><span class="k">${esc(c.k)}</span>${c.v}</div>`).join('') +
     (extra ? `<div class="more"><button class="linkbtn" id="tbmore">${document.body.classList.contains('tbmin') ? `${extra} more` : 'Fewer'}</button></div>` : '');
   bindTb($('#tb'));
   const m = $('#tbmore'); if (m) m.onclick = () => { document.body.classList.toggle('tbmin'); titleBlock(cells); resize(); };
@@ -711,7 +724,7 @@ async function constructSubject() {
     return [
       { k: hist ? (hasD ? 'Historical construct and dossier' : 'Historical construct') : 'Construct', v: `<span class="t">${esc(B.title)}</span>${B.summary ? `<div style="color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:440px" title="${esc(B.summary)}">${esc(B.summary)}</div>` : ''}`, cls: 'wide' },
       hist ? { k: 'Showing', v: `<span class="seg">${B.periods.map(p => `<button data-p="${esc(p.id)}" class="${p.id === period.cur ? 'on' : ''}">${esc(p.kind === 'then' ? 'As built' : p.kind === 'now' ? 'Today' : p.label)}</button>`).join('')}</span><div style="margin-top:4px;color:var(--mid)">${esc(per.date || per.label)}</div>` } : null,
-      { k: 'How sure', v: `<span title="${m ? `identity ${m.axes.identity}, size ${m.axes.size}, shape ${m.axes.shape}` : ''}">${m ? `${esc(m.grade)}, ${m.value.toFixed(2)} of 1` : 'not measured'}</span><br>${vis().length} parts: ${lineKeys.filter(count).slice(0, 3).map(g => `${count(g)} ${GRADES[g].word}`).join(', ')}${lineKeys.filter(count).length > 3 ? '…' : ''}${!hist && offDims.length ? `<br>Sizes match the documented figures except ${offDims.map(d => esc(d.label.toLowerCase())).join(', ')}.` : ''}`, cls: hist ? '' : 'wide' },
+      { k: 'How sure', v: `<span title="${m ? `identity ${m.axes.identity}, size ${m.axes.size}, shape ${m.axes.shape}` : ''}">${m ? `${esc(m.grade)}, ${m.value.toFixed(2)} of 1` : 'not measured'}</span><span class="l2"><br>${vis().length} parts: ${lineKeys.filter(count).slice(0, 3).map(g => `${count(g)} ${GRADES[g].word}`).join(', ')}${lineKeys.filter(count).length > 3 ? '…' : ''}${!hist && offDims.length ? `<br>Sizes match the documented figures except ${offDims.map(d => esc(d.label.toLowerCase())).join(', ')}.` : ''}</span>`, cls: hist ? '' : 'wide' },
       (B.hypotheses || []).length ? { k: 'Hypothesis', v: `<span class="seg">${B.hypotheses.map(h => `<button data-h="${esc(h.id)}" class="${h.id === period.hyp ? 'on' : ''}" title="${esc(h.label)}">${esc(String(h.label).split(/ [·(]/)[0])}</button>`).join('')}</span>`, cls: 'wide' } : null,
       { k: 'Lines', v: legend(lineKeys, '', true).replace(/<\/div>$/, (ann.cams.length ? `<i class="li"><svg viewBox="0 0 34 8"><path d="M4 4 L14 0.5 L14 7.5 Z" fill="none" stroke="${PAL.line}"/></svg><button class="linkbtn" id="marks">${marksShown() ? 'hide' : 'show'} where ${ann.cams.length} photo${ann.cams.length === 1 ? ' was' : 's were'} taken</button></i>` : '') + '</div>'), cls: 'wide' },
       R.rounds.length ? { k: 'Revisions', v: `${R.rounds.length} round${R.rounds.length === 1 ? '' : 's'} of review${B.metrics && B.metrics.active_seconds ? `, ${Math.round(B.metrics.active_seconds / 60)} min` : ''}<br><button class="linkbtn" data-go="revisions">Revision table</button>` } : null,
@@ -733,7 +746,8 @@ async function constructSubject() {
   // I: a switch of hypothesis shows what changes: the parts it brings lit (through walls), the parts it takes away
   // in the conflict colour, and in words, with the hypothesis's own note and sources; or that nothing drawn differs
   const hypBy = id => (B.hypotheses || []).find(h => h.id === id) || { id, label: id };
-  const names = ps => { const n = ps.map(p => human(p.label)); return n.length > 8 ? n.slice(0, 8).join(', ') + ` and ${n.length - 8} more` : n.join(', '); };
+  const names = ps => { const n = ps.map(p => human(p.label)); return n.length > 3 ? n.slice(0, 3).join('; ') + `; and ${n.length - 3} more` : n.join('; '); };
+  const short = (t, k) => { t = String(t || ''); return t.length > k ? t.slice(0, t.lastIndexOf(' ', k) > k / 2 ? t.lastIndexOf(' ', k) : k) + '…' : t; };
   function hypNote(was, now, added, removed) {
     const a = hypBy(now), b = hypBy(was), note = $('#hypnote');
     const srcs = (a.sources || []).map(s => SRC[s] ? `${SRC[s].n}. ${esc(srcName(s))}` : esc(s));
@@ -743,8 +757,9 @@ async function constructSubject() {
           (removed.length ? `<div style="margin-top:4px"><span class="gone">No longer shown, in this colour:</span> ${esc(names(removed))}</div>` : '')
         : `<div style="margin-top:6px">The two differ in no drawn part: what changes is the reading below.</div>`) +
       (a.confidence ? `<div style="margin-top:6px;color:var(--mid)">Confidence: ${esc(a.confidence)}</div>` : '') +
-      (a.note ? `<div style="margin-top:4px;color:var(--mid)">${esc(a.note)}</div>` : '') +
+      (a.note ? `<div style="margin-top:4px;color:var(--mid)" title="${esc(a.note)}">${esc(short(a.note, 150))}</div>` : '') +
       (srcs.length ? `<div style="margin-top:4px;color:var(--mid)">Sources: ${srcs.join('; ')}</div>` : '');
+    note.classList.toggle('low', $('#view').clientWidth < 760);
     note.style.display = 'block';
     note.querySelector('.x').onclick = () => { note.style.display = 'none'; GHOST.clear(); focus = null; applyPeriod(); paint(); };
   }

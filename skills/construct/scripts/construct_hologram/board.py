@@ -450,7 +450,7 @@ def stops(data):
     for y, idx in sorted(photos.items()):
         first = next((i for i in idx if (by_i.get(i) or {}).get("stand")), idx[0])
         out.append({"kind": "photo", "year": float(y), "sort": float(y),
-                    "label": "photograph" if len(idx) == 1 else "%d photographs" % len(idx),
+                    "label": "Photograph" if len(idx) == 1 else "%d photographs" % len(idx),
                     "photos": idx, "photo": first, "period": (by_i.get(first) or {}).get("period") or _in_force(y, periods)})
     out.sort(key=lambda s: (s["sort"], {"period": 0, "event": 1, "photo": 2}[s["kind"]]))
     for s in out:
