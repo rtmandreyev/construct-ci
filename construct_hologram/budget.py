@@ -76,8 +76,9 @@ def set_budget(folder, rounds=None, tokens=None, clear=False):
 
 
 def _rounds_of(folder):
-    try:
-        st = json.loads(Path(folder, "state.json").read_text(encoding="utf-8"))
+    from . import usage
+    try:   # the run's state wherever it is kept: the folder, or its run folder (rounds start --dir run)
+        st = json.loads(Path(usage.run_dir(folder) or folder, "state.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return 0
     hist = st.get("history") if isinstance(st, dict) and st.get("format") == "construct-rounds" else None
@@ -131,9 +132,23 @@ def _worlds_around(folder):
     return out
 
 
+def home_of(folder):
+    """The project a run belongs to: a run folder inside a project (rounds start --dir run) answers to the
+    project's budget.json at the top; any other folder is its own."""
+    from . import usage
+    folder = Path(folder).resolve()
+    parent = folder.parent
+    if parent != folder and not (folder / NAME).is_file() and \
+            any((parent / n).is_file() for n in ("scene.json", "scene.params.json", "project.json")) and \
+            not any((folder / n).is_file() for n in ("scene.json", "world.json", "project.json")) and \
+            usage.run_dir(parent) == folder:
+        return parent
+    return folder
+
+
 def governing(folder):
     """[(the budget's folder, its budget, "own" or "world")]: the run's own budget, and its world's."""
-    folder = Path(folder).resolve()
+    folder = home_of(folder)
     out = []
     own = read(folder)
     if own:

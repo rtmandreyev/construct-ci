@@ -30,7 +30,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import procenv, product
+from . import procenv, product, usage
 
 FORMAT = "construct-pack"
 VERSION = 1
@@ -102,9 +102,10 @@ def kind_of(folder):
 def scene_path(folder):
     """The folder's working scene: its run's, its project's, else scene.json (or the parameter document)."""
     folder = Path(folder)
-    st = _json(folder / "state.json")
+    run = usage.run_dir(folder)
+    st = _json(run / "state.json") if run else None
     if st and st.get("format") == "construct-rounds" and isinstance(st.get("scene"), str):
-        return folder / st["scene"]
+        return run / st["scene"]
     info = _json(folder / "project.json") or {}
     if isinstance(info.get("scene"), str):
         p = Path(info["scene"])
@@ -185,7 +186,7 @@ def members(world, extra=()):
                 m["kind"] = "shipped"   # a name, not a path: the plugin's own or the gallery's construct
             else:
                 m["kind"] = "missing"
-        if m["kind"] in ("copy", "shipped", "missing") and (copy / "state.json").is_file():
+        if m["kind"] in ("copy", "shipped", "missing") and usage.run_dir(copy):
             m.update(kind="inside", folder=str(copy.resolve()))   # its rounds ran in the world's copy
         sc = _json(m["scene"]) or {}
         m["title"] = sc.get("title") or m["key"]
@@ -241,6 +242,17 @@ def related_left_out(world, packed):
             out.append({"project": p.name, "why": "; ".join(why), "archived": bool(info.get("archived")),
                         "state": state_of(p, audit_it=False)["status"]})
     return out
+
+
+def _run_json(folder):
+    """A folder's round state, wherever its rounds keep it (the folder, or its run folder); {} when none."""
+    run = usage.run_dir(folder)
+    return (_json(run / "state.json") or {}) if run else {}
+
+
+def _where(where, state):
+    """The folder a next action names: the run's own folder when the rounds keep their state in one."""
+    return "%s/%s" % (where, state["run"]) if state.get("run") else where
 
 
 def _ledger_open(folder):
@@ -309,16 +321,18 @@ def state_of(folder, scene=None, audit_it=True, in_world=True):
     """A run's state, read only (the files as they are; nothing is ticked or saved): rounds, best round and its
     scores, status, open ledger items, open audit warnings by code and the solid-view rows the gate asks a reason for."""
     folder = Path(folder)
-    st = _json(folder / "state.json")
+    run = usage.run_dir(folder) or folder   # its rounds' own folder (rounds start --dir run), else the folder
+    st = _json(run / "state.json")
     st = st if st and st.get("format") == "construct-rounds" else None
-    resumed = (folder / RESUMED).is_file()
+    resumed = (run / RESUMED).is_file()
     hist = (st or {}).get("history") or []
     best = (st or {}).get("best_round")
     best_h = next((h for h in hist if isinstance(h, dict) and h.get("round") == best), None)
     out = {"status": run_status(st, resumed, in_world), "rounds": len(hist), "best_round": best,
            "scores": (best_h or {}).get("scores"), "tier": (st or {}).get("tier"),
            "round": (st or {}).get("round"), "step": (st or {}).get("step"), "stop": (st or {}).get("stop"),
-           "open_items": _ledger_open(folder) if st else [], "warnings": None, "gate": None}
+           "open_items": _ledger_open(run) if st else [], "warnings": None, "gate": None,
+           "run": run.relative_to(folder).as_posix() if run != folder else None}
     if st and st.get("status") == "paused":
         out["pause"] = st.get("pause")
     sp = Path(scene) if scene else scene_path(folder)
@@ -373,7 +387,7 @@ def _decisions(folder, label):
             out.append({"in": label, "what": "the owner accepted open warnings on %s: %s" % (
                 acc.get("construct"), ", ".join(acc.get("warnings") or [])), "why": acc.get("why"),
                 "kept": "world.json authoring.accepted_open_warnings"})
-    st = _json(folder / "state.json") or {}
+    st = _run_json(folder)
     if st.get("extension_reason"):
         out.append({"in": label, "what": "the run was extended", "why": st["extension_reason"], "kept": "state.json"})
     if st.get("gate"):
@@ -566,8 +580,8 @@ def plan(target, attach=(), audit_it=True, with_=(), with_glob=()):
                     continue
                 row["packed"] = m["packed"]
                 s = state_of(m["folder"], m["scene"], audit_it)
-                s["next"] = next_action(s["status"], _json(Path(m["folder"]) / "state.json") or {},
-                                        Path(m["packed"]).name, len(s.get("gate") or [])) + (
+                s["next"] = next_action(s["status"], _run_json(m["folder"]),
+                                        _where(Path(m["packed"]).name, s), len(s.get("gate") or [])) + (
                     "; not placed yet (a placeholder may stand in): `construct world place <world> --construct "
                     "<its folder>` when it is ready")
                 row.update(s)
@@ -586,7 +600,7 @@ def plan(target, attach=(), audit_it=True, with_=(), with_glob=()):
                     copy_scene, src = Path(m["copy"]) / Path(m["construct"]).name, Path(m["scene"])
                     stale = copy_scene.is_file() and src.is_file() and copy_scene.read_bytes() != src.read_bytes()
                 s = state_of(m["folder"], m["scene"], audit_it)
-                s["next"] = next_action(s["status"], _json(Path(m["folder"]) / "state.json") or {}, where,
+                s["next"] = next_action(s["status"], _run_json(m["folder"]), _where(where, s),
                                         len(s.get("gate") or []), stale)
                 s["copy_behind_project"] = stale
                 row.update(s)
@@ -598,7 +612,7 @@ def plan(target, attach=(), audit_it=True, with_=(), with_glob=()):
                     else "its source (%s) is not in this pack: only the world's copy travels" % m.get("origin")
             rows.append(row)
     own = state_of(target, None, audit_it and kind == "construct", in_world=False)
-    own["next"] = next_action(own["status"], _json(target / "state.json") or {}, target.name, len(own.get("gate") or []))
+    own["next"] = next_action(own["status"], _run_json(target), _where(target.name, own), len(own.get("gate") or []))
     from . import budget
     man = {"format": FORMAT, "version": VERSION, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "kind": kind,
            "name": target.name, "title": title or target.name, "engine": engine(), "project": "project",
@@ -1018,7 +1032,7 @@ def _start(man, dest):
     s = man["state"]
     if man["kind"] == "construct" or s.get("rounds") or s.get("status") != "not started":
         out.append({"what": man["title"], "folder": str(main), "status": s["status"],
-                    "status_command": "construct rounds status --dir %s" % main,
+                    "status_command": "construct rounds status --dir %s" % (usage.run_dir(main) or main),
                     "next": s["next"].replace("--dir %s" % man["name"], "--dir %s" % main)})
     for m in man.get("members") or []:
         p = m.get("packed")
@@ -1027,10 +1041,11 @@ def _start(man, dest):
             continue
         folder = dest[p] if p in dest else main / Path(p).relative_to("project")
         row = {"what": m["title"], "folder": str(folder), "status": m["status"]}
-        if (Path(folder) / "state.json").is_file():
-            row["status_command"] = "construct rounds status --dir %s" % folder
+        run = usage.run_dir(folder)
+        if run:
+            row["status_command"] = "construct rounds status --dir %s" % run
         nxt = m.get("next") or ""
-        nxt = re.sub(r"--dir [^\s`]+", "--dir %s" % folder, nxt)
+        nxt = re.sub(r"--dir [^\s`]+", "--dir %s" % (run or folder), nxt)
         nxt = re.sub(r"start [^\s`]+/scene\.json", "start %s/scene.json" % folder, nxt)
         row["next"] = nxt
         out.append(row)

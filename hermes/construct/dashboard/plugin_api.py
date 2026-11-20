@@ -798,7 +798,8 @@ TOOLS_SHOWN = 12
 
 
 def _state(folder):
-    st = _read_json(Path(folder) / "state.json", {})
+    """A project's round state wherever its rounds keep it (the project, or its run folder: rounds start --dir run)."""
+    st = _read_json((_usage().run_dir(folder) or Path(folder)) / "state.json", {})
     return st if st.get("format") == "construct-rounds" else {}
 
 
@@ -832,6 +833,9 @@ def _own_record(root, name, row):
     elif status == "running":
         stop = "still running"
     metrics = _read_json(folder / "metrics.json", {})
+    run = usage.run_dir(folder)
+    if not metrics.get("engine") and run and run != folder:   # the rounds write theirs beside their state
+        metrics = dict(metrics, engine=_read_json(run / "metrics.json", {}).get("engine"))
     engine = metrics.get("engine") if isinstance(metrics.get("engine"), dict) else {}
     cards = [b for b in (row or {}).get("builds") or []]
     engine_v = engine.get("version") or next((c.get("engine") for c in cards if isinstance(c.get("engine"), str)), None)

@@ -209,12 +209,47 @@ def _build_time(name):
         return None
 
 
+# folders inside a project that are never a run of its own (a world's members keep theirs in constructs/<key>/)
+NOT_A_RUN = {"builds", "review", "exports", "films", "stills", "work", "kit", "kits", "checkpoints", "packets", "dossier",
+             "constructs", "heldout", "build", "ground-truth", "verification", "attachments", "data", "__pycache__"}
+
+
+def _run_state(path):
+    st = _read(Path(path) / "state.json")
+    return st if isinstance(st, dict) and st.get("format") == "construct-rounds" else None
+
+
+def run_dir(folder):
+    """Where a project's rounds keep their state: the folder itself, or a run folder inside it (`construct rounds
+    start scene.json --dir run` keeps state.json, ledger.json and rounds.md in run/ while budget.json, the scene
+    and the builds stay at the project's top). Several runs inside: the one stepped last. None: no run here."""
+    folder = Path(folder)
+    if _run_state(folder):
+        return folder
+    found = []
+    try:
+        subs = [d for d in folder.iterdir() if d.is_dir() and d.name not in NOT_A_RUN and not d.name.startswith(".")
+                and not any((d / n).is_file() for n in ("project.json", "world.json"))]   # a project of its own
+    except OSError:
+        subs = []
+    for d in subs:
+        st = _run_state(d)
+        if st:
+            try:
+                at = float(st.get("last_step_at") or 0.0)
+            except (TypeError, ValueError):
+                at = 0.0
+            found.append((at, d.name, d))
+    return max(found)[2] if found else None
+
+
 def time_of(folder):
-    """Rounds and builds from a project's folder (the same numbers the engine writes into metrics.json)."""
+    """Rounds and builds from a project's folder (the same numbers the engine writes into metrics.json); its rounds
+    wherever they keep their state (run_dir)."""
     folder = Path(folder)
     out = {"rounds": 0, "best_round": None, "active_seconds": 0.0, "critic_seconds": 0.0, "status": None,
            "builds": 0, "first_build": None, "last_build": None}
-    st = _read(folder / "state.json")
+    st = _read((run_dir(folder) or folder) / "state.json")
     if st and st.get("format") == "construct-rounds":
         hist = st.get("history") if isinstance(st.get("history"), list) else []
         try:
@@ -232,7 +267,7 @@ def time_of(folder):
 
 def rounds_of(folder):
     """Each recorded round's minutes: the author's, the critic's, and whether it was kept."""
-    st = _read(Path(folder) / "state.json") or {}
+    st = _read((run_dir(folder) or Path(folder)) / "state.json") or {}
     out = []
     for h in st.get("history") or []:
         if isinstance(h, dict):

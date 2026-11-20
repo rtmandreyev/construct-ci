@@ -294,6 +294,15 @@ class Made(Data):
         self.assertIn("Construct kept almost no record of how this was made.", js)
         self.assertIn("['Not recorded', missing.join(', ')]", js)
 
+    def test_rounds_kept_in_a_run_folder_are_found(self):
+        folder, scene = self.project("neumarkt-7", temple())
+        run = folder / "run"
+        run.mkdir()
+        self.rounds(run)   # rounds start --dir run: state.json and metrics.json there, the project's top without them
+        own = self.api.made(self.root, "neumarkt-7", self.db)["own"]
+        self.assertEqual((own["mode"], own["rounds"], own["best_round"], own["engine"]), ("masterpiece", 2, 2, "1.4.0"))
+        self.assertNotIn("No rounds were recorded here", " ".join(own["gaps"]))
+
     def test_a_world_adds_its_constructs_records(self):
         wfolder, world = self.project("harbour", {"format": "construct-world", "version": 1, "id": "harbour",
                                                   "title": "Harbour", "placements": []}, kind="world")

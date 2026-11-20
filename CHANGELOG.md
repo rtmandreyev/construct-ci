@@ -300,6 +300,9 @@ workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
   engine's pack refused; an older one's upgraded through the engine's migrations after a verified backup; the project
   restored with a world's members beside it, its copies pointed at them; where to start printed. A run that was going
   on resumes paused, never finished.
+- **A run in its own folder.** A project whose rounds keep their state in `run/` (`rounds start --dir run`) is
+  found there by pack (its status and next action), resume, budget (its rounds, the project's budget.json at the
+  top governing the run) and the Hermes panels; it is no longer packed as "not started".
 - **Budgets.** `construct budget <project|world> --rounds N [--tokens N]` (tokens only with usage on; none unless
   set). Checked after each round and at packet time: at the limit the run pauses with its resume point recorded,
   never stops; `rounds status`, `world list` and the Desktop's metrics show what is spent.

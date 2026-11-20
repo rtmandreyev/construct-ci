@@ -253,6 +253,38 @@ class Budgets(unittest.TestCase):
         self.assertEqual(rounds.state(f)["status"], "running")
         self.assertIn("Next:", text)
 
+    def test_a_run_folder_inside_the_project_is_found_by_pack_budget_and_resume(self):
+        """`construct rounds start scene.json --dir run` keeps state.json, ledger.json and rounds.md in run/ while
+        budget.json and the scene stay at the project's top (Dresden's members): the pack's status, the budget's
+        rounds and the next action all find the run where it is."""
+        f, h = _project(self.d, "neumarkt-7")
+        run = f / "run"
+        self.assertEqual(_cli("rounds", "start", str(f / "scene.json"), "--mode", "masterpiece", "--dir", str(run))[0], 0)
+        self.assertTrue((run / "state.json").is_file())
+        self.assertFalse((f / "state.json").exists())
+        _check_in(run, h)
+        rounds.record(run, _round_answer(run, 1), f / "scene.json")
+        from . import usage
+        self.assertEqual(usage.run_dir(f), run)
+        self.assertIsNone(usage.run_dir(self.d / "nowhere"))
+        self.assertEqual(usage.time_of(f)["rounds"], 1)
+        self.assertEqual(_cli("budget", str(f), "--rounds", "1")[0], 0)   # the budget at the project's top
+        self.assertEqual(budget.summary(f)["spent"]["rounds"], 1)
+        self.assertIn("budget of 1 rounds is spent", budget.check(run))  # the run answers to it
+        st = portable.state_of(f, audit_it=False)
+        self.assertNotEqual(st["status"], "not started")
+        self.assertEqual((st["rounds"], st["run"]), (1, "run"))
+        self.assertEqual(portable.scene_path(f).resolve(), (f / "scene.json").resolve())
+        code, said = _cli("pack", str(f), "--out", str(self.d / "p.zip"), "--no-audit")
+        self.assertEqual(code, 0, said)
+        with zipfile.ZipFile(self.d / "p.zip") as z:
+            man = json.loads(z.read("manifest.json"))
+        self.assertEqual(man["state"]["rounds"], 1)
+        self.assertIn("--dir neumarkt-7/run", man["state"]["next"])
+        code, said = _cli("resume", str(self.d / "p.zip"), "--into", str(self.d / "back"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("rounds status --dir %s" % (self.d / "back" / "neumarkt-7" / "run").resolve(), said)
+
     def test_a_token_budget_needs_the_usage_on(self):
         f, _ = _project(self.d, "house")
         old = os.environ.get("CONSTRUCT_USAGE")

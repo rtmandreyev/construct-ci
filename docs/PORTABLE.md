@@ -65,6 +65,10 @@ checkpoints and packets (the run's memory) are always kept. The manifest lists e
 **Usage so far** is the opt-in usage as recorded in `metrics.json` (or read at packing while usage is on); with usage
 off, only the time and the rounds.
 
+A run kept in a folder of its own inside the project (`construct rounds start scene.json --dir run`: state.json,
+ledger.json and rounds.md in `run/`, the scene and budget.json at the top) is found where it is: the pack's status,
+its next action (`--dir <project>/run`), the budget's rounds and the resumed run's `rounds status` all read it there.
+
 ## `construct resume <pack>`
 
 1. Every file is checked against the manifest: a changed, missing or added file refuses the whole pack, before
