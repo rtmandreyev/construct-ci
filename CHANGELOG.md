@@ -292,6 +292,20 @@ to `repeat`, that `at` is the first copy, with an example.
   record theirs. The usage readers keep model calls (Hermes's `api_call_count`, Claude Code's responses), tool
   names (Hermes's `tool_name`, Claude Code, Codex, Antigravity) and Hermes's parent sessions.
 
+**The evidence board, as the owner found it in Hermes.**
+
+- The drawing has its own area: the title block and the date bar sit in a band below it, never on it; a narrow
+  sheet starts with fewer details in the band (title, what is shown, how sure, the hypothesis), the rest one click
+  away.
+- Switching hypotheses shows what changes: the parts the new one brings are lit and drawn over the walls in front
+  of them, the parts it takes away stay in the conflict colour, and a note says so in words, with the hypothesis's
+  confidence, note and sources (or that the two differ in no drawn part).
+- A photograph's marker in the drawing names its photograph and year, never stands inside the construct's outline,
+  and a click stands where it was taken and shows the picture; the timeline's photograph stops say "Photograph"
+  instead of a glyph.
+- The tab row wraps instead of cutting a tab off; the timeline says how many stops lie off screen at each end
+  ("2 earlier", "3 later") and brings them in with a click; a date figure reads 432 BC, never -432.
+
 **Found by a measured world (Dresden).**
 
 - A building seated on its terrain by `construct footprints --ground` (its `ground.on`) stands on that terrain in

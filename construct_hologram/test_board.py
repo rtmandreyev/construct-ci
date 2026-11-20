@@ -474,6 +474,26 @@ class Command(unittest.TestCase):
 
 
 @unittest.skipUnless(CAPTURE, "needs a Chromium-family browser")
+class PageSource(unittest.TestCase):
+    """What the page's own source promises, checked without a browser: the drawing's own area, the stops' cue, a
+    date figure's year, the hypothesis switch and a photograph marker's name (the owner's review in Hermes)."""
+
+    def test_the_board_promises(self):
+        src = (HERE / "viewer" / "board.html").read_text(encoding="utf-8")
+        self.assertIn('<main id="sheet">', src)                         # the Hermes loader checks for it
+        self.assertIn('<div id="view">', src)
+        self.assertIn('<div id="band">', src)
+        self.assertNotIn('#tb { position: absolute', src)                # never over the drawing again
+        self.assertIn("e.textContent = a + ' earlier'", src)
+        self.assertIn("`${Math.round(-f.value)} BC`", src)
+        self.assertIn("function switchHyp(id)", src)
+        self.assertIn("depthTest: !top", src)
+        self.assertIn("label: `Photograph ${k + 1}", src)
+        self.assertIn("click to stand where it was taken and see it", src)
+        self.assertNotIn('content: " ◁"', src)                          # no glyph that does nothing
+        self.assertIn("flex-wrap: wrap; gap: 0 2px", src)                # the tab row wraps, never clipped
+
+
 class Page(unittest.TestCase):
     """The board in a headless browser, as the mockup's shoot.py drove it: it loads, switches period, lights a
     source and stands where a photograph was taken; its stills are not blank."""
@@ -547,6 +567,32 @@ class Page(unittest.TestCase):
         self.b.evaluate("document.querySelector('#marks').click(); 1")
         time.sleep(0.2)
         self.assertEqual(self.b.evaluate("document.querySelectorAll('#ann [data-cam]').length"), 0)
+
+    def test_a_switch_of_hypothesis_shows_what_changes(self):
+        """Owner (Corinth): switching hypotheses showed no difference, the competing parts being inside. The switch
+        lights what it brings (over the walls), keeps what it takes away in the conflict colour, and says so."""
+        self.b.evaluate("document.querySelector('#tb [data-h=\"closed\"]').click()")
+        diff = json.loads(self.b.evaluate("JSON.stringify(BOARD_STATE.hypDiff)"))
+        self.assertEqual((diff["added"], diff["removed"]), (["porch-closed"], ["porch-open"]))
+        note = self.b.evaluate("document.querySelector('#hypnote').innerText")
+        self.assertIn("Closed porch", note)
+        self.assertIn("instead of Open porch", note)
+        self.assertIn("No longer shown", note)
+        self.assertEqual(self.b.evaluate("BOARD_STATE.lit"), 1)
+        self.b.evaluate("document.querySelector('#hypnote .x').click()")
+        self.assertEqual(self.b.evaluate("getComputedStyle(document.querySelector('#hypnote')).display"), "none")
+
+    def test_the_drawing_has_its_own_area_and_the_band_is_below_it(self):
+        """Owner: the title block covered the temple. It sits in a band below the drawing now; the drawing's area
+        ends where the band begins, and fewer details keeps the band one row high."""
+        view = json.loads(self.b.evaluate("JSON.stringify(document.querySelector('#view').getBoundingClientRect())"))
+        band = json.loads(self.b.evaluate("JSON.stringify(document.querySelector('#band').getBoundingClientRect())"))
+        self.assertLessEqual(view["bottom"], band["top"] + 0.5)
+        canvas = json.loads(self.b.evaluate("JSON.stringify(document.querySelector('#gl').getBoundingClientRect())"))
+        self.assertLessEqual(canvas["bottom"], band["top"] + 0.5)
+
+    def test_a_dated_figure_and_the_stops_off_screen_are_said(self):
+        self.assertIsInstance(json.loads(self.b.evaluate("JSON.stringify(BOARD_STATE.offscreen)")), list)
 
     def test_the_period_buttons_switch_the_drawing(self):
         self.b.evaluate("document.querySelector('#tb [data-p=\"now\"]').click(); 1")

@@ -24,7 +24,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #search { width: 200px; background: transparent; border: 1px solid var(--rule2); color: var(--ink); padding: 6px 10px; font: 13px var(--sans); outline: none; }
 #search:focus { border-color: var(--line); }
 
-#sheet { position: fixed; top: 48px; left: 0; right: 480px; bottom: 0; }
+#sheet { position: fixed; top: 48px; left: 0; right: 480px; bottom: 0; display: flex; flex-direction: column; }
+/* the drawing has the whole of its own area: the title block and the date bar sit in a band below it, never on it */
+#view { position: relative; flex: 1 1 auto; min-height: 0; }
+#band { flex: none; border-top: 1px solid var(--rule); background: var(--bg); }
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #frame { position: absolute; inset: 12px; border: 1px solid var(--rule2); pointer-events: none; z-index: 2; }
 #ann { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
@@ -38,11 +41,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #status { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); color: var(--mid); z-index: 5; max-width: 70%; text-align: center; }
 #empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); color: var(--mid); z-index: 5; max-width: 420px; text-align: center; display: none; }
 
-#tb { position: absolute; right: 12px; bottom: 12px; z-index: 4; background: var(--sheet); border: 1px solid var(--rule2);
-  display: grid; grid-template-columns: auto auto; font-size: 12.5px; max-width: min(470px, calc(100% - 24px)); }
-#tb > div { padding: 6px 10px; border-left: 1px solid var(--rule2); border-top: 1px solid var(--rule2); }
-#tb > div.wide { grid-column: 1 / -1; border-left: 0; }
-#tb > div:first-child { border-top: 0; }
+#tb { position: relative; background: var(--sheet); display: flex; flex-wrap: wrap; align-items: stretch; font-size: 12.5px;
+  max-height: 34vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule2) transparent; }
+#tb > div { padding: 6px 12px; border-right: 1px solid var(--rule2); border-bottom: 1px solid var(--rule2); flex: 1 1 auto; min-width: 150px; }
+#tb > div.wide { flex-basis: 260px; }
+#tb > div.more { flex: 0 0 auto; min-width: 0; display: flex; align-items: center; border-right: 0; }
+/* fewer details: only what the reader acts on and reads first (the band stays one row high) */
+body.tbmin #tb > div:not(.keep):not(.more) { display: none; }
 #tb .k { display: block; font: 600 9.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
 #tb .t { font-size: 14px; font-weight: 600; }
 .lt { display: grid; grid-template-columns: 34px auto; gap: 2px 8px; align-items: center; }
@@ -53,20 +58,25 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .seg button.on { background: var(--rule2); color: var(--bright); }
 .linkbtn { color: var(--line); font-size: 12.5px; } .linkbtn:hover { text-decoration: underline; }
 
-#scale { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 70px; z-index: 3; display: none; border-top: 1px solid var(--rule2); background: var(--sheet); }
-body.dated #scale { display: block; } body.dated #tb { bottom: 88px; }
-#stops { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px 3px; scrollbar-width: none; }
+#scale { position: relative; height: 70px; display: none; border-top: 1px solid var(--rule2); background: var(--sheet); }
+body.dated #scale { display: block; }
+#stops { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px 3px; scrollbar-width: none; scroll-behavior: smooth; }
+/* E: stops off screen are announced at each end, with how many, and one click brings them in */
+.more-stops { position: absolute; top: 8px; height: 36px; padding: 0 10px; font-size: 12px; color: var(--ink); background: var(--sheet);
+  border: 1px solid var(--rule2); display: none; z-index: 2; }
+.more-stops:hover { border-color: var(--line); color: var(--bright); }
+#earlier { left: 6px; box-shadow: 10px 0 12px var(--sheet); } #later { right: 6px; box-shadow: -10px 0 12px var(--sheet); }
 .stop { flex: none; border: 1px solid var(--rule2); padding: 3px 9px 4px; font-size: 12px; color: var(--mid); text-align: left; line-height: 1.25; max-width: 190px; }
 .stop b { display: block; font: 600 11.5px var(--mono); color: var(--ink); }
 .stop span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stop.period { border-color: var(--rule2); } .stop.period b { color: var(--bright); }
-.stop.photo b::after { content: " ◁"; color: var(--line); font-weight: 400; }
+.stop.photo span::before { content: "Photograph: "; color: var(--dim); }
 .stop:hover { border-color: var(--mid); } .stop.on { border-color: var(--line); background: var(--hi); color: var(--bright); }
 #stopnote { font-size: 11.5px; color: var(--dim); padding: 1px 12px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 #notes { position: fixed; top: 48px; right: 0; bottom: 0; width: 480px; border-left: 1px solid var(--rule); background: var(--bg);
   display: flex; flex-direction: column; z-index: 10; }
-#tabs { display: flex; gap: 2px; padding: 0 18px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; flex: none; }
+#tabs { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0 18px; border-bottom: 1px solid var(--rule); flex: none; }
 #tabs button { padding: 12px 7px 10px; font-size: 13.5px; color: var(--mid); border-bottom: 2px solid transparent; white-space: nowrap; }
 #tabs button.on { color: var(--bright); border-bottom-color: var(--line); }
 #tabs button .c { color: var(--dim); font-size: 12px; margin-left: 4px; }
@@ -79,6 +89,11 @@ body.dated #scale { display: block; } body.dated #tb { bottom: 88px; }
 details { margin-top: 10px; color: var(--mid); } summary { cursor: pointer; color: var(--line); font-size: 13px; }
 .ovcap { position: absolute; left: 24px; top: 24px; z-index: 4; font-size: 12px; color: var(--ink); background: rgba(7,11,16,.8); padding: 4px 8px; display: none; }
 body.standing .ovcap { display: block; } body.standing #tb { display: none; }
+/* I: what a switch of hypothesis changed, over the drawing's corner until the reader closes it */
+#hypnote { position: absolute; left: 18px; top: 18px; z-index: 5; max-width: min(380px, calc(100% - 36px)); background: var(--sheet);
+  border: 1px solid var(--rule2); padding: 10px 12px; font-size: 12.5px; display: none; }
+#hypnote b { font-weight: 600; color: var(--bright); } #hypnote .add { color: var(--bright); } #hypnote .gone { color: var(--conflict); }
+#hypnote .x { position: absolute; right: 8px; top: 6px; color: var(--mid); }
 .back { color: var(--mid); font-size: 13px; margin-bottom: 10px; display: inline-block; } .back:hover { color: var(--ink); }
 .row { padding: 9px 0; border-bottom: 1px solid var(--rule); }
 .row.click { cursor: pointer; } .row.click:hover .n1, .row.click:hover b { color: var(--bright); text-decoration: underline; }
@@ -131,7 +146,7 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 
 @media (max-width: 960px) {
   #sheet { right: 0; bottom: 46%; } #notes { top: auto; height: 46%; width: 100%; border-left: 0; border-top: 1px solid var(--rule); }
-  .mark, #kindword { display: none; } #search { width: 120px; } #tb { font-size: 11.5px; } #tb > div:not(:first-child) { display: none; }
+  .mark, #kindword { display: none; } #search { width: 120px; } #tb { font-size: 11.5px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -145,16 +160,21 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
   <input id="search" type="search" placeholder="Search" aria-label="Search the evidence" autocomplete="off">
 </header>
 <main id="sheet">
-  <canvas id="gl"></canvas>
-  <div id="overlay"></div>
-  <div id="frame"></div>
-  <svg id="ann"></svg>
-  <div id="tip"></div>
-  <div id="tb"></div>
-  <div id="scale" role="toolbar" aria-label="Dated states: left and right arrows move between them"><div id="stops"></div><div id="stopnote"></div></div>
-  <div id="status">Loading the evidence…</div>
-  <div id="empty"></div>
-  <div class="ovcap" id="ovcap"></div>
+  <div id="view">
+    <canvas id="gl"></canvas>
+    <div id="overlay"></div>
+    <div id="frame"></div>
+    <svg id="ann"></svg>
+    <div id="tip"></div>
+    <div id="hypnote" role="status" aria-live="polite"></div>
+    <div id="status">Loading the evidence…</div>
+    <div id="empty"></div>
+    <div class="ovcap" id="ovcap"></div>
+  </div>
+  <div id="band">
+    <div id="tb"></div>
+    <div id="scale" role="toolbar" aria-label="Dated states: left and right arrows move between them"><button class="more-stops" id="earlier"></button><div id="stops"></div><button class="more-stops" id="later"></button><div id="stopnote"></div></div>
+  </div>
 </main>
 <aside id="notes"><nav id="tabs"></nav><div id="body"></div></aside>
 <dialog id="dlg"></dialog>
@@ -178,6 +198,10 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const human = id => String(id ?? '').replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
 const fmtMB = b => (b / 1048576).toFixed(b > 1e7 ? 0 : 1) + ' MB';
 const num = v => typeof v === 'number' ? String(+v.toFixed(4)) : String(v ?? '');
+const DATE_UNITS = new Set(['date', 'year', 'years', 'century']);
+// a figure's value as printed: a date figure as its year (432 BC, never -432), any other as a number
+const fval = f => typeof f.value !== 'number' ? String(f.value ?? '') : (DATE_UNITS.has(f.unit) || f.group === 'dates')
+  ? (f.value < 0 ? `${Math.round(-f.value)} BC` : String(Math.round(f.value))) : num(f.value);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const STATE = { ready: false, period: null, hyp: null, tab: null, standing: null, error: null };
 window.BOARD_STATE = STATE;
@@ -223,10 +247,10 @@ const PAT = {
   3: 'if (mod(d, 1.6) > 0.6) discard;',
 };
 const mats = new Map();
-function lineMat(col, op, pat) {
-  const k = col + op + pat;
+function lineMat(col, op, pat, top) {   // top: drawn over everything (a part lit through the walls in front of it)
+  const k = col + op + pat + (top ? 'top' : '');
   if (!mats.has(k)) {
-    const m = new T.LineBasicMaterial({ color: new T.Color(col), transparent: true, opacity: op, depthWrite: false });
+    const m = new T.LineBasicMaterial({ color: new T.Color(col), transparent: true, opacity: op, depthWrite: false, depthTest: !top });
     if (pat) {
       m.onBeforeCompile = sh => {
         sh.uniforms.unit = UNIT;
@@ -245,15 +269,18 @@ const FILL_ON = new T.MeshBasicMaterial({ color: PAL.fillon, transparent: true, 
 const parts = new Map(); let pickables = [];
 let lens = p => p.grade;        // a GRADES key, or {col, op, pat}
 let focus = null, single = null;
+const GHOST = new Set();   // parts a switch of hypothesis took away: drawn in the conflict colour until cleared
 function paint() {
   STATE.lit = focus ? focus.size : 0;
   for (const p of parts.values()) {
     const L = lens(p), G = typeof L === 'object' ? L : (GRADES[L] || GRADES.unknown);
-    const on = !focus || focus.has(p.id), one = single === p.id;
+    const on = !focus || focus.has(p.id), one = single === p.id, gone = GHOST.has(p.id);
     const col = one ? PAL.bright : (focus && on ? PAL.bright : G.col), op = one ? 1 : on ? (focus ? 1 : G.op) : .06;
-    const lm = lineMat(col, op, G.pat);
-    for (const l of p.lines) l.material = lm;
-    for (const m of p.meshes) m.material = (on && focus) || one ? FILL_ON : FILL;
+    // a part lit or taken away is drawn over the walls in front of it: a change inside a building shows
+    const top = gone || one || !!(focus && on && focus.size < parts.size);
+    const lm = gone ? lineMat(PAL.conflict, .8, G.pat || 1, true) : lineMat(col, op, G.pat, top);
+    for (const l of p.lines) { l.material = lm; l.renderOrder = top ? 10 : 0; }
+    for (const m of p.meshes) { m.material = (on && focus) || one ? FILL_ON : FILL; m.visible = !gone; }
   }
 }
 
@@ -298,7 +325,10 @@ function drawAnn() {
     let ux = b.x - a.x, uy = b.y - a.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
     const col = c.on ? PAL.bright : PAL.line, L = 15, Wd = 8;
     const pts = [[a.x, a.y], [a.x + ux * L - uy * Wd, a.y + uy * L + ux * Wd], [a.x + ux * L + uy * Wd, a.y + uy * L - ux * Wd]];
-    s += `<g class="hit" data-cam="${c.i}"><circle cx="${a.x}" cy="${a.y}" r="14" fill="transparent"/><path d="M${pts.map(p => p.join(' ')).join(' L')} Z" fill="${PAL.bg}" stroke="${col}" stroke-width="1.2"/></g>`;
+    // its name beside it: which photograph and when; a click stands where it was taken and shows the picture
+    const tx = a.x - ux * 12, ty = a.y - uy * 12 + 4, left = ux > 0;
+    s += `<g class="hit" data-cam="${c.i}"><title>${esc(c.label || 'Photograph')}: click to stand where it was taken and see it</title><circle cx="${a.x}" cy="${a.y}" r="14" fill="transparent"/><path d="M${pts.map(p => p.join(' ')).join(' L')} Z" fill="${PAL.bg}" stroke="${col}" stroke-width="1.2"/>
+      <text x="${tx}" y="${ty}" text-anchor="${left ? 'end' : 'start'}" font-size="11.5" fill="${col}" stroke="${PAL.bg}" stroke-width="4" paint-order="stroke">${esc(c.label || 'Photograph')}</text></g>`;
   }
   const C = P(ann.centre || new T.Vector3());
   const cr = canvas.getBoundingClientRect(), tr = $('#tb').getBoundingClientRect();
@@ -372,8 +402,7 @@ function frame(box, dir, fill = 1, shift = [.07, .07]) {
 }
 
 // how far to move the drawing so it sits clear of the title block (and the date bar)
-function clearOfTb() { const tb = $('#tb'), W = canvas.clientWidth || 1, H = canvas.clientHeight || 1;
-  return [Math.min(.12, .3 * tb.offsetWidth / W), Math.min(.2, .4 * tb.offsetHeight / H + (document.body.classList.contains('dated') ? .03 : 0))]; }
+function clearOfTb() { return [0, 0]; }   // the title block sits below the drawing now, never on it
 
 /* ---------- notes ---------- */
 let tabs = [], tabOn = null;
@@ -391,10 +420,23 @@ function showTab(id, arg) {
 function render(page) { const body = $('#body'); body.innerHTML = page.html; body.scrollTop = 0; if (page.bind) page.bind(body); }
 function push(page) { render({ html: `<button class="back">← ${esc(tabs.find(t => t.id === tabOn).name)}</button>` + page.html,
   bind: el => { el.querySelector('.back').onclick = () => { API.clear && API.clear(); showTab(tabOn); }; page.bind && page.bind(el); } }); }
-function titleBlock(cells) { $('#tb').innerHTML = cells.filter(Boolean).map(c => `<div class="${c.cls || ''}"><span class="k">${esc(c.k)}</span>${c.v}</div>`).join(''); bindTb($('#tb')); }
+const TB_KEEP = new Set(['Showing', 'How sure', 'Hypothesis', 'Lines show']);   // what stays with fewer details
+function titleBlock(cells) {
+  const list = cells.filter(Boolean).map((c, i) => Object.assign({}, c, { keep: c.keep || i === 0 || TB_KEEP.has(c.k) }));
+  const extra = list.filter(c => !c.keep).length;
+  $('#tb').innerHTML = list.map(c => `<div class="${c.cls || ''}${c.keep ? ' keep' : ''}"><span class="k">${esc(c.k)}</span>${c.v}</div>`).join('') +
+    (extra ? `<div class="more"><button class="linkbtn" id="tbmore">${document.body.classList.contains('tbmin') ? `${extra} more` : 'Fewer'}</button></div>` : '');
+  bindTb($('#tb'));
+  const m = $('#tbmore'); if (m) m.onclick = () => { document.body.classList.toggle('tbmin'); titleBlock(cells); resize(); };
+  resize();
+}
 function legend(keys, note, h) { return `<div class="lt${h ? ' h' : ''}">${keys.map(k => h ? `<i class="li">${patSvg(k)}<span>${esc(GRADES[k].word)}</span></i>` : `${patSvg(k)}<span>${esc(GRADES[k].word)}</span>`).join('')}</div>${note ? `<div style="color:var(--dim);font-size:12px;margin-top:4px;max-width:270px">${note}</div>` : ''}`; }
 function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); API.onResize && API.onResize(); }
 addEventListener('resize', resize);
+// the drawing's area changes when the band below it does (more or fewer details, the date bar): the canvas follows
+if (typeof ResizeObserver === 'function') new ResizeObserver(() => resize()).observe($('#view'));
+// a narrow sheet (Hermes's card) starts with fewer details in the band, so the drawing keeps its height
+if ((innerWidth || 0) < 1380) document.body.classList.add('tbmin');
 function loop(t) {
   if (fly) { const k = Math.min(1, (t - fly.t0) / fly.ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     controls.target.lerpVectors(fly.ft, fly.tt, e); camera.position.lerpVectors(fly.fp, fly.tp, e); if (k >= 1) fly = null; }
@@ -489,9 +531,9 @@ function factTable(fs, opts) {
     h += `<tr class="click ${conflict ? 'conf' : ''}" data-m="${id}" data-keys="${esc(mf.map(f => f.key).join(' '))}"><td>${dim ? '⟷ ' : ''}${esc(f0.label)}${unit ? `, ${esc(unit)}` : ''}${conflict ? `<span class="spread">${spread ? `sources differ by ${+spread.toFixed(3)}${unit === 'm' ? ' m' : ''}` : 'sources differ'}</span>` : ''}</td>${cols.map(c => {
       const cf = mf.filter(f => f.source === c);
       return `<td>${cf.map((f, k) => { const drawn = dim && dim.key === f.key;
-        const v = typeof f.value === 'number' ? (f.flags.includes('approx') ? `≈ ${num(f.value)}` : num(f.value)) : String(f.value);
+        const v = typeof f.value === 'number' ? (f.flags.includes('approx') ? `≈ ${fval(f)}` : fval(f)) : String(f.value);
         return `<span class="cell ${typeof f.value === 'number' ? '' : 'txt'} ${drawn ? 'drawn' : ''} ${f.flags.includes('rec') ? 'rec' : ''} ${f.flags.includes('ub') ? 'ub' : ''} ${f.flags.includes('lb') ? 'lb' : ''} ${k ? 'alt' : ''}">${esc(v)}${f.flags.includes('via') ? '†' : ''}</span>`; }).join('')}</td>`; }).join('')}</tr>
-      <tr data-d="${id}" hidden><td colspan="${cols.length + 1}" class="detail">${mf.map(f => `<p><b>${esc(srcName(f.source))}</b>${f.flags.includes('via') ? ', reported secondhand' : ''}: ${esc(typeof f.value === 'number' ? num(f.value) : f.value)}${f.unit && f.unit.length < 6 ? ' ' + esc(f.unit) : ''}. ${esc(f.note || '')} ${gword(f.how)}${typeof f.value === 'number' && f.tolerance ? `, printed to ±${num(f.tolerance)}${f.unit === 'm' ? ' m' : ''}` : ''}${f.band ? `, band ±${num(f.band)}${f.unit === 'm' ? ' m' : ''}` : ''}.${dim && dim.key === f.key ? ` <span style="color:var(--line)">Drawn: the model measures ${num(dim.model)} m${dim.diff ? ` (${(dim.model - dim.metres > 0 ? '+' : '') + (dim.model - dim.metres).toFixed(2)} m)` : ', a match'}.</span>` : ''}</p>`).join('')}</td></tr>`;
+      <tr data-d="${id}" hidden><td colspan="${cols.length + 1}" class="detail">${mf.map(f => `<p><b>${esc(srcName(f.source))}</b>${f.flags.includes('via') ? ', reported secondhand' : ''}: ${esc(fval(f))}${f.unit && f.unit.length < 6 && !DATE_UNITS.has(f.unit) ? ' ' + esc(f.unit) : ''}. ${esc(f.note || '')} ${gword(f.how)}${typeof f.value === 'number' && f.tolerance ? `, printed to ±${num(f.tolerance)}${f.unit === 'm' ? ' m' : ''}` : ''}${f.band ? `, band ±${num(f.band)}${f.unit === 'm' ? ' m' : ''}` : ''}.${dim && dim.key === f.key ? ` <span style="color:var(--line)">Drawn: the model measures ${num(dim.model)} m${dim.diff ? ` (${(dim.model - dim.metres > 0 ? '+' : '') + (dim.model - dim.metres).toFixed(2)} m)` : ', a match'}.</span>` : ''}</p>`).join('')}</td></tr>`;
   }
   return h + `</table>`;
 }
@@ -570,7 +612,20 @@ function stopsBar(onPick) {
       : s.kind === 'event' ? `${yearText(s.year)}: ${s.label}. The scene has no state of its own for this date; it shows the construct ${shownAs(s)}.`
       : `${yearText(s.year)}: ${s.label}. The construct ${shownAs(s)}, seen as ${s.photos.length > 1 ? 'the first of them' : 'it'} was taken${((D ? D.photos : []).find(p => p.i === s.photo) || {}).stand ? ' (approximate viewpoint)' : ' (no camera for it: the view stays)'}.`;
     const on = $('#stops .stop.on'); if (on) { const box = $('#stops'), l = on.offsetLeft - box.offsetLeft; if (l < box.scrollLeft || l + on.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = l - box.clientWidth / 2 + on.offsetWidth / 2; }
+    edges()
   }
+  // how many stops lie off screen at each end, said at that end; a click brings them in
+  function edges() {
+    const box = $('#stops'), L = box.scrollLeft, R = L + box.clientWidth; let a = 0, b = 0;
+    [...box.children].forEach(el => { const x = el.offsetLeft - box.offsetLeft; if (x + el.offsetWidth <= L + 2) a++; else if (x >= R - 2) b++; });
+    const e = $('#earlier'), l = $('#later');
+    e.style.display = a ? 'block' : 'none'; e.textContent = a + ' earlier';
+    l.style.display = b ? 'block' : 'none'; l.textContent = b + ' later';
+    STATE.offscreen = [a, b];
+  }
+  $('#stops').addEventListener('scroll', () => requestAnimationFrame(edges));
+  $('#earlier').onclick = () => { const box = $('#stops'); box.scrollLeft -= box.clientWidth * .8; };
+  $('#later').onclick = () => { const box = $('#stops'); box.scrollLeft += box.clientWidth * .8; };
   function pick(i) { if (i < 0 || i >= S.length) return; sel = i; draw(); onPick(S[i]); }
   $('#stops').addEventListener('click', e => { const b = e.target.closest('.stop'); if (b) pick(+b.dataset.k); });
   addEventListener('keydown', e => { if (!S.length || /input|textarea|select/i.test(document.activeElement.tagName)) return;
@@ -600,7 +655,7 @@ async function constructSubject() {
   const period = { cur: hist ? B.default : null, hyp: B.default_hypothesis || null };   // it opens on the default (THEN), as the page does
   const shows = p => !hist || !p.history || ((p.history.periods || []).includes(period.cur) && (!p.history.hypothesis || p.history.hypothesis === period.hyp));
   function applyPeriod() {
-    all.forEach(p => p.nodes.forEach(n => n.visible = shows(p)));
+    all.forEach(p => p.nodes.forEach(n => n.visible = shows(p) || GHOST.has(p.id)));
     STATE.period = period.cur; STATE.hyp = period.hyp; document.body.dataset.period = period.cur || '';
   }
   const vis = () => all.filter(shows);
@@ -631,8 +686,17 @@ async function constructSubject() {
   // views give a camera (never a guess); shown with the Photos tab or when switched on, in the photograph's period
   const marks = { on: null };   // null: follow the tab; true or false: the reader's choice
   const marksShown = () => marks.on === null ? tabOn === 'photos' : marks.on;
+  // a marker never stands inside the construct's own outline (a viewpoint from words is approximate): one that
+  // would is moved out along its own direction to just beyond the outline
+  const outside = (g, a) => { const lo = full.min, hi = full.max, m = .04 * Math.max(hi.x - lo.x, hi.z - lo.z);
+    if (g.x < lo.x - m || g.x > hi.x + m || g.z < lo.z - m || g.z > hi.z + m) return g;
+    let dx = g.x - a.x, dz = g.z - a.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    const tx = dx > 0 ? (hi.x + m - a.x) / dx : dx < 0 ? (lo.x - m - a.x) / dx : Infinity, tz = dz > 0 ? (hi.z + m - a.z) / dz : dz < 0 ? (lo.z - m - a.z) / dz : Infinity;
+    const t = Math.min(tx, tz); return new T.Vector3(a.x + dx * t, g.y, a.z + dz * t); };
   ann.cams = photos.filter(ph => ph.stand && ph.stand.ground)
-    .map(ph => ({ i: ph.i, at: V(ph.stand.ground), aim: V([ph.stand.aim[0], ph.stand.ground[1], ph.stand.aim[2]]), visible() { return marksShown() && !STATE.standing; } }));
+    .map((ph, k) => { const aim = V([ph.stand.aim[0], ph.stand.ground[1], ph.stand.aim[2]]);
+      return { i: ph.i, at: outside(V(ph.stand.ground), aim), aim, label: `Photograph ${k + 1}${ph.year ? ', ' + Math.round(ph.year) : ''}`,
+        visible() { return marksShown() && !STATE.standing; } }; });
   STATE.markers = ann.cams.length;
 
   const R = B, hasD = !!(D && D.folder);   // a dossier on disk (not only datasets among the sources)
@@ -661,17 +725,45 @@ async function constructSubject() {
   }
   tbBinders = [el => {
     el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPeriod(b.dataset.p, true));
-    el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { period.hyp = b.dataset.h; refresh(); });
+    el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => switchHyp(b.dataset.h));
     const rm = el.querySelector('#rm'); if (rm) rm.onclick = removeDialog;
     const mk = el.querySelector('#marks'); if (mk) mk.onclick = () => { marks.on = !marksShown(); titleBlock(tb()); };
   }];
   let bar = null;
+  // I: a switch of hypothesis shows what changes: the parts it brings lit (through walls), the parts it takes away
+  // in the conflict colour, and in words, with the hypothesis's own note and sources; or that nothing drawn differs
+  const hypBy = id => (B.hypotheses || []).find(h => h.id === id) || { id, label: id };
+  const names = ps => { const n = ps.map(p => human(p.label)); return n.length > 8 ? n.slice(0, 8).join(', ') + ` and ${n.length - 8} more` : n.join(', '); };
+  function hypNote(was, now, added, removed) {
+    const a = hypBy(now), b = hypBy(was), note = $('#hypnote');
+    const srcs = (a.sources || []).map(s => SRC[s] ? `${SRC[s].n}. ${esc(srcName(s))}` : esc(s));
+    note.innerHTML = `<button class="x linkbtn" aria-label="Close">Close</button><div style="margin-right:44px"><b>${esc(a.label)}</b> instead of ${esc(b.label)}</div>` +
+      (added.length || removed.length
+        ? (added.length ? `<div style="margin-top:6px"><span class="add">Shown now, lit:</span> ${esc(names(added))}</div>` : '') +
+          (removed.length ? `<div style="margin-top:4px"><span class="gone">No longer shown, in this colour:</span> ${esc(names(removed))}</div>` : '')
+        : `<div style="margin-top:6px">The two differ in no drawn part: what changes is the reading below.</div>`) +
+      (a.confidence ? `<div style="margin-top:6px;color:var(--mid)">Confidence: ${esc(a.confidence)}</div>` : '') +
+      (a.note ? `<div style="margin-top:4px;color:var(--mid)">${esc(a.note)}</div>` : '') +
+      (srcs.length ? `<div style="margin-top:4px;color:var(--mid)">Sources: ${srcs.join('; ')}</div>` : '');
+    note.style.display = 'block';
+    note.querySelector('.x').onclick = () => { note.style.display = 'none'; GHOST.clear(); focus = null; applyPeriod(); paint(); };
+  }
+  function switchHyp(id) {
+    if (!id || id === period.hyp) return;
+    const was = period.hyp, before = new Set(vis().map(p => p.id));
+    clear(); period.hyp = id; refresh();
+    const added = vis().filter(p => !before.has(p.id)), removed = all.filter(p => before.has(p.id) && !shows(p));
+    removed.forEach(p => GHOST.add(p.id));
+    focus = added.length ? new Set(added.map(p => p.id)) : null;
+    applyPeriod(); paint(); hypNote(was, id, added, removed);
+    STATE.hypDiff = { added: added.map(p => p.id), removed: removed.map(p => p.id) };
+  }
   function refresh() { applyPeriod(); balloons(); paint(); titleBlock(tb()); bar && bar.follow(period.cur); STATE.stop = bar ? bar.sel() : null; }
   function setPeriod(id, reframe) { if (!hist || !B.periods.some(p => p.id === id)) return; unstand(); period.cur = id; refresh(); if (reframe) home(); }
   if (hist) bar = stopsBar(s => { if (s.kind === 'photo') return openPhoto(s.photo, true);
     unstand(); const moved = s.period !== period.cur; if (moved) { period.cur = s.period; applyPeriod(); balloons(); paint(); titleBlock(tb()); } if (s.kind === 'period' || moved) home(); STATE.stop = bar.sel(); });
 
-  function clear() { unstand(); focus = null; single = null; ann.balloons.forEach(b => b.on = false); ann.dims.forEach(d => d.on = false); ann.cams.forEach(c => c.on = false); paint(); }
+  function clear() { unstand(); focus = null; single = null; if (GHOST.size) { GHOST.clear(); applyPeriod(); } $('#hypnote').style.display = 'none'; ann.balloons.forEach(b => b.on = false); ann.dims.forEach(d => d.on = false); ann.cams.forEach(c => c.on = false); paint(); }
   function lightSource(id) { clear(); focus = new Set((bySrc[id] || []).map(p => p.id)); ann.balloons.forEach(b => b.on = b.id === id); paint(); }
   function lightFacts(keys) {
     clear(); const ks = new Set(keys);
@@ -690,7 +782,7 @@ async function constructSubject() {
       ${p.history ? `<p><b>In time:</b> ${esc(human(p.history.state || 'surviving'))}, present ${esc((p.history.periods || []).map(periodLabel).join(', ') || 'in no period')}${p.history.hypothesis ? `, under the hypothesis “${esc((B.hypotheses.find(h => h.id === p.history.hypothesis) || {}).label || p.history.hypothesis)}”` : ''}${p.history.band_m != null ? `; its size and place may be off by ±${num(p.history.band_m)} m` : ''}.</p>
         ${(p.history.alternatives || []).length ? `<p><b>Others propose:</b> ${p.history.alternatives.map(a => `${esc(srcName(a.source))}${a.note ? ` (${esc(a.note)})` : ''}`).join('; ')}.</p>` : ''}` : ''}
       ${p.c.analogy ? `<p><b>By analogy with</b> ${esc(SRC[p.c.analogy.of] ? srcName(p.c.analogy.of) : human(p.c.analogy.of))}, ${esc(String(p.c.analogy.strength || '').replace(/_/g, ' '))}.</p>` : ''}
-      ${basis.length ? `<h3>Sized by</h3>${basis.map(f => `<div class="row click" data-k="${esc(f.key)}"><div class="n1">${esc(f.label)}: ${esc(num(f.value))}${f.unit && f.unit.length < 6 ? ' ' + esc(f.unit) : ''}</div><div class="n2">${esc(srcName(f.source))}, ${gword(f.how)}</div></div>`).join('')}` : ''}
+      ${basis.length ? `<h3>Sized by</h3>${basis.map(f => `<div class="row click" data-k="${esc(f.key)}"><div class="n1">${esc(f.label)}: ${esc(fval(f))}${f.unit && f.unit.length < 6 && !DATE_UNITS.has(f.unit) ? ' ' + esc(f.unit) : ''}</div><div class="n2">${esc(srcName(f.source))}, ${gword(f.how)}</div></div>`).join('')}` : ''}
       <h3>Rests on</h3>${sourcesHtml(rs.map(s => SRC[s]).filter(Boolean), rests)}`,
       bind: el => { el.querySelectorAll('[data-s]').forEach(r => r.onclick = e => { if (e.target.tagName === 'A') return; showTab('sources', r.dataset.s); });
         el.querySelectorAll('[data-k]').forEach(r => r.onclick = () => openFact(r.dataset.k)); } });
@@ -858,7 +950,7 @@ async function worldSubject() {
       ${g.summary ? `<details><summary>The construct's own notes</summary><p>${esc(g.summary)}</p></details>` : ''}
       ${g.thumb ? `<div class="big" style="margin-top:10px"><img src="${imgSrc(g.thumb)}" alt=""></div><div class="credit">The construct on its own</div>` : ''}
       <h3>Sources (${g.sources.length})</h3>${g.sources.map(s => `<div class="row"><div class="n1">${esc(s.cite)}</div><div class="n2">${esc(restTitle(s))}</div><div class="n2"><span style="color:var(--dim)">${rightsSay(s)}</span>${s.ref ? ` <a href="${esc(s.ref)}" target="_blank" rel="noopener">View source</a>` : ''}</div></div>`).join('') || '<p>None recorded.</p>'}
-      <h3>Facts (${g.facts.length})</h3>${g.facts.length ? `<table class="ft">${g.facts.map(f => `<tr><td>${esc(f.label)}${f.note ? `<div class="n2">${esc(f.note)}</div>` : ''}</td><td class="cell ${typeof f.value === 'number' ? '' : 'txt'}">${esc(typeof f.value === 'number' ? num(f.value) : f.value)}${f.unit && typeof f.value === 'number' ? ' ' + esc(f.unit) : ''}</td></tr>`).join('')}</table>` : '<p>None recorded.</p>'}
+      <h3>Facts (${g.facts.length})</h3>${g.facts.length ? `<table class="ft">${g.facts.map(f => `<tr><td>${esc(f.label)}${f.note ? `<div class="n2">${esc(f.note)}</div>` : ''}</td><td class="cell ${typeof f.value === 'number' ? '' : 'txt'}">${esc(fval(f))}${f.unit && typeof f.value === 'number' && !DATE_UNITS.has(f.unit) ? ' ' + esc(f.unit) : ''}</td></tr>`).join('')}</table>` : '<p>None recorded.</p>'}
       ${revisionsHtml(g, true)}` });
   }
 
