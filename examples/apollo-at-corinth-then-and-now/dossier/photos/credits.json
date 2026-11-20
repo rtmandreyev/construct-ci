@@ -1,0 +1,22 @@
+[
+  {
+    "file": "photos/southwest.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Korinth_BW_2017-10-10_10-55-28.jpg",
+    "author": "Berthold Werner",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "date": "2017-10-10",
+    "viewpoint": "southwest",
+    "modified": "1600 px Wikimedia thumbnail; no other change"
+  },
+  {
+    "file": "photos/north.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Temple_of_Apollo_(6th_century_B.C.)_in_Corinth_on_3_June_2018.jpg",
+    "author": "George E. Koronaios",
+    "licence": "CC0",
+    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "date": "2018-06-03 17:29:01",
+    "viewpoint": "north",
+    "modified": "1600 px Wikimedia thumbnail; no other change"
+  }
+]

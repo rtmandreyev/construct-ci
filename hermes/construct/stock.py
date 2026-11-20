@@ -38,6 +38,10 @@ STOCK = {
     "sagrada-familia": "examples/sagrada-familia",
     "james-webb-space-telescope": "examples/films/james-webb-space-telescope",
     "rietveld-red-blue-chair": "examples/rietveld-red-blue-chair",
+    # then and now: a historical construct with what its evidence board stands on (the sanitized build input, the
+    # reported check, the open questions and the openly licensed photographs; never the dossier's own texts)
+    "parthenon-then-and-now": "examples/parthenon-then-and-now",
+    "apollo-at-corinth-then-and-now": "examples/apollo-at-corinth-then-and-now",
 }
 # what each one is good to start from (shown with it; the tutorials name them too)
 USE = {
@@ -65,7 +69,13 @@ USE = {
     "sagrada-familia": "a basilica's completed design, from published heights",
     "james-webb-space-telescope": "a spacecraft at L2, from NASA's own figures",
     "rietveld-red-blue-chair": "a design classic from a museum's sizes and a dimensioned drawing",
+    "parthenon-then-and-now": "then and now: the temple in 432 BC and the ruin today, with its evidence board",
+    "apollo-at-corinth-then-and-now": "then and now: two readings of a lost temple, the held-out check, the board",
 }
+# what a historical example's evidence board reads, carried with it into the project it starts (paths as a project
+# keeps them); only these folders and files, so nothing else in an example's folder travels
+EVIDENCE_DIRS = ("build", "dossier", "ground-truth", "verification")
+EVIDENCE_FILES = ("defects.md",)
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
 
@@ -93,9 +103,25 @@ def describe(name, scene_path, readme=None):
         made = m.group(1).strip() if m else ""
     elif isinstance(doc.get("authoring"), dict) and doc["authoring"].get("tier"):
         made = str(doc["authoring"]["tier"])
+    periods = (doc.get("history") or {}).get("periods") if isinstance(doc.get("history"), dict) else None
     return {"name": name, "title": str(doc.get("title") or name)[:160], "parts": len(parts), "with_copies": copies,
             "line": _first_sentence(subject.get("summary") or ""), "category": subject.get("category") or "",
-            "accuracy": subject.get("accuracy") or "", "made": made, "use": USE.get(name, "")}
+            "accuracy": subject.get("accuracy") or "", "made": made, "use": USE.get(name, ""),
+            "periods": [str(x.get("label") or x.get("id")) for x in periods if isinstance(x, dict)] if isinstance(periods, list) else []}
+
+
+def evidence_files(folder):
+    """{relative path: file} of what an example's evidence board reads (EVIDENCE_DIRS, EVIDENCE_FILES)."""
+    folder = Path(folder)
+    out = {}
+    for d in EVIDENCE_DIRS:
+        for p in sorted((folder / d).rglob("*")) if (folder / d).is_dir() else []:
+            if p.is_file() and not p.name.startswith("."):
+                out[p.relative_to(folder).as_posix()] = p
+    for n in EVIDENCE_FILES:
+        if (folder / n).is_file():
+            out[n] = folder / n
+    return out
 
 
 def source_files(root, name):
@@ -106,9 +132,9 @@ def source_files(root, name):
     def have(rel):
         p = folder / rel
         return p if p.is_file() else None
-    return {"scene": folder / "scene.json", "materials": have("maps/finish.json") or have("materials.json"),
-            "thumb": have("thumb.jpg"),
-            "kit_plan": have("kit-plan.json"), "readme": have("README.md")}
+    return {"scene": folder / "scene.json", "materials": have("maps/finish.json") or have("materials.json")
+            or have("scene.materials.json"), "thumb": have("thumb.jpg"),
+            "kit_plan": have("kit-plan.json"), "readme": have("README.md"), "evidence": evidence_files(folder)}
 
 
 def package_files(folder):
@@ -119,7 +145,7 @@ def package_files(folder):
         p = folder / rel
         return p if p.is_file() else None
     return {"scene": folder / "scene.json", "materials": have("scene.materials.json"), "thumb": have("thumb.jpg"),
-            "kit_plan": have("kit-plan.json"), "readme": None}
+            "kit_plan": have("kit-plan.json"), "readme": None, "evidence": evidence_files(folder)}
 
 
 # ---------------------------------------------------------------------------- the gallery, on demand

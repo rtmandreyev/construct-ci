@@ -16,6 +16,19 @@ basis, each placement its source, and every number carries its error band.
 as Measured Light and solid, exports to glTF, OBJ, print, kit and FreeCAD, and places in worlds. Every export is
 made of one period (by default the construct's default period, usually THEN): `--period now` makes the ruin.
 
+**Try it on the two that ship.** [The Parthenon](../examples/parthenon-then-and-now/) and [the Temple of Apollo at
+Corinth](../examples/apollo-at-corinth-then-and-now/) are finished then-and-nows with what their evidence boards read
+(the build input, the reported check, the open questions and the openly licensed photographs):
+
+```sh
+construct build examples/parthenon-then-and-now/scene.json --out out/parthenon
+construct board examples/parthenon-then-and-now --out out/parthenon-board.html
+```
+
+In Hermes: the Constructs page, **Shipped constructs to start from**, **Open** on either (marked **Then & Now**),
+then **Evidence board**, **Check** and **Report** in its project view. The walkthrough, on the command line and in
+Hermes: [What's new in 1.4](NEW-IN-1.4.md#then-and-now-with-the-shipped-examples).
+
 ## Then-and-now checklist (all hosts, including film)
 
 This is the canonical procedure; skills, prompts and adapters carry short reminders and link here (shipped as

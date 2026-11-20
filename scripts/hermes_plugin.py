@@ -106,6 +106,8 @@ def build(out):
         for key, as_name in (("materials", "scene.materials.json"), ("thumb", "thumb.jpg"), ("kit_plan", "kit-plan.json")):
             if files[key]:
                 _copy(files[key], dst / as_name)
+        for rel, f in files["evidence"].items():   # a historical example's board inputs, as a project keeps them
+            _copy(f, dst / rel)
         rows.append(dict(stock.describe(name, files["scene"], files["readme"]), has_thumb=bool(files["thumb"])))
     (pkg / "examples" / "catalog.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     # the example worlds: each world.json and the constructs designed for it, with their artwork (its gallery

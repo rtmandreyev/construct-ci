@@ -176,6 +176,9 @@ def start(args):
                 src, maps = files["scene"], files["materials"]
                 if files.get("kit_plan"):   # its model kit plan, for construct_command kit --plan kit-plan.json
                     shutil.copyfile(files["kit_plan"], folder / "kit-plan.json")
+                for rel, f in (files.get("evidence") or {}).items():   # what its evidence board reads, as it was kept
+                    (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(f, folder / rel)
             else:
                 src = Path(origin)
                 maps = src.with_name(re.sub(r"(\.params)?\.json$", "", src.name) + ".materials.json")

@@ -514,6 +514,30 @@ class Plugin(unittest.TestCase):
                        "position: 'sticky'", "if (busyRef.current) return"):
             self.assertIn(needle, js)
 
+    def test_a_shipped_then_and_now_brings_what_its_board_reads(self):
+        """The Parthenon and Corinth ship as then-and-nows: on the start-from list with their periods, and opened,
+        the project holds the build input, the check, the open questions and the credited photographs (never the
+        dossier's texts or the held-out material), so its board and its Check work at once."""
+        catalog = {c["name"]: c for c in json.loads((self.pkg / "examples" / "catalog.json").read_text(encoding="utf-8"))}
+        for name in ("parthenon-then-and-now", "apollo-at-corinth-then-and-now"):
+            self.assertEqual(len(catalog[name]["periods"]), 2)
+            shipped = [p.relative_to(self.pkg / "examples" / name).as_posix() for p in (self.pkg / "examples" / name).rglob("*") if p.is_file()]
+            self.assertFalse([x for x in shipped if x.endswith((".pdf", ".txt")) or x.startswith(("heldout", "dossier/sources"))
+                              or "ground_truth" in x], shipped)
+        self.assertEqual(catalog["garden-shed"]["periods"], [])
+        r = self.call("construct_start", {"example": "apollo-at-corinth-then-and-now"})
+        folder = Path(r["project_dir"])
+        for rel in ("build/facts.json", "build/import-report.json", "dossier/open_questions.md", "dossier/photos/credits.json",
+                    "verification/calibration.json", "defects.md", "scene.materials.json"):
+            self.assertTrue((folder / rel).is_file(), rel)
+        credits = json.loads((folder / "dossier" / "photos" / "credits.json").read_text(encoding="utf-8"))
+        self.assertTrue(credits and all((folder / "dossier" / "photos" / Path(c["file"]).name).is_file() for c in credits))
+        check = self.api._check(self.api.home(folder / "scene.json"))
+        self.assertEqual(check["line"], "No independent check")   # consistency checks only, as its import report says
+        self.assertIn("Consistency checks only", check["why"])
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertIn("Array.isArray(e.periods) && e.periods.length > 1", js)
+
     def test_two_packs_in_the_same_second_never_share_a_name(self):
         """The default pack name in Hermes: two packs of one world started in the same second (or the same
         microsecond, the first still being written) each get their own file, and a pack on disk is never reused."""

@@ -9,6 +9,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · Claude Opus 5.5",
   "use": "a vehicle from published sizes and photos",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -21,6 +22,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · Claude Opus 5.5",
   "use": "a vehicle with doors, lids and a folding roof that open",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -33,6 +35,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · GPT-6.1 Sol",
   "use": "a scooter, with a model kit plan",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -45,6 +48,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · GPT-6.1 Sol, in the ChatGPT app (Codex), no terminal",
   "use": "furniture copied from two photos",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -57,6 +61,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · DeepSeek V4.1 Flash",
   "use": "a product from published dimensions and photographs",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -69,6 +74,7 @@
   "accuracy": "approximate",
   "made": "fast · DeepSeek V4.1 Flash",
   "use": "a missing part, to print or to send as CAD",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -81,6 +87,7 @@
   "accuracy": "approximate",
   "made": "fast · DeepSeek V4.1 Flash",
   "use": "a machine with moving reels",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -93,6 +100,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · DeepSeek V4.1 Flash",
   "use": "an antique with opening doors, with a model kit plan",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -105,6 +113,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · DeepSeek V4.1 Flash",
   "use": "a building from one photograph",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -117,6 +126,7 @@
   "accuracy": "approximate",
   "made": "fast · DeepSeek V4.1 Flash",
   "use": "the same shed with a planned change built on",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -129,6 +139,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · Claude Opus 5.5",
   "use": "architecture, from plans and published heights",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -141,6 +152,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · Claude Opus 5.5",
   "use": "a cathedral of spires",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -153,6 +165,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · Claude Opus 5.5",
   "use": "a castle on its rock",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -165,6 +178,7 @@
   "accuracy": "original",
   "made": "masterpiece · GPT-6.1 Sol, in Codex",
   "use": "an original design invented from real hardware (a game brief), refined for close-ups",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -177,6 +191,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · GPT-6.1 Sol, in Hermes Desktop with the Construct plugin",
   "use": "a house to furnish: a world's host (made in Hermes, with a desktop kit plan)",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -189,6 +204,7 @@
   "accuracy": "original",
   "made": "masterpiece · GPT-6.1 Sol, in Codex",
   "use": "a product designed from a software manual (unaffiliated concept)",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -201,6 +217,7 @@
   "accuracy": "approximate",
   "made": "fast · GPT-6.1 Sol",
   "use": "a camera, small and exact",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -213,6 +230,7 @@
   "accuracy": "approximate",
   "made": "fast · GPT-6.1 Sol",
   "use": "an electric guitar",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -225,6 +243,7 @@
   "accuracy": "original",
   "made": "masterpiece · GPT-6.1 Sol",
   "use": "an invented instrument with a sliding service drawer",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -237,6 +256,7 @@
   "accuracy": "documented",
   "made": "masterpiece · DeepSeek V4.1 Flash",
   "use": "a planet: in a world's sky at its real angular size",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -249,6 +269,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · Claude Opus 5.5",
   "use": "a grand tourer from published dimensions and photographs",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -261,6 +282,7 @@
   "accuracy": "approximate",
   "made": "masterpiece · GPT-6.1 Sol",
   "use": "a basilica's completed design, from published heights",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -273,6 +295,7 @@
   "accuracy": "approximate",
   "made": "masterpiece",
   "use": "a spacecraft at L2, from NASA's own figures",
+  "periods": [],
   "has_thumb": true
  },
  {
@@ -285,6 +308,39 @@
   "accuracy": "documented",
   "made": "masterpiece · DeepSeek V4.1 Flash",
   "use": "a design classic from a museum's sizes and a dimensioned drawing",
+  "periods": [],
+  "has_thumb": true
+ },
+ {
+  "name": "parthenon-then-and-now",
+  "title": "The Parthenon — 432 BC reconstruction / ruin from 2019–21 photographs",
+  "parts": 596,
+  "with_copies": 934,
+  "line": "Measured architectural envelope with schematic sculpture.",
+  "category": "architecture",
+  "accuracy": "documented",
+  "made": "Then and now: 17 rounds of review",
+  "use": "then and now: the temple in 432 BC and the ruin today, with its evidence board",
+  "periods": [
+   "Classical Completion (c. 432 BC)",
+   "Ruin / restoration (2019–21 photo evidence)"
+  ],
+  "has_thumb": true
+ },
+ {
+  "name": "apollo-at-corinth-then-and-now",
+  "title": "Apollo at Corinth | Then & Now",
+  "parts": 283,
+  "with_copies": 1006,
+  "line": "Apollo at Corinth, mid-sixth-century BCE, following Andrikou’s proposal.",
+  "category": "architecture",
+  "accuracy": "approximate",
+  "made": "Then and now: masterpiece, 13 rounds of review",
+  "use": "then and now: two readings of a lost temple, the held-out check, the board",
+  "periods": [
+   "THEN · as built",
+   "NOW · surviving ruin"
+  ],
   "has_thumb": true
  }
 ]

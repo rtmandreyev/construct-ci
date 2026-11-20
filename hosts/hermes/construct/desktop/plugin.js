@@ -2457,6 +2457,9 @@ function Examples({ onOpen, groups }) {
         jsx('div', { style: Object.assign({}, S.meta, { textTransform: 'uppercase', letterSpacing: '.08em', margin: '14px 0 8px' }), children: k }),
         jsx('div', { style: GRID, children: list.map(e => jsx(Tile, {
         title: e.title, onOpen: opening ? null : () => openShipped(e),
+        // a shipped then and now: marked as the gallery marks yours; opened, its evidence board is one click away
+        badges: Array.isArray(e.periods) && e.periods.length > 1 ? [jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-primary)', borderColor: 'var(--ui-text-tertiary)' }),
+          title: e.periods.join(', '), children: 'Then & Now' }, 'tn')] : null,
         image: jsx(Img, { load: e.has_thumb ? () => rest('/example-thumb?' + query({ name: e.name })) : null, deps: [e.name] }),
         lines: [plural(e.parts || 0, 'part') + (e.original ? ', original design' : '') + (e.made ? ', ' + str(e.made, 60) : ''),
           opening && opening.name === e.name ? opening.note : str(e.use, 120) || str(e.line, 170)],

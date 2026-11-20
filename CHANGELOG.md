@@ -292,6 +292,14 @@ to `repeat`, that `at` is the first copy, with an example.
   record theirs. The usage readers keep model calls (Hermes's `api_call_count`, Claude Code's responses), tool
   names (Hermes's `tool_name`, Claude Code, Codex, Antigravity) and Hermes's parent sessions.
 
+**Two then-and-nows ship.** The Parthenon and the Temple of Apollo at Corinth (`examples/parthenon-then-and-now`,
+`examples/apollo-at-corinth-then-and-now`), each with what its evidence board reads: the build input, the open
+questions, the reported check, the reasons for known defects and the openly licensed photographs with their
+credits (never the dossier's texts or the held-out material). Both are on the Constructs page's "start from" list,
+marked Then & Now; Open copies one in, board inputs included, with no model turn. The walkthrough, on the command
+line and in Hermes: [docs/NEW-IN-1.4.md](docs/NEW-IN-1.4.md). Hermes's Check says "No independent check" with the
+reason when a construct's check holds only consistency comparisons.
+
 **The evidence board, as the owner found it in Hermes.**
 
 - The drawing has its own area: the title block and the date bar sit in a band below it, never on it; a narrow

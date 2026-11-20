@@ -444,9 +444,12 @@ def _check(folder):
                          "checked": checked, "inside": inside,
                          "line": "%d of %d within band" % (inside, checked) if checked else "nothing was checked",
                          "unmapped": len(cal.get("unmapped") or [])})
+    rep = _read_json(folder / "build" / "import-report.json", {})
+    why = rep.get("no_holdout").strip()[:400] if isinstance(rep.get("no_holdout"), str) and rep["no_holdout"].strip() else None
+    if rows and not any(r["checked"] for r in rows) and why:   # consistency checks only: no independent check
+        return {"state": "none", "line": "No independent check", "why": why}
     if rows:
         return dict(rows[0], state="reported", others=rows[1:])
-    rep = _read_json(folder / "build" / "import-report.json", {})
     if isinstance(rep.get("no_holdout"), str) and rep["no_holdout"].strip():
         return {"state": "none", "line": "No independent check", "why": rep["no_holdout"].strip()[:400]}
     if isinstance(rep.get("held_out"), int) and rep["held_out"] > 0:
