@@ -905,16 +905,18 @@ def audit(doc, g):
             own = po[pid]
             return [i for i in indexes[pid].near(lo, hi) if _meets((lo, hi), (own[i][1], own[i][2]))
                     and (not (ob or own[i][3]) or _oriented_meet((lo, hi, ob), own[i][1:]))]
-        hosts = {r["on"].split("/")[0] for r in recs.values() if r.get("on")}
+        def host(r):   # what a placement stands on: its `on`, or the terrain its ground names (footprints --ground)
+            on = r.get("on") or ((r.get("ground") or {}).get("on") if isinstance(r.get("ground"), dict) else None)
+            return on.split("/")[0] if isinstance(on, str) and on else ""
+        hosts = {host(r) for r in recs.values() if host(r)}
         ids = [r["id"] for r in g["world"]["placements"]]
         found = {}
         for i, a in enumerate(ids):
             if a not in bx:
                 continue
             for b in ids[i + 1:]:
-                if b not in bx or a in hosts and recs[b].get("on", "").split("/")[0] == a or \
-                        b in hosts and recs[a].get("on", "").split("/")[0] == b:
-                    continue   # a thing and what it stands on (a chair in its house) share space by design
+                if b not in bx or a in hosts and host(recs[b]) == a or b in hosts and host(recs[a]) == b:
+                    continue   # a thing and what it stands on (a chair in its house, a house on its ground) share space by design
                 A, B = bx[a], bx[b]
                 if not _meets(A, B):
                     continue

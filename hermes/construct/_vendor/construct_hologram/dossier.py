@@ -70,9 +70,12 @@ def config_schema():
         "properties": {
             "format": {"enum": ["construct-dossier-import"]},
             "version": {"type": "integer", "enum": [1]},
+            # the config's own notes for whoever reads it next: what it is for, why these are held out (never read
+            # for meaning; the starter configs carry them)
+            "about": text,
             "holdout": {"type": "object", "additionalProperties": False,
                         "properties": dict({k: strings for k in ("keys", "patterns", "sources", "note_words", "keep")},
-                                           truth_checks={"type": "boolean"})},
+                                           truth_checks={"type": "boolean"}, why=text)},
             "qualifiers": strings,
             "source_grades": {"type": "object", "additionalProperties": {
                 "type": "object", "additionalProperties": False, "required": ["grade"], "properties": grading}},
@@ -401,7 +404,9 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
     report = {"facts": len(facts), "imported": len(out), "held_out": len(held),
               "grades": {g: sum(1 for q in out if q["grade"] == g) for g in GRADES},
               "dossier_verified": sum(1 for f in facts if f.get("certainty") == "verified"),
-              "rows": rows, "holdout_rule": config.get("holdout", {}), "truth_checks": len(truth.get("checks", [])),
+              "rows": rows, "truth_checks": len(truth.get("checks", [])),
+              # the rule, never its free-text note (holdout.why may name what was held out in words)
+              "holdout_rule": {k: v for k, v in config.get("holdout", {}).items() if k != "why"},
               "renamed": len(renamed),
               "note_driven_grades": note_changes,
               **({"no_holdout": no_holdout} if no_holdout and not hold else {}),

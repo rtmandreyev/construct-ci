@@ -111,7 +111,7 @@ def _open(pts):
 
 
 def _hull(pts):
-    pts = sorted(set(pts))
+    pts = sorted({(float(p[0]), float(p[1])) for p in pts})   # [x, z] lists (from JSON) as well as tuples
     if len(pts) <= 2:
         return pts
     cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])

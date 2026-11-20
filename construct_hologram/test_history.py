@@ -527,6 +527,27 @@ class Dossier(unittest.TestCase):
         self.assertTrue(any(x["code"] == "overclaim" and "graded at most analogy" in x["message"] for x in e["errors"]), e["errors"])
 
 
+class ImportConfigNotes(unittest.TestCase):
+    setUp, tearDown, run_import = Dossier.setUp, Dossier.tearDown, Dossier.run_import
+
+    def test_the_starter_configs_notes_are_accepted_and_never_reach_the_build(self):
+        """Dresden: the starter import.json carries a top-level about and a holdout.why; the schema took neither.
+        Both are the config's own notes: accepted, still strict about every other key, and the why is not copied into
+        the build's import report (it may say in words what was held out)."""
+        cfg = {"format": "construct-dossier-import", "version": 1, "about": "How the dossier becomes build input.",
+               "holdout": {"why": "The rebuild's published dimensions are the ground truth.", "patterns": ["now-*"]},
+               "overrides": {}}
+        from construct_hologram import dossier
+        self.assertIs(dossier.validate_config(cfg), cfg)
+        for bad in ({"abuot": "x"}, {"holdout": {"whyy": "x"}}, {"about": ""}, {"holdout": {"why": 3}}):
+            with self.assertRaises(dossier.DossierError):
+                dossier.validate_config(bad)
+        self.assertIn("about", dossier.config_schema()["properties"])
+        r = self.run_import(dict(cfg, holdout={"why": "the ccp figure is the check", "keys": ["stylobate-length-ccp"]}))
+        self.assertEqual(r["report"]["holdout_rule"], {"keys": ["stylobate-length-ccp"]})   # the rule, not its note
+        self.assertNotIn("the ccp figure is the check", json.dumps({k: v for k, v in r.items() if k != "holdout"}))
+
+
 class DossierKeys(unittest.TestCase):
     """Found in the Heraion dry run: a check holds out its own source's figure, not another source's reading of the
     same quantity; two sources of one key stay apart; a source no number came from still reaches the build."""
@@ -1045,6 +1066,9 @@ class Footprints(unittest.TestCase):
         self.assertAlmostEqual(L, 40, 4)
         self.assertAlmostEqual(W, 20, 4)
         self.assertAlmostEqual(deg, 30, 4)
+        # points as JSON gives them, [x, z] lists (Dresden: "unhashable type: 'list'"), are the same polygon
+        self.assertEqual(footprints.min_rect([list(p) for p in poly]), (L, W, deg))
+        self.assertEqual(footprints.min_rect([list(p) for p in poly], centre=True), footprints.min_rect(poly, centre=True))
 
     def world_doc(self):
         return {"format": "construct-world", "version": 1, "id": "w", "title": "W", "origin": {"lat": 51.0519, "lon": 13.7416},

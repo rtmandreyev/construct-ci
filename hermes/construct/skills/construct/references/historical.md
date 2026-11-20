@@ -402,7 +402,8 @@ construct dossier check build/ constructs/ --holdout heldout/holdout.json
 ### Import config format (`dossier import --config import.json`)
 
 A JSON object, not an array. Unknown keys (including nested keys), formats, versions, override fact keys and
-source ids fail with a diagnostic. `format` and `version` may be omitted for old configs; when supplied they must
+source ids fail with a diagnostic. Two notes for whoever reads the config next are allowed and never read for
+meaning: a top-level `about` and `holdout.why` (the why is not copied into the build's import report). `format` and `version` may be omitted for old configs; when supplied they must
 be `construct-dossier-import` and `1`. The dependency-free schema is `dossier.config_schema()`.
 
 ```json

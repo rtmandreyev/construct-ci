@@ -288,6 +288,14 @@ to `repeat`, that `at` is the first copy, with an example.
   record theirs. The usage readers keep model calls (Hermes's `api_call_count`, Claude Code's responses), tool
   names (Hermes's `tool_name`, Claude Code, Codex, Antigravity) and Hermes's parent sessions.
 
+**Found by a measured world (Dresden).**
+
+- A building seated on its terrain by `construct footprints --ground` (its `ground.on`) stands on that terrain in
+  the overlap check too, as in the floating check: no false overlap with the ground's terrain, paving, rails and lamps.
+- The footprint geometry (`min_rect`, its hull) takes points as `[x, z]` lists, as JSON gives them, as well as tuples.
+- A dossier import config may carry its own notes, a top-level `about` and `holdout.why`, as the starter configs do;
+  every other key stays strict, and the why never reaches the build.
+
 **Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
 workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
 

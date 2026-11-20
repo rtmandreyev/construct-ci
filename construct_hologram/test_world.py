@@ -222,6 +222,17 @@ class Audit(unittest.TestCase):
         self.assertIn(("unsupported", "c"), codes)
         self.assertIn(("scaled", "d"), codes)
 
+    def test_a_building_seated_on_its_ground_does_not_overlap_it(self):
+        """Dresden: buildings seated by `construct footprints --ground` name their terrain in ground.on, not on; the
+        overlap check takes that terrain as what they stand on (as the floating check does), so no false overlap."""
+        seated = place({"id": "terrain", "construct": lit("book.json")},
+                       {"id": "house", "construct": lit("book.json"), "ground": {"on": "terrain", "height_m": 0.0}})
+        codes = {(w["code"], w["part"]) for w in world.audit(seated, world.compile_world(seated))["warnings"]}
+        self.assertNotIn(("overlap", "terrain"), codes)
+        self.assertNotIn(("overlap", "house"), codes)
+        loose = place({"id": "terrain", "construct": lit("book.json")}, {"id": "house", "construct": lit("book.json")})
+        self.assertIn("overlap", {w["code"] for w in world.audit(loose, world.compile_world(loose))["warnings"]})
+
     def test_a_thing_must_clear_the_parts_of_what_it_stands_in(self):
         """On a whole placement it shares that placement's space by design, but not its parts' (a car and a column)."""
         top = Compile._top_part(self)
