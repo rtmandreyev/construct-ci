@@ -1,5 +1,11 @@
 {
  "examples/andromeda-galaxy/scene.json": [],
+ "examples/apollo-at-corinth-then-and-now/scene.json": [
+  "warning open-roof roof-combination-tiles-north",
+  "warning open-roof roof-combination-tiles-south",
+  "warning open-roof roof-overlap-north",
+  "warning open-roof roof-overlap-south"
+ ],
  "examples/arturia-minifreak/scene.json": [],
  "examples/aston-martin-db5/scene.json": [],
  "examples/brass-orrery/scene.json": [
@@ -33,6 +39,7 @@
  "examples/neuschwanstein/scene.json": [],
  "examples/nissan-skyline-gt-r-r34/scene.json": [],
  "examples/omega-speedmaster-321/scene.json": [],
+ "examples/parthenon-then-and-now/scene.json": [],
  "examples/patek-philippe-5320g/scene.json": [],
  "examples/revox-a77/scene.json": [],
  "examples/rietveld-red-blue-chair/scene.json": [],
