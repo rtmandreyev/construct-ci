@@ -652,12 +652,16 @@ def settle(projects=None, limit=60):
     from . import jobs
     done = []
     for j in jobs.recent(limit):
-        if j["kind"] == "build" and j["state"] != "running" and (projects is None or j.get("project") in projects):
-            try:
-                jobs.status(j["job_id"])
-                done.append(j.get("project"))
-            except ConstructError:
+        if j["kind"] != "build" or j["state"] == "running" or (projects is not None and j.get("project") not in projects):
+            continue
+        try:   # only a build the page can publish: one that says what it built and where (older or foreign records
+            f = jobs.record(j["job_id"]).get("finish") or {}   # may not); one bad record never stops the rest
+            if not all(isinstance(f.get(k), str) and f[k] for k in ("slug", "build", "out", "scene")):
                 continue
+            jobs.status(j["job_id"])
+            done.append(j.get("project"))
+        except Exception:
+            continue
     return done
 
 

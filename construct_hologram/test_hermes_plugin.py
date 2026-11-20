@@ -484,6 +484,9 @@ class Plugin(unittest.TestCase):
         self.assertEqual(wt.copies_of_example("the-shed")[0][0], mine)            # the newest copy
         jobs.wait(job, 600)                                                       # ended, and nobody asked
         self.assertFalse(wt._shown(mine))
+        # a build job with no record of what it built (an older or foreign record) is passed over, never fatal
+        odd = jobs.start("build", "build", project="no-such-build", label="a build without its finish record")
+        jobs.wait(odd, 120)
         self.assertRegex(handle("settle"), r"^Settled \d+ ended build")
         self.assertTrue(wt._shown(mine))                                          # published all the same
         self.assertEqual(self.api.card(self.data, mine, build)["kind"], "world")
