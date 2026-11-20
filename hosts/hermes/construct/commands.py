@@ -12,7 +12,9 @@
     /construct arrange <world> <changes>   moves and turns made by hand on a world's page (the Desktop half sends
                                   these: a JSON list of {id, move, turn, pivot}); checked, saved and rebuilt
     /construct place <world> <construct>   put a construct into a world (the card's Add a construct)
-    /construct open-world <example>        a shipped world as your own (the Worlds page's Open)
+    /construct open-world <example> [new]  a shipped world as your own (the Worlds page's Open): your copy if
+                                  you have one, a new copy only when you have none or say new
+    /construct settle             publish the builds that ended while no page followed them (the pages' first look)
     /construct remove <world> <placement>  take one out (the card's Remove)
     /construct duplicate <world> <placement>   another beside it (the card's Duplicate)
     /construct finish <project> <change>   a colour and finish chosen on the card (its Finish mode)
@@ -270,11 +272,18 @@ def handle(raw_args="", event=None, inject=None, **kwargs):
             if folder.exists():
                 return "%s could not be deleted completely; what is left is in %s." % (slug, folder)
             return "%s: deleted." % slug
-        if verb == "open-world":   # the Worlds page's Open: a shipped world as the user's own, with no model turn
+        if verb == "open-world":   # the Worlds page's Open: your copy of a shipped world, or (none yet, or new) a new one
             if len(words) < 2:
-                return "Which world? /construct open-world <example> (/construct worlds lists them)"
-            r = world_tools.open_example(words[1].lower())
+                return "Which world? /construct open-world <example> [new] (/construct worlds lists them)"
+            r = world_tools.open_example(words[1].lower(), new=len(words) > 2 and words[2].lower() == "new")
+            if r["yours"] and not r["job_id"]:
+                return "Yours already: %s (shown)." % r["project"]
+            if r["yours"]:
+                return "Building yours: %s (build %s, job %s)." % (r["project"], r["build"], r["job_id"])
             return "Opened %s as %s. Building (build %s, job %s)." % (words[1].lower(), r["project"], r["build"], r["job_id"])
+        if verb == "settle":   # a page's first look: builds that ended unfollowed are published (no model turn)
+            n = world_tools.settle()
+            return "Settled %d ended build%s." % (len(n), "" if len(n) == 1 else "s")
         if verb == "thumbs":   # stills for the Constructs page's tiles built without one (a few each call)
             n, built = 0, 0
             for j in jobs.recent(24):   # builds asked for earlier (a picture's build) are published once ended

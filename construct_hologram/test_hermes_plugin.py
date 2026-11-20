@@ -472,6 +472,45 @@ class Plugin(unittest.TestCase):
         out = self.call("construct_command", {"argv": ["board", "/", "--remove-images"]})
         self.assertIn("outside", json.dumps(out))
 
+    def test_open_a_shipped_world_opens_yours_and_every_build_is_published(self):
+        """The Worlds page's Open (owner's finding: nine clicks made nine copies, one shown): a world you already have
+        opens as yours; only Another copy (open-world <name> new) copies it again; a build that ended while no page
+        followed it is published by settle; the page's backend lists your copies of each shipped world."""
+        handle, wt, jobs = self.mod.commands.handle, self.mod.world_tools, self.mod.jobs
+        out = handle("open-world the-shed new")
+        m = re.match(r"^Opened the-shed as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)\.", out)
+        self.assertTrue(m, out)
+        mine, build, job = m.groups()
+        self.assertEqual(wt.copies_of_example("the-shed")[0][0], mine)            # the newest copy
+        jobs.wait(job, 600)                                                       # ended, and nobody asked
+        self.assertFalse(wt._shown(mine))
+        self.assertRegex(handle("settle"), r"^Settled \d+ ended build")
+        self.assertTrue(wt._shown(mine))                                          # published all the same
+        self.assertEqual(self.api.card(self.data, mine, build)["kind"], "world")
+        n = len(wt.copies_of_example("the-shed"))
+        self.assertEqual(handle("open-world the-shed"), "Yours already: %s (shown)." % mine)   # no new copy
+        self.assertEqual(handle("open-world the-shed"), "Yours already: %s (shown)." % mine)
+        self.assertEqual(len(wt.copies_of_example("the-shed")), n)
+        rows = {r["name"]: r for r in self.api.example_worlds(self.pkg, root=self.data)}
+        self.assertIn({"project": mine, "shown": True}, [{k: c[k] for k in ("project", "shown")} for c in rows["the-shed"]["yours"]])
+        self.assertEqual(self.api.example_worlds(self.pkg)[0].get("yours"), [])   # without the data folder: none known
+        # a copy whose build still runs: Open follows that build instead of starting another or copying again
+        again = re.match(r"^Opened the-shed as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)\.", handle("open-world the-shed new"))
+        self.assertTrue(again)
+        out = handle("open-world the-shed")
+        self.assertIn(out, ("Building yours: %s (build %s, job %s)." % again.groups(), "Yours already: %s (shown)." % again.group(1)))
+        self.assertEqual(len(wt.copies_of_example("the-shed")), n + 1)
+        jobs.wait(again.group(3), 600)
+        handle("settle")
+        self.assertIn("could not", handle("open-world nowhere"))
+        # the page asks with its own quiet session, never the chat in front; it opens once per click
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertNotIn("focusedSessionId", js)
+        for needle in ("'construct open-world ' + w.name + (again ? ' new' : '')", "if (was && was.state !== 'failed') return",
+                       "'construct settle'", "Open yours", "Another copy", "function Crumbs", "'Where you are'",
+                       "position: 'sticky'", "if (busyRef.current) return"):
+            self.assertIn(needle, js)
+
     def test_two_packs_in_the_same_second_never_share_a_name(self):
         """The default pack name in Hermes: two packs of one world started in the same second (or the same
         microsecond, the first still being written) each get their own file, and a pack on disk is never reused."""
@@ -982,7 +1021,7 @@ class Plugin(unittest.TestCase):
         self.assertIn("Undid the last change to %s (duplicate braun-sk4-knob-2)" % sw, handle("undo %s" % sw))
         self.assertIn("Undid the last change to %s (place braun-sk4-knob)" % sw, handle("undo %s" % sw))
         # a shipped world opened as the user's own from the Worlds page, with no model turn
-        out = handle("open-world the-shed")
+        out = handle("open-world the-shed new")   # a new copy, whatever copies other tests made
         self.assertRegex(out, r"^Opened the-shed as \S+\. Building \(build \S+, job [0-9a-f]{12}\)\.")
         self.assertIn("could not", handle("open-world nowhere"))
         self.assertIn("eames-lounge-chair", [g["name"] for g in self.api.gallery(self.pkg)])

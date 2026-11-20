@@ -276,6 +276,14 @@ to `repeat`, that `at` is the first copy, with an example.
   host's share; what a host does not record says "not recorded". With usage off, the panel says what it would
   read and asks before turning it on for that host (`/construct usage on|off <host>`, the same consent
   `construct metrics --usage` stores).
+- **Found in use, fixed.** A page's buttons run in the page's own quiet session, never in whichever chat was last
+  in front (one revived a chat the user had stopped). Worlds' Open opens your copy of a shipped world when you
+  have one (Another copy makes a new one), takes one click however many arrive, shows a building banner that stays
+  until the world opens in its project view, and every build started from the page is published even when no page
+  followed it (`/construct settle`). How it was made explains an empty record (what is missing and why) instead
+  of a near-blank panel. The evidence board is a button on every researched construct's tile, a link from How it
+  was made, and where the Historical filter opens each construct. Every nested view has a trail back (Constructs,
+  the project, what is open in it), and the page's tabs stay in view.
 - **Records.** metrics.json records the Construct version that wrote it (and the first); build cards in Hermes
   record theirs. The usage readers keep model calls (Hermes's `api_call_count`, Claude Code's responses), tool
   names (Hermes's `tool_name`, Claude Code, Codex, Antigravity) and Hermes's parent sessions.

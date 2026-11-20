@@ -622,11 +622,70 @@ def arrange_by_hand(slug, changes):
     return dict(_summary(res), world=slug, moved=moved, build=build, job_id=job_id, undo="edits/%s-before.json" % stamp)
 
 
-def open_example(name):
-    """A shipped world as the user's own project, opened from the Worlds page with no model turn; rebuilt later."""
+def copies_of_example(name):
+    """The user's own copies of a shipped world (project.json says from example:<name>), newest first."""
+    out = []
+    root = runtime.projects_root()
+    for folder in root.iterdir() if root.is_dir() else []:
+        info = runtime.read_project(folder) if (folder / "project.json").is_file() else {}
+        if info.get("from") == "example:%s" % name and (folder / "world.json").is_file():
+            out.append((str(info.get("created") or ""), folder.name, folder))
+    return [(slug, folder) for _, slug, folder in sorted(out, reverse=True)]
+
+
+def _shown(slug):
+    """Whether a project has a build on the Constructs and Worlds pages (a construct or world page, not a board)."""
+    folder = runtime.shown_root() / slug
+    for b in folder.iterdir() if folder.is_dir() else []:
+        try:
+            if b.is_dir() and runtime.BUILD.match(b.name) and \
+                    json.loads((b / "card.json").read_text(encoding="utf-8")).get("kind") != "board":
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def settle(projects=None, limit=60):
+    """Publish the builds that ended while no page was following them (a page closed, or a second click started
+    another): each ended build job's finisher runs once. Returns the projects published or checked."""
+    from . import jobs
+    done = []
+    for j in jobs.recent(limit):
+        if j["kind"] == "build" and j["state"] != "running" and (projects is None or j.get("project") in projects):
+            try:
+                jobs.status(j["job_id"])
+                done.append(j.get("project"))
+            except ConstructError:
+                continue
+    return done
+
+
+def open_example(name, new=False):
+    """A shipped world opened from the Worlds page with no model turn. The user's own copy when there is one (the
+    newest: shown, still building, or built again if its build was lost); a new copy only when there is none, or
+    with `new`. Every build started here is published when it ends, whoever follows it (settle)."""
     if not isinstance(name, str) or not NAME.match(name):
         raise ConstructError("which world? /construct open-world <example>")
-    return _from_example({"example": name}, later=True)
+    if name not in runtime.example_worlds():
+        raise ConstructError("no example world %r" % name)
+    mine = [] if new else copies_of_example(name)
+    if mine:   # the copy made last: shown, or still building; else an older one that is shown; else built again
+        from . import jobs
+        settle({slug for slug, _ in mine})
+        slug, folder = mine[0]
+        if _shown(slug):
+            return {"project": slug, "yours": True, "build": None, "job_id": None}
+        for j in jobs.recent(60):
+            if j["kind"] == "build" and j["state"] == "running" and j.get("project") == slug:
+                return {"project": slug, "yours": True, "build": jobs.record(j["job_id"])["finish"].get("build"),
+                        "job_id": j["job_id"]}
+        older = next((s for s, _ in mine[1:] if _shown(s)), None)
+        if older:
+            return {"project": older, "yours": True, "build": None, "job_id": None}
+        build, job_id = _rebuild_later(slug, folder, folder / "world.json")
+        return {"project": slug, "yours": True, "build": build, "job_id": job_id}
+    return dict(_from_example({"example": name}, later=True), yours=False)
 
 
 def place_by_hand(slug, name):

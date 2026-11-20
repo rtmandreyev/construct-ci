@@ -614,14 +614,37 @@ def card(root, project, build):
     return _card(build_dir(root, project, build))
 
 
-def example_worlds(base=HERE):
+def example_worlds(base=HERE, root=None):
+    """The worlds the plugin ships; with `root`, each with the user's own copies of it (newest first, whether each
+    has a build on the page yet), so Open can open yours instead of copying it again."""
     rows = _read_json(Path(base) / "examples" / "worlds.json", [])
+    copies = _example_copies(root) if root is not None else {}
     out = []
     for r in rows:
         if isinstance(r, dict) and SLUG.match(str(r.get("name", ""))):
             row = {k: r.get(k) for k in ("name", "title", "summary", "constructs", "placements")}
             row["has_thumb"] = (Path(base) / "examples" / "worlds" / r["name"] / "thumb.jpg").is_file()
+            row["yours"] = copies.get(r["name"], [])
             out.append(row)
+    return out
+
+
+def _example_copies(root):
+    """{shipped world: [{project, title, created, shown}]} from each project's project.json ("from": example:<name>)."""
+    out = {}
+    folder = Path(root) / "projects"
+    for d in folder.iterdir() if folder.is_dir() else []:
+        if not d.is_dir() or not SLUG.match(d.name):
+            continue
+        info = _read_json(d / "project.json", {})
+        src = info.get("from")
+        if isinstance(src, str) and src.startswith("example:") and (d / "world.json").is_file():
+            shown = Path(root) / "shown" / d.name
+            has = shown.is_dir() and any(b.is_dir() and BUILD.match(b.name) and not _is_board(b) for b in shown.iterdir())
+            out.setdefault(src[len("example:"):], []).append({"project": d.name, "title": str(info.get("title") or d.name)[:120],
+                                                             "created": info.get("created"), "shown": has})
+    for v in out.values():
+        v.sort(key=lambda x: str(x.get("created") or ""), reverse=True)
     return out
 
 
@@ -821,6 +844,16 @@ def _own_record(root, name, row):
         add("critic", h.get("critic_model"), how="the round's critic")
     for sess in usage.recorded(folder)[0]:
         add(sess.get("role") or "builder", sess.get("model"), sess.get("host"), "a recorded session")
+    gaps = []
+    if not st:
+        gaps.append("No rounds were recorded here: it was built in one pass (fast or standard mode, which have no "
+                    "rounds), or its rounds ran in another folder (a copy placed in a world keeps its own).")
+    if not engine_v:
+        gaps.append("The Construct version was not recorded: this project was built before Construct kept it "
+                    "(metrics.json and build cards record it from 1.4).")
+    if not models:
+        gaps.append("No model was recorded for it: a run records its builder and critics when it starts and as it "
+                    "goes, and a session can be recorded with construct metrics --session.")
     stamps = [x for x in (t.get("first_build"), (row or {}).get("created")) if x]
     lasts = [x for x in (t.get("last_build"), _epoch_iso(st.get("last_step_at")), (row or {}).get("updated")) if x]
     return {"mode": st.get("tier") or (authoring.get("tier") if isinstance(authoring.get("tier"), str) else None),
@@ -832,7 +865,7 @@ def _own_record(root, name, row):
             "critic_seconds": t.get("critic_seconds") if st else None,
             "first_activity": min(stamps) if stamps else None, "last_activity": max(lasts) if lasts else None,
             "engine": engine_v, "engine_first": engine.get("first") if engine.get("first") != engine_v else None,
-            "models": models}
+            "models": models, "gaps": gaps, "builds": len(cards)}
 
 
 def _cost_words(host, g):
@@ -1006,7 +1039,7 @@ if APIRouter is not None:
 
     @router.get("/example-worlds")
     def get_example_worlds():
-        return {"worlds": example_worlds()}
+        return {"worlds": example_worlds(root=data_dir())}
 
     @router.get("/gallery")
     def get_gallery():

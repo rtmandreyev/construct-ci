@@ -286,6 +286,13 @@ class Made(Data):
         self.assertEqual((own["mode"], own["rounds"], own["best_round"], own["best_scores"], own["stop"], own["engine"],
                           own["active_seconds"], own["models"]), (None, None, None, None, None, None, None, []))
         self.assertTrue(own["first_activity"])   # its build's own time is a record
+        # the empty case explains itself: what is missing, and why, never a near-blank panel
+        self.assertEqual(len(own["gaps"]), 3)
+        self.assertIn("No rounds were recorded here", own["gaps"][0])
+        self.assertIn("before Construct kept it", own["gaps"][1])
+        js = (HERE.parent / "hosts" / "hermes" / "construct" / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertIn("Construct kept almost no record of how this was made.", js)
+        self.assertIn("['Not recorded', missing.join(', ')]", js)
 
     def test_a_world_adds_its_constructs_records(self):
         wfolder, world = self.project("harbour", {"format": "construct-world", "version": 1, "id": "harbour",
