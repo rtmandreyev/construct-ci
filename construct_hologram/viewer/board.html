@@ -267,10 +267,12 @@ const PAT = {
   3: 'if (mod(d, 1.6) > 0.6) discard;',
 };
 const mats = new Map();
-function lineMat(col, op, pat, top) {   // top: drawn over everything (a part lit through the walls in front of it)
-  const k = col + op + pat + (top ? 'top' : '');
+// top: drawn over everything (a part lit through the walls in front of it); under: only where a surface is in front
+function lineMat(col, op, pat, top, under) {
+  const k = col + op + pat + (top ? 'top' : '') + (under ? 'under' : '');
   if (!mats.has(k)) {
-    const m = new T.LineBasicMaterial({ color: new T.Color(col), transparent: true, opacity: op, depthWrite: false, depthTest: !top });
+    const m = new T.LineBasicMaterial({ color: new T.Color(col), transparent: true, opacity: under ? op * SEEN_THROUGH : op, depthWrite: false, depthTest: !top });
+    if (under) m.depthFunc = T.GreaterDepth;
     if (pat) {
       m.onBeforeCompile = sh => {
         sh.uniforms.unit = UNIT;
@@ -283,8 +285,23 @@ function lineMat(col, op, pat, top) {   // top: drawn over everything (a part li
   }
   return mats.get(k);
 }
-const FILL = new T.MeshBasicMaterial({ color: PAL.fill, transparent: true, opacity: .86, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-const FILL_ON = new T.MeshBasicMaterial({ color: PAL.fillon, transparent: true, opacity: .9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+// The surfaces were translucent and sorted with the lines by distance, so whether a tile's line showed through the
+// tile over it flipped as the drawing turned (the Parthenon's roof shimmered). Now the surfaces are opaque (their
+// colour mixed with the sheet's as the translucent fill looked) and drawn first, and each line is drawn twice by
+// depth alone: in full where nothing is in front of it, and at the strength the old fill let through where a
+// surface is (SEEN_THROUGH), the same at every angle. Each surface is drawn a fixed fraction farther along the
+// eye's ray (the same place on the sheet, a slightly greater depth), so a line on its own surface's edge always
+// wins, where a polygon offset let it tie at some angles and not at others.
+const opaqueOf = (col, op) => new T.Color(PAL.bg).lerp(new T.Color(col), op);
+const SEEN_THROUGH = .14, BEHIND = 1.006;
+function surface(col) {
+  const m = new T.MeshBasicMaterial({ color: col });
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\n  gl_Position = projectionMatrix * vec4(mvPosition.xyz * ' + BEHIND.toFixed(3) + ', 1.0);'); };
+  m.customProgramCacheKey = () => 'surface-behind';
+  return m;
+}
+const FILL = surface(opaqueOf(PAL.fill, .86)), FILL_ON = surface(opaqueOf(PAL.fillon, .9));
 
 const parts = new Map(); let pickables = [];
 let lens = p => p.grade;        // a GRADES key, or {col, op, pat}
@@ -295,11 +312,20 @@ function paint() {
   for (const p of parts.values()) {
     const L = lens(p), G = typeof L === 'object' ? L : (GRADES[L] || GRADES.unknown);
     const on = !focus || focus.has(p.id), one = single === p.id, gone = GHOST.has(p.id);
-    const col = one ? PAL.bright : (focus && on ? PAL.bright : G.col), op = one ? 1 : on ? (focus ? 1 : G.op) : .06;
+    const col = one ? PAL.bright : (focus && on ? PAL.bright : G.col);
+    const op = one ? 1 : on ? (focus ? 1 : G.op) : .06;
     // a part lit or taken away is drawn over the walls in front of it: a change inside a building shows
     const top = gone || one || !!(focus && on && focus.size < parts.size);
     const lm = gone ? lineMat(PAL.conflict, .8, G.pat || 1, true) : lineMat(col, op, G.pat, top);
-    for (const l of p.lines) { l.material = lm; l.renderOrder = top ? 10 : 0; }
+    // a fixed drawing order per part: translucent lines sorted by distance swapped where parts share an edge (the
+    // roof's tiles, ribs and slope) as the drawing turned, and the roof shimmered; what a hypothesis takes away
+    // stays under what it brings
+    const order = (gone ? 9 : top ? 10 : 0) + (p.rank || 0) * 1e-6;
+    const um = gone || top ? null : lineMat(col, op, G.pat, false, true);
+    for (const l of p.lines) {
+      l.material = lm; l.renderOrder = order;
+      const u = l.userData.under; if (u) { u.visible = !!um; if (um) u.material = um; u.renderOrder = -1 + (p.rank || 0) * 1e-6; }
+    }
     for (const m of p.meshes) { m.material = (on && focus) || one ? FILL_ON : FILL; m.visible = !gone; }
   }
 }
@@ -457,10 +483,20 @@ addEventListener('resize', resize);
 if (typeof ResizeObserver === 'function') new ResizeObserver(() => resize()).observe($('#view'));
 // a narrow sheet (Hermes's card) starts with fewer details in the band, so the drawing keeps its height
 if ((innerWidth || 0) < 1380) document.body.classList.add('tbmin');
+// the depth range follows the camera, as the construct page's does: a fixed 0.05 to 20 000 m left a tile and the
+// slope it lies on centimetres apart in too coarse a depth, and they shimmered at grazing angles
+let SCENE_R = 0;
+function depthRange() {
+  const d = camera.position.distanceTo(controls.target), R = SCENE_R || 50;
+  const near = Math.max(d * 0.01, 0.001), far = d + R * 10;
+  if (Math.abs(camera.near - near) > near * 0.005 || Math.abs(camera.far - far) > far * 0.005) {
+    camera.near = near; camera.far = far; camera.updateProjectionMatrix();
+  }
+}
 function loop(t) {
   if (fly) { const k = Math.min(1, (t - fly.t0) / fly.ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     controls.target.lerpVectors(fly.ft, fly.tt, e); camera.position.lerpVectors(fly.fp, fly.tp, e); if (k >= 1) fly = null; }
-  controls.update(); renderer.render(scene, camera); drawAnn(); requestAnimationFrame(loop);
+  controls.update(); depthRange(); renderer.render(scene, camera); drawAnn(); requestAnimationFrame(loop);
 }
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if ($('#overlay').style.display === 'block') { $('#overlay').style.display = 'none'; return; } API.clear && API.clear(); showTab(tabOn); API.home && API.home(); }
@@ -496,13 +532,20 @@ function lineGrade(c) {
 }
 const axesText = c => { const ax = c.certainty_axes; return ax ? `size ${GRADES[{ verified: 'verified', traced: 'traced', user_supplied: 'supplied', analogy: 'analogy', inferred: 'inferred', decorative: 'decorative' }[ax.size]]?.word || ax.size}, shape ${GRADES[{ verified: 'verified', traced: 'traced', user_supplied: 'supplied', analogy: 'analogy', inferred: 'inferred', decorative: 'decorative' }[ax.shape]]?.word || ax.shape}` : ''; };
 function claim(root, partOf) {
+  const lines = [];
   root.traverse(o => {
-    if (!(o.isLine || o.isLineSegments || o.isMesh)) return;
+    if (!(o.isLine || o.isLineSegments || o.isMesh) || o.userData.under === true) return;
     const info = partOf(o); if (!info) return;
-    let p = parts.get(info.id); if (!p) { p = { lines: [], meshes: [], nodes: new Set(), ...info }; parts.set(info.id, p); }
+    let p = parts.get(info.id); if (!p) { p = { lines: [], meshes: [], nodes: new Set(), rank: parts.size, ...info }; parts.set(info.id, p); }
     p.nodes.add(info.node);
-    if (o.isMesh) { p.meshes.push(o); o.userData.pid = info.id; pickables.push(o); } else { o.computeLineDistances && o.computeLineDistances(); p.lines.push(o); }
+    if (o.isMesh) { p.meshes.push(o); o.userData.pid = info.id; pickables.push(o); } else { o.computeLineDistances && o.computeLineDistances(); p.lines.push(o); lines.push(o); }
   });
+  // each line's faint copy where a surface is in front of it (see SEEN_THROUGH): a child, so it shows and hides with it
+  for (const o of lines) {
+    if (o.userData.under) continue;
+    const u = new (o.isLineSegments ? T.LineSegments : o.isLineLoop ? T.LineLoop : T.Line)(o.geometry);
+    u.userData.under = true; u.visible = false; o.userData.under = u; o.add(u);
+  }
 }
 const upFind = (o, test) => { while (o) { const c = ext(o); if (c && test(c)) return [o, c]; o = o.parent; } return [null, null]; };
 const boxOf = p => { const b = new T.Box3(); p.nodes.forEach(n => { if (visibleUp(n)) b.expandByObject(n); }); return b; };
@@ -665,6 +708,7 @@ async function constructSubject() {
   root.updateMatrixWorld(true);
   const full = new T.Box3().setFromObject(root), size = full.getSize(new T.Vector3());
   UNIT.value = size.length() / 260;
+  SCENE_R = size.length() / 2;
   claim(root, o => { const [n, c] = upFind(o, c => c.id && (c.certainty || c.certainty_axes)); if (!c) return null;
     return { id: c.id, label: c.label || c.id, grade: lineGrade(c), c, node: n, history: c.history || null }; });
   const all = [...parts.values()];
@@ -924,6 +968,7 @@ async function worldSubject() {
   const period = { cur: hist ? B.default : null };
   const shows = p => !hist || roots[p.root].userData.period === period.cur;
   const box0 = new T.Box3().setFromObject(roots[0]); UNIT.value = box0.getSize(new T.Vector3()).length() / 300;
+  SCENE_R = box0.getSize(new T.Vector3()).length() / 2;
   const GRADEW = { 'Well documented': { col: PAL.bright, op: 1, pat: 0, word: 'well documented' }, 'Mostly documented': { col: PAL.line, op: .9, pat: 0, word: 'mostly documented' },
     'Partly reconstructed': { col: PAL.line, op: .7, pat: 1, word: 'partly reconstructed' }, 'Mostly reconstructed': { col: PAL.mid, op: .75, pat: 3, word: 'mostly reconstructed' } };
   GRADEW['not measured'] = { col: PAL.dim, op: .7, pat: 3, word: 'not measured' };
@@ -1028,7 +1073,14 @@ function dossierSubject() {
   resize();
 }
 
-window.BOARD_DEBUG = () => ({ cam: camera.position.toArray().map(x => +x.toFixed(2)), target: controls.target.toArray().map(x => +x.toFixed(2)), fov: camera.fov, aspect: camera.aspect, box: new T.Box3().setFromObject(scene).min.toArray().concat(new T.Box3().setFromObject(scene).max.toArray()).map(x => +x.toFixed(1)) });
+// a test's turn of the camera about what it looks at (yaw and elevation, radians), as a hand on the drawing would
+window.BOARD_ORBIT = (yaw, elev, dist) => { fly = null; const t = controls.target, d = dist || camera.position.distanceTo(t);
+  camera.position.set(t.x + d * Math.cos(yaw) * Math.cos(elev), t.y + d * Math.sin(elev), t.z + d * Math.sin(yaw) * Math.cos(elev));
+  camera.lookAt(t); controls.update(); return d; };
+// a test's reversal of the order translucent things are drawn in (the order a turn of the drawing changes): the
+// drawing must not depend on it
+window.BOARD_SORT = flip => { renderer.setTransparentSort(flip ? (a, b) => (a.groupOrder - b.groupOrder) || (a.renderOrder - b.renderOrder) || (a.z - b.z) || (b.id - a.id) : null); };
+window.BOARD_DEBUG = () => ({ range: [camera.near, camera.far], cam: camera.position.toArray().map(x => +x.toFixed(2)), target: controls.target.toArray().map(x => +x.toFixed(2)), fov: camera.fov, aspect: camera.aspect, box: new T.Box3().setFromObject(scene).min.toArray().concat(new T.Box3().setFromObject(scene).max.toArray()).map(x => +x.toFixed(1)) });
 window.BOARD_API = { tab: id => showTab(id), period: id => API.setPeriod && API.setPeriod(id), source: id => API.lightSource && API.lightSource(id),
   photo: i => API.openPhoto && API.openPhoto(i), construct: no => API.openConstruct && API.openConstruct(no), fact: k => API.openFact && API.openFact(k), home: () => API.home && API.home() };
 (async () => {

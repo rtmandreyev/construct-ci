@@ -493,6 +493,63 @@ class PageSource(unittest.TestCase):
         self.assertNotIn('content: " ◁"', src)                          # no glyph that does nothing
         self.assertIn("flex-wrap: wrap; gap: 0 2px", src)                # the tab row wraps, never clipped
 
+    def test_the_board_draws_the_same_at_every_angle(self):
+        """Owner: rotating the Parthenon, the roof shimmered at some angles. The renderer no longer leaves the roof's
+        overlapping lines and surfaces to orders and depths that change with the view."""
+        src = (HERE / "viewer" / "board.html").read_text(encoding="utf-8")
+        self.assertIn("const order = (gone ? 9 : top ? 10 : 0) + (p.rank || 0) * 1e-6;", src)   # a fixed order per part
+        self.assertIn("rank: parts.size", src)
+        self.assertIn("function depthRange()", src)                                             # the range follows the camera
+        self.assertIn("near = Math.max(d * 0.01, 0.001), far = d + R * 10", src)
+        self.assertIn("const FILL = surface(opaqueOf(PAL.fill, .86)), FILL_ON = surface(opaqueOf(PAL.fillon, .9));", src)
+        self.assertIn("gl_Position = projectionMatrix * vec4(mvPosition.xyz * ' + BEHIND.toFixed(3) + ', 1.0);", src)  # the same tolerance at every angle
+        self.assertNotIn("transparent: true, opacity: .86", src)                                # no translucent surfaces
+        self.assertIn("if (under) m.depthFunc = T.GreaterDepth;", src)       # a line behind a surface: faint, by depth alone
+        self.assertIn("const SEEN_THROUGH = .14, BEHIND = 1.006;", src)
+
+
+class TurningTheParthenon(unittest.TestCase):
+    """Owner: turning the Parthenon on its board, the roof shimmered at some angles, then stopped. Its tiles, ribs and
+    slope overlap, and three.js draws translucent things in the order of their distance, an order that changes as the
+    drawing turns: whether a tile's line showed through the tile over it flipped. The board must come out the same
+    drawn in the reverse order (the old one changed some 130 000 pixels of 1.6 million, the new one none)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.page = Path(board.write(ROOT / "examples" / "parthenon-then-and-now", Path(cls.tmp.name) / "board.html")["page"])
+        cls.b = render.Browser(1000, 700, 1.0)
+        cls.b.call("Page.navigate", url=cls.page.as_uri())
+        t0 = time.time()
+        while time.time() - t0 < 90 and not cls.b.evaluate("!!(window.BOARD_STATE && BOARD_STATE.ready)"):
+            time.sleep(0.1)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.b.close()
+        cls.tmp.cleanup()
+
+    def drawn(self, flip):
+        return self.b.evaluate("BOARD_SORT(%s), new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() =>"
+                               " r(document.querySelector('#gl').toDataURL()))))" % ("true" if flip else "false"))
+
+    def test_the_drawing_does_not_depend_on_the_order_things_are_drawn_in(self):
+        d = self.b.evaluate("BOARD_ORBIT(4.4, 0.22)")
+        for yaw, elev, k in ((4.40, 0.22, 0.45), (4.38, 0.16, 0.3), (4.29, 0.10, 0.4), (3.49, 0.35, 0.55)):
+            with self.subTest(yaw=yaw, elevation=elev):
+                self.b.evaluate("BOARD_ORBIT(%f, %f, %f)" % (yaw, elev, d * k))
+                first, flipped, again = self.drawn(False), self.drawn(True), self.drawn(False)
+                self.assertEqual(first, again)     # the same view twice: the same drawing
+                self.assertEqual(first, flipped)   # and the same drawn in the reverse order
+        self.drawn(False)
+
+    def test_the_depth_range_follows_the_camera(self):
+        d = self.b.evaluate("BOARD_ORBIT(0.8, 0.3)")
+        self.drawn(False)
+        near, far = json.loads(self.b.evaluate("JSON.stringify(BOARD_DEBUG().range)"))
+        self.assertAlmostEqual(near, d * 0.01, delta=d * 0.0002)
+        self.assertGreater(far, d)            # all of it in view; the precision is the near plane's (it was 0.05 m)
+
 
 class Page(unittest.TestCase):
     """The board in a headless browser, as the mockup's shoot.py drove it: it loads, switches period, lights a

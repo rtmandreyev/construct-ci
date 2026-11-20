@@ -309,6 +309,16 @@ rounds pushed the panel off a small frame. Whatever the frame and wherever a hos
 now places it below the panel when they share a side, gives it the height that is left (it scrolls), keeps the
 caption to its left, and starts the panel under the round list only while that list shows (shortened to fit).
 
+**The evidence board turns without shimmer.** Turning the Parthenon, its roof shimmered at some angles and then
+stopped. The board drew its surfaces translucent and sorted them with the lines by distance, an order that changes
+as the drawing turns, so whether a tile's line showed through the tile over it flipped from one angle to the next
+(drawn in the reverse order, some 130 000 of 1.6 million pixels changed). The surfaces are now opaque, in the colour
+the translucent ones made over the sheet, and drawn first; each line is drawn in full where nothing is in front of
+it and faintly where a surface is, by depth alone, in a fixed order per part; a surface sits a fixed fraction deeper
+along the eye's ray, so a line on its own edge always wins; and the depth range follows the camera, as the
+construct page's does. The drawing is now the same whatever the order (none changed), and turns as fast. The
+construct page has no such order: its lines are added light in a fixed order over opaque surfaces.
+
 **The evidence board, as the owner found it in Hermes.**
 
 - The drawing has its own area: the title block and the date bar sit in a band below it, never on it; a narrow
