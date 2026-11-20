@@ -235,7 +235,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const pct = (x) => Math.round(x * 100) + "%";
 
-  // "Column · lost · by analogy, same building · ±5 cm"
+  // "Column, lost, by analogy, same building, ±5 cm"
   const KNOWN = { verified: "measured", user_supplied: "user-supplied", traced: "traced from a plan", inferred: "inferred",
                   decorative: "illustrative" };
   const STRENGTH = { same_building: "same building", same_site: "same site", type: "general type" };
@@ -254,7 +254,7 @@
       if (pos) out.push("placed " + ({ verified: "on a survey", traced: "from a historic plan", inferred: "from photographs" }[pos.certainty] || pos.certainty)
                         + " ±" + pos.band_m + " m");
     }
-    return out.join(" · ");
+    return out.join(", ");
   }
   function measureFor(period) {
     if (W) return (W.measure || {})[period || "world"] || (W.measure || {}).world || null;
@@ -284,7 +284,7 @@
 
     const pButtons = periods.map((p) => {
       const label = String(p.label || p.id), dated = p.date && p.kind !== "now" && !label.includes(p.date);
-      const b = el("button", "period", label.toUpperCase() + (dated ? " · " + p.date : ""));
+      const b = el("button", "period", label.toUpperCase() + (dated ? ", " + p.date : ""));
       b.title = p.note || p.label;
       b.addEventListener("click", () => setPeriod(p.id));
       top.appendChild(b);
@@ -305,7 +305,7 @@
     if (!W) top.appendChild(orderB);
     if (hyps.length) hyBar.appendChild(el("span", "lbl", "HYPOTHESIS"));
     const hButtons = hyps.map((h) => {
-      const b = el("button", "", h.label.toUpperCase() + " · " + String(h.confidence).toUpperCase());
+      const b = el("button", "", h.label.toUpperCase() + " (" + String(h.confidence).toUpperCase() + ")");
       b.title = h.note || "";
       b.addEventListener("click", () => setHyp(h.id));
       hyBar.appendChild(b);
@@ -329,13 +329,13 @@
       }
       const claim = W ? (W.history || {}).claim : H.claim;
       const said = claim && (typeof claim === "string" ? claim : claim[state.period]);
-      if (said) detail.appendChild(el("div", "note", "CLAIMED: " + said.toUpperCase() + (m && said === m.grade ? " · MATCHES THE MEASURE" : " · THE AUDIT FLAGS IT")));
+      if (said) detail.appendChild(el("div", "note", "CLAIMED: " + said.toUpperCase() + (m && said === m.grade ? ", MATCHES THE MEASURE" : ", THE AUDIT FLAGS IT")));
       if (srcList.length) {
-        detail.appendChild(el("div", "note", "SOURCES · HOVER ONE TO SEE WHAT IT SUPPORTS"));
+        detail.appendChild(el("div", "note", "SOURCES: HOVER ONE TO SEE WHAT IT SUPPORTS"));
         srcList.forEach((s, si) => {
           if (!supports[si].length) return;
           const row = el("div", "src" + (state.lens === si ? " on" : ""));
-          const title = el("span", "", s.title); title.title = (s.ref || "") + (s.licence ? " · " + s.licence : "");
+          const title = el("span", "", s.title); title.title = (s.ref || "") + (s.licence ? ", " + s.licence : "");
           row.appendChild(title); row.appendChild(el("span", "share", shareText(si)));
           row.addEventListener("mouseenter", () => { state.lens = si; refresh(true); });
           row.addEventListener("mouseleave", () => { state.lens = null; refresh(true); });
@@ -350,10 +350,10 @@
       pButtons.forEach(([id, b]) => b.setAttribute("aria-pressed", id === state.period));
       hButtons.forEach(([id, b]) => b.setAttribute("aria-pressed", id === state.hyp));
       ghostB.setAttribute("aria-pressed", state.ghosts);
-      orderB.textContent = state.epi ? "ORDER · EVIDENCE" : "ORDER · AS BUILT";
+      orderB.textContent = state.epi ? "ORDER: EVIDENCE" : "ORDER: AS BUILT";
       orderB.setAttribute("aria-pressed", state.epi);
       const m = measureFor(state.period);
-      gradeB.textContent = m ? m.grade.toUpperCase() + " · " + m.value.toFixed(2) + " ▸" : "EVIDENCE ▸";
+      gradeB.textContent = m ? m.grade.toUpperCase() + ", " + m.value.toFixed(2) + " ▸" : "EVIDENCE ▸";
       fillDetail();
       apply(holo, instant);
       const cap = document.querySelector(".caption");
@@ -361,9 +361,9 @@
         let line = cap.querySelector(".hstate");
         if (!line) { line = el("div", "meta hstate"); cap.appendChild(line); }
         const per = periods.find((p) => p.id === state.period) || {}, hy = hyps.find((h) => h.id === state.hyp);
-        line.textContent = [(per.label || "") + (per.date && per.kind !== "now" ? " · " + per.date : ""),
+        line.textContent = [(per.label || "") + (per.date && per.kind !== "now" ? ", " + per.date : ""),
                             hy && geo.parts.some((q) => (q.history || {}).hypothesis && present(q, state.period, state.hyp))
-                              ? "HYPOTHESIS: " + hy.label : ""].filter(Boolean).join(" · ").toUpperCase();
+                              ? "HYPOTHESIS: " + hy.label : ""].filter(Boolean).join(", ").toUpperCase();
       }
       document.body.setAttribute("data-period", state.period || "");
       document.body.setAttribute("data-hypothesis", state.hyp || "");
@@ -397,7 +397,7 @@
       const b = holo.lastBuild;
       if (state.epi && !W && typeof b === "number" && b < 1) {
         const r = Math.min(7, Math.floor(b * 7) + 1);
-        step.textContent = counts[r - 1] ? r + " · " + RANKS[r - 1] + " · " + counts[r - 1] + " PART" + (counts[r - 1] === 1 ? "" : "S") : "";
+        step.textContent = counts[r - 1] ? "STEP " + r + ": " + RANKS[r - 1] + ", " + counts[r - 1] + " PART" + (counts[r - 1] === 1 ? "" : "S") : "";
       } else step.textContent = "";
       requestAnimationFrame(tick);
     })();

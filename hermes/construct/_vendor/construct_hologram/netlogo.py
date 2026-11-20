@@ -1035,7 +1035,7 @@ def _landmarks(reading, world, view):
         frame = [[-hw, y, -hd], [hw, y, -hd], [hw, y, hd], [-hw, y, hd], [-hw, y, -hd]]
         key = "landmark_%d" % (i + 1)
         what = ("%d%% of the turtles" % round(100 * v)) if share else "%s %s" % (fmt(v), name)
-        part = _part(key.replace("_", "-"), ("%s: %s · tick %s" % (word, what, fmt(t)))[:80], "data",
+        part = _part(key.replace("_", "-"), ("%s: %s, tick %s" % (word, what, fmt(t)))[:80], "data",
                      {"type": "paths", "paths": [frame]}, certainty="inferred", tone="accent", weight=1.0, alpha=0.9)
         part["floating"] = True
         part["basis"] = [key]

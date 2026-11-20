@@ -42,15 +42,15 @@ import re
 
 from . import jobs, runtime, world_tools
 
-SHORT = ("Say: \"make me a construct of <thing>\" · \"make me a world of <place>\" · \"make me a measured world of "
-         "<place>\" · \"then and now: <thing or place>\" (add fast, masterpiece, \"as it was in 1900\", \"no pictures\" "
+SHORT = ("Say: \"make me a construct of <thing>\", \"make me a world of <place>\", \"make me a measured world of "
+         "<place>\" or \"then and now: <thing or place>\" (add fast, masterpiece, \"as it was in 1900\", \"no pictures\" "
          "or go). Or /construct make|world|measured|then-and-now <it>.")
 # a short command's verb and the phrase it sends (the skill reads the phrase; nothing else differs)
 PHRASES = {"make": "make me a construct of %s", "world": "make me a world of %s",
            "measured": "make me a measured world of %s", "measured-world": "make me a measured world of %s",
            "then-and-now": "then and now: %s"}
-HELP = ("/construct: your constructs · /construct open <project> · /construct examples · /construct learn [n] · "
-        "/construct jobs · /construct worlds · /construct undo <world>")
+HELP = ("Also: /construct (your constructs), /construct open <project>, /construct examples, /construct learn [n], "
+        "/construct jobs, /construct worlds, /construct undo <world>")
 
 
 def _plugin_api():
@@ -101,7 +101,7 @@ def handle(raw_args="", event=None, inject=None, **kwargs):
                 more += ["%d file%s" % (len(r["items"]), "" if len(r["items"]) == 1 else "s")] if r["items"] else []
                 if r.get("changed_since"):
                     more.append("scene changed since the last build")
-                lines.append("  " + " · ".join(bits) + ("  (" + ", ".join(more) + ")" if more else ""))
+                lines.append("  " + ", ".join(bits) + ("  (" + ", ".join(more) + ")" if more else ""))
             lines.append(HELP)
             return "\n".join(lines)
         if verb == "open":
@@ -133,8 +133,8 @@ def handle(raw_args="", event=None, inject=None, **kwargs):
         if verb in ("examples", "start"):
             lines = ["Constructs to start from (ask \"start from <name>\" or \"show me <name>\"):"]
             for e in runtime.catalog():
-                lines.append("  %s · %s · %d parts%s" % (e["name"], e["title"], e["parts"],
-                                                         (" · " + e["use"]) if e.get("use") else ""))
+                lines.append("  %s: %s, %d parts%s" % (e["name"], e["title"], e["parts"],
+                                                        (", " + e["use"]) if e.get("use") else ""))
             return "\n".join(lines)
         if verb in ("learn", "tutorials", "tutorial"):
             rows = api.tutorials(Path(__file__).resolve().parent)
@@ -158,10 +158,10 @@ def handle(raw_args="", event=None, inject=None, **kwargs):
             lines = ["Your worlds (%d):" % len(mine) if mine else "No worlds yet: ask for one, or start from an example."]
             for r in mine[:20]:
                 n = r.get("newest") or {}
-                lines.append("  %s \"%s\"%s" % (r["project"], r["title"], " · %d placed" % n["placements"] if n.get("placements") else ""))
+                lines.append("  %s \"%s\"%s" % (r["project"], r["title"], ", %d placed" % n["placements"] if n.get("placements") else ""))
             lines.append("Worlds to start from (ask \"start the world <name>\"):")
             for name, w in sorted(runtime.example_worlds().items()):
-                lines.append("  %s · %s" % (name, w["title"]))
+                lines.append("  %s: %s" % (name, w["title"]))
             return "\n".join(lines)
         if verb == "arrange":
             parts = str(raw_args or "").strip().split(None, 2)

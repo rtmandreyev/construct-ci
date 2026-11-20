@@ -1273,7 +1273,7 @@ def page(data, blobs):
     safe = lambda s: s.replace("</", "<\\/")
     blob_tags = "".join('<script type="text/plain" id="%s">%s</script>\n' % (k, v) for k, v in blobs.items())
     title = str(data.get("title") or "Evidence board")
-    out = tpl.replace("<title>Evidence board</title>", "<title>%s · evidence board</title>" % _esc(title), 1)
+    out = tpl.replace("<title>Evidence board</title>", "<title>%s, evidence board</title>" % _esc(title), 1)
     out = out.replace("/*__THREE_BUNDLE__*/", safe(three), 1)
     pal = palette()
     out = out.replace("/*__PALETTE__*/", " ".join("--%s: %s;" % kv for kv in pal.items()), 1)

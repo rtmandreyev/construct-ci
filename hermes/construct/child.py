@@ -171,7 +171,7 @@ def _capped(items, n):
 
 ROLE_ORDER = ("identity", "mass", "structure", "artwork", "data", "detail", "ornament", "ground")
 GROUPS = ("verified", "size_verified", "shape_verified", "supplied", "traced", "inferred", "designed", "decorative")
-LEVELS = {"required": "designed · to a requirement", 2: "described", 3: "seen", 4: "seen and checked"}
+LEVELS = {"required": "designed to a requirement", 2: "described", 3: "seen", 4: "seen and checked"}
 
 
 AXES = (("width", "x"), ("height", "y"), ("length", "z"))

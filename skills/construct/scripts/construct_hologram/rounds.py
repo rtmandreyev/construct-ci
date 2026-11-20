@@ -621,7 +621,7 @@ def pair_sheets(two, out, browser=None):
     files = []
     for k in range(n):
         path = out if k == 0 else out.with_name("%s-%d%s" % (out.stem, k + 1, out.suffix))
-        panels = [x for name, a, b in pairs[k * per:(k + 1) * per] for x in (("A · " + name, a), ("B · " + name, b))]
+        panels = [x for name, a, b in pairs[k * per:(k + 1) * per] for x in (("A: " + name, a), ("B: " + name, b))]
         if contact_sheet(path, panels, 2, browser, box):
             files.append(path)
     return files
@@ -636,7 +636,7 @@ def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
     from . import prompts
     one = Path(pk_dir, "step-1")
     pics = [(Path(p).stem, p) for p in sorted((one / "renders").glob("*.png"))]
-    pics += [("reference · " + Path(p).stem, p) for p in sorted((one / "references").glob("*"))
+    pics += [("reference: " + Path(p).stem, p) for p in sorted((one / "references").glob("*"))
              if Path(p).suffix.lower() in PICTURES]
     made1 = contact_sheet(Path(pk_dir, "sheet-1.png"), pics, 3, browser)
     # part 2 is there whenever a best round is (`pairs`), whether or not a sheet could be drawn
@@ -1360,7 +1360,7 @@ def _floor_report(st, led):
 def _write_log(folder, e, led, stop):
     kept = "baseline" if e["baseline"] else "kept (won against round %d)" % e["against"] if e["kept"] else \
         ("reverted (tied with round %d, which stays the best)" if e.get("tie") else "reverted (lost to round %d)") % e["against"]
-    lines = ["", "## Round %02d · %s · %.1f min · %.1f min active · critic %.1f min" % (
+    lines = ["", "## Round %02d: %s, %.1f min, %.1f min active, critic %.1f min" % (
         e["round"], kept, e["minutes"], e["active_minutes"], e.get("critic_minutes", 0.0)),
              "Scores: " + ", ".join("%s %d%s" % (k, v, " (%s)" % e["moved"][k] if k in e["moved"] else "")
                                     for k, v in e["scores"].items()),

@@ -565,7 +565,7 @@ function checkHtml(C) {
     return `<h2>The check against held-out figures</h2><p class="lead">What <code>calibrate</code> reported (${esc(C.file)}): ${esc(C.inside)} of ${esc(C.checked)} inside the band${rate}${C.hypothesis ? `, hypothesis ${esc(C.hypothesis)}` : ''}.</p>
       ${C.rows.length ? C.rows.map(r => { const u = r.unit && r.unit.length < 6 ? ' ' + esc(r.unit) : '', band = r.effective_band != null ? r.effective_band : r.band;
         return `<div class="row"><div class="n1">${esc(human(r.key))} ${r.inside === true ? '<span class="ok">inside</span>' : r.inside === false ? '<span class="bad">outside</span>' : ''}</div>
-        <div class="n2"><span class="cell">${esc(num(r.truth))}${u}</span> held out · ${r.construct == null ? esc(r.status || 'not measured') : `<span class="cell">${esc(num(r.construct))}${u}</span> on the construct`}${band != null ? ` · band ±${esc(num(band))}${u}` : ''}</div>
+        <div class="n2"><span class="cell">${esc(num(r.truth))}${u}</span> held out, ${r.construct == null ? esc(r.status || 'not measured') : `<span class="cell">${esc(num(r.construct))}${u}</span> on the construct`}${band != null ? `, band ±${esc(num(band))}${u}` : ''}</div>
         <div class="n2">${esc(r.blindness || (r.blind === true ? 'blind' : r.blind === false ? 'non-blind' : 'blindness unknown'))}${r.source ? `, ${esc(srcName(r.source))}` : ''}${r.period ? `, ${esc(periodLabel(r.period) || r.period)}` : ''}${r.endpoints ? `. ${esc(r.endpoints)}` : ''}</div>
         ${r.blind_reason ? `<details><summary>Why ${esc(r.blindness || 'this blindness')}</summary><p>${esc(r.blind_reason)}</p>${r.lineage ? `<p>Lineage: ${esc(r.lineage)}</p>` : ''}</details>` : ''}</div>`; }).join('') : `<p>No figure could be checked${C.unmapped.length ? `; not mapped: ${esc(C.unmapped.join(', '))}` : ''}.</p>`}
       <p class="foot">A non-blind figure was seen during the build or derives from a build source: its result is a consistency check, not an independent validation.</p>`;
@@ -835,7 +835,7 @@ async function constructSubject() {
   }
   const factTab = { id: 'facts', name: hasD || hist ? 'Figures' : 'Facts', count: B.facts.length, render: () => grouped ? ({
     html: `<p class="lead">Every figure, by part, with each publication in its own column. The letters match the drawing.</p>
-      ${PG.filter(g => g.id !== 'dates').map(g => `<div class="row click" data-grp="${esc(g.id)}">${g.letter ? `<span class="no">${g.letter}</span>` : '<span class="no" style="visibility:hidden">·</span>'}<b>${esc(g.title)}</b><div class="n2" style="margin-left:34px">${groupLine(g)}</div></div>`).join('')}
+      ${PG.filter(g => g.id !== 'dates').map(g => `<div class="row click" data-grp="${esc(g.id)}">${g.letter ? `<span class="no">${g.letter}</span>` : '<span class="no" style="visibility:hidden">&nbsp;</span>'}<b>${esc(g.title)}</b><div class="n2" style="margin-left:34px">${groupLine(g)}</div></div>`).join('')}
       ${B.facts.some(f => f.group === 'dates') ? `<h3>Dates</h3>${factTable(B.facts.filter(f => f.group === 'dates'), { prefix: 'dates' })}` : ''}
       ${B.facts.some(f => !f.group) ? `<h3>Other figures</h3>${factTable(B.facts.filter(f => !f.group), { prefix: 'other' })}` : ''}${tableNotes}`,
     bind: el => { el.querySelectorAll('[data-grp]').forEach(r => { r.onclick = () => openGroup(r.dataset.grp); r.onmouseenter = () => lightGroup(r.dataset.grp); r.onmouseleave = () => { focus = null; ann.balloons.forEach(b => b.on = false); paint(); }; });

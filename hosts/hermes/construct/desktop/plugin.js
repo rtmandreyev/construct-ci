@@ -259,6 +259,12 @@ function Button({ label, icon, title, active, disabled, onClick }) {
   })
 }
 
+// a few facts in a row, held apart by space (a date has commas of its own, so they are never joined by one)
+function Spaced({ items }) {
+  return jsx('span', { style: { display: 'inline-flex', flexWrap: 'wrap', columnGap: 14, rowGap: 2 },
+    children: (items || []).filter(Boolean).map((t, i) => jsx('span', { children: t }, i)) })
+}
+
 function Head({ icon, title, meta, children }) {
   return jsxs('div', {
     style: S.head,
@@ -1088,17 +1094,17 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
     children: [
       jsx(Head, {
         title: name,
-        meta: [count !== null ? plural(count, 'part') : null, card && card.audit_ok === false ? '· audit has errors' : null,
+        meta: [count !== null ? plural(count, 'part') : null, card && card.audit_ok === false ? 'audit has errors' : null,
           card && Array.isArray(card.warnings) && card.warnings.length ? jsx('span', { title: card.warnings.join('\n'), style: { color: 'var(--ui-text-warning, #e0a040)' },
-            children: '· ' + plural(card.warnings.length, 'warning') }, 'w') : null,
-          card && card.changed_since ? '· scene changed since' : null, growing ? '· ' + growing : null],
+            children: plural(card.warnings.length, 'warning') }, 'w') : null,
+          card && card.changed_since ? 'scene changed since' : null, growing || null],
         children: [extra ? jsx(React.Fragment, { children: extra }, 'extra') : null,
           builds && builds.length > 1 && !run ? jsx('select', {
             value: shownBuild, title: 'Step back through the rounds\' builds (the newest opens first)',
             style: { fontSize: 12, background: 'transparent', color: 'var(--ui-text-primary)', border: '1px solid var(--ui-stroke-secondary)', borderRadius: 4, padding: '2px 4px' },
             onChange: e => setChosen(BUILD_ID.test(e.target.value) ? e.target.value : null),
             children: builds.map((b, i) => jsx('option', { value: b.build,
-              children: 'Round ' + (builds.length - i) + ' of ' + builds.length + (b.build === build ? ' · this message' : '') }, b.build)) }, 'rounds') : null,
+              children: 'Round ' + (builds.length - i) + ' of ' + builds.length + (b.build === build ? ' (this message)' : '') }, b.build)) }, 'rounds') : null,
           latest && latest !== build && !chosen ? jsx('span', { style: S.chip, title: 'This message showed an earlier build; the card opens the newest',
             children: 'a newer build exists: showing it' }, 'newer') : null,
           member ? jsx(Button, { label: 'Back to the world', icon: 'arrow-left', title: member.label + ' is shown whole; the world draws an overview',
@@ -1172,7 +1178,7 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
       }) : null,
       fin.on ? jsxs('div', { style: S.bar, children: fin.pick ? [
           jsx('div', { style: Object.assign({}, S.title, { fontSize: 12, maxWidth: 240 }), title: fin.pick.part,
-            children: (fin.pick.placement ? fin.pick.placement + ' · ' : '') + fin.pick.label }),
+            children: fin.pick.label + (fin.pick.placement ? ' in ' + fin.pick.placement : '') }),
           jsx('input', { type: 'color', value: fin.color, title: 'Its colour',
             onChange: e => { const c = e.target.value; setFin(f => Object.assign({}, f, { color: c })); finPreview(c) },
             style: { width: 34, height: 24, padding: 0, border: '1px solid var(--ui-stroke-secondary)', borderRadius: 6, background: 'transparent', cursor: 'pointer' } }),
@@ -1286,7 +1292,7 @@ function KitCard({ project, kit, loaderUrl, sessionId, height }) {
     style: S.card,
     children: [
       jsx(Head, {
-        icon: 'extensions', title: title + ' · model kit',
+        icon: 'extensions', title: title + ', model kit',
         meta: [card ? plural(card.pieces || 0, 'piece') : null, card ? plural(card.plates || 0, 'plate') : null,
           steps ? plural(steps, 'step') : null],
         children: [
@@ -1338,7 +1344,7 @@ function partName(id, records) {
   if (!id) return ''
   const c = (records && records.get(id)) || {}
   const label = typeof c.label === 'string' && c.label !== id ? c.label + ' (' + id + ')' : str(id, 120)
-  return [label, typeof c.certainty === 'string' ? c.certainty.replace('_', ' ') : '', typeof c.role === 'string' ? c.role : ''].filter(Boolean).join(' · ')
+  return [label, typeof c.certainty === 'string' ? c.certainty.replace('_', ' ') : '', typeof c.role === 'string' ? c.role : ''].filter(Boolean).join(', ')
 }
 
 function ModelViewer({ load, height, onInfo }) {
@@ -1635,7 +1641,7 @@ function ExportFacts({ verified, format }) {
   const made = v.construct || {}
   const surfaces = v.surfaces && typeof v.surfaces === 'object' ? Object.keys(v.surfaces).map(k => k + ' ' + v.surfaces[k]).join(', ') : ''
   const rows = [
-    ['file', [str(v.file, 120), str(v.size, 20)].filter(Boolean).join(' · ')],
+    ['file', [str(v.file, 120), str(v.size, 20) ? '(' + str(v.size, 20) + ')' : ''].filter(Boolean).join(' ')],
     ['size', boundsText(v.bounds)],
     format === 'step' ? ['products', num(v.products) !== null ? v.products + ' (solids ' + (v.solids || 0) + ', faces ' + (v.faces || 0) + ')' : ''] : null,
     format === 'step' && surfaces ? ['surfaces', surfaces] : null,
@@ -1676,7 +1682,7 @@ function ExportCard({ name, path, format, verified, load, project, height }) {
       }),
       glb && load ? jsx(ModelViewer, { load, height, onInfo: setInfo }) : null,
       verified ? jsxs('div', {
-        children: [jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px 0' }), children: 'Verified from the written file' + (project ? ' · ' + project : '') }, 'h'),
+        children: [jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px 0' }), children: 'Verified from the written file' + (project ? ' of ' + project : '') }, 'h'),
           jsx(ExportFacts, { verified, format }, 'f')] }) : null
     ]
   })
@@ -1851,7 +1857,7 @@ function ItemRow({ project, item, onShow }) {
       jsxs('div', { style: { display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto' },
         children: [jsx('div', { style: S.title, children: str(item.title, 80) || item.name }),
           jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal' }),
-            children: [item.name, sizeText(item.bytes), when(item.created), item.exists ? '' : 'no longer there'].filter(Boolean).join(' · ') }),
+            children: jsx(Spaced, { items: [item.name, sizeText(item.bytes), when(item.created), item.exists ? '' : 'no longer there'] }) }),
           item.summary ? jsx('div', { style: Object.assign({}, S.text, { fontSize: 11 }), children: str(item.summary, 400) }) : null] }),
       viewable ? jsx(Button, { label: format === 'mp4' ? 'Play' : format === 'glb' ? 'Turn it' : 'Details', icon: format === 'mp4' ? 'play' : 'eye',
         onClick: () => onShow(item) }) : null,
@@ -2154,7 +2160,7 @@ function ProjectView({ row, onBack, backLabel, drop, start }) {
       jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
         children: [jsx('span', { style: S.chip, children: row.project }),
           ...historyBadges(row),
-          jsx('div', { style: S.meta, children: 'started ' + when(row.created) + ' · last ' + when(row.updated) }),
+          jsx('div', { style: S.meta, children: jsx(Spaced, { items: ['started ' + when(row.created), 'last changed ' + when(row.updated)] }) }),
           row.changed_since ? jsx('span', { style: S.chip, title: 'The scene was changed after its newest build: build it again to see the change', children: 'scene changed since the last build' }) : null] }),
       row.historical || row.researched ? jsx(HistoryBar, { row, h, open, showing, onPick: setOpen }) : null,
       body,
@@ -2164,12 +2170,12 @@ function ProjectView({ row, onBack, backLabel, drop, start }) {
           onClick: prune }) }) : null,
       list('Builds', builds.map(b => jsx('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid var(--ui-stroke-secondary)' },
         children: [jsx(Icon, { name: 'symbol-structure' }),
-          jsx('div', { style: Object.assign({}, S.text, { flex: '1 1 auto' }), children: [when(b.created), b.parts ? plural(b.parts, 'part') : '', b.preview ? 'a run still growing' : '',
-            b.audit_ok === false ? 'audit has errors' : ''].filter(Boolean).join(' · ') }),
+          jsx('div', { style: Object.assign({}, S.text, { flex: '1 1 auto' }), children: jsx(Spaced, { items: [when(b.created), b.parts ? plural(b.parts, 'part') : '', b.preview ? 'a run still growing' : '',
+            b.audit_ok === false ? 'audit has errors' : ''] }) }),
           jsx(Button, { label: 'Show', icon: 'eye', active: open.kind === 'build' && open.id === b.build, onClick: () => pick('build', b.build) })] }, b.build))),
       list('Model kits', row.kits.map(k => jsx('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid var(--ui-stroke-secondary)' },
         children: [jsx(Icon, { name: 'extensions' }),
-          jsx('div', { style: Object.assign({}, S.text, { flex: '1 1 auto' }), children: [when(k.created), plural(k.pieces || 0, 'piece'), plural(k.plates || 0, 'plate'), plural(k.steps || 0, 'step')].join(' · ') }),
+          jsx('div', { style: Object.assign({}, S.text, { flex: '1 1 auto' }), children: jsx(Spaced, { items: [when(k.created), plural(k.pieces || 0, 'piece'), plural(k.plates || 0, 'plate'), plural(k.steps || 0, 'step')] }) }),
           jsx(Button, { label: 'Step through', icon: 'eye', active: open.kind === 'kit' && open.id === k.kit, onClick: () => pick('kit', k.kit) })] }, k.kit))),
       list('Files', row.items.filter(i => i.kind !== 'kit').map(i => jsx(ItemRow, { project: row.project, item: i, onShow: x => pick('item', x.id) }, i.id)))
     ]
@@ -2300,7 +2306,7 @@ function Projects({ focus }) {
     const n = r.newest
     const counts = [n && n.parts ? plural(n.parts, 'part') : null, r.builds.length ? plural(r.builds.length, 'build') : null,
       r.kits.length ? plural(r.kits.length, 'kit') : null,
-      r.items.length ? plural(r.items.length, 'file') : null].filter(Boolean).join(' · ')
+      r.items.length ? plural(r.items.length, 'file') : null].filter(Boolean).join(', ')
     const typing = renaming && renaming.project === r.project ? renaming : null   // a new name or a new group being typed
     return jsx(Tile, {
       title: (r.favourite ? '★ ' : '') + r.title, badge: titles[r.title] > 1 ? r.project : r.world ? 'world' : null,
@@ -2321,7 +2327,7 @@ function Projects({ focus }) {
           jsx(MoreMenu, { key: 'm', row: r, groups: allGroups, onRename: () => setRenaming({ project: r.project, verb: 'rename' }),
             onNewGroup: () => setRenaming({ project: r.project, verb: 'group' }), onDelete: () => setDeleting(r.project), tidy })],
       image: jsx(Img, { load: n && n.has_thumb ? () => rest('/thumb?' + query({ project: r.project, build: n.build })) : null, deps: [r.project, n && n.build, n && n.has_thumb] }),
-      lines: [counts, 'last ' + when(r.updated) + (titles[r.title] > 1 ? '' : ' · ' + r.project), r.changed_since ? 'scene changed since the last build' : null]
+      lines: [counts, 'last changed ' + when(r.updated), titles[r.title] > 1 ? null : r.project, r.changed_since ? 'scene changed since the last build' : null]
     }, r.project)
   }
   // sorted by kind: vehicles, buildings…, the user's own groups first; what was made for a world sits under that
@@ -2452,7 +2458,7 @@ function Examples({ onOpen, groups }) {
         jsx('div', { style: GRID, children: list.map(e => jsx(Tile, {
         title: e.title, onOpen: opening ? null : () => openShipped(e),
         image: jsx(Img, { load: e.has_thumb ? () => rest('/example-thumb?' + query({ name: e.name })) : null, deps: [e.name] }),
-        lines: [plural(e.parts || 0, 'part') + (e.original ? ' · original design' : '') + (e.made ? ' · ' + str(e.made, 60) : ''),
+        lines: [plural(e.parts || 0, 'part') + (e.original ? ', original design' : '') + (e.made ? ', ' + str(e.made, 60) : ''),
           opening && opening.name === e.name ? opening.note : str(e.use, 120) || str(e.line, 170)],
         actions: [jsx(Button, { label: 'Open', icon: 'eye', disabled: !!opening, title: 'Make it yours and look at it here: no chat, no model',
           onClick: () => openShipped(e) }, 'o'),
@@ -2581,8 +2587,8 @@ function Worlds({ focus, drop }) {
     return jsx(Tile, {
       title: (r.favourite ? '★ ' : '') + r.title, onOpen: () => setOpen(r.project),
       image: jsx(Img, { load: n && n.has_thumb ? () => rest('/thumb?' + query({ project: r.project, build: n.build })) : null, deps: [r.project, n && n.build] }),
-      lines: [[n && n.placements ? plural(n.placements, 'construct') : null, n && n.parts ? plural(n.parts, 'part') : null].filter(Boolean).join(' · '),
-        'last ' + when(r.updated) + ' · ' + r.project],
+      lines: [[n && n.placements ? plural(n.placements, 'construct') : null, n && n.parts ? plural(n.parts, 'part') : null].filter(Boolean).join(', '),
+        'last changed ' + when(r.updated), r.project],
       actions: deleting === r.project ? DeleteAsk({ row: r, onDelete: () => tidy(r.project, 'delete'), onCancel: () => setDeleting(null) })
         : typing ? [jsx('input', { key: 'n', autoFocus: true, defaultValue: typing.verb === 'rename' ? r.title : '',
           placeholder: typing.verb === 'group' ? 'A new folder: My game, Client work…' : null, maxLength: typing.verb === 'group' ? 40 : 120,
@@ -2666,7 +2672,7 @@ function Learn() {
         jsx('div', { style: Object.assign({}, S.meta, { textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 8 }), children: g.name }),
         jsx('div', { style: GRID, children: g.items.map(t => jsx(Tile, {
           title: t.title, badge: t.status === 'placeholder' ? 'soon' : null,
-          image: null, lines: [str(t.summary, 200), [t.time, t.needs.length ? 'needs ' + t.needs.join(', ') : ''].filter(Boolean).join(' · ')],
+          image: null, lines: [str(t.summary, 200), [t.time, t.needs.length ? 'needs ' + t.needs.join(', ') : ''].filter(Boolean).join(', ')],
           actions: [jsx(Button, { label: 'Start', icon: 'play', disabled: t.status === 'placeholder', onClick: () => startChat(t.prompt) }, 's')]
         }, t.id)) })] }, g.name))]
   })

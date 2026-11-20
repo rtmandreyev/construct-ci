@@ -180,7 +180,7 @@
       shown = key;
       range.value = tick;
       read.replaceChildren(el("b", null, c.label.toUpperCase() + " " + Math.round(tick) + " / " + Math.round(c.to)));
-      series.forEach((s) => read.append(" · " + s.name + " " + fmt(at(s, tick))));
+      series.forEach((s) => read.append(", " + s.name + " " + fmt(at(s, tick))));
     };
     const take = (k) => {   // the bar holds the time now: the viewer shows the run up to this tick
       tick = Math.max(c.from, Math.min(c.to, k));

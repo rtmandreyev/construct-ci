@@ -2210,7 +2210,7 @@ class Rounds(unittest.TestCase):
         self.assertEqual(json.loads(self.scene.read_text())["authoring"]["critic"]["scene_sha256"],
                          tiers.critic_hash(json.loads(self.scene.read_text())))
         log = (self.d / "rounds.md").read_text()
-        self.assertIn("## Round 02 · kept (won against round 1)", log)
+        self.assertIn("## Round 02: kept (won against round 1)", log)
         self.assertIn("[D1] lowered the body", log)
         self.assertIn("Worse than the best: lost the seam", log)
 
@@ -3113,7 +3113,7 @@ class Shades(unittest.TestCase):
             self.assertTrue(any(says in e for e in scene.validate(t)), (bad, scene.validate(t)))
         js = (HERE / "viewer" / "hologram.js").read_text()
         self.assertIn('original: "ORIGINAL DESIGN"', js)                   # not "APPROXIMATE RECONSTRUCTION"
-        self.assertIn('"DESIGNED · TO A REQUIREMENT"', js)
+        self.assertIn('"DESIGNED TO A REQUIREMENT"', js)
 
     def test_a_passing_comparison_checks_its_reference_on_this_version_only(self):
         s = self.scene()

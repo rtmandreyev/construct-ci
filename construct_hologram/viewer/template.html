@@ -122,7 +122,7 @@ __VIEWER__
     var best = rs.filter(function (r) { return r.result !== "reverted"; }).slice(-1)[0];
     box.className = "rounds" + (forced ? " forced" : "");
     var head = document.createElement("div"); head.className = "head";
-    head.textContent = "ROUNDS · " + rs.length + " · BEST R" + (best ? best.round : "-");
+    head.textContent = "ROUNDS: " + rs.length + ", BEST: " + (best ? "ROUND " + best.round : "NONE YET");
     box.appendChild(head);
     rs.forEach(function (r) {
       var row = document.createElement("div"); row.className = "r" + (best && r.round === best.round ? " best" : "");

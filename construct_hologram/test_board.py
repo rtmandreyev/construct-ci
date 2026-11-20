@@ -337,7 +337,7 @@ class Collect(unittest.TestCase):
         self.assertTrue(html.startswith("<!doctype html>"))
         self.assertNotRegex(html, r"<script[^>]+src=|<link[^>]+href=|import\s*\(|importmap")
         self.assertIn("var THREE_BUNDLE=", html)
-        self.assertIn("<title>Test temple · evidence board</title>", html)
+        self.assertIn("<title>Test temple, evidence board</title>", html)
         self.assertEqual(res["photos_on_page"], 1)
         self.assertEqual((res["check"], res["periods"]), ("sealed", ["then", "now"]))
 

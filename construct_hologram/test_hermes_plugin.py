@@ -782,7 +782,7 @@ class Plugin(unittest.TestCase):
         self.assertTrue(fact["requirement"])
         self.assertLessEqual(len(fact["note"]), 240)
         self.assertTrue(next(f for f in info["facts"]["items"] if f["key"] == "bore")["note"].startswith("DESIGNED"))
-        self.assertEqual(info["parts"]["by_certainty"]["designed"]["evidence"], {"designed · to a requirement": 1})
+        self.assertEqual(info["parts"]["by_certainty"]["designed"]["evidence"], {"designed to a requirement": 1})
         self.assertIn("Sizes are of two kinds", info["authoring"]["provenance_note"])
 
     def test_a_command_reports_only_what_it_wrote(self):

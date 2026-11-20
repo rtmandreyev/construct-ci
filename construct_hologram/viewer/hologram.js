@@ -1691,7 +1691,7 @@ void main() {
     const worldNote = geo.world ? (geo.world.placements.length === 1 ? "1 CONSTRUCT" : geo.world.placements.length + " CONSTRUCTS, EACH ITS OWN") : null;
     const caption = el("div", "caption");
     caption.appendChild(el("div", "title", geo.title));
-    caption.appendChild(el("div", "meta", [geo.world ? worldNote : accuracy, subj.synthetic ? "SYNTHETIC EXAMPLE" : null, geo.counts.lines + " LINES"].filter(Boolean).join(" · ")));
+    caption.appendChild(el("div", "meta", [geo.world ? worldNote : accuracy, subj.synthetic ? "SYNTHETIC EXAMPLE" : null, geo.counts.lines + " LINES"].filter(Boolean).join(", ")));
     if ((geo.provenance.assets || []).some((a) => a.provenance === "generated-decorative")) caption.appendChild(el("div", "meta warn", "ARTWORK: GENERATED DECORATION, NOT AUTHENTIC"));
     // terrain says how its relief is known, at what scale, and whose data it is
     const relief = geo.parts.find((p) => p.shape === "terrain");
@@ -1700,7 +1700,7 @@ void main() {
       const fact = (k) => ((geo.provenance.facts || []).find((f) => f.key === k) || {}).value;
       const ex = fact("terrain.vertical_exaggeration");
       caption.appendChild(el("div", "meta", [measured ? "MEASURED TERRAIN" : "SKETCHED TERRAIN", fact("terrain.scale"),
-        ex && ex !== 1 ? "HEIGHTS ×" + ex : null].filter(Boolean).join(" · ")));
+        ex && ex !== 1 ? "HEIGHTS ×" + ex : null].filter(Boolean).join(", ")));
       dataLines((geo.provenance.sources || []).filter((s) => s.kind === "dataset"));
     }
     // a globe says the same of its coastlines
@@ -1708,7 +1708,7 @@ void main() {
     if (coast) {
       const measured = coast.certainty === "verified" || coast.certainty === "user_supplied";
       const scale = ((geo.provenance.facts || []).find((f) => f.key === "globe.scale") || {}).value;
-      caption.appendChild(el("div", "meta", [measured ? "MEASURED COASTLINES" : "SKETCHED COASTLINES", scale].filter(Boolean).join(" · ")));
+      caption.appendChild(el("div", "meta", [measured ? "MEASURED COASTLINES" : "SKETCHED COASTLINES", scale].filter(Boolean).join(", ")));
       dataLines((geo.provenance.sources || []).filter((s) => s.kind === "dataset"));
     }
     // a note on how this construct records its evidence (an older construct, say), in the provenance view only
@@ -1731,7 +1731,7 @@ void main() {
     kinds.forEach(([k, label, axes]) => {
       const parts = geo.parts.filter((p) => provClass(p) === k);
       if (!parts.length) return;
-      const row = el("div", "row " + k), sw = el("span", "swatch"), text = el("span", "", label + " · " + parts.length);
+      const row = el("div", "row " + k), sw = el("span", "swatch"), text = el("span", "", label + " (" + parts.length + ")");
       row.appendChild(sw); row.appendChild(text);
       legend.appendChild(row);
       // the shades: deepest first, each with its count; one shade alone is said on the row itself
@@ -1741,7 +1741,7 @@ void main() {
         if (l !== SHADES[k].length) return;
         const refs = new Set(parts.filter((p) => p.evidence === l).map((p) => p.source));
         (geo.provenance.checked || []).filter((c) => refs.has(c.reference) && sourceOf[c.reference]).forEach((c) => {
-          const src = el("div", "src", Math.round(c.iou * 100) + "% · " + sourceOf[c.reference].title);
+          const src = el("div", "src", sourceOf[c.reference].title + ", " + Math.round(c.iou * 100) + "% overlap");
           src.title = sourceOf[c.reference].title;
           legend.appendChild(src);
         });
@@ -1752,12 +1752,12 @@ void main() {
       const toReq = k === "inferred" ? parts.filter((p) => p.evidence === 1 && wanted(p).length) : [];
       const designed = (l) => {
         if (l !== 1 || !toReq.length) return;
-        [["DESIGNED · TO A REQUIREMENT", toReq.length], ["DESIGNED", parts.filter((p) => p.evidence === 1).length - toReq.length]]
+        [["DESIGNED TO A REQUIREMENT", toReq.length], ["DESIGNED", parts.filter((p) => p.evidence === 1).length - toReq.length]]
           .forEach(([name, n]) => {
             if (!n) return;
             const sub = el("div", "row sub"), s2 = el("span", "swatch");
             s2.style.background = shade(1);
-            sub.appendChild(s2); sub.appendChild(el("span", "", name + " · " + n));
+            sub.appendChild(s2); sub.appendChild(el("span", "", name + " (" + n + ")"));
             legend.appendChild(sub);
             if (name !== "DESIGNED") {
               const ids = [...new Set(toReq.flatMap((p) => wanted(p).map((b) => factOf[b].source)))].filter((id) => sourceOf[id]);
@@ -1772,7 +1772,7 @@ void main() {
       };
       if (shades.length === 1) {
         sw.style.background = shade(shades[0]);
-        text.textContent = label + " · " + SHADES[k][shades[0] - 1] + " · " + parts.length;
+        text.textContent = label + ", " + SHADES[k][shades[0] - 1] + " (" + parts.length + ")";
         checkedBy(shades[0]);
         designed(shades[0]);
       } else if (shades.length > 1) {
@@ -1780,7 +1780,7 @@ void main() {
         shades.forEach((l) => {
           const sub = el("div", "row sub"), s2 = el("span", "swatch");
           s2.style.background = shade(l);
-          sub.appendChild(s2); sub.appendChild(el("span", "", SHADES[k][l - 1] + " · " + parts.filter((p) => p.evidence === l).length));
+          sub.appendChild(s2); sub.appendChild(el("span", "", SHADES[k][l - 1] + " (" + parts.filter((p) => p.evidence === l).length + ")"));
           if (l === 1 && toReq.length) return designed(l);   // said as its two kinds instead
           legend.appendChild(sub);
           checkedBy(l);
@@ -1796,8 +1796,8 @@ void main() {
       if (ids.length > 3) legend.appendChild(el("div", "src more", "+" + (ids.length - 3) + " MORE"));
     });
     overlay.appendChild(legend);
-    const help = el("div", "help", "drag orbit · wheel zoom · arrows fly · space/shift up/down · double-click focus · F skip · P provenance" +
-      (holo.solid ? " · S solid" : "") + (geo.world ? " · A arrange" : "") + " · ? all keys");
+    const help = el("div", "help", "drag to orbit, wheel to zoom, arrows to fly, space and shift up and down, double-click to focus, F skip, P provenance" +
+      (holo.solid ? ", S solid" : "") + (geo.world ? ", A arrange" : "") + ", ? every key");
     overlay.appendChild(help);
     // a world: its views by name (the whole, each placement, the world's own), each a click away
     const viewsBar = el("div", "viewsbar");
@@ -1928,7 +1928,7 @@ void main() {
         sheetCaps.appendChild(cap);
       });
       holo.opt.freezeCamera = held; holo.opt.solid = heldSolid;
-      const head = el("div", "sheethead", geo.title + " — " + kind.toUpperCase() + " · " + accuracy + (subj.synthetic ? " · SYNTHETIC" : ""));
+      const head = el("div", "sheethead", geo.title + " — " + kind.toUpperCase() + ", " + accuracy + (subj.synthetic ? ", SYNTHETIC" : ""));
       sheetCaps.appendChild(head);
     }
 
@@ -1966,13 +1966,13 @@ void main() {
       const ch = holo.arrangeChanges(), sel = holo.arr.sel, e = sel && holo.arr.edits[sel];
       const r = sel && geo.world.placements.find((q) => q.id === sel);
       arrangeBox.textContent = "";
-      arrangeBox.appendChild(el("div", "head", "ARRANGING" + (ch.length ? " · " + ch.length + " CHANGED" : "") +
-        (holo.arr.multi.size > 1 ? " · " + holo.arr.multi.size + " CHOSEN" : "") + (holo.arr.snap ? " · SNAP" : "")));
+      arrangeBox.appendChild(el("div", "head", "ARRANGING" + (ch.length ? ", " + ch.length + " CHANGED" : "") +
+        (holo.arr.multi.size > 1 ? ", " + holo.arr.multi.size + " CHOSEN" : "") + (holo.arr.snap ? ", SNAP ON" : "")));
       arrangeBox.appendChild(el("div", "sel", r ? String(r.label || r.title || sel).toUpperCase() +
-        (e ? " · MOVED " + Math.hypot(e.move[0], e.move[2]).toFixed(2) + " M" + (Math.abs(e.move[1]) > 5e-4 ? " · LIFTED " + e.move[1].toFixed(2) + " M" : "") +
-             " · TURNED " + Math.round(e.turn) + "°" : "") : "CLICK A CONSTRUCT TO CHOOSE IT"));
+        (e ? ", MOVED " + Math.hypot(e.move[0], e.move[2]).toFixed(2) + " M" + (Math.abs(e.move[1]) > 5e-4 ? ", LIFTED " + e.move[1].toFixed(2) + " M" : "") +
+             ", TURNED " + Math.round(e.turn) + "°" : "") : "CLICK A CONSTRUCT TO CHOOSE IT"));
       if (holo.arr.hits.length) arrangeBox.appendChild(el("div", "warn", "RUNS INTO " + holo.arr.hits.join(", ").toUpperCase()));
-      arrangeBox.appendChild(el("div", "keys", "DRAG: IT RIDES ON WHAT IS UNDER THE POINTER (ALT KEEPS ITS LEVEL) · ⌘-CLICK CHOOSES MORE · SHIFT-DRAG OR Q E TURN · ARROWS NUDGE · PGUP PGDN LIFT · N SNAP · ⌘Z UNDO · ⌫ PUT BACK · ESC LET GO · A DONE"));
+      arrangeBox.appendChild(el("div", "keys", "DRAG: IT RIDES ON WHAT IS UNDER THE POINTER (ALT KEEPS ITS LEVEL), ⌘-CLICK CHOOSES MORE, SHIFT-DRAG OR Q E TURN, ARROWS NUDGE, PGUP PGDN LIFT, N SNAP, ⌘Z UNDO, ⌫ PUT BACK, ESC LET GO, A DONE"));
       arrangeBox.style.display = arrangeOn() && opt.ui ? "block" : "none";
       if (typeof window.HOLO === "object" && window.HOLO && typeof window.HOLO.onArrange === "function") {
         try { window.HOLO.onArrange({ on: arrangeOn(), selected: sel || null, changes: ch, hits: holo.arr.hits.slice(), several: holo.arr.multi.size,
@@ -2223,7 +2223,7 @@ void main() {
       }
       memberBox.textContent = "";
       const bar = el("div", "bar");
-      bar.appendChild(el("span", "", String(rec.label || rec.id).toUpperCase() + " · WHOLE"));
+      bar.appendChild(el("span", "", String(rec.label || rec.id).toUpperCase() + ", SHOWN WHOLE"));
       const back = el("button", "", "\u2190 WORLD");
       back.addEventListener("click", closeMember);
       bar.appendChild(back);

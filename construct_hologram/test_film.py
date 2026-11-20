@@ -309,7 +309,7 @@ class Viewer(unittest.TestCase):
             legend, caption = json.loads(b.evaluate(text))
         finally:
             b.close()
-        self.assertIn("DESIGNED · TO A REQUIREMENT · 1", legend)
+        self.assertIn("DESIGNED TO A REQUIREMENT (1)", legend)
         self.assertIn("The spec sheet", legend)
         self.assertIn("ORIGINAL DESIGN", caption)
         self.assertNotIn("RECONSTRUCTION", caption)

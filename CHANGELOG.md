@@ -306,6 +306,11 @@ to `repeat`, that `at` is the first copy, with an example.
 - The tab row wraps instead of cutting a tab off; the timeline says how many stops lie off screen at each end
   ("2 earlier", "3 later") and brings them in with a click; a date figure reads 432 BC, never -432.
 
+**No dot dividers.** The construct page (its caption, legend, keys line, arranging bar, historical panel and round
+history), the evidence board, the Hermes Desktop plugin and the /construct command text no longer separate items
+with "·": words, commas, brackets or space between them instead ("APPROXIMATE RECONSTRUCTION, 96 LINES", "OPEN PORCH
+(MODERATE)", "ROUNDS: 3, BEST: ROUND 2"). A round's heading in rounds.md reads "## Round 02: kept, ...".
+
 **Found by a measured world (Dresden).**
 
 - A building seated on its terrain by `construct footprints --ground` (its `ground.on`) stands on that terrain in
