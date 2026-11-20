@@ -576,10 +576,13 @@ class Page(unittest.TestCase):
         self.assertEqual((diff["added"], diff["removed"]), (["porch-closed"], ["porch-open"]))
         note = self.b.evaluate("document.querySelector('#hypnote').innerText")
         self.assertIn("Closed porch", note)
-        self.assertIn("instead of Open porch", note)
-        self.assertIn("No longer shown", note)
+        self.assertIn("instead of Open porch: 1 part lit, 1 part taken away", note)
         self.assertEqual(self.b.evaluate("BOARD_STATE.lit"), 1)
-        self.b.evaluate("document.querySelector('#hypnote .x').click()")
+        # the note sits in the band below the drawing, never on it; its detail opens on request
+        self.assertTrue(self.b.evaluate("document.querySelector('#band').contains(document.querySelector('#hypnote'))"))
+        self.b.evaluate("document.querySelector('#hypnote [data-more]').click()")
+        self.assertIn("No longer shown", self.b.evaluate("document.querySelector('#hypnote').innerText"))
+        self.b.evaluate("document.querySelector('#hypnote [data-x]').click()")
         self.assertEqual(self.b.evaluate("getComputedStyle(document.querySelector('#hypnote')).display"), "none")
 
     def test_the_drawing_has_its_own_area_and_the_band_is_below_it(self):
@@ -593,6 +596,10 @@ class Page(unittest.TestCase):
 
     def test_a_dated_figure_and_the_stops_off_screen_are_said(self):
         self.assertIsInstance(json.loads(self.b.evaluate("JSON.stringify(BOARD_STATE.offscreen)")), list)
+        # the off-screen counts have columns of their own beside the stops: never drawn over one
+        box = json.loads(self.b.evaluate("JSON.stringify(document.querySelector('#stops').getBoundingClientRect())"))
+        later = json.loads(self.b.evaluate("JSON.stringify(document.querySelector('#later').getBoundingClientRect())"))
+        self.assertTrue(later["width"] == 0 or later["left"] >= box["right"] - 0.5)
 
     def test_the_period_buttons_switch_the_drawing(self):
         self.b.evaluate("document.querySelector('#tb [data-p=\"now\"]').click(); 1")

@@ -69,14 +69,16 @@ body.tbmin #tb .k { margin-bottom: 1px; }
 .seg button.on { background: var(--rule2); color: var(--bright); }
 .linkbtn { color: var(--line); font-size: 12.5px; } .linkbtn:hover { text-decoration: underline; }
 
-#scale { position: relative; height: 70px; display: none; border-top: 1px solid var(--rule2); background: var(--sheet); }
-body.dated #scale { display: block; }
+#scale { position: relative; display: none; border-top: 1px solid var(--rule2); background: var(--sheet);
+  grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; }
+body.dated #scale { display: grid; }
+#scale #stops { grid-column: 2; grid-row: 1; } #scale #stopnote { grid-column: 1 / -1; grid-row: 2; padding-bottom: 5px; }
 #stops { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px 3px; scrollbar-width: none; scroll-behavior: smooth; }
 /* E: stops off screen are announced at each end, with how many, and one click brings them in */
-.more-stops { position: absolute; top: 8px; height: 36px; padding: 0 10px; font-size: 12px; color: var(--ink); background: var(--sheet);
-  border: 1px solid var(--rule2); display: none; z-index: 2; }
+.more-stops { grid-row: 1; height: 36px; margin: 8px 0 3px; padding: 0 10px; font-size: 12px; color: var(--ink); background: var(--sheet);
+  border: 1px solid var(--rule2); display: none; white-space: nowrap; }
 .more-stops:hover { border-color: var(--line); color: var(--bright); }
-#earlier { left: 6px; box-shadow: 10px 0 12px var(--sheet); } #later { right: 6px; box-shadow: -10px 0 12px var(--sheet); }
+#earlier { grid-column: 1; margin-left: 10px; } #later { grid-column: 3; margin-right: 10px; }
 .stop { flex: none; border: 1px solid var(--rule2); padding: 3px 9px 4px; font-size: 12px; color: var(--mid); text-align: left; line-height: 1.25; max-width: 190px; }
 .stop b { display: block; font: 600 11.5px var(--mono); color: var(--ink); }
 .stop span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -101,12 +103,16 @@ details { margin-top: 10px; color: var(--mid); } summary { cursor: pointer; colo
 .ovcap { position: absolute; left: 24px; top: 24px; z-index: 4; font-size: 12px; color: var(--ink); background: rgba(7,11,16,.8); padding: 4px 8px; display: none; }
 body.standing .ovcap { display: block; } body.standing #tb { display: none; }
 /* I: what a switch of hypothesis changed, over the drawing's corner until the reader closes it */
-#hypnote { position: absolute; left: 18px; top: 18px; z-index: 5; max-width: min(320px, calc(100% - 36px)); max-height: calc(100% - 36px);
-  overflow: auto; background: var(--sheet); border: 1px solid var(--rule2); padding: 8px 10px; font-size: 12px; line-height: 1.4; display: none; }
+/* what a switch of hypothesis changed: a line at the top of the band below the drawing (never on the drawing), its
+   detail opened on request */
+#hypnote { display: none; padding: 6px 12px; font-size: 12.5px; line-height: 1.45; border-bottom: 1px solid var(--rule2); background: var(--sheet); }
+#hypnote .line { display: flex; gap: 12px; align-items: baseline; }
+#hypnote .sum { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hypnote.open .sum { white-space: normal; }
+#hypnote .more-text { display: none; max-height: 26vh; overflow: auto; margin-top: 4px; }
+#hypnote.open .more-text { display: block; }
 #hypnote b { font-weight: 600; color: var(--bright); } #hypnote .add { color: var(--bright); } #hypnote .gone { color: var(--conflict); }
-#hypnote .x { position: absolute; right: 8px; top: 6px; color: var(--mid); }
-/* on a narrow drawing the note runs along its foot, clear of the middle where a changed part usually is */
-#hypnote.low { top: auto; bottom: 12px; left: 12px; right: 12px; max-width: none; max-height: 38%; }
+#hypnote .acts { flex: none; display: flex; gap: 12px; }
 .back { color: var(--mid); font-size: 13px; margin-bottom: 10px; display: inline-block; } .back:hover { color: var(--ink); }
 .row { padding: 9px 0; border-bottom: 1px solid var(--rule); }
 .row.click { cursor: pointer; } .row.click:hover .n1, .row.click:hover b { color: var(--bright); text-decoration: underline; }
@@ -158,7 +164,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 dialog .actions { justify-content: flex-end; margin-bottom: 0; }
 
 @media (max-width: 960px) {
-  #sheet { right: 0; bottom: 46%; } #notes { top: auto; height: 46%; width: 100%; border-left: 0; border-top: 1px solid var(--rule); }
+  #sheet { right: 0; bottom: 32%; } #notes { top: auto; height: 32%; width: 100%; border-left: 0; border-top: 1px solid var(--rule); }
+  #stopnote { display: none; } .stop { padding: 2px 8px 3px; }
   .mark, #kindword { display: none; } #search { width: 120px; } #tb { font-size: 11.5px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -179,12 +186,12 @@ dialog .actions { justify-content: flex-end; margin-bottom: 0; }
     <div id="frame"></div>
     <svg id="ann"></svg>
     <div id="tip"></div>
-    <div id="hypnote" role="status" aria-live="polite"></div>
     <div id="status">Loading the evidence…</div>
     <div id="empty"></div>
     <div class="ovcap" id="ovcap"></div>
   </div>
   <div id="band">
+    <div id="hypnote" role="status" aria-live="polite"></div>
     <div id="tb"></div>
     <div id="scale" role="toolbar" aria-label="Dated states: left and right arrows move between them"><button class="more-stops" id="earlier"></button><div id="stops"></div><button class="more-stops" id="later"></button><div id="stopnote"></div></div>
   </div>
@@ -751,17 +758,23 @@ async function constructSubject() {
   function hypNote(was, now, added, removed) {
     const a = hypBy(now), b = hypBy(was), note = $('#hypnote');
     const srcs = (a.sources || []).map(s => SRC[s] ? `${SRC[s].n}. ${esc(srcName(s))}` : esc(s));
-    note.innerHTML = `<button class="x linkbtn" aria-label="Close">Close</button><div style="margin-right:44px"><b>${esc(a.label)}</b> instead of ${esc(b.label)}</div>` +
-      (added.length || removed.length
-        ? (added.length ? `<div style="margin-top:6px"><span class="add">Shown now, lit:</span> ${esc(names(added))}</div>` : '') +
-          (removed.length ? `<div style="margin-top:4px"><span class="gone">No longer shown, in this colour:</span> ${esc(names(removed))}</div>` : '')
-        : `<div style="margin-top:6px">The two differ in no drawn part: what changes is the reading below.</div>`) +
-      (a.confidence ? `<div style="margin-top:6px;color:var(--mid)">Confidence: ${esc(a.confidence)}</div>` : '') +
-      (a.note ? `<div style="margin-top:4px;color:var(--mid)" title="${esc(a.note)}">${esc(short(a.note, 150))}</div>` : '') +
-      (srcs.length ? `<div style="margin-top:4px;color:var(--mid)">Sources: ${srcs.join('; ')}</div>` : '');
-    note.classList.toggle('low', $('#view').clientWidth < 760);
+    const count = (n, w) => `${n} part${n === 1 ? '' : 's'} ${w}`;
+    const sum = added.length || removed.length
+      ? [added.length ? `<span class="add">${count(added.length, 'lit')}</span>` : '', removed.length ? `<span class="gone">${count(removed.length, 'taken away, in this colour')}</span>` : ''].filter(Boolean).join(', ')
+      : 'no drawn part differs';
+    note.innerHTML = `<div class="line"><div class="sum"><b>${esc(a.label)}</b> instead of ${esc(b.label)}: ${sum}.</div>` +
+      `<div class="acts"><button class="linkbtn" data-more>What changes</button><button class="linkbtn" data-x>Close</button></div></div><div class="more-text">` +
+      (added.length ? `<div><span class="add">Shown now, lit:</span> ${esc(names(added))}</div>` : '') +
+      (removed.length ? `<div><span class="gone">No longer shown, in this colour:</span> ${esc(names(removed))}</div>` : '') +
+      (!added.length && !removed.length ? `<div>The two differ in no drawn part: what changes is the reading.</div>` : '') +
+      (a.confidence ? `<div style="color:var(--mid)">Confidence: ${esc(a.confidence)}</div>` : '') +
+      (a.note ? `<div style="color:var(--mid)">${esc(a.note)}</div>` : '') +
+      (srcs.length ? `<div style="color:var(--mid)">Sources: ${srcs.join('; ')}</div>` : '') + `</div>`;
+    note.classList.remove('open');
     note.style.display = 'block';
-    note.querySelector('.x').onclick = () => { note.style.display = 'none'; GHOST.clear(); focus = null; applyPeriod(); paint(); };
+    note.querySelector('[data-more]').onclick = () => { const open = note.classList.toggle('open'); note.querySelector('[data-more]').textContent = open ? 'Less' : 'What changes'; resize(); };
+    note.querySelector('[data-x]').onclick = () => { note.style.display = 'none'; GHOST.clear(); focus = null; applyPeriod(); paint(); resize(); };
+    resize();
   }
   function switchHyp(id) {
     if (!id || id === period.hyp) return;

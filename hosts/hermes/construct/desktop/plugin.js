@@ -267,7 +267,7 @@ function Spaced({ items }) {
 
 function Head({ icon, title, meta, children }) {
   return jsxs('div', {
-    style: S.head,
+    style: Object.assign({}, S.head, { flexWrap: 'wrap', rowGap: 6 }),
     children: [
       jsx(Icon, { name: icon || 'symbol-structure' }),
       jsx('div', { style: S.title, title, children: title }),
@@ -1957,8 +1957,9 @@ function BoardCard({ project, build, title, sessionId, height, loaderUrl, wide }
   }
   const stale = !!(card && card.stale)
   const frameHeight = full ? 'calc(100vh - ' + (FULL_TOP + 52) + 'px)' : height || 640
+  // in a project view the trail above names the construct: the head keeps to the board and its buttons
   const head = jsx(Head, { icon: 'checklist', title: 'Evidence board',
-    meta: [title || (card && card.title) || project, card && card.created ? 'made ' + when(card.created) : null],
+    meta: [wide ? null : title || (card && card.title) || project, card && card.created ? 'made ' + when(card.created) : null],
     children: [stale ? jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-warning, #e0a040)', borderColor: 'currentColor' }),
         title: 'The construct or its dossier changed after this board was made', children: 'older than the construct' }, 'stale') : null,
       shown || stale ? jsx(Button, { label: making ? 'Making…' : stale ? 'Make it again' : 'Make again', icon: 'refresh', disabled: !!making,
