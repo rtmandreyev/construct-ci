@@ -60,7 +60,7 @@ as designed, so the honest move for an agent is always to cite what it looked at
 
 **Designed to a requirement.** Some designed parts answer to something even with nothing real to copy: what
 you asked for ("two seats") or what a document says the thing must do ("a 64-slot modulation matrix"). The
-legend counts these apart, as *designed · to a requirement*, and names the requirement's source. They stay
+legend counts these apart, as *designed to a requirement*, and names the requirement's source. They stay
 the palest shade: a requirement says what a part must do, not what it looks like.
 
 ## Facts, not only parts

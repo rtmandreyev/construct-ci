@@ -8627,7 +8627,7 @@
   "annotations": [
     {
       "id": "wing-note",
-      "text": "Photo-traced envelope · all surfaces inferred",
+      "text": "Photo-traced envelope, all surfaces inferred",
       "part": "rear-wing",
       "offset": [
         0,
@@ -8637,7 +8637,7 @@
     },
     {
       "id": "v8-note",
-      "text": "Twin-turbo V8 · simplified internal geometry",
+      "text": "Twin-turbo V8, simplified internal geometry",
       "part": "central-intake",
       "offset": [
         -0.38,

@@ -2,7 +2,7 @@
 
 [![The live model: the social network on the floor, each adoption rising to the moment it happened, the gold disc marking now](hero.jpg)](https://rtmandreyev.github.io/construct/examples/netlogo-viral-marketing/)
 
-**[Open the live model →](https://rtmandreyev.github.io/construct/examples/netlogo-viral-marketing/)** · or
+**[Open the live model →](https://rtmandreyev.github.io/construct/examples/netlogo-viral-marketing/)**, or
 [the construct](https://rtmandreyev.github.io/construct/examples/netlogo-viral-marketing/construct.html)
 of one NetLogo run
 

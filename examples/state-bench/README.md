@@ -2,7 +2,7 @@
 
 [![State Bench, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/state-bench/)
 
-**masterpiece · GPT-6.1 Sol**
+**masterpiece, GPT-6.1 Sol**
 
 [Open the live construct](https://rtmandreyev.github.io/construct/examples/state-bench/): drag to orbit, R replays the
 assembly (the service drawer then slides out and its connector face folds down), P shows how each part is known, S

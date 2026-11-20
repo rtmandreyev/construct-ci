@@ -317,7 +317,9 @@ reason when a construct's check holds only consistency comparisons.
 **No dot dividers.** The construct page (its caption, legend, keys line, arranging bar, historical panel and round
 history), the evidence board, the Hermes Desktop plugin and the /construct command text no longer separate items
 with "·": words, commas, brackets or space between them instead ("APPROXIMATE RECONSTRUCTION, 96 LINES", "OPEN PORCH
-(MODERATE)", "ROUNDS: 3, BEST: ROUND 2"). A round's heading in rounds.md reads "## Round 02: kept, ...".
+(MODERATE)", "ROUNDS: 3, BEST: ROUND 2"). A round's heading in rounds.md reads "## Round 02: kept, ...". The shipped examples' own content (their titles, labels,
+notes and READMEs, "Sainte-Chapelle, Paris"), the model kit's pages and the public site's builder follow; only a
+run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
 
 **Found by a measured world (Dresden).**
 

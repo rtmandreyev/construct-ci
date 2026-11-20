@@ -6364,7 +6364,7 @@
   "annotations": [
     {
       "id": "arcade-note",
-      "text": "Two pointed arcades · inferred proportions",
+      "text": "Two pointed arcades, inferred proportions",
       "part": "pointed-arcades-near",
       "offset": [
         -1.5,
@@ -6374,7 +6374,7 @@
     },
     {
       "id": "vault-note",
-      "text": "Ribbed vault · designed reconstruction",
+      "text": "Ribbed vault, designed reconstruction",
       "part": "vault-diagonal-forward",
       "offset": [
         0,
@@ -6384,7 +6384,7 @@
     },
     {
       "id": "clerestory-note",
-      "text": "High clerestory · invented tracery",
+      "text": "High clerestory, invented tracery",
       "part": "clerestory-pointed-surrounds",
       "offset": [
         -1,
@@ -6394,7 +6394,7 @@
     },
     {
       "id": "rose-note",
-      "text": "Twelve-light rose · invented geometric glazing",
+      "text": "Twelve-light rose, invented geometric glazing",
       "part": "rose-stone-surround",
       "offset": [
         0,

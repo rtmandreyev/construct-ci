@@ -9211,7 +9211,7 @@
  "annotations": [
   {
    "id": "a-north",
-   "text": "Northern stair tower · 65 m",
+   "text": "Northern stair tower, 65 m",
    "part": "north-tower-spire",
    "offset": [
     0,
@@ -9221,7 +9221,7 @@
   },
   {
    "id": "a-square",
-   "text": "Square tower · 45 m",
+   "text": "Square tower, 45 m",
    "part": "square-tower-cap",
    "offset": [
     0,
@@ -9280,7 +9280,7 @@
    },
    {
     "id": "gatehouse-front",
-    "label": "Gatehouse · stepped gables",
+    "label": "Gatehouse, stepped gables",
     "yaw": -90,
     "pitch": 5,
     "distance": 2.1,

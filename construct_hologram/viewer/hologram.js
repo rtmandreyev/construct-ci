@@ -2247,7 +2247,7 @@ void main() {
     }
     if (overview) {
       document.body.appendChild(memberBox);
-      caption.appendChild(el("div", "meta", "OVERVIEW: EACH CONSTRUCT WITHOUT ITS DETAIL \u00b7 DOUBLE-CLICK ONE TO SEE IT WHOLE"));
+      caption.appendChild(el("div", "meta", "OVERVIEW: EACH CONSTRUCT WITHOUT ITS DETAIL. DOUBLE-CLICK ONE TO SEE IT WHOLE"));
     }
     canvas.addEventListener("dblclick", (e) => {
       const r = canvas.getBoundingClientRect(), hit = holo.pickPart(e.clientX - r.left, e.clientY - r.top, r.width, r.height);

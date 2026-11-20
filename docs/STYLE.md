@@ -93,7 +93,7 @@ provenance view, which colours every part by its mark and shows a legend:
 | magenta, dotted | decorative |
 
 Designed parts made to a requirement (something the user asked for, or a document says the thing must
-do) are counted apart in the legend, as *designed · to a requirement*, with the requirements' sources.
+do) are counted apart in the legend, as *designed to a requirement*, with the requirements' sources.
 The legend counts the parts of each kind and names the sources behind the verified ones and the
 comparisons that checked them; a construct's own note on its evidence, if it has one, appears under
 its caption. Saturn is a good

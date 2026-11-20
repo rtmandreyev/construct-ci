@@ -235,7 +235,7 @@ WHY_FILM = ("Why a film? The film carries the music and plays the long, music-sh
 
 def provenance(ex):
     """The one line every card, page and README carries: the mode and the model."""
-    return "%s · %s" % (ex["mode"], ex["model"])
+    return "%s, %s" % (ex["mode"], ex["model"])
 
 
 OG_HERO = ROOT / "docs" / "media" / "marketplace" / "hero.jpg"   # the index's link preview (2400 x 1200, 2:1)
@@ -315,7 +315,7 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
     kit_cards = [
         "<div class=\"card film\"><a href=\"examples/%s/kit/assembly.html\"><img src=\"examples/%s/kit-thumb.jpg\" "
         "alt=\"%s as a model kit, its 3D guide\" loading=\"lazy\" width=\"1200\" height=\"750\"></a><div class=\"body\">"
-        "<h2><a href=\"examples/%s/kit/assembly.html\">%s</a></h2><p class=\"prov\">kit · %s · %d pieces · %d steps</p>"
+        "<h2><a href=\"examples/%s/kit/assembly.html\">%s</a></h2><p class=\"prov\">kit: %s, %d pieces, %d steps</p>"
         "<div class=\"choose\"><a class=\"button primary\" href=\"examples/%s/kit/assembly.html\">The kit in 3D</a>"
         "<a class=\"button\" href=\"examples/%s/kit/booklet.html\">The booklet</a>"
         "<a class=\"button\" href=\"%s\">Plates to print (.zip)</a></div></div></div>"
@@ -326,23 +326,23 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
     world_cards = [
         "<div class=\"card film\"><a href=\"worlds/%s/\"><img src=\"worlds/%s/thumb.jpg\" alt=\"%s, a world of "
         "constructs\" loading=\"lazy\" width=\"1200\" height=\"750\"></a><div class=\"body\"><h2><a href=\"worlds/%s/\">%s"
-        "</a></h2><p class=\"prov\">world · %d constructs, placed %d times%s</p>%s<p class=\"world-line\">%s</p>"
+        "</a></h2><p class=\"prov\">world: %d constructs, placed %d times%s</p>%s<p class=\"world-line\">%s</p>"
         "<div class=\"choose\"><a class=\"button primary\" href=\"worlds/%s/\">Open the world</a>%s</div></div></div>"
         % (w["slug"], w["slug"], html.escape(w["title"]), w["slug"], html.escape(w["title"]), w["constructs"],
-           w["placements"], (" · %d world rounds, %s" % (w["rounds"], w["verdict"])) if w["rounds"] and w["verdict"] else "",
+           w["placements"], (", %d world rounds, %s" % (w["rounds"], w["verdict"])) if w["rounds"] and w["verdict"] else "",
            ("<p class=\"prov\"><a href=\"worlds/%s/#constructs\">%d construct%s made for it</a></p>"
             % (w["slug"], len(w["own"]), "" if len(w["own"]) == 1 else "s")) if w.get("own") else "",
            html.escape(w["summary"][:220] + ("…" if len(w["summary"]) > 220 else "")), w["slug"],
            ("<a class=\"button\" href=\"%s/tree/main/examples/worlds/%s\">How it was made</a>" % (REPO_URL, w["slug"]))
            if w["readme"] else "")
         for w in worlds]
-    world_part = ("<section class=\"part films\" id=\"worlds\"><div class=\"eyebrow\">3 · Worlds</div>"
+    world_part = ("<section class=\"part films\" id=\"worlds\"><div class=\"eyebrow\">3. Worlds</div>"
                   "<h2 class=\"section\">Whole constructs, together in one place</h2><p class=\"section\">A world places "
                   "constructs at their real sizes, each still itself: its parts, its record, its joints. Two were made in "
                   "Hermes from a single picture each, in masterpiece rounds; the rest from the constructs above. "
                   "<a href=\"%s/blob/main/docs/for/worlds-walkthrough.md\">Worlds, step by step</a>.</p>"
                   "<div class=\"grid\">\n%s\n</div></section>" % (REPO_URL, "\n".join(world_cards))) if worlds else ""
-    kit_part = ("<section class=\"part films\" id=\"kits\"><div class=\"eyebrow\">%d · Model kits</div>"
+    kit_part = ("<section class=\"part films\" id=\"kits\"><div class=\"eyebrow\">%d. Model kits</div>"
                 "<h2 class=\"section\">A construct as a kit to print, glue and paint</h2><p class=\"section\">Each "
                 "kit's steps in 3D, each piece dropping into place in its paint, its booklet, to print, as a kit "
                 "sheet draws it, and its plates for your slicer. Made and checked by software and AI critics; none has yet been built by a person. "
@@ -351,17 +351,17 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
     film_cards = [
         "<div class=\"card film\"><a href=\"films/%s/\"><img src=\"films/%s/poster.jpg\" alt=\"%s, the finished construct "
         "of its film\" loading=\"lazy\" width=\"1200\" height=\"750\"></a><div class=\"body\"><h2><a href=\"films/%s/\">%s</a>"
-        "</h2><p class=\"prov\">film · %s</p><div class=\"choose\"><a class=\"button primary\" href=\"films/%s/\">Open the live "
+        "</h2><p class=\"prov\">film: %s</p><div class=\"choose\"><a class=\"button primary\" href=\"films/%s/\">Open the live "
         "construct</a><a class=\"button\" href=\"films/%s/#film\">Watch the film</a></div></div></div>"
         % (f["slug"], f["slug"], html.escape(f["title"]), f["slug"], html.escape(f["title"]),
-           html.escape("%s · %s" % (f["mode"], f["model"])), f["slug"], f["slug"])
+           html.escape("%s, %s" % (f["mode"], f["model"])), f["slug"], f["slug"])
         for f in films]
     cards = [
         "<a class=\"card\" href=\"examples/%s/\"><img src=\"examples/%s/thumb.jpg\" alt=\"%s, a holographic construct\" "
         "loading=\"lazy\" width=\"1200\" height=\"750\"><div class=\"body\"><h2>%s</h2><p class=\"prov\">%s</p></div></a>"
         % (e["slug"], e["slug"], html.escape(e["title"]), html.escape(e["title"]), html.escape(provenance(e)))
         for e in examples]
-    shelf = ("<section class=\"part\" id=\"constructs\"><div class=\"part-head\"><div><div class=\"eyebrow\">2 · Constructs"
+    shelf = ("<section class=\"part\" id=\"constructs\"><div class=\"part-head\"><div><div class=\"eyebrow\">2. Constructs"
              "</div><h2 class=\"section\">Anything you can describe</h2><p class=\"section\">Each made by an AI agent from "
              "a description, in fast or masterpiece mode. Open one to watch it build itself; drag to turn it, "
              "<kbd>R</kbd> replays the assembly, <kbd>P</kbd> shows how each part is known, <kbd>S</kbd> shows it as a "
@@ -369,7 +369,7 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
              "<div class=\"shelf\" id=\"shelf\"><div class=\"grid\">\n%s\n</div></div>"
              "<p class=\"shelf-count\">%d constructs</p></section>"
              % ("\n".join(cards), len(examples)))
-    film_part = ("<section class=\"part films\" id=\"films\"><div class=\"eyebrow\">%d · Film mode</div>"
+    film_part = ("<section class=\"part films\" id=\"films\"><div class=\"eyebrow\">%d. Film mode</div>"
                  "<h2 class=\"section\">Constructs that assemble to music</h2><p class=\"section\">A construct can "
                  "assemble across a whole piece of music: the build pauses, surges and flares with it, and you get a "
                  "video with the music in it. Each opens on its live construct; the film is one click away. "
@@ -380,7 +380,7 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
     live = [b for b in models if b.get("kind") == "simulation"]
     recorded = [b for b in models if b.get("kind") != "simulation"]
     pipeline = "".join(
-        "<section class=\"part\" id=\"pipeline\"><div class=\"eyebrow\">1 · The full pipeline</div>"
+        "<section class=\"part\" id=\"pipeline\"><div class=\"eyebrow\">1. The full pipeline</div>"
         "<h2 class=\"section\">From light to a finished 3D model</h2>"
         "<div class=\"feature\"><a class=\"feature-img\" href=\"examples/%s/\"><img src=\"examples/%s/hero.jpg\" alt=\"%s\" "
         "loading=\"lazy\" width=\"1440\" height=\"900\"></a><div class=\"feature-text\">"
@@ -415,9 +415,9 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
         "model's run\" loading=\"lazy\" width=\"1200\" height=\"750\"></a><div class=\"body\"><h2><a href=\"examples/%s/\">%s</a>"
         "</h2><p class=\"prov\">%s</p><p class=\"credit\">%s</p><div class=\"choose\">%s</div></div></div>"
         % (b["slug"], b["slug"], html.escape(b["title"]), b["slug"], html.escape(b["title"]), html.escape(b["line"]),
-           html.escape(b["credit"] + (" · art direction: %s" % b["art"] if b.get("art") else "")), _beyond_buttons(b))
+           html.escape(b["credit"] + (", art direction: %s" % b["art"] if b.get("art") else "")), _beyond_buttons(b))
         for b in recorded)
-    alive = ("<section class=\"part\" id=\"models\"><div class=\"eyebrow\">%d · Models come alive</div>"
+    alive = ("<section class=\"part\" id=\"models\"><div class=\"eyebrow\">%d. Models come alive</div>"
              "<h2 class=\"section\">Agent-based models, two ways</h2><p class=\"section\">A NetLogo model can come "
              "into Construct as a live simulation you run on the page, or as one recorded run, drawn with time as "
              "height.</p>%s"
@@ -427,7 +427,7 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
              "art-direction pass adds the labels and milestones on top, and a data lock keeps it off the data. "
              "<a href=\"%s/blob/main/docs/NETLOGO.md\">The NetLogo bridge</a>.</p>"
              "<div class=\"grid models\">\n%s\n</div></section>" % (next(number), live_features, REPO_URL, model_cards)) if models else ""
-    body = ("<header class=\"site\"><div class=\"eyebrow\">Construct · examples</div>"
+    body = ("<header class=\"site\"><div class=\"eyebrow\">Construct examples</div>"
             "<h1>Describe a thing. Get a hologram, <em>a 3D model and its parts</em>.</h1>"
             "<p>Construct lets any AI agent build an animated holographic model of a thing from a description, and "
             "takes it further: into Blender and game engines as a 3D model with working parts, or, for a "
@@ -447,7 +447,7 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
                REPO_URL, pipeline, shelf, world_part, kit_part, film_part, alive,
                "The pages under Models come alive keep their own licences, given on each. " if models else "",
                REPO_URL))
-    return _page("Construct · examples", body, 0, INDEX_DESCRIPTION, og)
+    return _page("Construct examples", body, 0, INDEX_DESCRIPTION, og)
 
 
 INDEX_DESCRIPTION = ("Holographic constructs built by AI agents, the 3D models they export, and agent-based models "
@@ -485,7 +485,7 @@ def _world_constructs(w, examples=(), thumbs=None):
 
 def world_construct_page(w, c, og=None):
     """A construct made for a world: its live construct, as an example's page shows one, under the world's page."""
-    body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">made for %s · %s</p><nav>"
+    body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">made for %s, %s</p><nav>"
             "<a class=\"button\" href=\"../../\">%s</a>"
             "<a class=\"button\" href=\"../../../../\">All examples</a>"
             "<a class=\"button\" href=\"construct.html?rounds=0\">Full screen</a>"
@@ -499,7 +499,7 @@ def world_construct_page(w, c, og=None):
             "<kbd>space</kbd> pauses.</p></div>"
             % (html.escape(c["title"]), html.escape(w["title"]), _placed(c["placed"]), html.escape(w["title"]), REPO_URL,
                w["slug"], c["name"], html.escape(c["title"])))
-    return _page("%s · %s · Construct" % (c["title"], w["title"]), body, 4,
+    return _page("%s in %s, Construct" % (c["title"], w["title"]), body, 4,
                  "%s: a holographic construct made for %s, a Construct world." % (c["title"], w["title"]), og)
 
 
@@ -518,7 +518,7 @@ def world_page(w, examples=(), thumbs=None, og=None):
                ("<a class=\"button\" href=\"%s/tree/main/examples/worlds/%s\">How it was made</a>" % (REPO_URL, w["slug"]))
                if w["readme"] else "", REPO_URL, html.escape(w["title"]), w["constructs"], w["placements"],
                _world_constructs(w, examples, thumbs)))
-    return _page("%s · Construct" % w["title"], body, 2, one_line(w["summary"], 160), og)
+    return _page("%s, Construct" % w["title"], body, 2, one_line(w["summary"], 160), og)
 
 
 def example_page(ex, kit=None, og=None, line=None):
@@ -539,7 +539,7 @@ def example_page(ex, kit=None, og=None, line=None):
             "<kbd>space</kbd> pauses.</p></div>"
             % (html.escape(ex["title"]), html.escape(provenance(ex)), kit_buttons, REPO_URL, ex["slug"],
                html.escape(ex["title"])))
-    return _page("%s · Construct" % ex["title"], body, 2,
+    return _page("%s, Construct" % ex["title"], body, 2,
                  one_line(line) if line else "%s: a holographic construct. %s" % (ex["title"], provenance(ex)), og)
 
 
@@ -575,7 +575,7 @@ def data_page(item, og=None):
     An art-directed one (`"art"`: who directed it) opens with its labels on and credits the direction."""
     art = item.get("art")
     q = "rounds=0&amp;labels=1" if art else "rounds=0"
-    body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">%s · %s%s</p><nav>"
+    body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">%s, %s%s</p><nav>"
             "<a class=\"button\" href=\"../../\">All examples</a>"
             "<a class=\"button\" href=\"construct.html?%s\">Full screen</a>"
             "<a class=\"button\" href=\"scene.json\">Scene</a>"
@@ -585,10 +585,10 @@ def data_page(item, og=None):
             "<p class=\"hint\">%s Drag to orbit; click it, then scroll to zoom; <kbd>R</kbd> replays the assembly, which rises with the "
             "run's ticks%s.</p></div>"
             % (html.escape(item["title"]), html.escape(item["label"]), html.escape(item["credit"]),
-               html.escape(" · art direction: %s" % art) if art else "", q, REPO_URL, item["slug"], q,
+               html.escape(", art direction: %s" % art) if art else "", q, REPO_URL, item["slug"], q,
                html.escape(item["title"]), _legend(item["legend"]) if item.get("legend") else "", html.escape(item["line"]),
                "; click it, then <kbd>L</kbd> hides the art direction's labels" if art else ""))
-    return _page("%s · Construct" % item["title"], body, 2, "%s: %s" % (item["title"], item["line"]), og)
+    return _page("%s, Construct" % item["title"], body, 2, "%s: %s" % (item["title"], item["line"]), og)
 
 
 def film_page(film, og=None):
@@ -615,9 +615,9 @@ def film_page(film, og=None):
             " watch.addEventListener('change', function () { history.replaceState(null, '', '#film'); });"
             " function pick() { if (location.hash === '#film') watch.checked = true; else if (location.hash === '#live') live.checked = true; }"
             " pick(); addEventListener('hashchange', pick); })();</script>"
-            % (html.escape(film["title"]), html.escape("%s · %s" % (film["mode"], film["model"])), REPO_URL, film["slug"],
+            % (html.escape(film["title"]), html.escape("%s, %s" % (film["mode"], film["model"])), REPO_URL, film["slug"],
                html.escape(film["title"]), html.escape(film["title"]), html.escape(WHY_FILM)))
-    return _page("%s · film · Construct" % film["title"], body, 2,
+    return _page("%s, a film, Construct" % film["title"], body, 2,
                  "%s assembling across a piece of music: a Construct film, and the live construct." % film["title"], og)
 
 
@@ -807,7 +807,7 @@ def build(out, films_dir=None, kits=False):
     shutil.copyfile(OG_HERO, out / "assets" / "preview.jpg")   # the index's link preview
     (out / "index.html").write_text(index_page(examples, films, beyond, kit_list, worlds,
                                                og=_og("", out / "assets" / "preview.jpg", out)), encoding="utf-8")
-    (out / "404.html").write_text(_page("Not found · Construct", "<header class=\"site\"><h1>Not here</h1><p>That page "
+    (out / "404.html").write_text(_page("Not found, Construct", "<header class=\"site\"><h1>Not here</h1><p>That page "
                                         "does not exist.</p><a class=\"button\" href=\"%s\">All examples</a></header>"
                                         % SITE_URL, 0, "Page not found."), encoding="utf-8")
     return out

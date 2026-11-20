@@ -2,7 +2,7 @@
 
 [![KESTREL with added close-up detail, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/kestrel-v2/)
 
-**masterpiece · GPT-6.1 Sol, in Codex**
+**masterpiece, GPT-6.1 Sol, in Codex**
 
 [Open the live construct](https://rtmandreyev.github.io/construct/examples/kestrel-v2/): drag to orbit, R replays the assembly, P
 shows how each part is known, S shows it as a solid; its views include close-ups of the roof dock, the aft cab, a

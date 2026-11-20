@@ -2,7 +2,7 @@
   "format": "construct-scene",
   "version": 2,
   "id": "sainte-chapelle",
-  "title": "Sainte-Chapelle · Paris",
+  "title": "Sainte-Chapelle, Paris",
   "subject": {
     "category": "architecture",
     "accuracy": "approximate",
@@ -33836,7 +33836,7 @@
   "annotations": [
     {
       "id": "a-rose",
-      "text": "West rose · 1485-98",
+      "text": "West rose, 1485-98",
       "part": "west-rose-moulding",
       "offset": [
         0,
@@ -33846,7 +33846,7 @@
     },
     {
       "id": "a-fleche",
-      "text": "Fleche · 75.75 m",
+      "text": "Fleche, 75.75 m",
       "part": "fleche-cross",
       "offset": [
         0,
@@ -33866,7 +33866,7 @@
     },
     {
       "id": "a-upper",
-      "text": "Upper chapel · 15 windows",
+      "text": "Upper chapel, 15 windows",
       "part": "nave-window-rose",
       "offset": [
         2,
@@ -33894,14 +33894,14 @@
     "views": [
       {
         "id": "west-front",
-        "label": "West front · porch, rose, turrets",
+        "label": "West front, porch, rose, turrets",
         "yaw": 0,
         "pitch": 4,
         "distance": 1.0
       },
       {
         "id": "south-flank",
-        "label": "South flank · glass between buttresses",
+        "label": "South flank, glass between buttresses",
         "yaw": 90,
         "pitch": 6,
         "distance": 1.0

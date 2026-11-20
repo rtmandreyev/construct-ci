@@ -705,7 +705,7 @@ hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on 
 - **GHOSTS** keeps what is lost faintly in view in NOW (dotted in the provenance view).
 - **Hypotheses are one switch away** (H), never drawn over each other; the common evidence never changes.
 - **The order of evidence** (E): the construct assembles step by step from what survives to what is illustrative,
-  the step named as it builds. ORDER · AS BUILT gives the stock assembly.
+  the step named as it builds. ORDER: AS BUILT gives the stock assembly.
 - **The grade** (the audit's measure for the period shown) opens to its bars per axis, the claimed grade beside
   it, and the **source lens**: hover a source and everything it supports lights up, with its share ("supports 42%
   of what is built"; in a world, "holds 31% of positions").

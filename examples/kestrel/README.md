@@ -2,7 +2,7 @@
 
 [![KESTREL, an invented crewed ice tug, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/kestrel/)
 
-**masterpiece · GPT-6.1 Sol, in Codex**
+**masterpiece, GPT-6.1 Sol, in Codex**
 
 [Open the live construct](https://rtmandreyev.github.io/construct/examples/kestrel/): drag to orbit, R replays the assembly (the
 cradle arms open and the radiator wings fold after it), P shows how each part is known, S shows it as a solid. The

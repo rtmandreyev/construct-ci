@@ -556,7 +556,7 @@
   "parts": [
     {
       "id": "bedrock",
-      "label": "bedrock outcrop \u00b7 surviving NW/SW limestone ridge",
+      "label": "bedrock outcrop, surviving NW/SW limestone ridge",
       "shape": {
         "type": "extrude",
         "profile": [
@@ -904,7 +904,7 @@
     },
     {
       "id": "shaft-west-1",
-      "label": "shaft west 1 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft west 1, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -989,7 +989,7 @@
     },
     {
       "id": "echinus-west-1",
-      "label": "echinus west 1 \u00b7 neck rings and echinus",
+      "label": "echinus west 1, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -1130,7 +1130,7 @@
     },
     {
       "id": "shaft-west-2",
-      "label": "shaft west 2 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft west 2, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -1215,7 +1215,7 @@
     },
     {
       "id": "echinus-west-2",
-      "label": "echinus west 2 \u00b7 neck rings and echinus",
+      "label": "echinus west 2, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -1377,7 +1377,7 @@
     },
     {
       "id": "shaft-west-3",
-      "label": "shaft west 3 \u00b7 monolithic fluted column (broken below adjacent echinus)",
+      "label": "shaft west 3, monolithic fluted column (broken below adjacent echinus)",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -1463,7 +1463,7 @@
     },
     {
       "id": "echinus-west-3",
-      "label": "echinus west 3 \u00b7 neck rings and echinus",
+      "label": "echinus west 3, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -1604,7 +1604,7 @@
     },
     {
       "id": "shaft-west-4",
-      "label": "shaft west 4 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft west 4, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -1689,7 +1689,7 @@
     },
     {
       "id": "echinus-west-4",
-      "label": "echinus west 4 \u00b7 neck rings and echinus",
+      "label": "echinus west 4, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -1855,7 +1855,7 @@
     },
     {
       "id": "shaft-west-5",
-      "label": "shaft west 5 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft west 5, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -1940,7 +1940,7 @@
     },
     {
       "id": "echinus-west-5",
-      "label": "echinus west 5 \u00b7 neck rings and echinus",
+      "label": "echinus west 5, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -2102,7 +2102,7 @@
     },
     {
       "id": "shaft-west-6",
-      "label": "shaft west 6 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft west 6, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -2187,7 +2187,7 @@
     },
     {
       "id": "echinus-west-6",
-      "label": "echinus west 6 \u00b7 neck rings and echinus",
+      "label": "echinus west 6, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -2353,7 +2353,7 @@
     },
     {
       "id": "shaft-east-1",
-      "label": "shaft east 1 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft east 1, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -2438,7 +2438,7 @@
     },
     {
       "id": "echinus-east-1",
-      "label": "echinus east 1 \u00b7 neck rings and echinus",
+      "label": "echinus east 1, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -2579,7 +2579,7 @@
     },
     {
       "id": "shaft-east-2",
-      "label": "shaft east 2 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft east 2, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -2664,7 +2664,7 @@
     },
     {
       "id": "echinus-east-2",
-      "label": "echinus east 2 \u00b7 neck rings and echinus",
+      "label": "echinus east 2, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -2805,7 +2805,7 @@
     },
     {
       "id": "shaft-east-3",
-      "label": "shaft east 3 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft east 3, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -2890,7 +2890,7 @@
     },
     {
       "id": "echinus-east-3",
-      "label": "echinus east 3 \u00b7 neck rings and echinus",
+      "label": "echinus east 3, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -3031,7 +3031,7 @@
     },
     {
       "id": "shaft-east-4",
-      "label": "shaft east 4 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft east 4, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -3116,7 +3116,7 @@
     },
     {
       "id": "echinus-east-4",
-      "label": "echinus east 4 \u00b7 neck rings and echinus",
+      "label": "echinus east 4, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -3257,7 +3257,7 @@
     },
     {
       "id": "shaft-east-5",
-      "label": "shaft east 5 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft east 5, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -3342,7 +3342,7 @@
     },
     {
       "id": "echinus-east-5",
-      "label": "echinus east 5 \u00b7 neck rings and echinus",
+      "label": "echinus east 5, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -3483,7 +3483,7 @@
     },
     {
       "id": "shaft-east-6",
-      "label": "shaft east 6 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft east 6, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -3568,7 +3568,7 @@
     },
     {
       "id": "echinus-east-6",
-      "label": "echinus east 6 \u00b7 neck rings and echinus",
+      "label": "echinus east 6, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -3709,7 +3709,7 @@
     },
     {
       "id": "shaft-south-2",
-      "label": "shaft south 2 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 2, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -3794,7 +3794,7 @@
     },
     {
       "id": "echinus-south-2",
-      "label": "echinus south 2 \u00b7 neck rings and echinus",
+      "label": "echinus south 2, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -3956,7 +3956,7 @@
     },
     {
       "id": "shaft-south-3",
-      "label": "shaft south 3 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 3, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -4041,7 +4041,7 @@
     },
     {
       "id": "echinus-south-3",
-      "label": "echinus south 3 \u00b7 neck rings and echinus",
+      "label": "echinus south 3, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -4203,7 +4203,7 @@
     },
     {
       "id": "shaft-south-4",
-      "label": "shaft south 4 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 4, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -4288,7 +4288,7 @@
     },
     {
       "id": "echinus-south-4",
-      "label": "echinus south 4 \u00b7 neck rings and echinus",
+      "label": "echinus south 4, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -4429,7 +4429,7 @@
     },
     {
       "id": "shaft-south-5",
-      "label": "shaft south 5 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 5, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -4514,7 +4514,7 @@
     },
     {
       "id": "echinus-south-5",
-      "label": "echinus south 5 \u00b7 neck rings and echinus",
+      "label": "echinus south 5, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -4655,7 +4655,7 @@
     },
     {
       "id": "shaft-south-6",
-      "label": "shaft south 6 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 6, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -4740,7 +4740,7 @@
     },
     {
       "id": "echinus-south-6",
-      "label": "echinus south 6 \u00b7 neck rings and echinus",
+      "label": "echinus south 6, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -4881,7 +4881,7 @@
     },
     {
       "id": "shaft-south-7",
-      "label": "shaft south 7 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 7, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -4966,7 +4966,7 @@
     },
     {
       "id": "echinus-south-7",
-      "label": "echinus south 7 \u00b7 neck rings and echinus",
+      "label": "echinus south 7, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -5107,7 +5107,7 @@
     },
     {
       "id": "shaft-south-8",
-      "label": "shaft south 8 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 8, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -5192,7 +5192,7 @@
     },
     {
       "id": "echinus-south-8",
-      "label": "echinus south 8 \u00b7 neck rings and echinus",
+      "label": "echinus south 8, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -5333,7 +5333,7 @@
     },
     {
       "id": "shaft-south-9",
-      "label": "shaft south 9 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 9, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -5418,7 +5418,7 @@
     },
     {
       "id": "echinus-south-9",
-      "label": "echinus south 9 \u00b7 neck rings and echinus",
+      "label": "echinus south 9, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -5559,7 +5559,7 @@
     },
     {
       "id": "shaft-south-10",
-      "label": "shaft south 10 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 10, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -5644,7 +5644,7 @@
     },
     {
       "id": "echinus-south-10",
-      "label": "echinus south 10 \u00b7 neck rings and echinus",
+      "label": "echinus south 10, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -5785,7 +5785,7 @@
     },
     {
       "id": "shaft-south-11",
-      "label": "shaft south 11 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 11, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -5870,7 +5870,7 @@
     },
     {
       "id": "echinus-south-11",
-      "label": "echinus south 11 \u00b7 neck rings and echinus",
+      "label": "echinus south 11, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -6011,7 +6011,7 @@
     },
     {
       "id": "shaft-south-12",
-      "label": "shaft south 12 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 12, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -6096,7 +6096,7 @@
     },
     {
       "id": "echinus-south-12",
-      "label": "echinus south 12 \u00b7 neck rings and echinus",
+      "label": "echinus south 12, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -6237,7 +6237,7 @@
     },
     {
       "id": "shaft-south-13",
-      "label": "shaft south 13 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 13, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -6322,7 +6322,7 @@
     },
     {
       "id": "echinus-south-13",
-      "label": "echinus south 13 \u00b7 neck rings and echinus",
+      "label": "echinus south 13, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -6463,7 +6463,7 @@
     },
     {
       "id": "shaft-south-14",
-      "label": "shaft south 14 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft south 14, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -6548,7 +6548,7 @@
     },
     {
       "id": "echinus-south-14",
-      "label": "echinus south 14 \u00b7 neck rings and echinus",
+      "label": "echinus south 14, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -6689,7 +6689,7 @@
     },
     {
       "id": "shaft-north-2",
-      "label": "shaft north 2 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 2, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -6774,7 +6774,7 @@
     },
     {
       "id": "echinus-north-2",
-      "label": "echinus north 2 \u00b7 neck rings and echinus",
+      "label": "echinus north 2, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -6915,7 +6915,7 @@
     },
     {
       "id": "shaft-north-3",
-      "label": "shaft north 3 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 3, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -7000,7 +7000,7 @@
     },
     {
       "id": "echinus-north-3",
-      "label": "echinus north 3 \u00b7 neck rings and echinus",
+      "label": "echinus north 3, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -7141,7 +7141,7 @@
     },
     {
       "id": "shaft-north-4",
-      "label": "shaft north 4 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 4, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -7226,7 +7226,7 @@
     },
     {
       "id": "echinus-north-4",
-      "label": "echinus north 4 \u00b7 neck rings and echinus",
+      "label": "echinus north 4, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -7367,7 +7367,7 @@
     },
     {
       "id": "shaft-north-5",
-      "label": "shaft north 5 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 5, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -7452,7 +7452,7 @@
     },
     {
       "id": "echinus-north-5",
-      "label": "echinus north 5 \u00b7 neck rings and echinus",
+      "label": "echinus north 5, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -7593,7 +7593,7 @@
     },
     {
       "id": "shaft-north-6",
-      "label": "shaft north 6 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 6, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -7678,7 +7678,7 @@
     },
     {
       "id": "echinus-north-6",
-      "label": "echinus north 6 \u00b7 neck rings and echinus",
+      "label": "echinus north 6, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -7819,7 +7819,7 @@
     },
     {
       "id": "shaft-north-7",
-      "label": "shaft north 7 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 7, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -7904,7 +7904,7 @@
     },
     {
       "id": "echinus-north-7",
-      "label": "echinus north 7 \u00b7 neck rings and echinus",
+      "label": "echinus north 7, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -8045,7 +8045,7 @@
     },
     {
       "id": "shaft-north-8",
-      "label": "shaft north 8 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 8, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -8130,7 +8130,7 @@
     },
     {
       "id": "echinus-north-8",
-      "label": "echinus north 8 \u00b7 neck rings and echinus",
+      "label": "echinus north 8, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -8271,7 +8271,7 @@
     },
     {
       "id": "shaft-north-9",
-      "label": "shaft north 9 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 9, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -8356,7 +8356,7 @@
     },
     {
       "id": "echinus-north-9",
-      "label": "echinus north 9 \u00b7 neck rings and echinus",
+      "label": "echinus north 9, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -8497,7 +8497,7 @@
     },
     {
       "id": "shaft-north-10",
-      "label": "shaft north 10 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 10, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -8582,7 +8582,7 @@
     },
     {
       "id": "echinus-north-10",
-      "label": "echinus north 10 \u00b7 neck rings and echinus",
+      "label": "echinus north 10, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -8723,7 +8723,7 @@
     },
     {
       "id": "shaft-north-11",
-      "label": "shaft north 11 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 11, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -8808,7 +8808,7 @@
     },
     {
       "id": "echinus-north-11",
-      "label": "echinus north 11 \u00b7 neck rings and echinus",
+      "label": "echinus north 11, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -8949,7 +8949,7 @@
     },
     {
       "id": "shaft-north-12",
-      "label": "shaft north 12 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 12, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -9034,7 +9034,7 @@
     },
     {
       "id": "echinus-north-12",
-      "label": "echinus north 12 \u00b7 neck rings and echinus",
+      "label": "echinus north 12, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -9175,7 +9175,7 @@
     },
     {
       "id": "shaft-north-13",
-      "label": "shaft north 13 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 13, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -9260,7 +9260,7 @@
     },
     {
       "id": "echinus-north-13",
-      "label": "echinus north 13 \u00b7 neck rings and echinus",
+      "label": "echinus north 13, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -9401,7 +9401,7 @@
     },
     {
       "id": "shaft-north-14",
-      "label": "shaft north 14 \u00b7 twenty concave channels, approximated taper",
+      "label": "shaft north 14, twenty concave channels, approximated taper",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -9486,7 +9486,7 @@
     },
     {
       "id": "echinus-north-14",
-      "label": "echinus north 14 \u00b7 neck rings and echinus",
+      "label": "echinus north 14, neck rings and echinus",
       "shape": {
         "type": "lathe",
         "profile": [
@@ -9744,7 +9744,7 @@
     },
     {
       "id": "architrave-west-4",
-      "label": "architrave west 4 \u00b7 approximate chipped outline",
+      "label": "architrave west 4, approximate chipped outline",
       "shape": {
         "type": "loft",
         "sections": [
@@ -9828,7 +9828,7 @@
     },
     {
       "id": "architrave-west-5",
-      "label": "architrave west 5 \u00b7 approximate chipped outline",
+      "label": "architrave west 5, approximate chipped outline",
       "shape": {
         "type": "loft",
         "sections": [
@@ -10107,7 +10107,7 @@
     },
     {
       "id": "architrave-south-1",
-      "label": "architrave south 1 \u00b7 approximate chipped outline",
+      "label": "architrave south 1, approximate chipped outline",
       "shape": {
         "type": "loft",
         "sections": [
@@ -10186,7 +10186,7 @@
     },
     {
       "id": "architrave-south-2",
-      "label": "architrave south 2 \u00b7 approximate chipped outline",
+      "label": "architrave south 2, approximate chipped outline",
       "shape": {
         "type": "loft",
         "sections": [
@@ -12579,7 +12579,7 @@
     },
     {
       "id": "cella-divider-access-disputed",
-      "label": "Traditional closed cross-wall \u00b7 debated, not measured",
+      "label": "Traditional closed cross-wall, debated, not measured",
       "shape": {
         "type": "box",
         "size": [
@@ -13940,7 +13940,7 @@
     },
     {
       "id": "frieze-west",
-      "label": "west frieze \u00b7 integral metopes and grooved triglyphs",
+      "label": "west frieze, integral metopes and grooved triglyphs",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -14364,7 +14364,7 @@
     },
     {
       "id": "frieze-east",
-      "label": "east frieze \u00b7 integral metopes and grooved triglyphs",
+      "label": "east frieze, integral metopes and grooved triglyphs",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -14788,7 +14788,7 @@
     },
     {
       "id": "frieze-south",
-      "label": "south frieze \u00b7 integral metopes and grooved triglyphs",
+      "label": "south frieze, integral metopes and grooved triglyphs",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -15334,7 +15334,7 @@
     },
     {
       "id": "frieze-north",
-      "label": "north frieze \u00b7 integral metopes and grooved triglyphs",
+      "label": "north frieze, integral metopes and grooved triglyphs",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -18835,7 +18835,7 @@
     },
     {
       "id": "course-west-1-4",
-      "label": "Connected middle course ledge \u00b7 approximate stone joints",
+      "label": "Connected middle course ledge, approximate stone joints",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -18900,7 +18900,7 @@
     },
     {
       "id": "course-west-1-5",
-      "label": "Connected middle course ledge \u00b7 approximate stone joints",
+      "label": "Connected middle course ledge, approximate stone joints",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -18965,7 +18965,7 @@
     },
     {
       "id": "course-west-1-6",
-      "label": "Connected middle course ledge \u00b7 approximate stone joints",
+      "label": "Connected middle course ledge, approximate stone joints",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -21435,7 +21435,7 @@
         ]
       },
       "id": "adyton-center-wall",
-      "label": "Alternative: central divider with two side accesses \u00b7 Andrikou Fig.7a",
+      "label": "Alternative: central divider with two side accesses, Andrikou Fig.7a",
       "role": "mass",
       "shape": {
         "anchor": "base",
@@ -21562,7 +21562,7 @@
     },
     {
       "id": "krepis-euthynteria",
-      "label": "reconstructed euthynteria base course \u00b7 east/flanks",
+      "label": "reconstructed euthynteria base course, east/flanks",
       "shape": {
         "type": "extrude",
         "profile": [
@@ -21628,7 +21628,7 @@
     },
     {
       "id": "architrave-taenia-west",
-      "label": "surviving architrave taenia & regulae \u00b7 west",
+      "label": "surviving architrave taenia & regulae, west",
       "shape": {
         "type": "extrude",
         "profile": [
@@ -21760,7 +21760,7 @@
     },
     {
       "id": "architrave-taenia-south",
-      "label": "surviving architrave taenia & regulae \u00b7 south",
+      "label": "surviving architrave taenia & regulae, south",
       "shape": {
         "type": "extrude",
         "profile": [
@@ -21881,7 +21881,7 @@
     },
     {
       "id": "architrave-joints-all",
-      "label": "surviving architrave block joints \u00b7 west & south",
+      "label": "surviving architrave block joints, west & south",
       "shape": {
         "type": "paths",
         "paths": [
@@ -22029,7 +22029,7 @@
     },
     {
       "id": "roof-overlap-south",
-      "label": "pan tile horizontal overlap courses \u00b7 south slope",
+      "label": "pan tile horizontal overlap courses, south slope",
       "shape": {
         "type": "extrude",
         "profile": [
@@ -22192,7 +22192,7 @@
     },
     {
       "id": "roof-overlap-north",
-      "label": "pan tile horizontal overlap courses \u00b7 north slope",
+      "label": "pan tile horizontal overlap courses, north slope",
       "shape": {
         "type": "extrude",
         "profile": [
@@ -22355,7 +22355,7 @@
     },
     {
       "id": "tympanum-west",
-      "label": "pediment tympanum \u00b7 west",
+      "label": "pediment tympanum, west",
       "shape": {
         "type": "extrude",
         "profile": [
@@ -22409,7 +22409,7 @@
     },
     {
       "id": "tympanum-east",
-      "label": "pediment tympanum \u00b7 east",
+      "label": "pediment tympanum, east",
       "shape": {
         "type": "extrude",
         "profile": [
@@ -22463,7 +22463,7 @@
     },
     {
       "id": "uncapped-crown-126",
-      "label": "shaft west 3 \u00b7 weathered continuous flute (126 deg)",
+      "label": "shaft west 3, weathered continuous flute (126 deg)",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -22537,7 +22537,7 @@
     },
     {
       "id": "uncapped-crown-144",
-      "label": "shaft west 3 \u00b7 weathered continuous flute (144 deg)",
+      "label": "shaft west 3, weathered continuous flute (144 deg)",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -22611,7 +22611,7 @@
     },
     {
       "id": "uncapped-crown-162",
-      "label": "shaft west 3 \u00b7 weathered continuous flute (162 deg)",
+      "label": "shaft west 3, weathered continuous flute (162 deg)",
       "shape": {
         "type": "extrude",
         "axis": "y",
@@ -22685,7 +22685,7 @@
     },
     {
       "id": "uncapped-fracture-crown",
-      "label": "shaft west 3 \u00b7 weathered fracture crown edge",
+      "label": "shaft west 3, weathered fracture crown edge",
       "shape": {
         "type": "paths",
         "paths": [
@@ -34341,20 +34341,20 @@
         2.5
       ],
       "part": "cella-divider-access-disputed",
-      "text": "Interior access debated \u00b7 H switches hypotheses"
+      "text": "Interior access debated, H switches hypotheses"
     }
   ],
   "history": {
     "periods": [
       {
         "id": "then",
-        "label": "THEN \u00b7 as built",
+        "label": "THEN, as built",
         "date": "c. 560\u2013540 BC",
         "kind": "then"
       },
       {
         "id": "now",
-        "label": "NOW \u00b7 surviving ruin",
+        "label": "NOW, surviving ruin",
         "date": "documented 2007\u20132018",
         "kind": "now"
       }
@@ -34379,7 +34379,7 @@
       {
         "confidence": "moderate",
         "id": "adyton",
-        "label": "Adyton with side accesses \u00b7 Andrikou proposal",
+        "label": "Adyton with side accesses, Andrikou proposal",
         "sources": [
           "andrikou-reconstruction"
         ],
@@ -34398,14 +34398,14 @@
     "views": [
       {
         "id": "then-west",
-        "label": "Then \u00b7 southwest",
+        "label": "Then, southwest",
         "yaw": 32,
         "pitch": 18,
         "distance": 1
       },
       {
         "id": "now-southwest",
-        "label": "Now \u00b7 southwest",
+        "label": "Now, southwest",
         "yaw": 41,
         "pitch": -7.5,
         "distance": 2.02,
@@ -34413,7 +34413,7 @@
       },
       {
         "id": "now-north",
-        "label": "Now \u00b7 north",
+        "label": "Now, north",
         "yaw": -136,
         "pitch": -7.5,
         "distance": 2.25,
@@ -34421,14 +34421,14 @@
       },
       {
         "id": "then-east",
-        "label": "Then \u00b7 entrance",
+        "label": "Then, entrance",
         "yaw": 165,
         "pitch": 12,
         "distance": 1
       },
       {
         "id": "then-plan",
-        "label": "Then \u00b7 roof & plan",
+        "label": "Then, roof & plan",
         "yaw": 20,
         "pitch": 73,
         "distance": 1
@@ -34443,7 +34443,7 @@
       },
       {
         "id": "interior",
-        "label": "Interior \u00b7 inferred",
+        "label": "Interior, inferred",
         "yaw": 6,
         "pitch": 8,
         "distance": 1.05,

@@ -2,7 +2,7 @@
 
 [![Patek Philippe 5320G, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/patek-philippe-5320g/)
 
-**fast · GPT-6.1 Sol**
+**fast, GPT-6.1 Sol**
 
 [Open the live construct](https://rtmandreyev.github.io/construct/examples/patek-philippe-5320g/): drag to orbit, R replays the assembly, L shows
 labels. The scene it was built from: [scene.json](scene.json).

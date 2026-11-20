@@ -317,7 +317,7 @@ class ExamplesGallery(unittest.TestCase):
                     self.assertTrue((dst / name).is_file(), (film["slug"], name))
                 page = (dst / "index.html").read_text(encoding="utf-8")
                 for text in (index, page):
-                    self.assertIn("masterpiece · DeepSeek V4.1 Flash", text)
+                    self.assertIn("masterpiece, DeepSeek V4.1 Flash", text)
                     self.assertNotIn("Music:", text)  # no music credit or track names
                 # the choice: the live construct (the default), or the film, both on the film's page
                 self.assertIn('href="films/%s/"' % film["slug"], index)

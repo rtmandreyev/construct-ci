@@ -2,7 +2,7 @@
 
 [![A child's toy xylophone, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/toy-xylophone/)
 
-**fast · DeepSeek V4.1 Flash**, made in Hermes in about nine minutes, self-reviewed.
+**fast, DeepSeek V4.1 Flash**, made in Hermes in about nine minutes, self-reviewed.
 
 [Open the live construct](https://rtmandreyev.github.io/construct/examples/toy-xylophone/): drag to orbit, P shows how each part is known, S shows it as a
 solid. The scene: [scene.json](scene.json); its finish: [scene.materials.json](scene.materials.json).

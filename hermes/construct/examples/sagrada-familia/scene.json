@@ -2,7 +2,7 @@
   "format": "construct-scene",
   "version": 2,
   "id": "sagrada-familia",
-  "title": "Sagrada Família · completed design",
+  "title": "Sagrada Família, completed design",
   "subject": {
     "category": "architecture",
     "accuracy": "approximate",
@@ -11036,21 +11036,21 @@
     "views": [
       {
         "id": "nativity",
-        "label": "Nativity · four towers / three portals",
+        "label": "Nativity, four towers / three portals",
         "yaw": 0,
         "pitch": 0,
         "distance": 0.97
       },
       {
         "id": "passion",
-        "label": "Passion · raking stone supports",
+        "label": "Passion, raking stone supports",
         "yaw": 180,
         "pitch": 9,
         "distance": 1.03
       },
       {
         "id": "glory",
-        "label": "Glory · intended completed design",
+        "label": "Glory, intended completed design",
         "yaw": -90,
         "pitch": 10,
         "distance": 1.02
