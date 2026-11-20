@@ -430,6 +430,19 @@ def _marks(root, row):
     return out
 
 
+def _board_making(root, name):
+    """Whether an evidence board of the project is being made now (a board job that has not ended, started in the
+    last half hour): the board view waits for it instead of offering to make another."""
+    import time as _t
+    jobs = Path(root) / "jobs"
+    for d in jobs.iterdir() if jobs.is_dir() else []:
+        rec = _read_json(d / "job.json", {})
+        if rec.get("kind") == "board" and rec.get("project") == name and not (d / "exit.json").is_file() \
+                and isinstance(rec.get("created"), (int, float)) and _t.time() - rec["created"] < 1800:
+            return True
+    return False
+
+
 def _check(folder):
     """The held-out check, as calibrate reported it (never the held-out file): a line and its numbers."""
     folder = Path(folder)
@@ -475,7 +488,8 @@ def history(root, name):
         raise NotFound("nothing made yet")
     scene = (row.get("newest") or {}).get("scene")
     out = {"project": name, "title": row["title"], "historical": row["historical"], "researched": row["researched"],
-           "history": row["history"], "board": row["board"], "check": None, "report": None}
+           "history": row["history"], "board": row["board"], "check": None, "report": None,
+           "board_making": not row["board"] and _board_making(root, name)}
     if row["historical"] and isinstance(scene, str):
         out["check"] = _check(home(scene))
         out["report"] = _report(root, name, scene)
@@ -595,13 +609,32 @@ def item(root, project, item_id):
             "data_url": "data:%s;base64,%s" % (mime, base64.b64encode(path.read_bytes()).decode("ascii"))}
 
 
-def examples(base=HERE):
+def examples(base=HERE, root=None):
+    """The constructs the plugin ships; with `root`, each with the user's own copies of it (newest first), so Open
+    opens yours instead of copying it again."""
     rows = _read_json(Path(base) / "examples" / "catalog.json", [])
     rows = [r for r in rows if isinstance(r, dict) and SLUG.match(str(r.get("name", "")))]
+    copies = _construct_copies(root) if root is not None else {}
     for r in rows:
         r["group"] = _example_group(r)
         r["original"] = r.get("category") == "fictional" or r.get("accuracy") == "original"
+        r["yours"] = copies.get(r["name"], [])
     return rows
+
+
+def _construct_copies(root):
+    """{shipped construct: [{project, created}]} from each project's project.json (origin example, from <name>)."""
+    out = {}
+    folder = Path(root) / "projects"
+    for d in folder.iterdir() if folder.is_dir() else []:
+        if not d.is_dir() or not SLUG.match(d.name):
+            continue
+        info = _read_json(d / "project.json", {})
+        if info.get("origin") == "example" and isinstance(info.get("from"), str):
+            out.setdefault(info["from"], []).append({"project": d.name, "created": info.get("created")})
+    for v in out.values():
+        v.sort(key=lambda x: str(x.get("created") or ""), reverse=True)
+    return out
 
 
 def example_thumb(name, base=HERE):
@@ -1061,7 +1094,7 @@ if APIRouter is not None:
 
     @router.get("/examples")
     def get_examples():
-        return {"examples": examples()}
+        return {"examples": examples(root=data_dir())}
 
     @router.get("/example-thumb")
     def get_example_thumb(name: str):

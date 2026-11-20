@@ -538,6 +538,38 @@ class Plugin(unittest.TestCase):
         js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
         self.assertIn("Array.isArray(e.periods) && e.periods.length > 1", js)
 
+    def test_a_shipped_then_and_now_opens_with_its_board_and_opens_yours_after(self):
+        """Owner: opening the shipped Parthenon made a second copy, with no evidence board. Open makes the board with
+        the build (from the files the example brings) and both are published even with no page following them;
+        Open again opens yours; only Another copy (open-example <name> new) copies again."""
+        handle, wt, jobs = self.mod.commands.handle, self.mod.world_tools, self.mod.jobs
+        out = handle("open-example apollo-at-corinth-then-and-now new")
+        m = re.match(r"^Opened apollo-at-corinth-then-and-now as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)\. "
+                     r"Making its evidence board \(board job ([0-9a-f]{12})\)\.$", out)
+        self.assertTrue(m, out)
+        mine, build, job, board_job = m.groups()
+        jobs.wait(job, 900)
+        jobs.wait(board_job, 900)
+        self.assertRegex(handle("settle"), r"^Settled \d+")      # both published, though nothing followed them
+        h = self.api.history(self.data, mine)
+        self.assertTrue(h["board"] and not h["board"]["stale"], h)
+        self.assertFalse(h["board_making"])
+        self.assertEqual(h["check"]["line"], "No independent check")
+        n = len(wt.copies_of_construct("apollo-at-corinth-then-and-now"))
+        self.assertEqual(handle("open-example apollo-at-corinth-then-and-now"), "Yours already: %s (shown)." % mine)
+        self.assertEqual(len(wt.copies_of_construct("apollo-at-corinth-then-and-now")), n)   # no new copy, no new board
+        rows = {r["name"]: r for r in self.api.examples(self.pkg, root=self.data)}
+        self.assertEqual(rows["apollo-at-corinth-then-and-now"]["yours"][0]["project"], mine)
+        self.assertEqual(self.api.examples(self.pkg)[0]["yours"], [])
+        # a plain shipped construct: no board, and Open twice is one copy
+        first = re.match(r"^Opened state-bench as (\S+)\.", handle("open-example state-bench new"))
+        self.assertTrue(first)
+        self.assertNotIn("evidence board", handle("open-example state-bench"))
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        for needle in ("'construct open-example ' + e.name + (again ? ' new' : '')", "'Open yours'", "'Make board'",
+                       "h && h.board_making", "'construct settle'"):
+            self.assertIn(needle, js)
+
     def test_two_packs_in_the_same_second_never_share_a_name(self):
         """The default pack name in Hermes: two packs of one world started in the same second (or the same
         microsecond, the first still being written) each get their own file, and a pack on disk is never reused."""
@@ -1143,7 +1175,7 @@ class Plugin(unittest.TestCase):
         if render.find_browser() and not os.environ.get("HOLOGRAM_SKIP_CAPTURE"):
             self.assertRegex(handle('still %s %s {"target": [0, 1, 0], "yaw": 20, "pitch": 15, "dist": 9}' % (sw, build)), r"\(file .+\.png\)")
         # a shipped construct opened as the user's own from the Start from page, with no model turn
-        out = handle("open-example braun-sk4-knob")
+        out = handle("open-example braun-sk4-knob new")   # a new copy, whatever copies other tests made
         self.assertRegex(out, r"^Opened braun-sk4-knob as \S+\. Building \(build \S+, job [0-9a-f]{12}\)\.")
         self.assertIn("could not", handle("open-example nowhere"))
         # a construct placed in a world under another folder name is still kept with that world (its scene's id)

@@ -19,7 +19,9 @@
     /construct duplicate <world> <placement>   another beside it (the card's Duplicate)
     /construct finish <project> <change>   a colour and finish chosen on the card (its Finish mode)
     /construct undo <project>     the world (or a construct's colours) as it was before its last change
-    /construct open-example <name>         a shipped construct as your own, built (the Start from page's Open)
+    /construct open-example <name> [new]   a shipped construct as your own, built (the Start from page's Open):
+                                  your copy if you have one, a new copy only when you have none or say new; a
+                                  then-and-now's evidence board is made with it
     /construct thumbs [n]         stills for tiles that have none
     /construct export <project> glb|godot  an export without a model turn (the card's Export)
     /construct still <project> <build> <camera>   a picture from where the camera is (the card's Picture)
@@ -311,13 +313,13 @@ def handle(raw_args="", event=None, inject=None, **kwargs):
         if verb == "open-example":   # the Start from page's Open: a shipped construct as the user's own, no model turn
             if len(words) < 2:
                 return "Which construct? /construct open-example <name> (/construct examples lists them)"
-            from . import tools
-            r = json.loads(tools.start({"example": words[1].lower()}))
-            if r.get("error"):
-                return "Construct could not open it: %s" % r["error"]
-            folder = runtime.project_dir(r["project"])
-            build, job_id = world_tools._rebuild_later(r["project"], folder, Path(r["scene"]))
-            return "Opened %s as %s. Building (build %s, job %s)." % (words[1].lower(), r["project"], build, job_id)
+            r = world_tools.open_shipped_construct(words[1].lower(), new=len(words) > 2 and words[2].lower() == "new")
+            board = " Making its evidence board (board job %s)." % r["board_job"] if r.get("board_job") else ""
+            if r["yours"] and not r["job_id"]:
+                return "Yours already: %s (shown).%s" % (r["project"], board)
+            if r["yours"]:
+                return "Building yours: %s (build %s, job %s).%s" % (r["project"], r["build"], r["job_id"], board)
+            return "Opened %s as %s. Building (build %s, job %s).%s" % (words[1].lower(), r["project"], r["build"], r["job_id"], board)
         if verb == "finish":   # the card's Finish: a colour and a finish for a part (or a pattern), no model turn
             parts = str(raw_args or "").strip().split(None, 2)
             if len(parts) < 3:

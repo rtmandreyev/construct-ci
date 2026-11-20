@@ -5792,11 +5792,28 @@ function BoardCard({ project, build, title, sessionId, height, loaderUrl, wide }
   useEffect(() => {
     let live = true
     if (shown) return undefined
-    rest('/history?' + query({ project })).then(h => {
-      if (!live) return
-      if (h && h.board && BUILD_ID.test(String(h.board.build))) setShown(h.board.build)
-      else setNone(true)
-    }, err => live && setError(errorText(err)))
+    const look = async () => {   // a board being made (with Open, or by an earlier Make) is waited for, never made twice
+      let waited = false
+      for (let i = 0; i < 400 && live; i++) {
+        let h = null
+        try { h = await rest('/history?' + query({ project })) } catch (err) { if (live) setError(errorText(err)); return }
+        if (!live) return
+        if (h && h.board && BUILD_ID.test(String(h.board.build))) { setMaking(''); setShown(h.board.build); return }
+        if (!(h && h.board_making)) {
+          if (i === 0 || waited) {   // one that ended unfollowed is published first (settle), then looked for again
+            await runCommand(sessionId, 'construct settle').catch(() => '')
+            const again = await rest('/history?' + query({ project })).catch(() => null)
+            if (live && again && again.board && BUILD_ID.test(String(again.board.build))) { setMaking(''); setShown(again.board.build); return }
+          }
+          setMaking(''); setNone(true); return
+        }
+        setNone(true)
+        waited = true
+        setMaking('Making its evidence board from the files it brought: a minute or two with photographs…')
+        await sleep(3000)
+      }
+    }
+    look()
     return () => { live = false }
   }, [project, shown])
   const make = async () => {
@@ -6179,7 +6196,9 @@ function Projects({ focus }) {
         : [jsx(Button, { icon: r.favourite ? 'star-full' : 'star-empty', active: r.favourite, title: r.favourite ? 'Unstar' : 'Star: favourites come first',
             onClick: () => tidy(r.project, r.favourite ? 'unfavourite' : 'favourite') }, 'f'),
           jsx(Button, { icon: 'info', title: 'How it was made', onClick: () => { setStartView('made'); setOpen(r.project) } }, 'i'),
-          r.historical || r.researched ? jsx(Button, { label: 'Board', icon: 'checklist', title: 'Its evidence board: the sources, figures and how each part is known',
+          r.historical || r.researched ? jsx(Button, { label: r.board ? 'Board' : 'Make board', icon: 'checklist',
+            title: r.board ? 'Its evidence board: the sources, figures and how each part is known' + (r.board.stale ? ' (older than the construct)' : '')
+              : 'No evidence board yet: open it to make one from the files the construct has',
             onClick: () => { setStartView('board'); setOpen(r.project) } }, 'b') : null,
           jsx(MoreMenu, { key: 'm', row: r, groups: allGroups, onRename: () => setRenaming({ project: r.project, verb: 'rename' }),
             onNewGroup: () => setRenaming({ project: r.project, verb: 'group' }), onDelete: () => setDeleting(r.project), tidy })],
@@ -6260,14 +6279,18 @@ function Examples({ onOpen, groups }) {
   }, [])
   if (error) return jsx('div', { style: S.text, children: error })
   if (!rows) return jsx('div', { style: S.meta, children: 'Loading…' })
-  const openShipped = async e => {
+  const openShipped = async (e, again) => {
     if (busyRef.current) return
     busyRef.current = true
-    setOpening({ name: e.name, note: 'Making it yours and building it…' })
+    const board = Array.isArray(e.periods) && e.periods.length > 1
+    setOpening({ name: e.name, note: (again ? 'Making another copy' : 'Opening it') + (board ? ', its evidence board with it…' : '…') })
     try {
-      const out = await runCommand(null, 'construct open-example ' + e.name)
-      const m = /^Opened \S+ as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)/.exec(out)
+      const out = await runCommand(null, 'construct open-example ' + e.name + (again ? ' new' : ''))
+      const yours = /^Yours already: (\S+)/.exec(out)
+      if (yours) { setOpening(null); if (onOpen) onOpen(yours[1]); return }   // yours, shown: open it
+      const m = /^(?:Building yours: (\S+)|Opened \S+ as (\S+)\. Building) \(build (\S+), job ([0-9a-f]{12})\)/.exec(out)
       if (!m) throw new Error(out.slice(0, 200) || 'it could not be opened')
+      m.splice(1, 2, m[1] || m[2])   // [, project, build, job]
       for (let i = 0; i < 120; i++) {   // its first build, then its page
         try {
           await rest('/card?' + query({ project: m[1], build: m[2] }))
@@ -6289,7 +6312,7 @@ function Examples({ onOpen, groups }) {
   const addTo = async (e, group) => {   // made yours with no chat, then put in the group
     setOpening({ name: e.name, note: 'Making it yours, in ' + group + '…' })
     try {
-      const out = await runCommand(null, 'construct open-example ' + e.name)
+      const out = await runCommand(null, 'construct open-example ' + e.name + ' new')   // a copy of its own, in the group
       const m = /^Opened \S+ as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)/.exec(out)
       if (!m) throw new Error(out.slice(0, 200) || 'it could not be opened')
       await runCommand(null, 'construct group ' + m[1] + ' ' + group)
@@ -6320,8 +6343,11 @@ function Examples({ onOpen, groups }) {
         image: jsx(Img, { load: e.has_thumb ? () => rest('/example-thumb?' + query({ name: e.name })) : null, deps: [e.name] }),
         lines: [plural(e.parts || 0, 'part') + (e.original ? ', original design' : '') + (e.made ? ', ' + str(e.made, 60) : ''),
           opening && opening.name === e.name ? opening.note : str(e.use, 120) || str(e.line, 170)],
-        actions: [jsx(Button, { label: 'Open', icon: 'eye', disabled: !!opening, title: 'Make it yours and look at it here: no chat, no model',
+        actions: [jsx(Button, { label: e.yours && e.yours.length ? 'Open yours' : 'Open', icon: 'eye', disabled: !!opening,
+          title: e.yours && e.yours.length ? 'Your copy of it, here: no chat, no model' : 'Make it yours and look at it here: no chat, no model',
           onClick: () => openShipped(e) }, 'o'),
+          e.yours && e.yours.length ? jsx(Button, { label: 'Another copy', icon: 'copy', disabled: !!opening, title: 'A new copy of the shipped construct, beside yours',
+            onClick: () => openShipped(e, true) }, 'n') : null,
           groups ? jsx(ExampleMenu, { key: 'g', e, groups, busy: !!opening, onAdd: addTo }) : null,
           jsx(Button, { label: 'Explain', icon: 'comment', title: 'Explain it in a chat', onClick: () => start(e, 'show') }, 's')]
       }, e.name)) })] }, k))]

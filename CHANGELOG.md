@@ -298,7 +298,10 @@ questions, the reported check, the reasons for known defects and the openly lice
 credits (never the dossier's texts or the held-out material). Both are on the Constructs page's "start from" list,
 marked Then & Now; Open copies one in, board inputs included, with no model turn. The walkthrough, on the command
 line and in Hermes: [docs/NEW-IN-1.4.md](docs/NEW-IN-1.4.md). Hermes's Check says "No independent check" with the
-reason when a construct's check holds only consistency comparisons.
+reason when a construct's check holds only consistency comparisons. Open on a shipped then-and-now makes its evidence
+board with the build, so its view opens with its board (a board being made is waited for, never made twice, and
+published even when no page followed it); Open on any shipped construct you already have opens yours, with
+Another copy beside it; a tile's board button reads "Make board" until there is one.
 
 **The evidence board, as the owner found it in Hermes.**
 

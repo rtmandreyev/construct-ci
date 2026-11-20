@@ -646,23 +646,93 @@ def _shown(slug):
     return False
 
 
+# what each kind of job the pages start must say to be published: what it made, and where
+SETTLE = {"build": ("slug", "build", "out", "scene"), "board": ("slug", "build", "scene", "page"),
+          "explain": ("slug", "scene", "out")}
+
+
 def settle(projects=None, limit=60):
-    """Publish the builds that ended while no page was following them (a page closed, or a second click started
-    another): each ended build job's finisher runs once. Returns the projects published or checked."""
+    """Publish what ended while no page was following it (a page closed, a second click started another, a board
+    made with Open): each ended build, board or report job's finisher runs once. Returns the projects published or
+    checked."""
     from . import jobs
     done = []
     for j in jobs.recent(limit):
-        if j["kind"] != "build" or j["state"] == "running" or (projects is not None and j.get("project") not in projects):
+        need = SETTLE.get(j["kind"])
+        if not need or j["state"] == "running" or (projects is not None and j.get("project") not in projects):
             continue
-        try:   # only a build the page can publish: one that says what it built and where (older or foreign records
+        try:   # only what the page can publish: a job that says what it made and where (older or foreign records
             f = jobs.record(j["job_id"]).get("finish") or {}   # may not); one bad record never stops the rest
-            if not all(isinstance(f.get(k), str) and f[k] for k in ("slug", "build", "out", "scene")):
+            if not all(isinstance(f.get(k), str) and f[k] for k in need):
                 continue
             jobs.status(j["job_id"])
             done.append(j.get("project"))
         except Exception:
             continue
     return done
+
+
+def copies_of_construct(name):
+    """The user's own copies of a shipped construct (project.json: origin example, from <name>), newest first."""
+    out = []
+    root = runtime.projects_root()
+    for folder in root.iterdir() if root.is_dir() else []:
+        info = runtime.read_project(folder) if (folder / "project.json").is_file() else {}
+        if info.get("origin") == "example" and info.get("from") == name:
+            out.append((str(info.get("created") or ""), folder.name, folder))
+    return [(slug, folder) for _, slug, folder in sorted(out, reverse=True)]
+
+
+def _has_board(slug):
+    folder = runtime.shown_root() / slug
+    for b in folder.iterdir() if folder.is_dir() else []:
+        try:
+            if b.is_dir() and runtime.BUILD.match(b.name) and \
+                    json.loads((b / "card.json").read_text(encoding="utf-8")).get("kind") == "board":
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def _board_running(slug):
+    from . import jobs
+    return next((j["job_id"] for j in jobs.recent(60) if j["kind"] == "board" and j["state"] == "running"
+                 and j.get("project") == slug), None)
+
+
+def open_shipped_construct(name, new=False):
+    """A shipped construct opened from the Constructs page with no model turn. The user's own copy when there is one
+    (the newest: shown, still building, or built again); a new copy only when there is none, or with `new`. A
+    construct that brings what an evidence board reads (a then-and-now) gets its board made as part of Open, so
+    every copy has its board when its view opens."""
+    from . import jobs, tools
+    if name not in runtime.examples():
+        raise ConstructError("no shipped construct %r" % name)
+    out = {"yours": False, "build": None, "job_id": None, "board_job": None}
+    mine = [] if new else copies_of_construct(name)
+    if mine:
+        settle({slug for slug, _ in mine})
+        slug, folder = mine[0]
+        out.update(project=slug, yours=True)
+        if not _shown(slug):
+            running = next((j for j in jobs.recent(60) if j["kind"] == "build" and j["state"] == "running"
+                            and j.get("project") == slug), None)
+            if running:
+                out.update(build=jobs.record(running["job_id"])["finish"].get("build"), job_id=running["job_id"])
+            else:
+                info = runtime.read_project(folder)
+                out["build"], out["job_id"] = _rebuild_later(slug, folder, folder / (info.get("scene") or "scene.json"))
+    else:
+        r = json.loads(tools.start({"example": name}))
+        if r.get("error"):
+            raise ConstructError(r["error"])
+        slug, folder = r["project"], runtime.project_dir(r["project"])
+        out["project"] = slug
+        out["build"], out["job_id"] = _rebuild_later(slug, folder, Path(r["scene"]))
+    if runtime.examples()[name].get("evidence") and not _has_board(slug):   # a then-and-now: its board too
+        out["board_job"] = _board_running(slug) or tools.board_later(slug)[1]
+    return out
 
 
 def open_example(name, new=False):

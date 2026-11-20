@@ -154,6 +154,15 @@ class ProjectActions(Data):
         self.assertTrue(h["board"]["stale"])
         self.assertTrue(self.api.board(self.root, "temple")["stale"])
 
+    def test_a_board_being_made_is_said_so(self):
+        import time as _t
+        folder, scene = self.project("temple", temple(), measure=MEASURE)
+        write(self.root / "jobs" / "abcdef012345" / "job.json", {"id": "abcdef012345", "kind": "board", "project": "temple",
+                                                                 "created": _t.time()})
+        self.assertTrue(self.api.history(self.root, "temple")["board_making"])
+        write(self.root / "jobs" / "abcdef012345" / "exit.json", {"code": 0})   # ended: no longer being made
+        self.assertFalse(self.api.history(self.root, "temple")["board_making"])
+
     def test_no_board_yet_and_a_construct_build_is_not_a_board(self):
         self.project("temple", temple(), measure=MEASURE)
         with self.assertRaises(self.api.NotFound):
