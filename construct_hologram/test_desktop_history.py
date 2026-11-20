@@ -322,6 +322,22 @@ class Commands(unittest.TestCase):
             self.assertIn(verb, text)
         self.assertNotIn("@router.post", API.read_text(encoding="utf-8"))   # the backend never writes
 
+    def test_the_usage_turn_on_shows_its_progress_at_once_and_counts_one_click(self):
+        """Owner: the turn-on "initially did nothing so I clicked it twice"; and new, cached and output must say
+        they are tokens, in the panel and in the metrics table."""
+        js = (HERE.parent / "hosts" / "hermes" / "construct" / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        start = js.index("function TurnOn(")
+        turn_on = js[start:js.index("function MadeView(", start)]
+        self.assertIn("if (once.current) return", turn_on)                   # a second click changes nothing
+        self.assertIn("setBusy('Turning on usage reading for '", turn_on)     # at once, before the gateway answers
+        self.assertIn("jsx(BusyBar, {})", turn_on)
+        self.assertIn("scrollIntoView", turn_on)                               # the question is brought into view
+        self.assertIn("children: 'Tokens' }", js)
+        for label in ("'New input'", "'Cached input'", "['new', 'New input tokens']", "['cached', 'Cached input tokens']",
+                      "['output', 'Output tokens']"):
+            self.assertIn(label, js)
+        self.assertNotIn("label: 'New', value", js)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -284,6 +284,10 @@ to `repeat`, that `at` is the first copy, with an example.
   of a near-blank panel. The evidence board is a button on every researched construct's tile, a link from How it
   was made, and where the Historical filter opens each construct. Every nested view has a trail back (Constructs,
   the project, what is open in it), and the page's tabs stay in view.
+- **How it was made, usage.** Turning usage reading on shows what it is doing at once (turning on, then reading the
+  records) and takes one click however many arrive; the question is brought into view. Token counts say they are
+  tokens: the panel groups them under Tokens (new input, cached input, output, reasoning, cache writes) apart from
+  Calls, and the metrics table's columns read "New input tokens", "Cached input tokens", "Output tokens".
 - **Records.** metrics.json records the Construct version that wrote it (and the first); build cards in Hermes
   record theirs. The usage readers keep model calls (Hermes's `api_call_count`, Claude Code's responses), tool
   names (Hermes's `tool_name`, Claude Code, Codex, Antigravity) and Hermes's parent sessions.

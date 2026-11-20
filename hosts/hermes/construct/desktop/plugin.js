@@ -353,12 +353,17 @@ function ModelUse({ host, row }) {
       jsx('div', { style: { fontSize: 12, color: 'var(--ui-text-secondary)' }, children: ROLE(row.role) }),
       jsx('div', { style: S.grow }),
       jsx('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' }, children: plural(row.sessions, 'session') })] }),
-    jsx('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '10px 14px' }, children: [
-      jsx(Stat, { label: 'New', value: count(row.new) }, 'n'), jsx(Stat, { label: 'Cached', value: count(row.cached) }, 'c'),
-      jsx(Stat, { label: 'Output', value: count(row.output) }, 'o'), jsx(Stat, { label: 'Reasoning', value: count(row.reasoning) }, 'r'),
-      jsx(Stat, { label: 'Cache writes', value: count(row.cache_write) }, 'w'),
+    jsx('div', { style: Object.assign({}, LABEL, { fontSize: 10, margin: '2px 0 6px' }), children: 'Tokens' }),
+    jsx('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '10px 14px' }, children: [
+      jsx(Stat, { label: 'New input', value: count(row.new), title: 'Input tokens not read from the cache' }, 'n'),
+      jsx(Stat, { label: 'Cached input', value: count(row.cached), title: 'Input tokens read from the cache' }, 'c'),
+      jsx(Stat, { label: 'Output', value: count(row.output), title: 'Output tokens' }, 'o'),
+      jsx(Stat, { label: 'Reasoning', value: count(row.reasoning), title: 'Reasoning tokens' }, 'r'),
+      jsx(Stat, { label: 'Cache writes', value: count(row.cache_write), title: 'Input tokens written to the cache' }, 'w'),
       jsx(Stat, { label: 'Cache hits', value: typeof row.cache_hit === 'number' ? Math.round(row.cache_hit * 100) + '%' : null,
-        title: 'Cached input as a share of all input' }, 'h'),
+        title: 'Cached input tokens as a share of all input tokens' }, 'h')] }),
+    jsx('div', { style: Object.assign({}, LABEL, { fontSize: 10, margin: '12px 0 6px' }), children: 'Calls' }),
+    jsx('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '10px 14px' }, children: [
       jsx(Stat, { label: 'API calls', value: count(row.api_calls), title: row.api_calls_missing ? row.api_calls_missing + ' session(s) without a count' : 'Model calls the host counted' }, 'a'),
       jsx(Stat, { label: 'Tool calls', value: count(row.tool_calls) }, 't'),
       host === 'hermes' ? jsx(Stat, { label: 'Subagents', value: count(row.subagents), title: 'Sessions this one started (Hermes records the parent)' }, 's') : null] }),
@@ -380,16 +385,24 @@ function HostUse({ block }) {
 // usage reading is off for a host: what it would read, and the user's own yes behind a plain question
 function TurnOn({ off, onDone }) {
   const [asking, setAsking] = useState(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('')       // what is happening now, shown at once: turning on, then reading
   const [error, setError] = useState('')
-  const allow = async host => {
-    setBusy(true)
+  const once = useRef(false)                 // one turn-on, however many clicks arrive
+  const ask = useRef(null)
+  useEffect(() => {   // the question opens below the fold of a long panel: brought into view
+    if (asking && ask.current && typeof ask.current.scrollIntoView === 'function') ask.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [asking])
+  const allow = async (host, name) => {
+    if (once.current) return
+    once.current = true
+    setError('')
+    setBusy('Turning on usage reading for ' + name + '…')
     try {
       const out = await runCommand(null, 'construct usage on ' + host)
       if (!/may now read/.test(out)) throw new Error(out.slice(0, 200))
-      setAsking(null)
-      onDone()
-    } catch (err) { setError(errorText(err)) } finally { setBusy(false) }
+      setBusy('Reading ' + name + '\'s records for this project: a large history takes a few seconds…')
+      onDone()   // the panel reads again; this stays until the numbers replace it
+    } catch (err) { setError(errorText(err)); setBusy(''); once.current = false }
   }
   return jsxs('div', { children: [
     ...off.map(o => jsxs('div', { style: { padding: '8px 0', borderTop: '1px solid var(--ui-stroke-secondary)' }, children: [
@@ -397,16 +410,18 @@ function TurnOn({ off, onDone }) {
         jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: o.name }),
         jsx('div', { style: { fontSize: 12, color: 'var(--ui-text-secondary)' }, children: 'Usage reading is off' }),
         jsx('div', { style: S.grow }),
-        asking === o.host ? null : jsx(Button, { label: 'Turn on for ' + o.name, icon: 'unlock', onClick: () => setAsking(o.host) })] }),
+        asking === o.host ? null : jsx(Button, { label: 'Turn on for ' + o.name, icon: 'unlock', disabled: !!busy, onClick: () => setAsking(o.host) })] }),
       jsx('div', { style: Object.assign({}, S.text, { marginTop: 6 }), children: 'With your yes, Construct reads ' + o.would_read + '.' }),
-      asking === o.host ? jsxs('div', { role: 'alertdialog', 'aria-label': 'Allow Construct to read ' + o.name + '\'s usage records',
+      asking === o.host ? jsxs('div', { ref: ask, role: 'alertdialog', 'aria-label': 'Allow Construct to read ' + o.name + '\'s usage records',
         style: { marginTop: 10, padding: 12, borderRadius: 8, border: '1px solid var(--ui-accent, var(--ui-stroke-secondary))' }, children: [
           jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)', marginBottom: 6 }, children: 'Allow Construct to read ' + o.name + '\'s usage records?' }),
           jsx('div', { style: Object.assign({}, S.text, { whiteSpace: 'pre-wrap' }), children: o.ask.replace(/\s*Say yes for any of them[\s\S]*$/, '') }),
           jsx('div', { style: Object.assign({}, S.text, { marginTop: 6 }), children: 'This applies to every project, and you can turn it off again with /construct usage off ' + o.host + '.' }),
-          jsxs('div', { style: { display: 'flex', gap: 8, marginTop: 10 }, children: [
-            jsx(Button, { label: 'Allow', icon: 'check', active: true, disabled: busy, onClick: () => allow(o.host) }),
-            jsx(Button, { label: 'Not now', icon: 'close', disabled: busy, onClick: () => setAsking(null) })] }),
+          busy ? jsxs('div', { role: 'status', 'aria-live': 'polite', style: { display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }, children: [
+              jsx('div', { style: { fontSize: 12.5, color: 'var(--ui-text-primary)' }, children: busy }), jsx(BusyBar, {})] })
+            : jsxs('div', { style: { display: 'flex', gap: 8, marginTop: 10 }, children: [
+              jsx(Button, { label: 'Allow', icon: 'check', active: true, onClick: () => allow(o.host, o.name) }),
+              jsx(Button, { label: 'Not now', icon: 'close', onClick: () => setAsking(null) })] }),
           error ? jsx('div', { style: Object.assign({}, S.meta, { marginTop: 6, whiteSpace: 'normal' }), children: error }) : null] }) : null] }, o.host))] })
 }
 
@@ -456,7 +471,7 @@ function MetricsPanel({ project, onBoard }) {
 }
 
 const METRIC_COLS = [['title', 'Construct'], ['rounds', 'Rounds'], ['active_seconds', 'Active'], ['critic_seconds', 'Critic'],
-  ['new', 'New'], ['cached', 'Cached'], ['output', 'Output'], ['tool_calls', 'Tool calls']]
+  ['new', 'New input tokens'], ['cached', 'Cached input tokens'], ['output', 'Output tokens'], ['tool_calls', 'Tool calls']]
 
 function tokens(n) {
   n = Number(n) || 0
