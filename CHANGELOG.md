@@ -303,6 +303,12 @@ board with the build, so its view opens with its board (a board being made is wa
 published even when no page followed it); Open on any shipped construct you already have opens yours, with
 Another copy beside it; a tile's board button reads "Make board" until there is one.
 
+**The construct page's panels keep apart.** With provenance on, the legend was drawn over the then-and-now panel
+(periods, Ghosts, Fit period, Order, the hypotheses and the grade) in a card in Hermes, and a construct made in
+rounds pushed the panel off a small frame. Whatever the frame and wherever a host's card puts the legend, the page
+now places it below the panel when they share a side, gives it the height that is left (it scrolls), keeps the
+caption to its left, and starts the panel under the round list only while that list shows (shortened to fit).
+
 **The evidence board, as the owner found it in Hermes.**
 
 - The drawing has its own area: the title block and the date bar sit in a band below it, never on it; a narrow

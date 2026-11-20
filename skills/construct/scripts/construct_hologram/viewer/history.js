@@ -280,7 +280,50 @@
     box.appendChild(top); box.appendChild(step); if (hyps.length) box.appendChild(hyBar); box.appendChild(gradeBar); box.appendChild(detail);
     stage.appendChild(box);
     const rounds = stage.querySelector(".rounds");   // a construct made in rounds keeps its round list above
-    if (rounds) box.style.top = (rounds.getBoundingClientRect().bottom + 12) + "px";
+    // the provenance legend and this panel never share a place: wherever the page (or a host's card) puts the
+    // legend, it is kept below the panel's foot when they are on the same side, its height what is left (it scrolls)
+    const place = () => {
+      // under the round list while it shows (shortened so both fit), at the top when it does not (provenance mode,
+      // a host's card): the panel always starts in view
+      if (rounds) {
+        rounds.style.removeProperty("max-height");
+        const shown = getComputedStyle(rounds).display !== "none" && rounds.getBoundingClientRect().height > 0;
+        if (shown) {
+          const st0 = stage.getBoundingClientRect(), room = st0.height - box.getBoundingClientRect().height - 50;
+          rounds.style.setProperty("max-height", Math.max(48, room) + "px");
+          rounds.style.overflowY = "auto";
+          box.style.top = (rounds.getBoundingClientRect().bottom - st0.top + 12) + "px";
+        } else {
+          box.style.top = "";
+        }
+      }
+      const legend = stage.querySelector(".legend");
+      if (!legend) return;
+      ["top", "max-height", "overflow-y"].forEach((k) => legend.style.removeProperty(k));
+      const cap0 = stage.querySelector(".caption"); if (cap0) cap0.style.removeProperty("max-width");
+      if (!document.body.classList.contains("provenance") || getComputedStyle(box).display === "none") return;
+      const st = stage.getBoundingClientRect(), b = box.getBoundingClientRect(), l = legend.getBoundingClientRect();
+      if (!l.height || l.right < b.left || l.left > b.right) return;   // on the other side: nothing to share
+      const below = b.bottom - st.top + 10, cs = getComputedStyle(legend);
+      if (cs.bottom === "auto" || parseFloat(cs.top) < below) {   // anchored at the top: moved under the panel
+        legend.style.setProperty("top", below + "px", "important");
+        legend.style.setProperty("max-height", Math.max(60, st.height - below - 14) + "px", "important");
+      } else {   // anchored at the foot: it may rise no higher than the panel's foot
+        legend.style.setProperty("max-height", Math.max(60, st.bottom - parseFloat(cs.bottom || 0) - b.bottom - 10) + "px", "important");
+      }
+      legend.style.setProperty("overflow-y", "auto", "important");
+      // the caption at the foot keeps to the left of the legend (its long lines wrap rather than run under it)
+      const cap = stage.querySelector(".caption"), lr = legend.getBoundingClientRect();
+      if (cap && lr.height) {
+        const cr = cap.getBoundingClientRect();
+        if (cr.right > lr.left - 12 && cr.bottom > lr.top) cap.style.setProperty("max-width", Math.max(160, lr.left - cr.left - 16) + "px", "important");
+      }
+    };
+    const later = () => requestAnimationFrame(place);
+    window.addEventListener("resize", later);
+    new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    if (typeof ResizeObserver === "function") new ResizeObserver(later).observe(box);
+    later();
 
     const pButtons = periods.map((p) => {
       const label = String(p.label || p.id), dated = p.date && p.kind !== "now" && !label.includes(p.date);

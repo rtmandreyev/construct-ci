@@ -415,6 +415,47 @@ class Page(unittest.TestCase):
         self.assertIn("ivec2((i % 640) * 2, i / 640)", js)
 
 
+class PanelsApart(unittest.TestCase):
+    """Owner (the Parthenon in Hermes): the provenance legend was drawn over the then-and-now panel. With provenance
+    on, the panel, the legend and the caption each keep their own place, in a small card and a large page, with the
+    Hermes card's own CSS (the loader's) or without."""
+
+    def test_the_legend_never_covers_the_then_and_now_panel(self):
+        from construct_hologram import render
+        if not render.find_browser():
+            self.skipTest("no browser")
+        import re as _re
+        loader = (HERE.parent / "hosts" / "hermes" / "construct" / "templates" / "loader.html").read_text(encoding="utf-8")
+        raw = _re.search(r'var CARD_CSS = "(.*?)";\n', loader, _re.S).group(1)
+        card = "".join(_re.findall(r'"((?:[^"\\]|\\.)*)"', '"' + raw + '"'))
+        html, _ = render.build_html(scene.compile_scene(ruin()))
+        with tempfile.TemporaryDirectory() as t:
+            page = Path(t) / "construct.html"
+            page.write_text(html, encoding="utf-8")
+            for w, h in ((760, 420), (1280, 800)):
+                for in_card in (False, True):
+                    b = render.Browser(w, h, 1.0)
+                    try:
+                        b.open(page.as_uri())
+                        b.evaluate("HOLO.ready")
+                        if in_card:
+                            b.evaluate("(() => { const d = document.createElement('div'); d.innerHTML = %r; document.head.appendChild(d.firstChild); })()" % card)
+                        b.evaluate("HOLO.action('skip')")
+                        b.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', {key: 'p', bubbles: true}))")
+                        b.evaluate("new Promise(r => setTimeout(r, 400))")
+                        r = json.loads(b.evaluate("JSON.stringify(['.history', '.legend', '.caption'].map(q => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }))"))
+                    finally:
+                        b.close()
+                    panel, legend, caption = r
+                    meet = lambda a, c: a and c and a["width"] and c["width"] and a["height"] and c["height"] and not (
+                        a["right"] <= c["left"] or c["right"] <= a["left"] or a["bottom"] <= c["top"] or c["bottom"] <= a["top"])
+                    with self.subTest(size=(w, h), card=in_card):
+                        self.assertTrue(panel and legend and legend["height"] > 0, r)
+                        self.assertFalse(meet(panel, legend), r)
+                        self.assertFalse(meet(caption, legend), r)
+                        self.assertLessEqual(panel["top"], h)   # the panel starts in view
+
+
 class Critic(unittest.TestCase):
     def test_the_critic_gets_a_provenance_pass(self):
         from construct_hologram import critic
