@@ -90,6 +90,28 @@ def text(folder):
     if open_rest or limits:
         out.append("(%d more open item%s wait for later rounds; %d known limit%s.)" % (
             open_rest, "" if open_rest == 1 else "s", limits, "" if limits == 1 else "s"))
+    if work:   # where the items' parts sit, so a fresh builder does not go looking for them
+        try:
+            from . import scene as scene_mod
+            g = scene_mod.compile_scene(doc)
+            gp = {p["id"]: p for p in g["parts"]}
+            sp = {p["id"]: p for p in doc.get("parts") or []}
+        except Exception:   # a scene that does not compile: the check says why; the brief still names the items
+            gp, sp = {}, {}
+        rows = []
+        for i in work:
+            for pid in (i.get("parts") or [])[:12]:
+                b = (gp.get(pid) or {}).get("instances") or []
+                if not b:
+                    continue
+                lo = [min(x["min"][k] for x in b) for k in range(3)]
+                hi = [max(x["max"][k] for x in b) for k in range(3)]
+                rows.append("- `%s` (%s; %s, %s%s): centre %s, size %s m" % (
+                    pid, i["id"], (sp.get(pid) or {}).get("role", "?"), ((sp.get(pid) or {}).get("shape") or {}).get("type", "?"),
+                    ", %d copies" % len(b) if len(b) > 1 else "",
+                    [round((lo[k] + hi[k]) / 2, 2) for k in range(3)], [round(hi[k] - lo[k], 2) for k in range(3)]))
+        if rows:
+            out += ["", "## Where the items' parts sit (x, y up, z; metres)"] + rows[:40]
     out += ["", "## Files (read only what an item needs)",
             "- Scene: `%s`. Never read it whole: `%s rounds parts %s --item <id>` prints the parts an item names, "
             "`--part <id>` one part, `--match <text>` the parts whose id has it, `--index` one short line a part."
@@ -104,10 +126,14 @@ def text(folder):
         out.append("- The best round's pictures: `checkpoints/round-%02d/` (%s)." % (best, ", ".join(imgs[:8]) + (", ..." if len(imgs) > 8 else "")))
     out += ["", "## Steps",
             "1. For each item: read its parts, edit, then `%s rounds change <id> \"what changed\" %s`." % (CLI, d),
+            "   Edit with construct's own edit (in Hermes, construct_edit: operations by part, `{\"op\": \"set\", "
+            "\"part\": \"<id>\", \"field\": \"shape.height\", \"value\": 3.2}`, `{\"op\": \"move\", \"part\": \"<id>\", "
+            "\"by\": [0, 0.1, 0]}`, or by path; `dry_run` first when unsure): it checks every step and answers with only "
+            "what changed. Never rewrite scene.json with a script or by hand.",
             "2. `%s check %s --summary` until clean; answer every warning it lists under `answer` with a fix or a line in "
             "defects.md (`- <part> (<code>): <reason>`)." % (CLI, scene),
-            "3. `%s review %s --out %s`, then look at its `sheet-solid.png` and `solid.png` through a side call "
-            "(below)." % (CLI, scene, folder / "review"),
+            "3. `%s review %s --out %s --summary`, then look at its `sheet-solid.png` and `solid.png` through a side "
+            "call (below)." % (CLI, scene, folder / "review"),
             "4. `%s rounds packet %s`; give the packet folder to ONE fresh critic and nothing else; "
             "`%s rounds record answer.json %s`." % (CLI, d, CLI, d),
             "5. Report the round as `record` prints it, then end this session: the next round starts fresh from the "
@@ -115,8 +141,12 @@ def text(folder):
             "", "## A lean round",
             "- Start from this brief alone. Do not open rounds.md, ledger.json, state.json, earlier packets or answers: "
             "what this round needs is above.",
-            "- Pictures: never open a render in this session. Ask a short side call (a subagent, one delegated task) a "
-            "question about named images; it answers in a few lines of text, and only the text comes back.",
+            "- Pictures: never open a render in this session. Ask a short side call a question about named images, "
+            "and nothing else: in Hermes, delegate_task with toolsets [\"vision\"] and the goal `Look only at <the "
+            "image paths>. Answer in at most 8 lines: <one question>. Read no other file and use no other tool.` Only "
+            "its text comes back.",
+            "- Everything this round needs is in this brief: do not read the engine's source, its --help or its tool "
+            "descriptions.",
             "- Files: read slices (`rounds parts`, `check --summary`), never whole files, and paste nothing whole.",
             "- If the session grows long before the packet (about half the context window), compact, or write what is "
             "done to a note beside the run and start a fresh session from this brief and the note.",
