@@ -347,14 +347,18 @@ def _rounds(args):
     return 0
 
 
-def check_summary(report, examples=3):
+def check_summary(report, examples=3, reasons=None):
     """check, summarised for a round's builder (finding 52): the errors and the solid view's warnings (which a round
     answers by a fix or a line in defects.md) whole, each other warning counted by code with a few examples, one
     hint a code."""
     must = set(audit_mod.SOLID_VIEW_CODES)
-    out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}}
+    out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}, "answered": {}}
     for d in report.get("diagnostics") or []:
         code = d.get("code")
+        part = (d.get("message") or "").split(":", 1)[0].strip()
+        if reasons and d.get("severity") != "error" and (part in reasons or "%s (%s)" % (part, code) in reasons):
+            out["answered"][code] = out["answered"].get(code, 0) + 1   # a reason stands in defects.md
+            continue
         if d.get("hint"):
             out["hints"].setdefault(code, d["hint"])
         row = {k: d[k] for k in ("code", "path", "message") if d.get(k)}
@@ -600,6 +604,7 @@ def add_commands(sub):
                         "only when the whole would exceed the world's budget (docs/WORLDS.md)")
     p = sub.add_parser("review", help="build, then capture contact sheets and stills")
     p.add_argument("scene")
+    p.add_argument("--summary", action="store_true", help="one line for the audit and the images' names (a round's builder)")
     p.add_argument("--out", required=True)
     p.add_argument("--asset-root")
     p.add_argument("--size", default="1440x900")
@@ -1364,7 +1369,8 @@ def run(args):
                     issue["hint"] = diagnose_mod.FIT_HINTS.get(issue["code"])
                 report["fit"] = fitted
             if getattr(args, "summary", False):
-                sys.stdout.write(json.dumps(check_summary(report), ensure_ascii=False, separators=(",", ":")) + "\n")
+                reasons = audit_mod.read_reasons(Path(args.scene).parent / "defects.md") if args.scene != "-" else {}
+                sys.stdout.write(json.dumps(check_summary(report, reasons=reasons), ensure_ascii=False, separators=(",", ":")) + "\n")
             elif args.json:
                 sys.stdout.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
             elif report["stats"] is not None:  # it compiled: the audit report, then anything left to fix
@@ -1388,11 +1394,19 @@ def run(args):
             return 0 if report["ok"] else 1
         if args.command == "review":
             _, report, text = build(args.scene, args.out, args.asset_root, palette=args.palette, identity=args.identity)
-            sys.stdout.write(text + "\n")
+            short = getattr(args, "summary", False)
+            if short:   # a round's builder: one line for the audit (check --summary has the rest), not the report
+                sys.stdout.write("audit: %s, %d errors, %d warnings\n" % ("PASS" if report["ok"] else "FAIL",
+                                                                     len(report.get("errors") or []), len(report.get("warnings") or [])))
+            else:
+                sys.stdout.write(text + "\n")
             w, h = (int(x) for x in args.size.lower().split("x"))
             sheets = [s for s in args.sheets.split(",") if s]
             paths = render.review(page_in(args.out), str(Path(args.out, "review")), w, h, sheets=sheets)
-            sys.stdout.write("captured:\n  %s\n" % "\n  ".join(paths))
+            if short:
+                sys.stdout.write("captured %d in %s: %s\n" % (len(paths), Path(args.out, "review"), ", ".join(Path(x).name for x in paths)))
+            else:
+                sys.stdout.write("captured:\n  %s\n" % "\n  ".join(paths))
             return 0 if report["ok"] else 1
         if args.command == "netlogo-compare":
             from . import netlogo as nl

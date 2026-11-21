@@ -343,3 +343,38 @@ class LeanRound(unittest.TestCase):
         self.assertEqual(s["errors"][0]["message"], "broken")
         self.assertEqual(s["hints"]["tiny"], "make it bigger")
         self.assertLess(len(json.dumps(s)), len(json.dumps(report)) / 4)
+
+
+class LeanRoundOutputs(unittest.TestCase):
+    def test_check_summary_counts_the_warnings_defects_md_answers(self):
+        from . import studio
+        report = {"ok": True, "stats": None, "diagnostics": [
+            {"severity": "warning", "code": "tiny", "path": "$.parts[1]", "message": "knob: is 1% of the object's size"},
+            {"severity": "warning", "code": "open-roof", "path": "$.parts[2]", "message": "roof-north: open to the side"},
+            {"severity": "warning", "code": "tiny", "path": "$.parts[3]", "message": "screw: is 0.5% of the object's size"}]}
+        s = studio.check_summary(report, reasons={"knob": "small on purpose", "roof-north (open-roof)": "a loggia"})
+        self.assertEqual(s["answered"], {"tiny": 1, "open-roof": 1})
+        self.assertEqual(s["answer"], [])
+        self.assertEqual(s["counted"]["tiny"]["count"], 1)   # the screw has no reason yet
+
+    def test_the_brief_maps_its_items_parts_and_steers_the_edit(self):
+        from . import brief
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name); path = folder / "scene.json"
+        doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        rounds.start(path, folder=folder, now=100)
+        _check_in(folder, doc)
+        rounds.record(folder, _round_answer(folder, 1, win=True), path, compact=False)
+        led = rounds.ledger(folder)
+        led["items"].append({"id": "D90", "title": "t", "criterion": "depth", "severity": "major", "parts": [doc["parts"][0]["id"]],
+                             "fix": "f", "first_round": 1, "status": "open", "rounds_attempted": 0, "history": []})
+        rounds._save(folder, rounds.LEDGER, led)
+        text = brief.text(folder)
+        self.assertIn("## Where the items' parts sit", text)
+        self.assertIn("`%s` (D90;" % doc["parts"][0]["id"], text)
+        self.assertIn("construct_edit", text)
+        self.assertIn("Never rewrite scene.json with a script", text)
+        self.assertIn('toolsets ["vision"]', text)
+        self.assertIn("do not read the engine's source", text)
+        self.assertIn("--summary`, then look", text)
