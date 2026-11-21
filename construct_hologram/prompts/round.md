@@ -41,6 +41,12 @@ Answer with one JSON object, no prose:
 
 Leave `pairwise` out when the packet has no part 2 (the first version).
 
+Only these keys, at every level, spelled as shown. A remark of your own goes in a `notes` string beside them; any
+other key (`reason`, `verdict`, `scores`, `status`, a misspelt field) makes the whole answer invalid. Before you hand
+it in, if you can run commands, check it exactly as recording will, changing nothing:
+`construct rounds record <your answer> --dry-run --dir <the run>` (the run is the folder above this packet's
+`packets/` folder).
+
 If the validator rejects this unrecorded answer, the host may relay only its validator message to you once.
 Correct your own answer against the unchanged sealed packet; do not accept author suggestions for scores or
 defects. A second rejection requires a fresh critic with no earlier answer or commentary, never an author-edited
