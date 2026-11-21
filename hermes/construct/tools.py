@@ -466,6 +466,18 @@ def edit(args):
             return result
         report = _compact_check(res.get("report") or {}, scene)
         report.pop("scene", None)
+        if isinstance(res.get("before_keys"), list):   # what this edit changed, not the whole check again
+            was = set(res["before_keys"])
+            key = lambda d: "%s|%s|%s" % (d.get("code"), d.get("path"), d.get("message"))
+            diags = report.get("diagnostics") or []
+            now = {key(d) for d in diags}
+            report["diagnostics"] = [d for d in diags if d.get("severity") == "error" or key(d) not in was]
+            report["unchanged"] = len(diags) - len(report["diagnostics"])
+            gone = sorted(was - now)
+            if gone:
+                report["gone"] = [g.split("|", 2)[0] + " " + g.split("|", 2)[1] for g in gone[:10]]
+            report["note"] = ("only what this edit changed: %d diagnostic%s as before (construct_check lists them all)"
+                              % (report["unchanged"], "" if report["unchanged"] == 1 else "s"))
         result["check"] = report
         if res.get("introduced"):
             result.update(written=False, introduced=res["introduced"],

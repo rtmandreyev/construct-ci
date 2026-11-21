@@ -877,6 +877,21 @@ class Plugin(unittest.TestCase):
         far = self.call("construct_command", {"argv": ["world", "schedule", "/", "--runs", "x/*"], "project": r["project"]})
         self.assertIn("outside", json.dumps(far))
 
+    def test_an_edit_reports_only_what_it_changed_and_checks_once(self):
+        """Finding 54: every construct_edit result carried the whole check again (9 of its 10 thousand characters on
+        a Prague house), re-read every later turn, and each edit checked the scene twice. Now the check lists only
+        what the edit changed, and the scene as it stood is the last edit's check, kept beside the edits."""
+        r = self.call("construct_start", {"example": "garden-shed-planned"})
+        op = lambda y: {"op": "move", "part": "door-latch-keep", "by": [0, y, 0]}
+        first = self.call("construct_edit", {"project": r["project"], "operations": [op(0.001)]})
+        self.assertTrue(first.get("written"), first)
+        self.assertIn("unchanged", first["check"])
+        self.assertTrue((Path(r["scene"]).parent / "edits" / ".check-cache.json").is_file())
+        second = self.call("construct_edit", {"project": r["project"], "operations": [op(-0.001)]})
+        self.assertTrue(second.get("written"), second)
+        self.assertEqual([d for d in second["check"]["diagnostics"] if d.get("severity") != "error"], [])
+        self.assertEqual(second["check"]["unchanged"], second["check"]["warnings"])
+
     def test_an_edit_that_times_out_says_nothing_was_written(self):
         r = self.call("construct_start", {"example": "braun-sk4-knob"})
         scene = Path(r["scene"])

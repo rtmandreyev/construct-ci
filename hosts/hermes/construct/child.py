@@ -21,6 +21,7 @@ from the user's site or the current folder is imported. Ops:
     job <dir> <op> [args...]  run an op as a background job: exit.json records how it ended
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -460,7 +461,15 @@ def edit(spec):
         return {"%s|%s|%s" % (d.get("path"), d.get("code"), d.get("message")) for d in report.get("diagnostics") or []
                 if d.get("severity") == "error"}
 
-    before = diagnose_text(text)
+    # the check of the scene as it stands: the last edit's check of the same text, when it is kept beside the edits
+    # (a fresh check takes seconds on a building: one an edit instead of two)
+    cache_path = Path(spec["candidate"]).parent / ".check-cache.json"
+    try:
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    sha = lambda t: hashlib.sha256(t.encode("utf-8")).hexdigest()
+    before = cache.get(sha(text)) or diagnose_text(text)
     seen = problems(doc)
     steps = []
     for i, op in enumerate(spec["ops"], 1):
@@ -484,8 +493,16 @@ def edit(spec):
     after = diagnose_text(new_text)
     introduced = sorted(errors(after) - errors(before))
     Path(spec["candidate"]).write_text(new_text, encoding="utf-8")
+    try:   # the checks of the scene before and after (a dry run's candidate may be sent again): at most four kept
+        keep = {k: v for k, v in list(cache.items())[-2:]}
+        keep.update({sha(text): before, sha(new_text): after})
+        cache_path.write_text(json.dumps(keep), encoding="utf-8")
+    except OSError:
+        pass
+    key = lambda d: "%s|%s|%s" % (d.get("code"), d.get("path"), d.get("message"))
     print(json.dumps({"ok": not introduced, "applied": steps, "introduced": introduced[:20],
-                      "errors_before": before.get("errors"), "report": after}, ensure_ascii=False))
+                      "errors_before": before.get("errors"), "report": after,
+                      "before_keys": sorted({key(d) for d in before.get("diagnostics") or []})}, ensure_ascii=False))
     return 0
 
 
