@@ -853,7 +853,7 @@ class Instancing(unittest.TestCase):
     a copy a placement (the rotation times the scale, the offset, its first style, its assembly span). Every
     placement keeps its parts, styles, audit and provenance; the geometry the audit and exports read is untouched."""
 
-    def rows(self, n=6):
+    def rows(self, n=9):
         return [{"id": "cd-%d" % i, "construct": lit("cd.json"), "at": [i * 0.3, 0, 0.1 * i], "yaw": 30 * i,
                  "scale": 1 + 0.1 * i} for i in range(n)] + [{"id": "book", "construct": lit("book.json"), "at": [0, 0, 1]}]
 
@@ -861,11 +861,14 @@ class Instancing(unittest.TestCase):
         inst = []
         g = world.compile_world(place(*self.rows()), instances=inst)
         page = world.instanced(g, inst)
-        self.assertEqual(len(page["instanced"]), 1)                  # the cd, six times; the book once stays as it was
+        self.assertEqual(len(page["instanced"]), 1)                  # the cd, nine times; the book once stays as it was
         grp = page["instanced"][0]
-        self.assertEqual(len(grp["copies"]), 6)
+        self.assertEqual(len(grp["copies"]), 9)
         n = len(grp["lines"]) // 9
-        self.assertEqual(len(page["lines"]) // 9 + n * 6, len(g["lines"]) // 9)
+        self.assertEqual(len(page["lines"]) // 9 + n * 9, len(g["lines"]) // 9)
+        few = []
+        world.compile_world(place(*self.rows(world.INSTANCE_MIN - 1)), instances=few)
+        self.assertNotIn("instanced", world.instanced(g, few))       # too few copies to pay for their draws
         for r, c in zip([x for x in inst if x["key"] == inst[0]["key"]], grp["copies"]):
             L, W = grp["lines"], g["lines"][r["at"][0] * 9:r["end"][0] * 9]
             for i in range(0, len(L), 9):
@@ -881,7 +884,7 @@ class Instancing(unittest.TestCase):
     def test_off_writes_every_copy_out_and_a_bad_value_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
             w = Path(d, "w.json")
-            w.write_text(json.dumps(place(*self.rows(3), presentation={"instancing": False})))
+            w.write_text(json.dumps(place(*self.rows(), presentation={"instancing": False})))
             studio.build(str(w), Path(d, "out"))
             self.assertNotIn('"instanced"', Path(d, "out", "construct.html").read_text())
         self.assertTrue(any("instancing" in e for e in world.validate(place(*self.rows(2), presentation={"instancing": "yes"}))))
@@ -896,14 +899,15 @@ class Instancing(unittest.TestCase):
                 w.write_text(json.dumps(place(*self.rows(), presentation={"instancing": on})))
                 studio.build(str(w), Path(d, "out%d" % on))
                 html = Path(d, "out%d" % on, "construct.html")
-                self.assertEqual('"instanced"' in html.read_text(), on)
+                self.assertEqual(html.read_text().count('"instanced"'), 2 if on else 0)   # the light's and the solid's
                 b = render.open_browser(render._url(html, capture=1, ui=0), 480, 300, 1.0)
                 try:
                     # the projector's motes are scattered from the world's hash, and the two worlds differ in their
                     # instancing flag: leave them out of the comparison
                     b.evaluate("HOLO.hologram.geo.presentation.atmosphere.motes = 0")
                     shots[on] = []
-                    for t, o in ((60, "{open: 1}"), (60, "{open: 0, mode: 'provenance'}"), (1.5, "{open: 0, mode: 'light'}")):
+                    for t, o in ((60, "{open: 1}"), (60, "{open: 0, mode: 'provenance'}"), (1.5, "{open: 0, mode: 'light'}"),
+                                 (60, "{solid: true}"), (60, "{solid: true, open: 1, mode: 'provenance'}")):
                         shots[on].append(base64.b64decode(b.evaluate(
                             "(() => { HOLO.renderAt(%s, %s); const gl = HOLO.hologram.gl;"
                             " const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);"

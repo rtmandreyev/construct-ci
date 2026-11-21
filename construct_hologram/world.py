@@ -390,7 +390,7 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
         g = whole if shown == "full" or whole.get("world") else _overview(whole)
         xf, info = _placement_xf(p, g, out)
         span = weight[p["id"]] / total
-        before = (len(out.lines) // 9, len(out.fills) // 5, len(out.points) // 7, len(out.styles))
+        before = (len(out.lines) // 9, len(out.fills) // 5, len(out.points) // 7, len(out.styles), len(out.parts))
         from . import history
         out.world_periods = history.periods(doc)   # the world's THEN and NOW drive each member's own periods
         out.period_map = p.get("period_map")
@@ -1327,22 +1327,80 @@ def _compiled_all(doc, base_dir, resolver, solid, blind=False, detail=None, inst
     return g, cache
 
 
-INSTANCE_MIN = 2   # a construct placed this many times is drawn once, many times
+# a construct placed at least this many times is drawn by instancing: below it, the draws it adds cost more than the
+# vertices it shares save (measured: Rain Harbour's constructs, two to six copies each, drew slower instanced; the
+# 41 stalls of Stortorget and Prague's 34 faster)
+INSTANCE_MIN = 8
+
+
+def _groups(records, min_copies=INSTANCE_MIN):
+    """The placements (their indices, in order) of each construct placed at least min_copies times."""
+    by = {}
+    for i, r in enumerate(records):
+        by.setdefault(r["key"], []).append(i)
+    return [ix for ix in by.values() if len(ix) >= min_copies]
+
+
+def _copy(r):
+    """A copy: the rotation times the scale (9, row by row), the offset (3), its first style, its assembly start
+    and span, and where its first line, fill vertex and point were (3)."""
+    (r00, r01, r02), (r10, r11, r12), (r20, r21, r22) = r["xf"].r
+    s_ = r["xf"].s
+    return ([_r(s_ * v) for v in (r00, r01, r02, r10, r11, r12, r20, r21, r22)] + [_r(v) for v in r["xf"].t] +
+            [r["at"][3], _r(r["start"]), _r(r["span"])] + list(r["at"][:3]))
 
 
 def instanced(page, records, min_copies=INSTANCE_MIN):
-    """The page's geometry with each construct placed at least min_copies times drawn by the GPU once, many times
-    (stalls, lamps, trees): its own lines, fills and points once, untransformed, in `instanced`, and per placement a
-    copy [the rotation times the scale (9, row by row), the offset (3), its first style, its assembly start and span,
-    where its first line, fill vertex and point were (3)] the viewer applies, exactly as compile_world placed it. Every placement keeps its own parts, styles, audit and
-    provenance; only the repeated vertices are shared. The geometry the audit, exports and solid view read is
-    untouched: this is the page's alone."""
-    groups = {}
-    for r in records:
-        groups.setdefault(r["key"], []).append(r)
-    groups = [rs for rs in groups.values() if len(rs) >= min_copies]
+    """The page's geometry with each construct placed at least min_copies times drawn by the GPU, all its copies in
+    one draw (stalls, lamps, trees): its own lines, fills and points once, untransformed, in `instanced`, and per
+    placement a copy (_copy) the viewer applies, exactly as compile_world placed it. Every placement keeps its own
+    parts, styles, audit and provenance; only the repeated vertices are shared. The geometry the audit and exports
+    read is untouched: this is the page's alone."""
+    groups = _groups(records, min_copies)
     if not groups:
         return page
+    drop = {"lines": set(), "fills": set(), "points": set()}
+    out = []
+    for ix in groups:
+        g = records[ix[0]]["g"]
+        for i in ix:
+            for k, j in (("lines", 0), ("fills", 1), ("points", 2)):
+                drop[k].update(range(records[i]["at"][j], records[i]["end"][j]))
+        out.append({"lines": list(g["lines"]), "fills": list(g["fills"]), "points": list(g["points"]),
+                    "copies": [_copy(records[i]) for i in ix]})
+    page = dict(page)
+    for k, n in (("lines", 9), ("fills", 5), ("points", 7)):
+        a, gone = page[k], drop[k]
+        page[k] = [v for i in range(0, len(a), n) if i // n not in gone for v in a[i:i + n]]
+    page["instanced"] = out
+    return page
+
+
+def instanced_solid(page, records, solid, solid_records, glass=(), mapped=(), min_copies=INSTANCE_MIN):
+    """The solid view's surfaces with each construct placed at least min_copies times written once, in its own
+    frame, and drawn for every placement in one draw (`instanced` in the payload: each its surfaces and its copies);
+    the rest as before. The solid compile places the same constructs in the same order as the page's."""
+    from . import render
+    groups = _groups(records, min_copies) if len(solid_records) == len(records) else []
+    skip = set()
+    for ix in groups:
+        for i in ix:
+            skip.update(range(solid_records[i]["at"][1] // 3, solid_records[i]["end"][1] // 3))
+    main = render.solid_payload(None, page, solid=solid, glass=glass, mapped=mapped, skip=skip)
+    out = []
+    for ix in groups:
+        r0, s0 = records[ix[0]], solid_records[ix[0]]
+        po, n = r0["at"][4], len(r0["g"]["parts"])
+        local = render.solid_payload(None, r0["g"], solid=s0["g"], glass={pi - po for pi in glass if po <= pi < po + n},
+                                     mapped={pi - po for pi in mapped if po <= pi < po + n})
+        if local:
+            local["copies"] = [_copy(records[i]) for i in ix]
+            out.append(local)
+    if not out:
+        return main
+    main = main or {"vertices": 0, "opaque": 0, "clear": 0}
+    main["instanced"] = out
+    return main
     drop = {"lines": set(), "fills": set(), "points": set()}
     out = []
     for rs in groups:
@@ -1356,34 +1414,11 @@ def instanced(page, records, min_copies=INSTANCE_MIN):
             for k, i in (("lines", 0), ("fills", 1), ("points", 2)):
                 drop[k].update(range(r["at"][i], r["end"][i]))
         out.append({"lines": list(g["lines"]), "fills": list(g["fills"]), "points": list(g["points"]), "copies": copies})
-    g_lines_etc = {k: page[k] for k in ("lines", "fills", "points")}
     page = dict(page)
     for k, n in (("lines", 9), ("fills", 5), ("points", 7)):
         a, gone = page[k], drop[k]
         page[k] = [v for i in range(0, len(a), n) if i // n not in gone for v in a[i:i + n]]
     page["instanced"] = out
-    # the order everything was drawn in, placement by placement: overlapping translucent lines blend by order, so
-    # the copies are drawn among the rest exactly where their placements were (["m", first, count] of the page's
-    # own, ["i", group, copy])
-    where = {id(r): (gi, ci) for gi, rs in enumerate(groups) for ci, r in enumerate(rs)}
-    order = {}
-    for k, i, n in (("lines", 0, 9), ("fills", 1, 5), ("points", 2, 7)):
-        rows, kept = [], 0
-        for r in records:
-            if id(r) in where:
-                rows.append(["i"] + list(where[id(r)]))
-            elif r["end"][i] > r["at"][i]:
-                c = r["end"][i] - r["at"][i]
-                if rows and rows[-1][0] == "m" and rows[-1][1] + rows[-1][2] == kept and rows[-1][3] + rows[-1][2] == r["at"][i]:
-                    rows[-1][2] += c
-                else:
-                    rows.append(["m", kept, c, r["at"][i]])   # and where it was: the viewer's per-line variation
-                kept += c
-        whole = len(g_lines_etc[k]) // n
-        if kept < len(page[k]) // n:
-            rows.append(["m", kept, len(page[k]) // n - kept, whole - (len(page[k]) // n - kept)])
-        order[k] = rows
-    page["instanced_order"] = order
     return page
 
 
@@ -1436,7 +1471,9 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=No
     g, cache = _compiled_all(doc, path.parent, resolver, False, blind=blind, detail=detail, instances=inst)
     report = audit(doc, g)
     images, notes = _artwork(path, g, cache, resolver, False)
-    solid_g, _ = _compiled_all(doc, path.parent, resolver, True, blind=blind, detail=g["world"].get("detail", "full"))
+    inst_solid = []
+    solid_g, _ = _compiled_all(doc, path.parent, resolver, True, blind=blind, detail=g["world"].get("detail", "full"),
+                               instances=inst_solid)
     # the solid view (S) in the colours an export gives: each placed construct's own finish map (materials())
     from . import export as export_mod
     try:
@@ -1448,9 +1485,11 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=No
                                      "without it" % exc]
     page, glass, map_notes, mapped = export_mod.page_colours(g, maps)
     notes = notes + map_notes
-    solid = render.solid_payload(None, page, solid=solid_g, glass=glass, mapped=mapped)
     if (doc.get("presentation") or {}).get("instancing", True):   # false: every copy written out, as before
+        solid = instanced_solid(page, inst, solid_g, inst_solid, glass=glass, mapped=mapped)
         page = instanced(page, inst)
+    else:
+        solid = render.solid_payload(None, page, solid=solid_g, glass=glass, mapped=mapped)
     html, _ = render.build_html(page, None, solid=solid, assets=render.data_uris(images))
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

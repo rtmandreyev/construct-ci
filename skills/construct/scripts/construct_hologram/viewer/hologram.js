@@ -78,12 +78,26 @@ uniform float uTime;
 uniform vec4 uEvent;         // kind, progress 0..1, strength, seed
 uniform vec4 uEventP;        // kind-specific: origin/axis data
 uniform vec4 uBounds;        // centre xyz, radius
-// a construct placed many times in a world is drawn once, many times (instancing): this copy's placement
-uniform mat4 uInst;
-uniform float uInstOn, uStyleBase, uIdBase;
-uniform vec2 uPhaseMap;      // the copy's assembly start and span
-vec3 inst(vec3 p) { return uInstOn > 0.5 ? (uInst * vec4(p, 1.0)).xyz : p; }
-float iphase(float v) { return uInstOn > 0.5 ? uPhaseMap.x + uPhaseMap.y * clamp(v, 0.0, 1.0) : v; }
+// the constructs a world places many times, every copy of every one in one draw (instancing): their own lines,
+// fills, points or surfaces in uInstData, and a table of copies (9 texels each: three rows of rotation times scale
+// and offset; first style, assembly start and span; then per kind where its data starts, how much, where its draw
+// starts and where its first line was). A vertex finds its copy by the draw's own count.
+uniform float uInstOn;       // 1 while the copies are drawn
+uniform int uCopyN;          // copies in the table
+uniform highp sampler2D uInstData;
+uniform highp sampler2D uInstCopies;
+uniform highp sampler2D uInstIdx;   // the surfaces' indices, four a texel
+vec4 cR0, cR1, cR2, cX;
+vec4 texAt(highp sampler2D t, int i) { return texelFetch(t, ivec2(i % 1280, i / 1280), 0); }
+int copyOf(int i, int col) {   // the last copy whose draw starts at or before i
+  int lo = 0, hi = uCopyN - 1;
+  while (lo < hi) { int mid = (lo + hi + 1) / 2; if (int(texAt(uInstCopies, mid * 9 + col).z + 0.5) <= i) lo = mid; else hi = mid - 1; }
+  cR0 = texAt(uInstCopies, lo * 9); cR1 = texAt(uInstCopies, lo * 9 + 1); cR2 = texAt(uInstCopies, lo * 9 + 2); cX = texAt(uInstCopies, lo * 9 + 3);
+  return lo;
+}
+vec3 instAt(vec3 p) { return vec3(dot(cR0.xyz, p) + cR0.w, dot(cR1.xyz, p) + cR1.w, dot(cR2.xyz, p) + cR2.w); }
+vec3 instTurn(vec3 n) { return normalize(vec3(dot(cR0.xyz, n), dot(cR1.xyz, n), dot(cR2.xyz, n))); }
+float instPhase(float v) { return cX.y + cX.z * clamp(v, 0.0, 1.0); }
 uniform vec2 uYRange;        // ground y, top y
 uniform highp sampler2D uPose; // a record per motion slot, then per articulation chain (rec()): 4 texels of matrix, 1 of gain
 uniform float uJointBase;    // the first chain's row (rows before it are the motion slots)
@@ -228,12 +242,18 @@ uniform float uInk;     // under-stroke pass
 uniform float uHidden;  // 1 front, <1 behind glass
 out vec4 vColor; out float vAcross; out float vHalf; out float vGlow; out float vDash; out float vPhase; out float vDashKind; out float vTip; out float vHist;
 void main() {
-  vec3 aA = inst(iA), aB = inst(iB);
-  float aStyle = iStyle + uStyleBase;
-  vec2 aPhase = vec2(iphase(iPhase.x), iphase(iPhase.y));
+  vec3 aA = iA, aB = iB; float aStyle = iStyle; vec2 aPhase = iPhase; float idv = float(gl_InstanceID);
+  if (uInstOn > 0.5) {
+    int k = copyOf(gl_InstanceID, 4);
+    vec4 e = texAt(uInstCopies, k * 9 + 4);
+    int local = gl_InstanceID - int(e.z + 0.5), seg = int(e.x + 0.5) + local;
+    vec4 t0 = texAt(uInstData, seg * 3), t1 = texAt(uInstData, seg * 3 + 1), t2 = texAt(uInstData, seg * 3 + 2);
+    aA = instAt(t0.xyz); aB = instAt(vec3(t0.w, t1.xy)); aStyle = t1.z + cX.x;
+    aPhase = vec2(instPhase(t1.w), instPhase(t2.x)); idv = float(local) + e.w;
+  }
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0;
-  float id = float(gl_InstanceID) + uIdBase;
+  float id = idv;
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
@@ -306,18 +326,24 @@ layout(location=1) in float iStyle;
 layout(location=2) in float iPhase;
 out vec3 vWorld; out vec4 vTint; out float vPhase; out float vOcc; out float vHist;
 void main() {
-  vec3 aPos = inst(iPos);
-  float aStyle = iStyle + uStyleBase, aPhase = iphase(iPhase);
+  vec3 aPos = iPos; float aStyle = iStyle, aPhase = iPhase, tri = float(gl_VertexID / 3);
+  if (uInstOn > 0.5) {
+    int k = copyOf(gl_VertexID, 5);
+    vec4 e = texAt(uInstCopies, k * 9 + 5);
+    int local = gl_VertexID - int(e.z + 0.5), v = int(e.x + 0.5) + local;
+    vec4 a = texAt(uInstData, v * 2), b = texAt(uInstData, v * 2 + 1);
+    aPos = instAt(a.xyz); aStyle = a.w + cX.x; aPhase = instPhase(b.x); tri = float(local / 3) + e.w;
+  }
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0;
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
-  vec3 p = displaced(histMove(placed(moved(aPos, sb.w, sd.x, gain), pr), hA, hB, sb.z), (float(gl_VertexID / 3) + uIdBase));
+  vec3 p = displaced(histMove(placed(moved(aPos, sb.w, sd.x, gain), pr), hA, hB, sb.z), tri);
   vHist = histVis(hA, hB);
   gain *= placeGain(pr);
   vWorld = p; vPhase = histPhase(aPhase, hA, sb.z); vOcc = sc.x;
-  float ev = eventGain(p, (float(gl_VertexID / 3) + uIdBase));
+  float ev = eventGain(p, tri);
   vTint = vec4(histTint(toneColor(sa.x, sc.y, sd), hA, hB) * ev, sa.y * gain * fogOf(p, sb.y) * uGlobalAlpha * histVis(hA, hB) * (1.0 - 0.6 * histTrace(hA)));
   gl_Position = uVP * vec4(p, 1.0);
 }`;
@@ -341,16 +367,28 @@ void main() {
   // the solid view (S): the construct's surfaces as a modelling program shows them, lit by a studio light that
   // moves with the eye; colour: the part's own (look.color), its provenance (P) or clay
   const SOLID_VS = COMMON + `
-layout(location=0) in vec3 aPosN;
-layout(location=1) in vec3 aNrm;
-layout(location=2) in float aStyle;
-layout(location=3) in float aPhase;
+layout(location=0) in vec3 iPosN;
+layout(location=1) in vec3 iNrm;
+layout(location=2) in float iStyle;
+layout(location=3) in float iPhase;
 uniform vec3 uLo; uniform vec3 uSpan; uniform float uFly; uniform float uReveal;
+uniform int uDrawOff, uDrawId;      // the copies' surfaces: this draw's place in the list of draws
+uniform highp sampler2D uInstBases; // each draw's first copy in the table
 out vec3 vWorld; out vec3 vNrm; out vec3 vBase; out float vPhase; out float vHist;
 void main() {
+  vec3 p0 = uLo + iPosN * uSpan, aNrm = iNrm; float aStyle = iStyle, aPhase = iPhase;
+  if (uInstOn > 0.5) {   // a copy of a construct placed many times: its surfaces in its own frame, placed
+#ifdef MULTI
+    int draw = gl_DrawID + uDrawOff;
+#else
+    int draw = uDrawId;
+#endif
+    int k = int(texAt(uInstBases, draw).x + 0.5) + gl_InstanceID;
+    cR0 = texAt(uInstCopies, k * 4); cR1 = texAt(uInstCopies, k * 4 + 1); cR2 = texAt(uInstCopies, k * 4 + 2); cX = texAt(uInstCopies, k * 4 + 3);
+    p0 = instAt(iPosN); aNrm = instTurn(iNrm); aStyle = iStyle + cX.x; aPhase = instPhase(iPhase);
+  }
   vec4 sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
   float gain = 1.0, g2 = 1.0;
-  vec3 p0 = uLo + aPosN * uSpan;
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
@@ -401,16 +439,22 @@ void main() {
   const POINT_VS = COMMON + `
 layout(location=0) in vec2 corner;
 layout(location=1) in vec3 iPos;
-layout(location=2) in float aSize;
+layout(location=2) in float iSize;
 layout(location=3) in float iStyle;
-layout(location=4) in float aShape;
+layout(location=4) in float iShape;
 layout(location=5) in float iPhase;
 out vec4 vColor; out vec2 vUv; out float vShape; out float vPhase; out float vHist;
 void main() {
-  vec3 aPos = inst(iPos);
-  float aStyle = iStyle + uStyleBase, aPhase = iphase(iPhase);
+  vec3 aPos = iPos; float aStyle = iStyle, aPhase = iPhase, aSize = iSize, aShape = iShape, idv = float(gl_InstanceID);
+  if (uInstOn > 0.5) {
+    int k = copyOf(gl_InstanceID, 6);
+    vec4 e = texAt(uInstCopies, k * 9 + 6);
+    int local = gl_InstanceID - int(e.z + 0.5), q = int(e.x + 0.5) + local;
+    vec4 t0 = texAt(uInstData, q * 2), t1 = texAt(uInstData, q * 2 + 1);
+    aPos = instAt(t0.xyz); aSize = t0.w; aStyle = t1.x + cX.x; aShape = t1.y; aPhase = instPhase(t1.z); idv = float(local) + e.w;
+  }
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
-  float gain = 1.0; float id = float(gl_InstanceID) + uIdBase;
+  float gain = 1.0; float id = idv;
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
   if (uHistOn > 0.5 && sb.z > -0.5) { hA = histA(sb.z); hB = histB(sb.z); }
@@ -633,7 +677,9 @@ void main() {
     this.programs = {
       line: program(gl, LINE_VS, LINE_FS), fill: program(gl, FILL_VS, FILL_FS), point: program(gl, POINT_VS, POINT_FS),
       haze: program(gl, QUAD_VS, HAZE_FS), dress: program(gl, QUAD_VS, DRESS_FS), art: program(gl, ART_VS, ART_FS),
-      solid: program(gl, SOLID_VS, SOLID_FS),
+      // the copies' surfaces in one draw where the browser can (WEBGL_multi_draw), else a draw a construct
+      solid: program(gl, (this.md = gl.getExtension("WEBGL_multi_draw"))
+        ? SOLID_VS.replace("#version 300 es\n", "#version 300 es\n#extension GL_ANGLE_multi_draw : require\n#define MULTI 1\n") : SOLID_VS, SOLID_FS),
     };
     this.R = Math.max(geo.bounds.radius, 1e-3);
     this.C = geo.bounds.center;
@@ -775,22 +821,65 @@ void main() {
     // normals, the part's style and its build phase, indexed; glass after the rest
     const sd = window.HOLOGRAM_SOLID;
     this.solid = null;
-    if (sd && sd.vertices) {
-      const bytes = (b64) => { const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+    // a construct placed many times in a world (world.instanced_solid): its surfaces once, in its own frame, and
+    // its copies as per-instance attributes, as the lines' (one draw for all its copies)
+    const bytes = (b64) => { const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+    const surfaces = (d) => {
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
       [["pos", 0, 3, gl.UNSIGNED_SHORT, true], ["nrm", 1, 3, gl.BYTE, true], ["sty", 2, 1, gl.UNSIGNED_SHORT, false],
        ["pha", 3, 1, gl.UNSIGNED_SHORT, true]].forEach(([k, loc, n, type, norm]) => {
         const b = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, b);
-        gl.bufferData(gl.ARRAY_BUFFER, bytes(sd[k]), gl.STATIC_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, bytes(d[k]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, type, norm, k === "nrm" ? 4 : 0, 0);
       });
       const ib = gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bytes(sd.idx), gl.STATIC_DRAW);
-      this.solid = { vao, opaque: sd.opaque, clear: sd.clear, type: sd.wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
-                     size: sd.wide ? 4 : 2, lo: sd.lo, span: [0, 1, 2].map((a) => Math.max(sd.hi[a] - sd.lo[a], 1e-9)) };
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bytes(d.idx), gl.STATIC_DRAW);
+      return { vao, opaque: d.opaque, clear: d.clear, type: d.wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, size: d.wide ? 4 : 2,
+               lo: d.lo, span: [0, 1, 2].map((a) => Math.max(d.hi[a] - d.lo[a], 1e-9)) };
+    };
+    // the constructs a world places many times (world.instanced_solid): every one's surfaces in one indexed buffer
+    // (positions in its own frame), its copies in a table, and a list of draws (a construct's opaque surfaces, then
+    // its glass): one multi-draw for all, each copy an instance
+    const instSolid = (groups) => {
+      const P = [], N = [], S = [], H = [], X = [], rows = [], draws = { opaque: [], clear: [] };
+      for (const d of groups) {
+        const pos = new Uint16Array(bytes(d.pos).buffer), nrm = new Int8Array(bytes(d.nrm).buffer);
+        const sty = new Uint16Array(bytes(d.sty).buffer), pha = new Uint16Array(bytes(d.pha).buffer);
+        const idx = d.wide ? new Uint32Array(bytes(d.idx).buffer) : new Uint16Array(bytes(d.idx).buffer);
+        const vOff = P.length / 3, span = [0, 1, 2].map((a) => d.hi[a] - d.lo[a]), base = rows.length / 16;
+        for (let i = 0; i < d.vertices; i++) {
+          for (let a = 0; a < 3; a++) P.push(d.lo[a] + pos[3 * i + a] / 65535 * span[a]);
+          N.push(nrm[4 * i], nrm[4 * i + 1], nrm[4 * i + 2], 0); S.push(sty[i]); H.push(pha[i]);
+        }
+        for (const [kind, from, n] of [["opaque", 0, d.opaque], ["clear", d.opaque, d.clear]]) {
+          if (!n) continue;
+          draws[kind].push({ offset: X.length * 4, count: n, copies: d.copies.length, base });
+          for (let i = from; i < from + n; i++) X.push(idx[i] + vOff);
+        }
+        for (const c of d.copies) rows.push(c[0], c[1], c[2], c[9], c[3], c[4], c[5], c[10], c[6], c[7], c[8], c[11], c[12], c[13], c[14], 0);
+      }
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      [[new Float32Array(P), 0, 3, gl.FLOAT, false, 0], [new Int8Array(N), 1, 3, gl.BYTE, true, 4],
+       [new Uint16Array(S), 2, 1, gl.UNSIGNED_SHORT, false, 0], [new Uint16Array(H), 3, 1, gl.UNSIGNED_SHORT, true, 0]].forEach(([data, loc, n, type, norm, stride]) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, type, norm, stride, 0);
+      });
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(X), gl.STATIC_DRAW);
+      const list = (ds) => ({ n: ds.length, counts: new Int32Array(ds.map((x) => x.count)), offsets: new Int32Array(ds.map((x) => x.offset)),
+                              copies: new Int32Array(ds.map((x) => x.copies)), total: ds.reduce((t, x) => t + x.count * x.copies, 0) });
+      const bases = draws.opaque.concat(draws.clear).map((x) => [x.base, 0, 0, 0]).flat();
+      return { vao, table: this.instTex(rows, 4, rows.length / 4), bases: this.instTex(bases, 4, Math.max(1, bases.length / 4)),
+               opaque: list(draws.opaque), clear: list(draws.clear) };
+    };
+    if (sd && (sd.vertices || (sd.instanced || []).length)) {
+      this.solid = { main: sd.vertices ? surfaces(sd) : null, inst: (sd.instanced || []).length ? instSolid(sd.instanced) : null };
+      this.solid.opaque = (this.solid.main ? this.solid.main.opaque : 0) + (this.solid.inst ? this.solid.inst.opaque.total : 0);
     }
 
     this.pointVao = gl.createVertexArray();
@@ -806,36 +895,39 @@ void main() {
     });
     this.pointCount = this.allPoints.length / 7;
 
-    // a construct placed many times in a world: its own lines, fills and points once, and a copy a placement
-    // (world.instanced: the rotation times the scale row by row, the offset, its first style, its start and span)
-    this.inst = (g.instanced || []).map((grp, gi) => {
-      const o = { copies: grp.copies.map((c, k) => ({ base: c[12], start: c[13], span: c[14],
-        id: { line: c[15] || 0, fill: (c[16] || 0) / 3, point: c[17] || 0 },
-        m: new Float32Array([c[0], c[3], c[6], 0, c[1], c[4], c[7], 0, c[2], c[5], c[8], 0, c[9], c[10], c[11], 1]) })),
-        line: grp.lines.length / 9, fill: grp.fills.length / 5, point: grp.points.length / 7 };
-      const vao = (shared, data, stride, attrs, divisor) => {
-        const v = gl.createVertexArray();
-        gl.bindVertexArray(v);
-        if (shared) { gl.bindBuffer(gl.ARRAY_BUFFER, shared); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-        attrs.forEach(([loc, n, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off); if (divisor) gl.vertexAttribDivisor(loc, 1); });
-        return v;
-      };
-      if (o.line) o.lineVao = vao(corner, grp.lines, 36, [[1, 3, 0], [2, 3, 12], [3, 1, 24], [4, 2, 28]], true);
-      if (o.fill) o.fillVao = vao(null, grp.fills, 20, [[0, 3, 0], [1, 1, 12], [2, 1, 16]], false);
-      if (o.point) o.pointVao = vao(sprite, grp.points, 28, [[1, 3, 0], [2, 1, 12], [3, 1, 16], [4, 1, 20], [5, 1, 24]], true);
-      return o;
-    });
-    this.instOrder = g.instanced_order || null;
-    // what follows the world's own (the grid, the motes) was numbered after every copy, as before instancing
-    this.instWhole = { line: 0, fill: 0, point: 0 };
-    if (this.instOrder) for (const k of ["line", "fill", "point"]) {
-      const own = this.instOrder[k + "s"].reduce((n, e) => n + (e[0] === "m" ? e[2] : (this.inst[e[1]] || {})[k] || 0), 0);
-      this.instWhole[k] = k === "fill" ? own / 3 : own;
-    }
+    // the constructs a world places many times (world.instanced): every one's lines, fills and points in a texture
+    // a kind, and a table of copies; one draw a kind for every copy of every one (the shaders' copyOf)
     this.instCount = { line: 0, fill: 0, point: 0 };
-    for (const o of this.inst) for (const k of ["line", "fill", "point"]) this.instCount[k] += o[k] * o.copies.length;
+    this.inst = null;
+    const groups = g.instanced || [];
+    if (groups.length) {
+      const L = [], F = [], P = [], rows = [];
+      let lo = 0, fo = 0, po = 0;
+      for (const grp of groups) {
+        const nl = grp.lines.length / 9, nf = grp.fills.length / 5, np = grp.points.length / 7;
+        for (const c of grp.copies) {
+          rows.push(c[0], c[1], c[2], c[9], c[3], c[4], c[5], c[10], c[6], c[7], c[8], c[11], c[12], c[13], c[14], 0,
+                    lo, nl, this.instCount.line, c[15] || 0, fo, nf, this.instCount.fill, (c[16] || 0) / 3,
+                    po, np, this.instCount.point, c[17] || 0, 0, 0, 0, 0, 0, 0, 0, 0);
+          this.instCount.line += nl; this.instCount.fill += nf; this.instCount.point += np;
+        }
+        for (let i = 0; i < grp.lines.length; i++) L.push(grp.lines[i]);
+        for (let i = 0; i < grp.fills.length; i++) F.push(grp.fills[i]);
+        for (let i = 0; i < grp.points.length; i++) P.push(grp.points[i]);
+        lo += nl; fo += nf; po += np;
+      }
+      const fillRec = [];   // a fill vertex in two texels: x, y, z, style | phase
+      for (let i = 0; i < F.length; i += 5) fillRec.push(F[i], F[i + 1], F[i + 2], F[i + 3], F[i + 4], 0, 0, 0);
+      this.inst = { copies: rows.length / 36, table: this.instTex(rows, 36, rows.length / 36), line: this.instTex(L, 9, L.length / 9),
+                    fill: this.instTex(fillRec, 8, fillRec.length / 8), point: this.instTex(P, 7, P.length / 7) };
+      this.inst.cornerVao = gl.createVertexArray();
+      gl.bindVertexArray(this.inst.cornerVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, corner); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      this.inst.spriteVao = gl.createVertexArray();
+      gl.bindVertexArray(this.inst.spriteVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sprite); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      this.inst.emptyVao = gl.createVertexArray();
+    }
 
     this.quadVao = gl.createVertexArray();
     gl.bindVertexArray(this.quadVao);
@@ -1485,45 +1577,36 @@ void main() {
 
   // ------------------------------------------------------------------------- drawing
   // each copy of each construct placed many times: its placement, first style and assembly span, then draw(n)
-  const ATTRS = { line: [36, [[1, 3, 0], [2, 3, 12], [3, 1, 24], [4, 2, 28]]], point: [28, [[1, 3, 0], [2, 1, 12], [3, 1, 16], [4, 1, 20], [5, 1, 24]]] };
-  // the page's own lines or points from `first` on: their attributes pointed there (WebGL 2 has no base instance)
-  Hologram.prototype.mainFrom = function (kind, first) {
+  // n records of `per` floats, each in whole texels, as a float texture 1280 texels wide (as the styles') (the copies' data and table)
+  Hologram.prototype.instTex = function (data, per, n) {
     const gl = this.gl;
-    if (kind === "fill") { gl.bindVertexArray(this.fillVao); return; }
-    const [stride, attrs] = ATTRS[kind];
-    gl.bindVertexArray(kind === "line" ? this.lineVao : this.pointVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, kind === "line" ? this.lineBuf : this.pointBuf);
-    attrs.forEach(([loc, n, off]) => gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off + first * stride));
+    const rec = Math.ceil(per / 4) * 4, h = Math.max(1, Math.ceil(n * rec / 4 / 1280)), buf = new Float32Array(1280 * h * 4);
+    for (let i = 0; i < n; i++) for (let j = 0; j < per; j++) buf[i * rec + j] = data[i * per + j];
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1280, h, 0, gl.RGBA, gl.FLOAT, buf);
+    return t;
   };
-  // a copy's placement (or none: the page's own), and where its lines were, so each keeps its own variation
-  Hologram.prototype.setCopy = function (u, c, id) {
+  // the copies' textures and table for a program (data: the kind's texture)
+  Hologram.prototype.useInst = function (u, data, table, copies, idx) {
     const gl = this.gl;
-    gl.uniform1f(u.uIdBase, id || 0);
-    if (!c) { gl.uniform1f(u.uInstOn, 0); gl.uniform1f(u.uStyleBase, 0); return; }
-    gl.uniform1f(u.uInstOn, 1); gl.uniformMatrix4fv(u.uInst, false, c.m);
-    gl.uniform1f(u.uStyleBase, c.base); gl.uniform2f(u.uPhaseMap, c.start, c.span);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, data); gl.uniform1i(u.uInstData, 6);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, table); gl.uniform1i(u.uInstCopies, 7);
+    if (idx && u.uInstIdx) { gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, idx); gl.uniform1i(u.uInstIdx, 8); }
+    gl.uniform1i(u.uCopyN, copies); gl.uniform1f(u.uInstOn, 1);
   };
-  // the page's own and every copy, placement by placement in the order the world placed them (overlapping
-  // translucent lines blend by order), then what follows them (the grid, the motes). draw(first, count)
-  Hologram.prototype.drawOrdered = function (pg, kind, total, draw) {
-    const gl = this.gl, u = pg.u, ord = this.instOrder && this.instOrder[kind + "s"];
-    if (!ord || !u.uInstOn) { this.mainFrom(kind, 0); if (total) draw(0, total); return; }
-    let covered = 0;
-    for (const e of ord) {
-      if (e[0] === "m") {   // [m, first, count, where it was]: gl_InstanceID starts again at 0; a fill's vertex id does not
-        this.setCopy(u, null, kind === "fill" ? (e[3] - e[1]) / 3 : e[3]); this.mainFrom(kind, kind === "fill" ? 0 : e[1]);
-        draw(kind === "fill" ? e[1] : 0, e[2]); covered = Math.max(covered, e[1] + e[2]);
-      } else {
-        const grp = this.inst[e[1]];
-        if (!grp || !grp[kind]) continue;
-        const c = grp.copies[e[2]];
-        gl.bindVertexArray(grp[kind + "Vao"]); this.setCopy(u, c, c.id[kind]); draw(0, grp[kind]);
-      }
-    }
-    this.setCopy(u, null, this.instWhole[kind] - (kind === "fill" ? covered / 3 : 0));
-    if (total > covered) { this.mainFrom(kind, kind === "fill" ? 0 : covered); draw(kind === "fill" ? covered : 0, total - covered); }
-    this.setCopy(u, null, 0);
-    this.mainFrom(kind, 0);
+  // the page's own, then every copy of every construct placed many times, in one draw
+  Hologram.prototype.drawAll = function (pg, kind, total, mainVao, draw) {
+    const gl = this.gl, u = pg.u, I = this.inst;
+    gl.bindVertexArray(mainVao);
+    if (total) draw(total);
+    if (!I || !this.instCount[kind] || !u.uInstOn) return;
+    this.useInst(u, I[kind], I.table, I.copies);
+    gl.bindVertexArray(kind === "line" ? I.cornerVao : kind === "point" ? I.spriteVao : I.emptyVao);
+    draw(this.instCount[kind]);
+    gl.uniform1f(u.uInstOn, 0);
   };
   Hologram.prototype.palette = function () {
     // the compiled palette (the house one unless a person chose another), or ?palette= / ?identity=
@@ -1632,19 +1715,40 @@ void main() {
     const solidView = !!(this.opt.solid && this.solid);
     if (solidView) {
       const u = common(this.programs.solid), so = this.solid;
-      gl.uniform3fv(u.uLo, so.lo); gl.uniform3fv(u.uSpan, so.span);
+      // the world's own surfaces, then each construct placed many times, all its copies at once
+      const each = (pass) => {
+        const x = so.main, I = so.inst, clear = pass === "clear";
+        if (x && (clear ? x.clear : x.opaque)) {
+          gl.uniform1f(u.uInstOn, 0); gl.uniform3fv(u.uLo, x.lo); gl.uniform3fv(u.uSpan, x.span);
+          gl.bindVertexArray(x.vao);
+          gl.drawElements(gl.TRIANGLES, clear ? x.clear : x.opaque, x.type, clear ? x.opaque * x.size : 0);
+        }
+        const L = I && (clear ? I.clear : I.opaque);
+        if (L && L.n) {
+          gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, I.table); gl.uniform1i(u.uInstCopies, 7);
+          gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, I.bases); gl.uniform1i(u.uInstBases, 9);
+          gl.uniform1f(u.uInstOn, 1); gl.uniform1i(u.uDrawOff, clear ? I.opaque.n : 0);
+          gl.bindVertexArray(I.vao);
+          if (this.md) this.md.multiDrawElementsInstancedWEBGL(gl.TRIANGLES, L.counts, 0, gl.UNSIGNED_INT, L.offsets, 0, L.copies, 0, L.n);
+          else for (let d = 0; d < L.n; d++) {
+            gl.uniform1i(u.uDrawId, d + (clear ? I.opaque.n : 0));
+            gl.drawElementsInstanced(gl.TRIANGLES, L.counts[d], gl.UNSIGNED_INT, L.offsets[d], L.copies[d]);
+          }
+          gl.uniform1f(u.uInstOn, 0);
+        }
+      };
       gl.uniform1f(u.uFly, this.opt.fly || 0); gl.uniform2fv(u.uHi, this.opt.highlight || [0, 0]);
       gl.uniform1f(u.uReveal, this.opt.reveal || 0.04); gl.uniform1f(u.uFrom, this.opt.from || 0);
       // looking at a part inside (a room, a car in a garage): the surfaces in front of it are cut away
       // (not where the view says "cutaway": false, nor in a world's view from outside: cutaway() above)
       if (u.uCut) gl.uniform1f(u.uCut, cam.cut !== false && cam.focus && cam.focus < this.R * 0.45 ? Math.max(0, cam.dist - cam.focus * 1.15) : 0);
-      gl.bindVertexArray(so.vao);
       gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
       gl.uniform1f(u.uClear, 0);
-      if (so.opaque) gl.drawElements(gl.TRIANGLES, so.opaque, so.type, 0);
-      if (so.clear) { gl.depthMask(false); gl.uniform1f(u.uClear, 1); gl.drawElements(gl.TRIANGLES, so.clear, so.type, so.opaque * so.size); }
-      gl.depthMask(false);
-      if (this.opt.from && so.opaque) { gl.uniform1f(u.uClear, 2); gl.drawElements(gl.TRIANGLES, so.opaque, so.type, 0); }
+      each("opaque");
+      gl.depthMask(false); gl.uniform1f(u.uClear, 1);
+      each("clear");
+      if (this.opt.from && so.opaque) { gl.uniform1f(u.uClear, 2); each("opaque"); }
+      gl.uniform1f(u.uInstOn, 0);
     }
 
     // fills: glass (and dark occluders) write depth, pushed back so edges on them stay in front
@@ -1655,7 +1759,7 @@ void main() {
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.5, 2.0);
       gl.bindVertexArray(this.fillVao);
-      this.drawOrdered(this.programs.fill, "fill", this.fillCount, (f, n) => gl.drawArrays(gl.TRIANGLES, f, n));
+      this.drawAll(this.programs.fill, "fill", this.fillCount, this.fillVao, (n) => gl.drawArrays(gl.TRIANGLES, 0, n));
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.depthMask(false);
     }
@@ -1695,7 +1799,7 @@ void main() {
       gl.uniform1f(lu.uHidden, hidden);
       for (const ink of [1, 0]) {   // the under-stroke of every line, then the light of every line
         gl.uniform1f(lu.uInk, ink);
-        this.drawOrdered(this.programs.line, "line", total, (f, n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n));
+        this.drawAll(this.programs.line, "line", total, this.lineVao, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n));
       }
     }
 
@@ -1704,7 +1808,7 @@ void main() {
       common(this.programs.point);
       gl.depthFunc(xray ? gl.LEQUAL : gl.ALWAYS);
       gl.bindVertexArray(this.pointVao);
-      this.drawOrdered(this.programs.point, "point", this.pointCount, (f, n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n));
+      this.drawAll(this.programs.point, "point", this.pointCount, this.pointVao, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n));
     }
 
     // dressing: scanlines and vignette over this viewport

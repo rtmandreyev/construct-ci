@@ -309,14 +309,17 @@ rounds pushed the panel off a small frame. Whatever the frame and wherever a hos
 now places it below the panel when they share a side, gives it the height that is left (it scrolls), keeps the
 caption to its left, and starts the panel under the round list only while that list shows (shortened to fit).
 
-**Instancing in a world's page.** A construct placed more than once (stalls, lamps, trees) is written once and
-drawn by the GPU once per placement: its own lines, fills and points, and per placement its rotation, scale and
-offset, first style and assembly span, applied in the shaders exactly as the world placed it and in the same drawing
-order (a copy keeps each line's own index, so its idle life is the same too). Every placement keeps its parts,
-styles, audit and provenance; the audit's, exports' and solid view's geometry is unchanged; `presentation.instancing:
-false` writes every copy out. Measured (headless Chrome, a Mac's GPU, medians of three loads; the same drawing to a
-few pixels): Stortorget 61.2 to 33.1 MB, load 1.42 to 0.81 s, frame 15.9 to 14.5 ms; Rain Harbour 24.9 to 15.3 MB,
-0.69 to 0.42 s, frame 0.18 to 0.89 ms; Prague's 34 stalls 77.2 to 69.5 MB, 0.79 to 0.74 s, frame 1.6 to 2.1 ms.
+**Instancing in a world's page.** A construct placed at least eight times (stalls, lamps, trees) is written once and
+drawn by the GPU in one draw for all its copies: lines, fills and points from a texture and a table of copies (each
+vertex finds its copy by the draw's own count), solid surfaces from one indexed buffer by one multi-draw. Each copy
+is placed by its rotation, scale and offset, first style and assembly span exactly as the world placed it, and keeps
+each line's own index; every placement keeps its parts, styles, audit and provenance, and the audit's and exports'
+geometry is unchanged. Fewer copies are not instanced (their draws cost more than they save);
+`presentation.instancing: false` writes every copy out. Measured (headless Chrome, a Mac's GPU, frame medians of six
+runs against the code before; the same drawing to a few pixels): Stortorget 61.2 to 24.0 MB, load 1.38 to 0.84 s,
+frame 18.2 to 17.9 ms light and 17.5 to 17.2 solid, JS heap 86 to 42 MB; Prague's 34 stalls 77.2 to 67.1 MB, 0.81 to
+0.73 s, frames unchanged (6.86 to 6.87, 5.56 to 5.58 ms), heap 225 to 97 MB; Rain Harbour (two to six copies each)
+unchanged.
 
 **The world run's scheduler (finding 45).** Prague's run averaged about 3 jobs over 38 hours: builders idle while
 their critics judged, a memory guard that stepped down and never back up, a full re-verification after every batch.

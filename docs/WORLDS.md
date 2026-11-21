@@ -267,22 +267,20 @@ Hermes the card shows it, with **Back to the world**). Measured on a Retina Mac,
 Exports are always whole: an overview is the page's, never the model's. The caption says when a world is an overview,
 and the build's report gives the lines drawn and whole.
 
-**Instancing.** A construct placed more than once (Stortorget's 41 market stalls, Prague's 34, lamps, trees) is
-written to the page once and drawn by the GPU once per placement: its own lines, fills and points, untransformed,
-and per placement where it stands (rotation, scale, offset), its first style and its assembly span, applied in the
-shaders exactly as the world placed it, in the same drawing order. Every placement keeps its own parts, styles,
-audit and provenance; the geometry the audit, exports and solid view read is unchanged. `presentation.instancing:
-false` in `world.json` writes every copy out, as before. Measured in headless Chrome on a Mac's GPU (1280x800,
-medians of three loads; the drawing is the same to a few pixels of float rounding):
+**Instancing.** A construct placed at least eight times (Stortorget's 41 market stalls, Prague's 34, a row of
+lamps) is written to the page once and drawn by the GPU in one draw for all its copies: its lines, fills and points in
+a texture, its solid surfaces in one indexed buffer, and a table of copies (rotation, scale, offset, first style,
+assembly span) the shaders apply exactly as the world placed it. Every placement keeps its own parts, styles, audit
+and provenance; the geometry the audit and exports read is unchanged. Fewer copies stay as they were: their extra
+draws cost more than the shared vertices save. `presentation.instancing: false` in `world.json` writes every copy
+out. Measured in headless Chrome on a Mac's GPU (1280x800; frame times the median of six runs of 240 frames, the
+code before against this; the drawing is the same to a few pixels of rounding):
 
-| World | Repeated | Page | Load | Frame |
-|---|---|---|---|---|
-| Stortorget | 41 stalls | 61.2 to 33.1 MB | 1.42 to 0.81 s | 15.9 to 14.5 ms |
-| Rain Harbour | 43 copies of 14 constructs | 24.9 to 15.3 MB | 0.69 to 0.42 s | 0.18 to 0.89 ms |
-| Prague | 34 market stalls | 77.2 to 69.5 MB | 0.79 to 0.74 s | 1.6 to 2.1 ms |
-
-The page and its load shrink with the copies; a light world's frame costs a little more (a draw a copy). The solid
-view's surfaces are still written per placement.
+| World | Repeated | Page | Load | Frame, light | Frame, solid |
+|---|---|---|---|---|---|
+| Stortorget | 41 stalls | 61.2 to 24.0 MB | 1.38 to 0.84 s | 18.2 to 17.9 ms | 17.5 to 17.2 ms |
+| Prague | 34 market stalls | 77.2 to 67.1 MB | 0.81 to 0.73 s | 6.86 to 6.87 ms | 5.56 to 5.58 ms |
+| Rain Harbour | two to six of each | unchanged | unchanged | 0.144 to 0.145 ms | within noise |
 
 Larger worlds (a city) will need what a construct page never needed:
 - drawing each repeated construct once, instanced;

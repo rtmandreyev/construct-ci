@@ -55,7 +55,7 @@ def embed_assets(geometry, asset_root):
     return data_uris(images), notes
 
 
-def solid_payload(scene, geometry, phase_of=None, solid=None, glass=(), mapped=()):
+def solid_payload(scene, geometry, phase_of=None, solid=None, glass=(), mapped=(), skip=()):
     """The construct's surfaces for the page's solid view (S): what a modelling program shows, from the same
     solid compile as the 3D export, packed small. Each vertex carries its part's style in `geometry` (so the
     opening, the stages and provenance colours move it as they move the lines), its build phase and a smooth
@@ -63,7 +63,8 @@ def solid_payload(scene, geometry, phase_of=None, solid=None, glass=(), mapped=(
     phase, or a function of a triangle's middle: a part made into several pieces) builds the parts in another
     order (a kit's steps: each piece whole, at once); a part it leaves out is never built. `glass` (part indices:
     what a finish map finishes as glass, export.page_colours) is drawn see-through too; `mapped` (the parts the map
-    finishes at all) are see-through only if the map says glass: its word wins over a part's name."""
+    finishes at all) are see-through only if the map says glass: its word wins over a part's name. `skip`: the solid
+    triangles (by index) left out (a world's constructs drawn by instancing, world.instanced_solid)."""
     from . import export as export_mod, scene as scene_mod
     solid = solid if solid is not None else scene_mod.compile_scene(scene, solid=True)   # a world gives its own
     styles, parts = geometry["styles"], geometry["parts"]
@@ -73,6 +74,8 @@ def solid_payload(scene, geometry, phase_of=None, solid=None, glass=(), mapped=(
     by_part = {}
     f = solid["fills"]
     for i in range(0, len(f), 15):
+        if skip and i // 15 in skip:
+            continue
         pi = int(solid["styles"][int(f[i + 3])][6])
         if pi in style_of:
             by_part.setdefault(pi, []).append(tuple((f[i + 5 * j], f[i + 5 * j + 1], f[i + 5 * j + 2], f[i + 5 * j + 4])
