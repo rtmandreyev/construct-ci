@@ -333,6 +333,14 @@ With a simulated builder and critic and no model (24 members, memory taken by an
 simulated minutes against 4,225, 8.1 jobs at once against 1.9, 4 full verifications against 23, the guard back up
 after the pressure.
 
+**A part left behind when its articulation opens (Grok's find).** The garden shed's door-open hinge moved the leaf,
+ledges, brace, strap and latch bar but not the board joint drawn on the leaf, so the joint's lines hung in the open
+doorway (and in Blender renders). The joint now opens with the door in both shed examples (and so in the-shed world),
+in the light view and in the glTF export Blender and Godot import. A new audit warning, `rides-unmoved`, names a part
+whose every point lies on an articulation's moving surfaces, mostly on no fixed one (a rim or seam where a lid meets
+its case is an interface, fixed on purpose), and not on a hinge's own axis. Across every shipped example and world
+member it finds the two shed doors and nothing else.
+
 **One member from a world's pack.** `construct resume <pack> --member <name>` restores only that member (its files
 checked, the pack's handoff and attachments beside it, its run resumed paused), to take up one construct without
 restoring the whole world: one Prague house in seven seconds, 51 MB of the pack's 8 GB.

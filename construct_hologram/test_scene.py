@@ -448,6 +448,31 @@ def pitched_house(gables=False, **over):
     return base(subject={"category": "architecture", "accuracy": "generic", "synthetic": True}, parts=parts, **over)
 
 
+class RidesUnmoved(unittest.TestCase):
+    """Grok's find: the shed's door-open hinge moved the leaf, ledges, brace, strap and latch bar but not the board
+    joint drawn on the leaf, so the joint stayed in the doorway when the door opened. The audit names such a part."""
+
+    def shed(self, joint_moves):
+        doc = json.loads((HERE.parent / "examples" / "garden-shed-planned" / "scene.json").read_text())
+        art = doc["articulations"][0]
+        art["parts"] = [p for p in art["parts"] if p != "door-board-joint"] + (["door-board-joint"] if joint_moves else [])
+        return [w for w in audit.audit(doc, scene.compile_scene(doc))["warnings"] if w["code"] == "rides-unmoved"]
+
+    def test_a_part_drawn_on_a_moving_part_but_left_out_is_named(self):
+        w = self.shed(joint_moves=False)
+        self.assertEqual([(x["part"], x["measured"]["articulation"]) for x in w], [("door-board-joint", "door-open")])
+        self.assertIn('add "door-board-joint" to articulation door-open', w[0]["fix"])
+        self.assertEqual(self.shed(joint_moves=True), [])   # as shipped now: the joint moves with the leaf
+
+    def test_interfaces_and_a_hinges_own_axis_are_not_flagged(self):
+        # the jambs, the latch keep and the threshold sit beside the leaf; a hinge barrel on its own axis (the Serum's)
+        # does not move when the hinge turns: none of them is flagged in the shipped examples
+        for name in ("garden-shed-planned", "serum-2-61", "yamaha-cfx", "toyota-land-cruiser-fj62"):
+            doc = studio.load(str(HERE.parent / "examples" / name / "scene.json"))
+            self.assertEqual([w["part"] for w in audit.audit(doc, scene.compile_scene(doc))["warnings"]
+                              if w["code"] == "rides-unmoved"], [], name)
+
+
 class SolidViewWarnings(unittest.TestCase):
     """What the solid view shows that the light forgives, named with the part, what was measured and the fix
     (finding 48): a front drawn see-through by its name, a tube bowed off its points, an open gable, a survey's

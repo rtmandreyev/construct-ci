@@ -298,6 +298,7 @@ def audit(scene, geometry):
     kept = {}
     _contact_and_thickness(scene, geometry, add, warnings, errors, keep=kept)
     _solid_view(scene, geometry, add, warnings, kept.get("geo"))
+    _riders(geometry, add, warnings, kept.get("geo"))
     for pid, share, near in unsupported_bases(scene, geometry, ground, radius):   # mostly in the air (a house off its cliff)
         add(warnings, "unsupported-base", pid, support_message(pid, share, near))
     # everything inferred, though the scene holds measured evidence: the grading says nothing (seen in a Sol run)
@@ -754,6 +755,78 @@ SKIN_AREA = 10.0            # m2 of such a second skin before it is named
 SKIN_PARALLEL = math.cos(math.radians(30))
 SOURCE_WORDS = re.compile(r"(?i)(^|[^a-z])(source|gis|ipr|municipal|lod2?|survey|cadastr\w*)([^a-z]|$)|footprint"
                           r"|^(roof|wall|mass|footprint)-\d+|(^|[^0-9])\d{5,}([^0-9]|$)")   # a GIS record's own number
+
+
+def _riders(geometry, add, warnings, geo):
+    """A part drawn on a moving part but left out of its articulation (the shed's board joint on its door leaf): when
+    the articulation opens, it stays where it was and hangs in the opening. Flagged when every point along it lies on
+    the articulation's moving surfaces, most of them on no fixed surface (a seam or rim where a lid meets its case is
+    an interface, fixed on purpose), and it does not sit on a hinge's own axis (a barrel there does not move)."""
+    arts = geometry.get("articulations") or []
+    if not arts or not geo:
+        return
+    moving = {pid for a in arts for pid in a["parts"]}
+
+    def points(pid):   # along each line (not its ends, which may touch a frame), and each face's middle
+        out = []
+        for prim in geo.get(pid, ((), ()))[1]:
+            if len(prim) == 2:
+                a, b = prim
+                out += [tuple(a[k] + w * (b[k] - a[k]) for k in range(3)) for w in (0.25, 0.5, 0.75)]
+            else:
+                out.append(tuple(sum(c[k] for c in prim) / 3 for k in range(3)))
+        return out[::max(1, len(out) // 60)]
+
+    def grid(tris, cell):
+        g = {}
+        for i, t in enumerate(tris):
+            lo = [int(min(c[k] for c in t) // cell) for k in range(3)]
+            hi = [int(max(c[k] for c in t) // cell) for k in range(3)]
+            for x in range(lo[0] - 1, hi[0] + 2):
+                for y in range(lo[1] - 1, hi[1] + 2):
+                    for z in range(lo[2] - 1, hi[2] + 2):
+                        g.setdefault((x, y, z), []).append(i)
+        return g
+
+    def near(p, tris, g, cell, tol2):
+        return any(_tri_dist2(p, *tris[i]) <= tol2 for i in g.get(tuple(int(p[k] // cell) for k in range(3)), ()))
+
+    for a in arts:
+        tris = [prim for pid in a["parts"] for prim in geo.get(pid, ((), ()))[1] if len(prim) == 3]
+        if not tris:
+            continue
+        lo = [min(c[k] for t in tris for c in t) for k in range(3)]
+        hi = [max(c[k] for t in tris for c in t) for k in range(3)]
+        size = max(hi[k] - lo[k] for k in range(3)) or 1e-6
+        tol = max(0.002, 0.004 * size)
+        cell = max(4 * tol, size / 40)
+        g = grid(tris, cell)
+        fixed = [prim for pid, (_, prims) in geo.items() if pid not in moving for prim in prims if len(prim) == 3 and
+                 all(lo[k] - tol <= max(c[k] for c in prim) and min(c[k] for c in prim) <= hi[k] + tol for k in range(3))]
+        fg = grid(fixed, cell)
+        axis = a.get("axis") if a.get("type") == "hinge" else None
+        for pid in geo:
+            if pid in moving:
+                continue
+            pts = points(pid)
+            if not pts or not all(lo[k] - tol <= p[k] <= hi[k] + tol for p in pts for k in range(3)):
+                continue
+            if not all(near(p, tris, g, cell, tol * tol) for p in pts):
+                continue
+            if sum(1 for p in pts if fixed and near(p, fixed, fg, cell, tol * tol)) >= len(pts) / 2:
+                continue   # an interface: on a fixed surface too
+            if axis:
+                n = math.sqrt(sum(x * x for x in axis)) or 1.0
+                u, o = [x / n for x in axis], a.get("pivot") or [0, 0, 0]
+                far = max(math.sqrt(max(0.0, sum((p[k] - o[k]) ** 2 for k in range(3)) -
+                                        sum((p[k] - o[k]) * u[k] for k in range(3)) ** 2)) for p in pts)
+                if far <= max(0.01, 2 * tol):
+                    continue   # on the hinge's own axis: it does not move when the hinge turns
+            add(warnings, "rides-unmoved", pid,
+                "lies on %s, which articulation %s moves, but is not one of its parts: when it opens, %s stays where it "
+                "was (its lines hang in the opening)" % (", ".join(a["parts"][:3]) + (", ..." if len(a["parts"]) > 3 else ""),
+                                                         a["id"], pid),
+                measured={"articulation": a["id"], "points": len(pts)}, fix='add "%s" to articulation %s\'s parts' % (pid, a["id"]))
 
 
 def _solid_view(scene, geometry, add, warnings, geo=None):

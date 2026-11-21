@@ -23,6 +23,8 @@ AUDIT_HINTS = {
                            "a rule naming a part wins over its name in the solid view.",
     "curve-bulge": "Add points along the bend where the tube should curve, or set \"smooth\": false.",
     "open-roof": "Close each gable end with a wall (an extruded triangle under the roof), or make the roof one extruded prism.",
+    "rides-unmoved": "Add the part to the articulation's \"parts\" so it moves with what it is drawn on (a joint on a door "
+                     "leaf, a seam on a lid).",
     "repeat-anchor": "A repeat steps from the FIRST copy: move `at` back by (count - 1) / 2 x step (the message gives it).",
     "off-centre-opening": "Set the openings from the host's axis: its middle, or under the apex of a gable or arch.",
     "lopsided-gable": "Make the gable's outline symmetric about its base, or set the openings under its apex if the building is so.",
