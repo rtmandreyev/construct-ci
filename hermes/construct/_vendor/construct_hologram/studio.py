@@ -874,6 +874,8 @@ def add_commands(sub):
                                       "upgraded after a verified backup; prints where to start (docs/PORTABLE.md)")
     p.add_argument("pack", help="the pack (.zip or folder)")
     p.add_argument("--into", help="the folder to restore into (default: here): <into>/<name>/, members beside it")
+    p.add_argument("--member", help="only this member of a world's pack, as <into>/<member>/ (its files checked; the "
+                                    "pack's handoff and attachments beside it)")
     p.add_argument("--json", action="store_true", help="print the report as JSON")
     p = sub.add_parser("budget", help="a project's or a world's budget in rounds and/or tokens: the run pauses at it "
                                       "(never stops); no budget unless set (docs/PORTABLE.md)")
@@ -1053,7 +1055,7 @@ def run(args):
                     sys.stdout.write(json.dumps(man, indent=1, ensure_ascii=False) + "\n" if args.json
                                      else portable.pack_text(man))
                 else:
-                    rep = portable.resume(args.pack, args.into)
+                    rep = portable.resume(args.pack, args.into, member=getattr(args, "member", None))
                     sys.stdout.write(json.dumps(rep, indent=1, ensure_ascii=False) + "\n" if args.json
                                      else portable.resume_text(rep))
             except (portable.PackError, OSError) as exc:

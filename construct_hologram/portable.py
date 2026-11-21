@@ -803,11 +803,15 @@ class _Pack:
             self.zip.close()
 
 
-def verify(pk, man):
-    """Every file the manifest lists, with its checksum, and nothing else: [] when the pack is whole."""
+def verify(pk, man, only=None):
+    """Every file the manifest lists, with its checksum, and nothing else: [] when the pack is whole. `only`: the
+    files under this prefix (one member's, for `resume --member`)."""
     problems = []
     listed = man.get("files") or {}
     names = set(pk.names()) - {MANIFEST}
+    if only:
+        listed = {n: r for n, r in listed.items() if n.startswith(only)}
+        names = {n for n in names if n.startswith(only)}
     for n in sorted(set(listed) - names):
         problems.append("missing: %s" % n)
     for n in sorted(names - set(listed)):
@@ -866,9 +870,11 @@ def _needs_migration(root):
     return False
 
 
-def resume(pack_path, into=None):
+def resume(pack_path, into=None, member=None):
     """Restore a pack into `into` (default: the current folder) as <into>/<name>/ and, for a world, each member's
-    project beside it. Returns a report: where everything went, what was migrated, and where to start."""
+    project beside it. Returns a report: where everything went, what was migrated, and where to start. `member`:
+    only that member of a world's pack, as <into>/<member>/ (its files checked, the pack's handoff and attachments
+    beside it), to take up one construct without restoring the whole world."""
     pk = _Pack(pack_path)
     try:
         if MANIFEST not in pk.names():
@@ -886,13 +892,21 @@ def resume(pack_path, into=None):
         if version_tuple(made) > version_tuple(product.VERSION):
             raise PackError("this pack was made by Construct %s, newer than this one (%s): update Construct to resume "
                             "it (an older engine could lose what a newer one wrote)" % (made, product.VERSION))
-        problems = verify(pk, man)
+        only = None
+        if member:
+            names = sorted({n.split("/")[1] for n in man["files"] if n.startswith("members/")})
+            if man.get("kind") != "world" or member not in names:
+                raise PackError("no member %r in this pack%s" % (member, " (its members: %s)" % ", ".join(names)
+                                                                  if names else ": --member takes a member of a world's pack"))
+            only = "members/%s/" % member
+        problems = verify(pk, man, only)
         if problems:
             raise PackError("refused: the pack is not as it was made (%d problem%s): %s" % (
                 len(problems), "" if len(problems) == 1 else "s", "; ".join(problems[:12])))
         into = Path(into).expanduser().resolve() if into else Path.cwd().resolve()
         into.mkdir(parents=True, exist_ok=True)
-        tops = sorted({"project"} | {"/".join(n.split("/")[:2]) for n in man["files"] if n.startswith("members/")})
+        tops = [only.rstrip("/")] if only else \
+            sorted({"project"} | {"/".join(n.split("/")[:2]) for n in man["files"] if n.startswith("members/")})
         dest = {}
         for t in tops:
             name = man["name"] if t == "project" else t.split("/", 1)[1]
@@ -906,7 +920,7 @@ def resume(pack_path, into=None):
         stage.mkdir()
         try:
             for n, rec in man["files"].items():
-                if n == HANDOFF:
+                if n == HANDOFF or (only and not n.startswith(only)):
                     continue
                 p = stage / n
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -919,15 +933,15 @@ def resume(pack_path, into=None):
             if older and _needs_migration(stage):
                 backup = into / (".construct-backup-%s" % stamp)
                 shutil.copytree(stage, backup, copy_function=shutil.copy2)
-                bad = [n for n, rec in man["files"].items() if n != HANDOFF and
+                bad = [n for n, rec in man["files"].items() if n != HANDOFF and (not only or n.startswith(only)) and
                        _sha(backup / n) != rec["sha256"]]
                 if bad:
                     shutil.rmtree(backup, ignore_errors=True)
                     raise PackError("the backup before the upgrade did not verify (%s): nothing was changed" % bad[0])
                 report["backup"] = str(backup)
                 report["migrated"] = _migrate(stage)
-            report["origins"] = _relink(stage, man, dest)
-            report["handoff_file"], report["attachments"] = _beside(pk, man, stage, dest)
+            report["origins"] = [] if only else _relink(stage, man, dest)
+            report["handoff_file"], report["attachments"] = _beside(pk, man, stage, dest, tops[0] if only else "project")
             resumed = {"format": "construct-resumed", "version": 1, "pack": Path(pk.path).name,
                        "packed": man.get("created"), "engine": man.get("engine"), "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
             report["paused"] = []
@@ -951,14 +965,14 @@ def resume(pack_path, into=None):
         pk.close()
 
 
-def _beside(pk, man, stage, dest):
+def _beside(pk, man, stage, dest, top="project"):
     """The pack's HANDOFF.md and its attachments/, written into the restored project (its top), so whoever is given
     only the folder sees them: copied byte for byte, never read for meaning. Returns their paths as restored."""
-    proj, main = stage / "project", dest["project"]
+    proj, main = stage / top, dest[top]
     name = HANDOFF if not (proj / HANDOFF).exists() else "HANDOFF.pack.md"
     (proj / name).write_bytes(pk.read(HANDOFF))
     att_dir = ATTACHMENTS
-    taken = {n for n in man["files"] if n.startswith("project/%s/" % ATTACHMENTS)}
+    taken = {n for n in man["files"] if n.startswith("%s/%s/" % (top, ATTACHMENTS))}
     if taken:   # the project has an attachments/ of its own (an earlier pack's): this pack's go beside it
         att_dir = "%s-%s" % (ATTACHMENTS, time.strftime("%Y%m%dT%H%M%S"))
     restored = []
@@ -1028,14 +1042,16 @@ def _relink(stage, man, dest):
 def _start(man, dest):
     """Where to start: each run's `rounds status` and its next action, with the folders as restored."""
     out = []
-    main = dest["project"]
+    main = dest.get("project")   # None: one member taken up alone (resume --member)
     s = man["state"]
-    if man["kind"] == "construct" or s.get("rounds") or s.get("status") != "not started":
+    if main is not None and (man["kind"] == "construct" or s.get("rounds") or s.get("status") != "not started"):
         out.append({"what": man["title"], "folder": str(main), "status": s["status"],
                     "status_command": "construct rounds status --dir %s" % (usage.run_dir(main) or main),
                     "next": s["next"].replace("--dir %s" % man["name"], "--dir %s" % main)})
     for m in man.get("members") or []:
         p = m.get("packed")
+        if main is None and p not in dest:
+            continue
         if not p:
             out.append({"what": m["title"], "folder": None, "status": m["status"], "next": m.get("next", "")})
             continue

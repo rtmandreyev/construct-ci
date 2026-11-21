@@ -333,6 +333,10 @@ With a simulated builder and critic and no model (24 members, memory taken by an
 simulated minutes against 4,225, 8.1 jobs at once against 1.9, 4 full verifications against 23, the guard back up
 after the pressure.
 
+**One member from a world's pack.** `construct resume <pack> --member <name>` restores only that member (its files
+checked, the pack's handoff and attachments beside it, its run resumed paused), to take up one construct without
+restoring the whole world: one Prague house in seven seconds, 51 MB of the pack's 8 GB.
+
 **A lean round for a world's members (finding 52).** Prague's builders, in long resumed sessions with renders kept
 in the context and whole files pasted, re-read 4,848 M cached tokens against 147 M new input. Every `rounds record`
 (and `rounds start`) now writes the next round's `brief.md` in the run's folder: the round, the best round, the items

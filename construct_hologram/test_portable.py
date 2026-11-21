@@ -368,6 +368,20 @@ class Worlds(unittest.TestCase):
             self.assertEqual(start["House A"]["status"], "paused")
             self.assertEqual(start["House C"]["status"], "accepted")
             self.assertIn(str(dst / "house-b"), start["House B"]["next"])
+            # one member alone (resume --member): only its files, checked; the pack's handoff beside it
+            code, said = _cli("resume", str(d / "street.zip"), "--into", str(d / "one"), "--member", "house-a")
+            self.assertEqual(code, 0, said)
+            one = (d / "one").resolve()
+            self.assertEqual([p.name for p in one.iterdir()], ["house-a"])
+            want = _tree(a)
+            got = _tree(one / "house-a")
+            self.assertIn(portable.RESUMED, got)          # its run was going on: it resumes paused
+            self.assertIn("HANDOFF.md", got)
+            self.assertEqual({k: v for k, v in got.items() if k not in (portable.RESUMED, "HANDOFF.md")}, want)
+            self.assertIn("house-a", said)
+            with self.assertRaises(portable.PackError) as e:
+                portable.resume(d / "street.zip", d / "two", member="house-z")
+            self.assertIn("house-a, house-b, house-c", str(e.exception))
             code, said = _cli("world", "refresh", str(dst / "street"))
             self.assertEqual(code, 0, said)
             # the world's budget governs its members where they are now

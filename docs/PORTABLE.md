@@ -95,6 +95,11 @@ the other machine are freed (`--free a,b`: nothing of theirs runs here). Each ru
 6. It prints the handoff, the attachments and where to start: `construct rounds status --dir <folder>` for each
    run, and its next action.
 
+**One member alone.** `construct resume <world pack> --member <name> --into <folder>` restores only that member of a
+world's pack, as `<folder>/<name>/`: its files checked against the manifest (the rest of the pack is not read), the
+pack's handoff and attachments beside it, its run resumed paused as below. A name not in the pack is refused with
+the members it has. Prague's one house came back in seven seconds as 51 MB, against the whole pack's 8 GB.
+
 **A run that was going on resumes paused, never finished.** It gets a `resumed.json` beside its state; its first
 `rounds` command (`rounds status`) takes it up: the time since it was packed is not counted, and `status` says it was
 resumed. Every other file is as it was packed.
