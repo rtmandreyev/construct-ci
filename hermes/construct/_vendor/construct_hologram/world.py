@@ -178,10 +178,12 @@ def validate(doc):
                 err("world.animation.assembly.order", "expected placement ids")
     pr = doc.get("presentation")
     if pr is not None:
-        if not isinstance(pr, dict) or set(pr) - {"framing", "views", "world_detail"}:
-            err("world.presentation", "expected {framing?, views?, world_detail?}")
+        if not isinstance(pr, dict) or set(pr) - {"framing", "views", "world_detail", "instancing"}:
+            err("world.presentation", "expected {framing?, views?, world_detail?, instancing?}")
         elif "world_detail" in pr and pr["world_detail"] not in DETAILS:
             err("world.presentation.world_detail", "expected one of %s" % ", ".join(DETAILS))
+        elif "instancing" in pr and not isinstance(pr["instancing"], bool):
+            err("world.presentation.instancing", "expected true or false (false: every copy written out)")
         else:
             views = pr.get("views", [])
             if not isinstance(views, list) or len(views) > MAX_VIEWS:
@@ -300,7 +302,7 @@ _r = scene_mod._r
 # ---------------------------------------------------------------------------- compiling
 
 def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stack=(), _cache=None, blind=False,
-                  detail=None):
+                  detail=None, instances=None):
     """The world as one geometry (the shape a construct compiles to, plus `world`). Raises WorldError.
 
     Blind builds strip run history before compiling every child, including nested worlds, so neither
@@ -310,6 +312,9 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
     asked): full draws every member whole; overview draws each member without its `detail` parts (a part whose tone
     is identity stays), so a world of full-detail buildings fits the world's budget, each member still compiled, and
     checked, whole; auto is overview only when full would exceed the world's budget.
+
+    `instances`, a list, gets one record a placement (what it places and where its lines, fills and points went), so
+    the page can draw a construct placed many times once, many times (instanced()).
     """
     from .critic import blind_scene
     if blind:
@@ -385,11 +390,16 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
         g = whole if shown == "full" or whole.get("world") else _overview(whole)
         xf, info = _placement_xf(p, g, out)
         span = weight[p["id"]] / total
+        before = (len(out.lines) // 9, len(out.fills) // 5, len(out.points) // 7, len(out.styles))
         from . import history
         out.world_periods = history.periods(doc)   # the world's THEN and NOW drive each member's own periods
         out.period_map = p.get("period_map")
         out.world_default = history.default_period(doc) if history.periods(doc) else None
         _append(out, g, p["id"], xf, start[p["id"]], span, sky="sky" in p)
+        if instances is not None:
+            instances.append({"key": (id(whole), shown == "full" or bool(whole.get("world"))), "g": g, "xf": xf,
+                              "start": start[p["id"]], "span": span, "at": before,
+                              "end": (len(out.lines) // 9, len(out.fills) // 5, len(out.points) // 7)})
         rec = {"id": p["id"], "construct": p["construct"], "title": g["title"], "label": p.get("label", g["title"]),
                "subject": g.get("subject", {}), "at": [_r(x) for x in xf.t], "yaw": p.get("yaw", 0),
                "scale": _r(xf.s), "parts": len(g["parts"]), "kind": "world" if g.get("world") else "construct",
@@ -1311,10 +1321,70 @@ def check(world_path, resolver=None):
 
 # ---------------------------------------------------------------------------- build and export
 
-def _compiled_all(doc, base_dir, resolver, solid, blind=False, detail=None):
+def _compiled_all(doc, base_dir, resolver, solid, blind=False, detail=None, instances=None):
     cache = {}
-    g = compile_world(doc, base_dir, resolver, solid, _cache=cache, blind=blind, detail=detail)
+    g = compile_world(doc, base_dir, resolver, solid, _cache=cache, blind=blind, detail=detail, instances=instances)
     return g, cache
+
+
+INSTANCE_MIN = 2   # a construct placed this many times is drawn once, many times
+
+
+def instanced(page, records, min_copies=INSTANCE_MIN):
+    """The page's geometry with each construct placed at least min_copies times drawn by the GPU once, many times
+    (stalls, lamps, trees): its own lines, fills and points once, untransformed, in `instanced`, and per placement a
+    copy [the rotation times the scale (9, row by row), the offset (3), its first style, its assembly start and span,
+    where its first line, fill vertex and point were (3)] the viewer applies, exactly as compile_world placed it. Every placement keeps its own parts, styles, audit and
+    provenance; only the repeated vertices are shared. The geometry the audit, exports and solid view read is
+    untouched: this is the page's alone."""
+    groups = {}
+    for r in records:
+        groups.setdefault(r["key"], []).append(r)
+    groups = [rs for rs in groups.values() if len(rs) >= min_copies]
+    if not groups:
+        return page
+    drop = {"lines": set(), "fills": set(), "points": set()}
+    out = []
+    for rs in groups:
+        g = rs[0]["g"]
+        copies = []
+        for r in rs:
+            (r00, r01, r02), (r10, r11, r12), (r20, r21, r22) = r["xf"].r
+            s_ = r["xf"].s
+            copies.append([_r(s_ * v) for v in (r00, r01, r02, r10, r11, r12, r20, r21, r22)] +
+                          [_r(v) for v in r["xf"].t] + [r["at"][3], _r(r["start"]), _r(r["span"])] + list(r["at"][:3]))
+            for k, i in (("lines", 0), ("fills", 1), ("points", 2)):
+                drop[k].update(range(r["at"][i], r["end"][i]))
+        out.append({"lines": list(g["lines"]), "fills": list(g["fills"]), "points": list(g["points"]), "copies": copies})
+    g_lines_etc = {k: page[k] for k in ("lines", "fills", "points")}
+    page = dict(page)
+    for k, n in (("lines", 9), ("fills", 5), ("points", 7)):
+        a, gone = page[k], drop[k]
+        page[k] = [v for i in range(0, len(a), n) if i // n not in gone for v in a[i:i + n]]
+    page["instanced"] = out
+    # the order everything was drawn in, placement by placement: overlapping translucent lines blend by order, so
+    # the copies are drawn among the rest exactly where their placements were (["m", first, count] of the page's
+    # own, ["i", group, copy])
+    where = {id(r): (gi, ci) for gi, rs in enumerate(groups) for ci, r in enumerate(rs)}
+    order = {}
+    for k, i, n in (("lines", 0, 9), ("fills", 1, 5), ("points", 2, 7)):
+        rows, kept = [], 0
+        for r in records:
+            if id(r) in where:
+                rows.append(["i"] + list(where[id(r)]))
+            elif r["end"][i] > r["at"][i]:
+                c = r["end"][i] - r["at"][i]
+                if rows and rows[-1][0] == "m" and rows[-1][1] + rows[-1][2] == kept and rows[-1][3] + rows[-1][2] == r["at"][i]:
+                    rows[-1][2] += c
+                else:
+                    rows.append(["m", kept, c, r["at"][i]])   # and where it was: the viewer's per-line variation
+                kept += c
+        whole = len(g_lines_etc[k]) // n
+        if kept < len(page[k]) // n:
+            rows.append(["m", kept, len(page[k]) // n - kept, whole - (len(page[k]) // n - kept)])
+        order[k] = rows
+    page["instanced_order"] = order
+    return page
 
 
 def _sources(path, g, cache, resolver, solid):
@@ -1362,7 +1432,8 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=No
     if blind:
         from .critic import blind_scene
         doc = blind_scene(doc)
-    g, cache = _compiled_all(doc, path.parent, resolver, False, blind=blind, detail=detail)
+    inst = []
+    g, cache = _compiled_all(doc, path.parent, resolver, False, blind=blind, detail=detail, instances=inst)
     report = audit(doc, g)
     images, notes = _artwork(path, g, cache, resolver, False)
     solid_g, _ = _compiled_all(doc, path.parent, resolver, True, blind=blind, detail=g["world"].get("detail", "full"))
@@ -1378,6 +1449,8 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=No
     page, glass, map_notes, mapped = export_mod.page_colours(g, maps)
     notes = notes + map_notes
     solid = render.solid_payload(None, page, solid=solid_g, glass=glass, mapped=mapped)
+    if (doc.get("presentation") or {}).get("instancing", True):   # false: every copy written out, as before
+        page = instanced(page, inst)
     html, _ = render.build_html(page, None, solid=solid, assets=render.data_uris(images))
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

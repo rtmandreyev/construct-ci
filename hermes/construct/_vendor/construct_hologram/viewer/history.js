@@ -153,11 +153,18 @@
     const shows = (p) => present(p, state.period, state.hyp);
     const standsNow = new Set(geo.parts.filter((p) => p.placement && shows(p)).map((p) => p.placement));
     const outlined = (p) => standsNow.has(p.placement) ? shows(p) : present(p, null, null);
-    for (let i = 0; i < L.length; i += 9) {
-      const st = geo.styles[L[i + 6]], p = st && st[6] >= 0 ? geo.parts[st[6]] : null;
-      if (!p || p.sky || !p.placement || !outlined(p)) continue;
-      (pts[p.placement] = pts[p.placement] || []).push([L[i], L[i + 2]], [L[i + 3], L[i + 5]]);
-    }
+    const take = (style, ax, az, bx, bz) => {
+      const st = geo.styles[style], p = st && st[6] >= 0 ? geo.parts[st[6]] : null;
+      if (!p || p.sky || !p.placement || !outlined(p)) return;
+      (pts[p.placement] = pts[p.placement] || []).push([ax, az], [bx, bz]);
+    };
+    for (let i = 0; i < L.length; i += 9) take(L[i + 6], L[i], L[i + 2], L[i + 3], L[i + 5]);
+    // a construct placed many times (instancing): its own lines once, through each copy's placement
+    (geo.instanced || []).forEach((grp) => grp.copies.forEach((c) => {
+      const G = grp.lines, x = (a, b, d) => c[0] * a + c[1] * b + c[2] * d + c[9], z = (a, b, d) => c[6] * a + c[7] * b + c[8] * d + c[11];
+      for (let i = 0; i < G.length; i += 9)
+        take(G[i + 6] + c[12], x(G[i], G[i + 1], G[i + 2]), z(G[i], G[i + 1], G[i + 2]), x(G[i + 3], G[i + 4], G[i + 5]), z(G[i + 3], G[i + 4], G[i + 5]));
+    }));
     W.placements.forEach((r) => {
       if (!pts[r.id]) return;
       // Follow a part in the placement's own selected period, not an unowned environment style: an absent

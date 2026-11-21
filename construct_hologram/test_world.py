@@ -846,3 +846,75 @@ class WorldArtwork(unittest.TestCase):
             if pid == "b/face":
                 pts = test_export.world_points(doc, binary, q, {})
                 self.assertAlmostEqual(min(p[0] for p in pts), 2.75, places=4)
+
+
+class Instancing(unittest.TestCase):
+    """A construct placed many times is drawn by the GPU once, many times: its own lines, fills and points once, and
+    a copy a placement (the rotation times the scale, the offset, its first style, its assembly span). Every
+    placement keeps its parts, styles, audit and provenance; the geometry the audit and exports read is untouched."""
+
+    def rows(self, n=6):
+        return [{"id": "cd-%d" % i, "construct": lit("cd.json"), "at": [i * 0.3, 0, 0.1 * i], "yaw": 30 * i,
+                 "scale": 1 + 0.1 * i} for i in range(n)] + [{"id": "book", "construct": lit("book.json"), "at": [0, 0, 1]}]
+
+    def test_the_copies_reproduce_every_placement_exactly(self):
+        inst = []
+        g = world.compile_world(place(*self.rows()), instances=inst)
+        page = world.instanced(g, inst)
+        self.assertEqual(len(page["instanced"]), 1)                  # the cd, six times; the book once stays as it was
+        grp = page["instanced"][0]
+        self.assertEqual(len(grp["copies"]), 6)
+        n = len(grp["lines"]) // 9
+        self.assertEqual(len(page["lines"]) // 9 + n * 6, len(g["lines"]) // 9)
+        for r, c in zip([x for x in inst if x["key"] == inst[0]["key"]], grp["copies"]):
+            L, W = grp["lines"], g["lines"][r["at"][0] * 9:r["end"][0] * 9]
+            for i in range(0, len(L), 9):
+                for j in (0, 3):
+                    x, y, z = L[i + j:i + j + 3]
+                    p = [c[3 * k] * x + c[3 * k + 1] * y + c[3 * k + 2] * z + c[9 + k] for k in range(3)]
+                    for k in range(3):
+                        self.assertAlmostEqual(p[k], W[i + j + k], delta=2e-4)
+                self.assertEqual(L[i + 6] + c[12], W[i + 6])                       # its own styles, so its own parts
+                self.assertAlmostEqual(c[13] + c[14] * min(1, max(0, L[i + 7])), W[i + 7], delta=2e-5)
+        self.assertNotIn("instanced", g)                                  # the audit's and the exports' geometry
+
+    def test_off_writes_every_copy_out_and_a_bad_value_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = Path(d, "w.json")
+            w.write_text(json.dumps(place(*self.rows(3), presentation={"instancing": False})))
+            studio.build(str(w), Path(d, "out"))
+            self.assertNotIn('"instanced"', Path(d, "out", "construct.html").read_text())
+        self.assertTrue(any("instancing" in e for e in world.validate(place(*self.rows(2), presentation={"instancing": "yes"}))))
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_it_draws_the_same_on_and_off_opened_and_mid_assembly(self):
+        import base64
+        shots = {}
+        with tempfile.TemporaryDirectory() as d:
+            for on in (True, False):
+                w = Path(d, "w%d.json" % on)
+                w.write_text(json.dumps(place(*self.rows(), presentation={"instancing": on})))
+                studio.build(str(w), Path(d, "out%d" % on))
+                html = Path(d, "out%d" % on, "construct.html")
+                self.assertEqual('"instanced"' in html.read_text(), on)
+                b = render.open_browser(render._url(html, capture=1, ui=0), 480, 300, 1.0)
+                try:
+                    # the projector's motes are scattered from the world's hash, and the two worlds differ in their
+                    # instancing flag: leave them out of the comparison
+                    b.evaluate("HOLO.hologram.geo.presentation.atmosphere.motes = 0")
+                    shots[on] = []
+                    for t, o in ((60, "{open: 1}"), (60, "{open: 0, mode: 'provenance'}"), (1.5, "{open: 0, mode: 'light'}")):
+                        shots[on].append(base64.b64decode(b.evaluate(
+                            "(() => { HOLO.renderAt(%s, %s); const gl = HOLO.hologram.gl;"
+                            " const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);"
+                            " gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a);"
+                            " let out = ''; for (let i = 0; i < a.length; i += 8192) out += String.fromCharCode(...a.subarray(i, i + 8192));"
+                            " return btoa(out); })()" % (t, o))))
+                    self.assertEqual(b.evaluate("(window.__errors || []).length"), 0)
+                finally:
+                    b.close()
+        for a, c in zip(shots[True], shots[False]):
+            self.assertEqual(len(a), len(c))
+            diff = sum(1 for x, y in zip(a, c) if abs(x - y) > 24)
+            self.assertLess(diff, 60)                   # a few pixels of float rounding at most (of 576 000 values)
+            self.assertGreater(len(set(a)), 20)         # and something is drawn

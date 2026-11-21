@@ -309,6 +309,15 @@ rounds pushed the panel off a small frame. Whatever the frame and wherever a hos
 now places it below the panel when they share a side, gives it the height that is left (it scrolls), keeps the
 caption to its left, and starts the panel under the round list only while that list shows (shortened to fit).
 
+**Instancing in a world's page.** A construct placed more than once (stalls, lamps, trees) is written once and
+drawn by the GPU once per placement: its own lines, fills and points, and per placement its rotation, scale and
+offset, first style and assembly span, applied in the shaders exactly as the world placed it and in the same drawing
+order (a copy keeps each line's own index, so its idle life is the same too). Every placement keeps its parts,
+styles, audit and provenance; the audit's, exports' and solid view's geometry is unchanged; `presentation.instancing:
+false` writes every copy out. Measured (headless Chrome, a Mac's GPU, medians of three loads; the same drawing to a
+few pixels): Stortorget 61.2 to 33.1 MB, load 1.42 to 0.81 s, frame 15.9 to 14.5 ms; Rain Harbour 24.9 to 15.3 MB,
+0.69 to 0.42 s, frame 0.18 to 0.89 ms; Prague's 34 stalls 77.2 to 69.5 MB, 0.79 to 0.74 s, frame 1.6 to 2.1 ms.
+
 **The world run's scheduler (finding 45).** Prague's run averaged about 3 jobs over 38 hours: builders idle while
 their critics judged, a memory guard that stepped down and never back up, a full re-verification after every batch.
 `construct world schedule <world> --runs 'members/*'` (and `construct_command` in Hermes) reads each member's run and
