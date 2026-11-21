@@ -69,6 +69,14 @@ A run kept in a folder of its own inside the project (`construct rounds start sc
 ledger.json and rounds.md in `run/`, the scene and budget.json at the top) is found where it is: the pack's status,
 its next action (`--dir <project>/run`), the budget's rounds and the resumed run's `rounds status` all read it there.
 
+**A world run in a pack.** Each member's run carries its `brief.md`, the next round's short brief that `rounds
+record` writes (what the round must fix, at most four ledger items, the files and the steps); `construct rounds brief
+--dir <run>` writes it again after a resume, and a fresh builder session starts the round from it
+([WORLDS.md](WORLDS.md), a lean round). The world's `schedule.json` (the scheduler's switches, its guard and the
+builders it was told were started) travels with the world. After `resume`, the members are projects beside the world:
+`construct world schedule <world> --runs '../*,../*/run'` says what to start, once the builders recorded as started on
+the other machine are freed (`--free a,b`: nothing of theirs runs here). Each run resumes paused, as above.
+
 ## `construct resume <pack>`
 
 1. Every file is checked against the manifest: a changed, missing or added file refuses the whole pack, before
