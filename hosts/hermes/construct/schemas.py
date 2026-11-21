@@ -227,6 +227,8 @@ COMMAND = _tool(
     "was going on resumes paused) and budget --rounds N / --tokens N (set by the user only: the run pauses at it). "
     "A world member's round runs lean: a fresh delegated builder from the run's brief.md (rounds brief), the scene "
     "read by rounds parts --item ID, check --summary, renders looked at by a delegated side call that answers in text. "
+    "A world run's next jobs: world schedule <world> --runs 'members/*' (how many at once from memory, swap and disk; "
+    "builds, critics, light acceptance, checkpoint verification, extensions for members still improving at the cap). "
     "argv is the command line after "
     "`construct` (a list, no shell), run in the project folder, so relative paths are the project's; it may write only "
     "inside the project or the plugin's data folder. Commands that call a model over the network (author, trace-image, "

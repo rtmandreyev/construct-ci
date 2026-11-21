@@ -323,7 +323,8 @@ A world places whole constructs in one scene (a chair in a house, buildings on a
 fix every `overlap`, `collides`, `blocks` and `unsupported` warning with `world move`. Then `build
 <folder>/world.json`. A historical member follows the world's period (`--period-map` to choose). Build its members'
 rounds lean: each round in a fresh builder session from the run's `brief.md`, pictures looked at in short side calls
-that answer in text, the scene read by `rounds parts`, check by `--summary` ([rounds](references/rounds.md)). Details:
+that answer in text, the scene read by `rounds parts`, check by `--summary` ([rounds](references/rounds.md)); `world
+schedule <world> --runs 'members/*'` says which members' rounds to start now and how many at once. Details:
 `docs/WORLDS.md`.
 
 ## Resume someone else's work (pack, resume, budget)

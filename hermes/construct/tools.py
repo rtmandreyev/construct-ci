@@ -1042,12 +1042,13 @@ def command(args):
     if sub in NETWORK:
         raise ConstructError("%s is not run by the plugin: %s. Do that step yourself (a delegated subagent for a critic)." %
                              (sub, NETWORK[sub]))
-    if sub in ELSEWHERE:
+    schedule = sub == "world" and argv[1:2] == ["schedule"]   # the world run's scheduler: construct_world has no op for it
+    if sub in ELSEWHERE and not schedule:
         if any(a in HELP for a in argv[1:]):
             return {"subcommand": sub, "call_instead": ELSEWHERE[sub],
                     "next": "%s is a tool of its own, not a construct_command subcommand" % sub}
         raise ConstructError("%s is not a subcommand here: call %s" % (sub, ELSEWHERE[sub]))
-    if sub not in COMMANDS:
+    if sub not in COMMANDS and not schedule:
         raise ConstructError("unknown or unavailable subcommand %r; available: %s" % (sub, ", ".join(sorted(COMMANDS))))
     # every check below reads what Construct's parser will act on, never the spelling of a flag
     got = parsed(argv)
@@ -1105,6 +1106,9 @@ def command(args):
     if sub in ("compact", "metrics", "pack", "budget") and not runtime.inside(where(values.get("folder") or "."), roots):
         raise ConstructError("%s %s in %s, outside the projects and the plugin's data folder"
                              % (sub, "reads" if sub == "pack" else "writes", values.get("folder")))
+    if schedule and not runtime.inside(where(values.get("folder") or "."), roots):   # it writes the world's schedule.json
+        raise ConstructError("world schedule writes schedule.json in %s, outside the projects and the plugin's data "
+                             "folder" % values.get("folder"))
     if sub == "pack" and not values.get("out"):   # beside the plugin's data, never inside what it packs
         argv = argv + ["--out", str(pack_out(where(values.get("folder") or ".").name))]
     if sub == "resume" and not values.get("into"):   # restored as projects: the world's members beside it

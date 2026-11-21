@@ -143,6 +143,31 @@ scripts/round_tokens.py <run folder>...` measures what a round sends today and l
 and Dresden members, a round's own reading fell from 40 to 218 thousand tokens to 4 to 15 thousand, and the context
 each turn re-reads by 9 to 13 times ([rounds](../construct_hologram/skill/references/rounds.md)).
 
+### Running many members at once: the scheduler
+
+`construct world schedule <world> --runs 'members/*'` says what a world run starts now (finding 45: Prague's run
+averaged about 3 jobs over 38 hours, its builders idle while their critics judged, its memory guard stepping down
+and never back up, a full re-verification after every batch). It reads each member's own `state.json` and a reading
+of the machine (free memory, swap, free disk), and writes only the world's `schedule.json`:
+
+- how many jobs at once, down under memory, swap or disk pressure and back up after a few calm readings;
+- which ready members get a builder (the least advanced first, from each run's `brief.md`); a builder that has
+  handed its round to a critic takes another member, so one round is in flight per member and builders stay busy
+  (`--building a,b` when you start them, `--free a` when one ends without a packet);
+- which packets wait for ONE fresh critic;
+- light acceptance of a member that stopped (its rounds result and a placement check), with the world's full
+  verification at a checkpoint (every six acceptances, and at the end; `--verified a,b` after it passes);
+- `construct rounds extend --rounds 2` for a member stopped at its round cap while still improving (its best is its
+  last round or the one before), up to 18 rounds; after a round that did not win, the next goes to a fresh builder
+  that carries nothing over (a second round without a win still stops the member, as ever).
+
+Each is a switch kept in `schedule.json` (`--set pipeline=false`, `adaptive`, `light_accept`, `extend_improving`,
+`fresh_on_plateau`; `max_jobs`, `checkpoint_every`, ...): false is the old behaviour, so any of them can be taken
+back. The quality rules are the runs' own and unchanged. In Hermes, `construct_command` runs it. Tested with a
+simulated builder and critic and no model (test_scheduler: 24 members on a machine whose memory another program takes
+for two hours): the world finished in 1,305 simulated minutes against 4,225 the old way, at 8.1 jobs at once on
+average against 1.9, with 4 full verifications against 23, and the guard stepped back up once the memory was free.
+
 ## In Hermes
 
 `construct_world` places, moves and removes constructs in a world from the chat, and shows each change live:

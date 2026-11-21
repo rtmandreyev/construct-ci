@@ -18,7 +18,7 @@ from pathlib import Path
 
 from . import world as w
 
-OPS = ("new", "place", "move", "remove", "list", "view", "record", "refresh", "undo")
+OPS = ("new", "place", "move", "remove", "list", "view", "record", "refresh", "undo", "schedule")
 SOURCE = ".source.json"   # beside each copy: what it was copied from, for refresh
 VIEW_KEYS = ("label", "target", "yaw", "pitch", "distance")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
@@ -568,11 +568,57 @@ def add_parser(sub):
     p.add_argument("--pitch", type=float, help="view: degrees")
     p.add_argument("--distance", type=float, help="view: metres")
     p.add_argument("--remove", action="store_true", help="view: remove it")
+    p.add_argument("--runs", action="append", help="schedule: the members' run folders (globs, relative to the world's "
+                                                     "folder, comma separated or repeated): each holds a state.json")
+    p.add_argument("--set", action="append", default=[], metavar="SWITCH=VALUE",
+                   help="schedule: a switch kept in schedule.json (adaptive, pipeline, light_accept, extend_improving, "
+                        "fresh_on_plateau: true or false; max_jobs, checkpoint_every, ...); false is the old behaviour")
+    p.add_argument("--building", help="schedule: members whose builder you just started (comma separated)")
+    p.add_argument("--free", help="schedule: members whose builder ended without a packet (comma separated)")
+    p.add_argument("--verified", help="schedule: members a full verification passed (comma separated)")
     p.add_argument("--json", action="store_true", help="print the result as JSON")
     return p
 
 
+def _schedule(args, out):
+    """`world schedule`: what a world run starts now (construct_hologram/scheduler.py)."""
+    import glob
+    from . import scheduler
+    folder = Path(args.folder).expanduser()
+    pats = [x for a in (args.runs or []) for x in a.split(",") if x]
+    if not pats:
+        raise WorldCliError("schedule needs --runs: the members' run folders (globs), e.g. --runs 'members/*'")
+    runs = sorted({Path(q) for pat in pats for q in glob.glob(str(folder / pat)) if (Path(q) / "state.json").is_file()})
+    if not runs:
+        raise WorldCliError("no run folder (with a state.json) matches %s" % ", ".join(pats))
+    split = lambda v: [x for x in (v or "").split(",") if x]
+    try:
+        res = scheduler.plan(folder, runs, args.set, split(args.building), split(args.free), split(args.verified))
+    except ValueError as exc:
+        raise WorldCliError(str(exc))
+    if args.json:
+        out.write(json.dumps(res, indent=2, ensure_ascii=False) + "\n")
+        return 0
+    c = res["counts"]
+    out.write("jobs at once now: %d; members: %s\n" % (res["limit"], ", ".join("%d %s" % (c[k], k) for k in c)))
+    off = [k for k in ("adaptive", "pipeline", "light_accept", "extend_improving", "fresh_on_plateau") if not res["config"][k]]
+    if off:
+        out.write("switched off (the old behaviour): %s\n" % ", ".join(off))
+    for a in res["actions"]:
+        out.write("- %s\n" % a["text"])
+    if not res["actions"]:
+        out.write("- nothing to start: wait for a builder or a critic\n")
+    return 0
+
+
 def main(args, out):
+    if args.op == "schedule":
+        try:
+            return _schedule(args, out)
+        except WorldCliError as exc:
+            import sys
+            sys.stderr.write("world schedule: %s\n" % exc)
+            return 1
     try:
         res = run(args)
     except (WorldCliError, w.WorldError) as exc:

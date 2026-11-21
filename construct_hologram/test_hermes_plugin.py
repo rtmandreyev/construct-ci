@@ -854,6 +854,29 @@ class Plugin(unittest.TestCase):
         out = tools._finish_command(rec, {"code": 0}, "")
         self.assertEqual(sorted(Path(f).name for f in out["files"]), ["changed.png", "new.png"])
 
+    def test_the_world_runs_scheduler_runs_through_construct_command(self):
+        """`world schedule` is the one world op construct_command runs (construct_world has no op for it): it reads the
+        members' runs and writes the world's schedule.json, inside the project; any other world op goes to
+        construct_world, as before."""
+        r = self.call("construct_start", {"example": "braun-sk4-knob"})
+        folder = Path(r["scene"]).parent
+        (folder / "w").mkdir()
+        (folder / "w" / "world.json").write_text("{}")
+        for mid, st in (("a", {"step": "recorded", "status": "running"}), ("b", {"step": "packet", "status": "running"})):
+            (folder / "w" / "members" / mid).mkdir(parents=True)
+            (folder / "w" / "members" / mid / "state.json").write_text(json.dumps(dict(st, round=2, best_round=1, no_gain=0,
+                                                                                        max_rounds=12)))
+        out = self.until_done(self.call("construct_command", {"argv": ["world", "schedule", "w", "--runs", "members/*"],
+                                                              "project": r["project"]}))
+        self.assertEqual(out.get("exit"), 0, out)
+        self.assertIn("jobs at once now", out["output"])
+        self.assertIn("ONE fresh critic", out["output"])
+        self.assertTrue((folder / "w" / "schedule.json").is_file())
+        bad = self.call("construct_command", {"argv": ["world", "place", "w"], "project": r["project"]})
+        self.assertIn("construct_world", json.dumps(bad))
+        far = self.call("construct_command", {"argv": ["world", "schedule", "/", "--runs", "x/*"], "project": r["project"]})
+        self.assertIn("outside", json.dumps(far))
+
     def test_an_edit_that_times_out_says_nothing_was_written(self):
         r = self.call("construct_start", {"example": "braun-sk4-knob"})
         scene = Path(r["scene"])

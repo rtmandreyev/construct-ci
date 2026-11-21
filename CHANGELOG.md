@@ -309,6 +309,18 @@ rounds pushed the panel off a small frame. Whatever the frame and wherever a hos
 now places it below the panel when they share a side, gives it the height that is left (it scrolls), keeps the
 caption to its left, and starts the panel under the round list only while that list shows (shortened to fit).
 
+**The world run's scheduler (finding 45).** Prague's run averaged about 3 jobs over 38 hours: builders idle while
+their critics judged, a memory guard that stepped down and never back up, a full re-verification after every batch.
+`construct world schedule <world> --runs 'members/*'` (and `construct_command` in Hermes) reads each member's run and
+a reading of the machine and says what to start now: how many jobs at once, down under memory, swap or disk pressure
+and back up when calm; builders for the ready members, a builder taking another member while its round is judged
+(one round in flight per member); light acceptance of a stopped member with the world's full verification at
+checkpoints; `rounds extend` for a member still improving at its cap; a fresh builder after a round that did not win.
+Every part is a switch in the world's `schedule.json`, off being the old behaviour; the quality rules are unchanged.
+With a simulated builder and critic and no model (24 members, memory taken by another program for two hours): 1,305
+simulated minutes against 4,225, 8.1 jobs at once against 1.9, 4 full verifications against 23, the guard back up
+after the pressure.
+
 **A lean round for a world's members (finding 52).** Prague's builders, in long resumed sessions with renders kept
 in the context and whole files pasted, re-read 4,848 M cached tokens against 147 M new input. Every `rounds record`
 (and `rounds start`) now writes the next round's `brief.md` in the run's folder: the round, the best round, the items
