@@ -130,6 +130,19 @@ placed many times), lines by what each rests on or how well it is documented, th
 photograph it was built from with their licences, each construct's own board on a click, and then and now for a
 world with periods. In Hermes, `construct_inspect` with `board=true`.
 
+### Building the members: a lean round
+
+A world's members are built in rounds like any construct, and a world has many of them, so each round is built
+cheaply (finding 52: Prague's builders re-read 4,848 M cached tokens against 147 M new input). Every `rounds record`
+writes the next round's `brief.md` in the member's run folder: what the round must fix (at most four ledger items),
+the files and the steps, never the history. Start each round's builder in a fresh session from it; let it look at
+renders through a short side call that answers in text, read the scene by `construct rounds parts --item D3` (or
+`--part`, `--match`, `--index`) and the audit by `construct check --summary`; end the session after `record`. The
+quality rules are unchanged: at most four items a round, one fresh blind critic, the stop rules. `python3
+scripts/round_tokens.py <run folder>...` measures what a round sends today and lean, with no model: on eight Prague
+and Dresden members, a round's own reading fell from 40 to 218 thousand tokens to 4 to 15 thousand, and the context
+each turn re-reads by 9 to 13 times ([rounds](../construct_hologram/skill/references/rounds.md)).
+
 ## In Hermes
 
 `construct_world` places, moves and removes constructs in a world from the chat, and shows each change live:

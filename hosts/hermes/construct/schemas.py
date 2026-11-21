@@ -225,6 +225,8 @@ COMMAND = _tool(
     "construct or a world); and portable work: pack (a construct or world packed whole, with HANDOFF.md, for another "
     "agent or harness to resume; written to the plugin's data folder), resume <pack> (restored as projects; a run that "
     "was going on resumes paused) and budget --rounds N / --tokens N (set by the user only: the run pauses at it). "
+    "A world member's round runs lean: a fresh delegated builder from the run's brief.md (rounds brief), the scene "
+    "read by rounds parts --item ID, check --summary, renders looked at by a delegated side call that answers in text. "
     "argv is the command line after "
     "`construct` (a list, no shell), run in the project folder, so relative paths are the project's; it may write only "
     "inside the project or the plugin's data folder. Commands that call a model over the network (author, trace-image, "

@@ -1480,6 +1480,9 @@ def status(folder, now=None):
             (p.get("resume") or "")[:1].upper() + (p.get("resume") or "")[1:]))
     if st["status"] == "running":
         lines.append("Next: " + nxt.get(st["step"], "continue"))
+        if (Path(folder) / "brief.md").is_file() and st["step"] in ("authoring", "recorded"):
+            lines.append("The round's brief: brief.md (`construct rounds brief` writes it again); a fresh builder "
+                         "session starts from it.")
     return "\n".join(lines)
 
 

@@ -117,11 +117,36 @@ step:
    Absolute scores are recorded but decide nothing.
 5. **Report the round in chat,** every round.
    `record` prints it: the critic's top requests, what changed (with ledger ids), won or lost
-   against the best, and the minutes. Copy it as it is. Then go to step 1, unless it says STOP.
+   against the best, and the minutes. Copy it as it is. Then go to step 1, unless it says STOP: in a world, or any
+   long run, from the new `brief.md` in a fresh session (a lean round, below).
 
 Each round's section in `rounds.md` also answers "would a 4-round finish cap stop here?". Finish
 starts at the first round with no critical or major silhouette, proportions or identity item
 open. This is logged only, to compare stop rules; it never stops the run.
+
+## A lean round (a world's members, any long run)
+
+A world of many members built in long resumed sessions re-reads its whole history every turn: Prague's builders
+re-read 4,848 M cached tokens against 147 M new input, with renders kept in the context and whole files pasted. Build
+each round cheaply instead; the rules above do not change (at most 4 items, one fresh blind critic, the stop rules,
+the same reasoning effort).
+
+- **A fresh builder session a round.** `rounds start` and every `rounds record` write `brief.md` in the run's folder
+  (`rounds brief` writes and prints it again): the round, the best round, the items to fix (at most 4, the ledger's
+  order, each with its parts and fix), the files and the steps. Start the round's builder from that file alone, in a
+  new session (a subagent, one delegated task, a new conversation); it never opens `rounds.md`, `ledger.json`,
+  `state.json`, earlier packets or answers. After `record`, that session ends; the next round starts from the new
+  brief. One builder may run several members' rounds in turn, each from its own brief.
+- **Pictures in short side calls.** The builder never opens a render itself: it asks a side call (a subagent, one
+  delegated task) a question about named images ("in `review/solid.png`, is the arcade recessed?") and keeps only the
+  few lines of text it answers. The critic is the exception: it reads its packet's pictures, as ever.
+- **Files in slices.** The scene by `rounds parts --item D3` (the parts an item names), `--part ID`, `--match TEXT` or
+  `--index` (one line a part), never whole; `check --summary` (the errors and the solid view's warnings whole, the
+  rest counted); edits by small patches, never a whole file pasted.
+- **Compact early.** A session that reaches about half its context window before the packet compacts, or writes what
+  is done to a note beside the run and goes on in a fresh session from the brief and the note.
+
+`scripts/round_tokens.py <run folder>` measures, without a model, what a round sends today and lean.
 
 ## The medium
 

@@ -240,7 +240,7 @@ def _critique(args, critic_mod):
 
 
 def _rounds(args):
-    from . import rounds
+    from . import brief, rounds
     folder, a = Path(args.dir), list(args.args)
     try:
         request = args.request
@@ -268,6 +268,8 @@ def _rounds(args):
             note = rounds.holdout_note(a[0], folder if args.dir != "." else None)
             if note:
                 sys.stdout.write("WARNING: " + note + "\n")
+            sys.stdout.write("brief: %s (a fresh builder session starts each round from it)\n" % brief.write(
+                folder if args.dir != "." else Path(a[0]).resolve().parent))
         elif args.action == "change":
             if len(a) != 2:
                 raise rounds.RoundsError("usage: construct rounds change D3 \"what changed\"")
@@ -310,6 +312,8 @@ def _rounds(args):
                 sys.stdout.write(rounds.summary(e) + "\n")
             else:
                 sys.stdout.write("round %d recorded (%s); details in rounds.md\n" % (e["round"], "kept" if e["kept"] else "reverted"))
+            if st["status"] == "running":
+                sys.stdout.write("brief: %s (the next round starts from it, in a fresh session)\n" % brief.write(folder))
         elif args.action == "extend" and args.rounds is not None:   # more rounds past the cap, asked for by the person
             st = rounds.extend_rounds(folder, args.rounds)
             sys.stdout.write("extended: %s; round %d is next\n" % (st["extension_reason"], st["round"]))
@@ -327,6 +331,13 @@ def _rounds(args):
                              "status`\n")
         elif args.action == "status":
             sys.stdout.write(rounds.status(folder) + "\n")
+        elif args.action == "brief":
+            brief.write(folder)
+            sys.stdout.write(brief.text(folder))
+        elif args.action == "parts":
+            if not (args.item or args.part or args.match or args.index):
+                raise rounds.RoundsError("usage: construct rounds parts --item D3 | --part ID | --match TEXT | --index")
+            sys.stdout.write("\n".join(brief.parts(folder, args.part, args.item, args.match, args.index)) + "\n")
         else:
             sys.stdout.write(rounds.report(folder))
             sys.stdout.write(usage_line(folder) + "\n")
@@ -334,6 +345,31 @@ def _rounds(args):
         sys.stderr.write("rounds: %s\n" % exc)
         return 1
     return 0
+
+
+def check_summary(report, examples=3):
+    """check, summarised for a round's builder (finding 52): the errors and the solid view's warnings (which a round
+    answers by a fix or a line in defects.md) whole, each other warning counted by code with a few examples, one
+    hint a code."""
+    must = set(audit_mod.SOLID_VIEW_CODES)
+    out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}}
+    for d in report.get("diagnostics") or []:
+        code = d.get("code")
+        if d.get("hint"):
+            out["hints"].setdefault(code, d["hint"])
+        row = {k: d[k] for k in ("code", "path", "message") if d.get(k)}
+        if d.get("severity") == "error":
+            out["errors"].append(row)
+        elif code in must:
+            out["answer"].append(row)
+        else:
+            c = out["counted"].setdefault(code, {"count": 0, "examples": []})
+            c["count"] += 1
+            if len(c["examples"]) < examples:
+                c["examples"].append(d.get("message", ""))
+    if report.get("stats"):
+        out["stats"] = {k: report["stats"][k] for k in ("lines", "triangles", "instances") if k in report["stats"]}
+    return out
 
 
 def usage_line(folder):
@@ -451,8 +487,13 @@ def add_commands(sub):
     p.add_argument("--model")
     p.add_argument("--key-env")
     p = sub.add_parser("rounds", help="improvement rounds: a defect ledger, a pairwise gate, stop rules and a log")
-    p.add_argument("action", choices=("start", "change", "packet", "record", "run", "pause", "extend", "status", "report"))
+    p.add_argument("action", choices=("start", "change", "packet", "record", "run", "pause", "extend", "status", "report",
+                                      "brief", "parts"))
     p.add_argument("args", nargs="*", help="start: scene.json; change: ID \"what changed\"; record: answer.json")
+    p.add_argument("--item", help="parts: the parts a ledger item names (D3)")
+    p.add_argument("--part", action="append", default=[], help="parts: one part by its id; repeatable")
+    p.add_argument("--match", help="parts: the parts whose id has this text")
+    p.add_argument("--index", action="store_true", help="parts: one short line a part (id, role, shape, copies)")
     p.add_argument("--dir", default=".", help="the run's folder (state.json, ledger.json, rounds.md, checkpoints/)")
     p.add_argument("--tier", "--mode", dest="tier", default="masterpiece", choices=("masterpiece", "timeboxed", "unbounded"),
                    help="masterpiece (12 rounds, 2 hours active), timeboxed (the same, 2 hours in all: the critic's "
@@ -539,6 +580,9 @@ def add_commands(sub):
                         "forgives)")
     p.add_argument("--cells", type=int, default=160,
                    help="--fit: voxels along the longest side (default 160; more finds thinner parts, slower)")
+    p.add_argument("--summary", action="store_true",
+                   help="a short JSON for a round's builder: the errors and the warnings a round must answer in full "
+                        "(the solid view's), every other warning counted by code with a few examples")
     p = sub.add_parser("build", help="geometry, the HTML preview and the audit")
     p.add_argument("scene")
     p.add_argument("--out", required=True)
@@ -1317,7 +1361,9 @@ def run(args):
                 for issue in fitted["issues"]:   # as every diagnostic: a code, a message and a hint
                     issue["hint"] = diagnose_mod.FIT_HINTS.get(issue["code"])
                 report["fit"] = fitted
-            if args.json:
+            if getattr(args, "summary", False):
+                sys.stdout.write(json.dumps(check_summary(report), ensure_ascii=False, separators=(",", ":")) + "\n")
+            elif args.json:
                 sys.stdout.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
             elif report["stats"] is not None:  # it compiled: the audit report, then anything left to fix
                 scene, _ = diagnose_mod.parse_text(text)

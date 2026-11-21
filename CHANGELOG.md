@@ -309,6 +309,20 @@ rounds pushed the panel off a small frame. Whatever the frame and wherever a hos
 now places it below the panel when they share a side, gives it the height that is left (it scrolls), keeps the
 caption to its left, and starts the panel under the round list only while that list shows (shortened to fit).
 
+**A lean round for a world's members (finding 52).** Prague's builders, in long resumed sessions with renders kept
+in the context and whole files pasted, re-read 4,848 M cached tokens against 147 M new input. Every `rounds record`
+(and `rounds start`) now writes the next round's `brief.md` in the run's folder: the round, the best round, the items
+to fix (at most four, the ledger's order, each with its parts and fix), the files and the steps, never the history;
+`rounds brief` writes and prints it again. `rounds parts --item D3 | --part ID | --match TEXT | --index` reads the
+scene in slices, and `check --summary` gives the errors and the solid view's warnings whole and counts the rest. The
+skill (references/rounds.md, the world section), docs/WORLDS.md and Hermes's command tool say how: a fresh builder
+session a round from the brief, pictures looked at by short side calls that answer in text, files read in slices,
+compaction at half the window. The quality rules are unchanged (four items, a fresh blind critic, the stop rules, the
+same effort). Measured with no model by `scripts/round_tokens.py` on five Prague and three Dresden members: a round's
+own reading went from 40 to 218 thousand tokens (the whole scene, the whole ledger, check, two renders) to 4 to 15
+thousand, and the context each turn re-reads fell 9 to 13 times over a run (today's session counted as compacted at
+272 thousand tokens).
+
 **The evidence board turns without shimmer.** Turning the Parthenon, its roof shimmered at some angles and then
 stopped. The board drew its surfaces translucent and sorted them with the lines by distance, an order that changes
 as the drawing turns, so whether a tile's line showed through the tile over it flipped from one angle to the next

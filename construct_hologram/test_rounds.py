@@ -259,3 +259,87 @@ class RoundRegression(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LeanRound(unittest.TestCase):
+    """Finding 52: a member's round starts a fresh builder session from a short brief (what the round must fix, the
+    ledger items, the paths and the steps; never the history), reads the scene in slices and check in summary. The
+    rules are the run's: at most four items, a fresh blind critic, the stop rules."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.path = self.folder / "scene.json"
+        self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+        self.path.write_text(json.dumps(self.doc), encoding="utf-8")
+        rounds.start(self.path, folder=self.folder, now=100)
+        _check_in(self.folder, self.doc)
+        rounds.record(self.folder, _round_answer(self.folder, 1, win=True), self.path, compact=False)
+
+    def test_the_brief_names_at_most_four_items_the_paths_and_the_steps_and_no_history(self):
+        from . import brief
+        led = rounds.ledger(self.folder)
+        ids = [i["id"] for i in led["items"]]
+        for k in range(6):   # more open items than a round may take
+            led["items"].append({"id": "D%d" % (90 + k), "title": "item %d" % k, "criterion": "depth", "severity": "minor",
+                                 "parts": [self.doc["parts"][0]["id"]], "fix": "fix %d" % k, "first_round": 1,
+                                 "status": "open", "rounds_attempted": 0, "history": ["r01 new: item %d" % k]})
+        rounds._save(self.folder, rounds.LEDGER, led)
+        text = brief.write(self.folder).read_text()
+        work = brief.items(rounds.ledger(self.folder))
+        self.assertEqual(len(work), rounds.MAX_ITEMS)
+        for i in work:
+            self.assertIn("**%s**" % i["id"], text)
+        self.assertEqual(sum(text.count("- **%s**" % i["id"]) for i in rounds.ledger(self.folder)["items"]), rounds.MAX_ITEMS)
+        self.assertIn("rounds parts", text)
+        self.assertIn("check %s --summary" % self.path.resolve(), text)
+        self.assertIn("ONE fresh critic", text)
+        self.assertIn("never open a render in this session", text)
+        self.assertNotIn("r01 new", text)              # the items' history stays in the ledger
+        self.assertLess(len(text), 6000)               # short: a page, not a history
+        self.assertTrue(ids)
+
+    def test_record_writes_the_next_rounds_brief_and_status_points_to_it(self):
+        import contextlib, io
+        from .__main__ import main
+        _check_in(self.folder, self.doc)
+        ans = self.folder.parent / (self.folder.name + "-answer.json")
+        self.addCleanup(lambda: ans.unlink(missing_ok=True))
+        ans.write_text(json.dumps(_round_answer(self.folder, 2, win=True)), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            main(["rounds", "record", str(ans), "--dir", str(self.folder), "--keep-renders"])
+        self.assertIn("brief: ", out.getvalue())
+        self.assertTrue((self.folder / "brief.md").read_text().startswith("# Round 3 brief"))
+        self.assertIn("brief.md", rounds.status(self.folder))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            main(["rounds", "parts", "--dir", str(self.folder), "--index"])
+        self.assertEqual(len(out.getvalue().splitlines()), len(self.doc["parts"]))
+
+    def test_parts_reads_the_scene_in_slices(self):
+        from . import brief
+        first = self.doc["parts"][0]["id"]
+        rows = brief.parts(self.folder, ids=[first])
+        self.assertEqual(json.loads(rows[0])["id"], first)
+        self.assertEqual(len(brief.parts(self.folder, index=True)), len(self.doc["parts"]))
+        self.assertIn("not in the scene: nope", brief.parts(self.folder, ids=["nope"])[-1])
+        with self.assertRaises(rounds.RoundsError):
+            brief.parts(self.folder, item="D999")
+
+    def test_check_summary_keeps_errors_and_solid_view_warnings_whole_and_counts_the_rest(self):
+        from . import audit, studio
+        report = {"ok": True, "stats": {"lines": 1, "triangles": 2, "instances": 3, "points": 0}, "diagnostics":
+                  [{"severity": "warning", "code": "tiny", "path": "$.parts[%d]" % k, "message": "p%d is tiny" % k,
+                    "hint": "make it bigger"} for k in range(40)] +
+                  [{"severity": "warning", "code": "open-roof", "path": "$.parts[1]", "message": "roof is open", "hint": "close it"},
+                   {"severity": "error", "code": "bad", "path": "$.parts[2]", "message": "broken"}]}
+        s = studio.check_summary(report)
+        self.assertEqual(s["counted"]["tiny"]["count"], 40)
+        self.assertEqual(len(s["counted"]["tiny"]["examples"]), 3)
+        self.assertEqual([a["code"] for a in s["answer"]], ["open-roof"])
+        self.assertIn("open-roof", audit.SOLID_VIEW_CODES)
+        self.assertEqual(s["errors"][0]["message"], "broken")
+        self.assertEqual(s["hints"]["tiny"], "make it bigger")
+        self.assertLess(len(json.dumps(s)), len(json.dumps(report)) / 4)
