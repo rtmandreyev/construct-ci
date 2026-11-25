@@ -55,6 +55,14 @@ So are examples/netlogo-virus-on-a-network/ and examples/netlogo-virus-compare/,
 Virus on a Network (Copyright 2008 Uri Wilensky), and examples/netlogo-fireflies/, from Fireflies
 (Copyright 1997 Uri Wilensky): CC BY-NC-SA 3.0, not Apache-2.0; see each folder's LICENSE.
 
+The construct database (database/) is under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0), not Apache-2.0; see database/LICENSE. Each entry names its author and licence in its entry.json, and
+its constructs may be used to train models. An entry that names another licence carries its own LICENSE and is
+marked not for training: the NetLogo-derived entries (database/netlogo-*/) are under CC BY-NC-SA 3.0, as the
+models they derive from are (credited above and in each LICENSE). Reference photographs in an entry's refs/ folder
+keep their own licences (public domain, CC0, CC BY or CC BY-SA), each credited with its author and source in the
+entry's photos list. Contributions to database/ are signed off under the Developer Certificate of Origin.
+
 One more folder is licensed differently: hosts/blender/, the Blender add-on, is under the GNU
 General Public License v3.0 or later (see hosts/blender/LICENSE), as Blender's extensions platform
 requires of add-ons. Its zip bundles part of Construct (the scene compiler and the 3D export),
