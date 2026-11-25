@@ -1,0 +1,26 @@
+The construct database (this folder, database/) is licensed differently from Construct's code.
+
+Unless an entry says otherwise, each entry in this folder (its scene.json, scene.materials.json, entry.json,
+defects.md and stills) is licensed under the Creative Commons Attribution 4.0 International License:
+
+  Creative Commons Attribution 4.0 International (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+  Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+You may share and adapt the entries for any purpose, commercially too, including to train models, as long as you
+give credit: the entry's author (the "author" field of its entry.json), a link to the licence, and whether you made
+changes. Credit for an entry reads, for example: "Garden shed by the Construct project, from the Construct database,
+CC BY 4.0".
+
+Exceptions, each stated in the entry itself:
+
+- An entry whose entry.json names another licence carries its own LICENSE file, which governs it, and is marked
+  "training": false. The NetLogo-derived entries (database/netlogo-*/) are under CC BY-NC-SA 3.0, as the NetLogo
+  Models Library models they derive from are.
+- Reference photographs (an entry's refs/ folder) keep their own licences, named with their authors and sources in
+  the entry's "photos" list (public domain, CC0, CC BY or CC BY-SA). The CC BY 4.0 grant above, and the permission to
+  train, cover the construct's own files, and a photograph only as far as its own licence allows.
+
+Construct's code, everywhere outside this folder unless a folder says otherwise, is under the Apache License 2.0
+(see the LICENSE file at the root of the repository). Product, vehicle and place names belong to their owners, and
+no endorsement is implied.

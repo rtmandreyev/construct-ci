@@ -1,0 +1,18 @@
+# The construct database
+
+Every construct that passes Construct's checks, each in its own folder with its record. The
+[gallery](../examples/) is what we curate and show; the database is everything, with its honest record, and an
+entry marked `featured` is also in the gallery.
+
+Each `<id>/` folder holds `scene.json`, its finish map `scene.materials.json` when it has one, `entry.json` (who made
+it, the licence, the model, tier and rounds, the critic's verdict and scores, period, place, sources, photographs),
+one or two stills, `defects.md` when a solid-view warning stays for a reason, and `refs/` with reference photographs
+and their licences. Entries are under [CC BY 4.0](LICENSE) unless an entry says otherwise, and may be used to train
+models.
+
+Add yours by pull request: [docs/DATABASE.md](../docs/DATABASE.md) and [CONTRIBUTING.md](../CONTRIBUTING.md#the-construct-database).
+
+```sh
+python3 scripts/database.py add path/to/your-project --author "Your Name" --model "the model that made it"
+python3 scripts/database.py check your-project
+```
