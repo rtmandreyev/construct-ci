@@ -591,6 +591,24 @@ def _files(folder, entry, own, main, skip_dirs=()):
     return p, total
 
 
+LOCAL_PATH = re.compile(r"(?<![\w.:/-])(/Users/|/home/|[A-Za-z]:\\\\Users\\\\|[A-Za-z]:\\Users\\)[^\s\"'<>]+")
+TEXT_SUFFIXES = (".json", ".md", ".txt", "")
+
+
+def _local_paths(folder, skip_dirs=()):
+    """No file names a path on someone's computer (a home folder): it would publish a private path."""
+    p = []
+    for f in sorted(Path(folder).rglob("*")):
+        rel = f.relative_to(folder).as_posix()
+        if f.is_dir() or rel.split("/")[0] in skip_dirs or f.suffix.lower() not in TEXT_SUFFIXES \
+                or f.name in SYSTEM_FILES:
+            continue
+        m = LOCAL_PATH.search(f.read_text(encoding="utf-8", errors="replace"))
+        if m:
+            p.append("%s: names a path on a computer (%s...): take it out" % (rel, m.group(0)[:24]))
+    return p
+
+
 def _open_reasons(folder, entry):
     """A finished entry gives every warning a reason: no `open, in progress` line stays in its defects.md."""
     if (entry.get("status") or FINISHED) != FINISHED:
@@ -634,6 +652,7 @@ def quick(folder, schema=None, world=None, inherited=None):
         except (ValueError, UnicodeDecodeError):
             p.append("scene.materials.json is not JSON")
     p += _open_reasons(folder, entry)
+    p += _local_paths(folder)
     return p, entry
 
 
@@ -656,7 +675,7 @@ def quick_world(folder, schemas=None, singles=None):
     if not (folder / "world.json").is_file():
         return p + ["world.json is missing"], entry
     fp, total = _files(folder, entry, WORLD_FILES, "world.json", skip_dirs=(MEMBERS,))
-    p += fp
+    p += fp + _local_paths(folder, skip_dirs=(MEMBERS,))
     rows = [r for r in entry.get("members") or [] if isinstance(r, dict)]
     by_entry = {r.get("entry"): r for r in rows if r.get("entry")}
     ids = [r.get("id") for r in rows]

@@ -217,6 +217,7 @@ class Check(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             db, dest, e = entry(d)
             (dest / "notes.txt").write_text("x")
+            (dest / "defects.md").write_text("- downpipe: see /Users/someone/project/notes.md\n")
             (dest / ".DS_Store").write_bytes(b"\x00")            # a desktop's own file: git ignores it, so does the check
             (dest / "refs" / ".DS_Store").write_bytes(b"\x00")
             (dest / "refs" / "extra.jpg").write_bytes(JPG)
@@ -234,7 +235,8 @@ class Check(unittest.TestCase):
             for words in ("notes.txt: not a file an entry holds", "refs/extra.jpg: a photograph with no row",
                           "refs/fake.jpg: not a JPEG", "refs/fake.jpg is under 'CC BY-NC 4.0'",
                           "a row with neither a file nor a url", "hero.jpg: 0.0 MB, over the 0.0 MB a still may be",
-                          "carries its own LICENSE file", "is marked training: false"):
+                          "carries its own LICENSE file", "is marked training: false",
+                          "defects.md: names a path on a computer (/Users/someone/project"):
                 self.assertIn(words, text)
             self.assertNotIn(".DS_Store", text)
 
