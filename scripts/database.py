@@ -40,6 +40,7 @@ OPEN_PHOTO = re.compile(r"^(public domain|pd|cc0( 1\.0)?|cc by(-sa)? ?(1\.0|2\.0
 STILL_NAMES = ("hero.jpg", "thumb.jpg", "poster.jpg", "hero.png", "thumb.png")
 FILES = {"scene.json", "scene.materials.json", "entry.json", "defects.md", "LICENSE"}
 REFS = "refs"
+SYSTEM_FILES = {".DS_Store", "Thumbs.db", "desktop.ini"}
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".svg")
 MB = 1_000_000
 LIMITS = {"scene.json": 2 * MB, "still": 1 * MB, "ref": 2 * MB, "other": MB // 2, "entry": 12 * MB, "refs": 40}
@@ -335,7 +336,7 @@ def quick(folder, schema=None):
     stills = [s for s in entry.get("stills") or [] if isinstance(s, str)]
     total = 0
     for f in sorted(folder.rglob("*")):
-        if f.is_dir():
+        if f.is_dir() or f.name in SYSTEM_FILES:   # a desktop's own files, ignored by git: never in a pull request
             continue
         rel = f.relative_to(folder).as_posix()
         size = f.stat().st_size
@@ -373,7 +374,8 @@ def quick(folder, schema=None):
                          "with no file (public domain, CC0, CC BY and CC BY-SA can be included)" % (r["file"], r.get("licence")))
         elif not r.get("url"):
             p.append("photos: a row with neither a file nor a url")
-    refs = sorted(x.relative_to(folder).as_posix() for x in (folder / REFS).glob("*") if x.is_file()) \
+    refs = sorted(x.relative_to(folder).as_posix() for x in (folder / REFS).glob("*")
+                  if x.is_file() and x.name not in SYSTEM_FILES) \
         if (folder / REFS).is_dir() else []
     for r in refs:
         if r not in listed:
