@@ -76,7 +76,7 @@ Outside pull requests are welcome: add a construct you made to [`database/`](dat
 [docs/DATABASE.md](docs/DATABASE.md)).
 
 ```sh
-python3 scripts/database.py add path/to/your-project --author "Your Name" --model "the model that made it"
+python3 scripts/database.py add path/to/your-project --author "Your Name" --group "Buildings and places" --model "the model that made it"
 python3 scripts/database.py check your-project
 ```
 
@@ -91,6 +91,9 @@ python3 scripts/database.py check your-project
   URL only and never added as a file.
 - **Other licences.** An entry that cannot be CC BY (the NetLogo-derived ones are CC BY-NC-SA 3.0, as their models
   are) names its licence in `entry.json`, carries its own `LICENSE` file and is marked `"training": false`.
+- **Group.** A single construct requires `--group`, one of the curated browsing groups in
+  [docs/DATABASE.md](docs/DATABASE.md#an-entry); this is separate from the scene's `subject.category`. Worlds and their
+  members stay in their own section, without separate groups.
 - **Finished, original constructs, each once.** Add a construct when it is finished; a copy or a draft of one already
   here stays out.
 - **Worlds** made as worlds go in whole (`add` takes a world project or its `world.json`): the world in

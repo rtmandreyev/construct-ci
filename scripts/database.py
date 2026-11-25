@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The construct database (docs/DATABASE.md): add a frozen construct or a world to database/, and check its entries.
 
-    python3 scripts/database.py add PROJECT-OR-SCENE --author "Your Name" [--model ...] [--id ...]
+    python3 scripts/database.py add PROJECT-OR-SCENE --author "Your Name" --group "Buildings and places" [--model ...] [--id ...]
     python3 scripts/database.py add WORLD-PROJECT-OR-WORLD.JSON --author "Your Name"
     python3 scripts/database.py check [ID ... | worlds/ID ...]     # the named entries (default: every entry)
     python3 scripts/database.py check --changed-since origin/main  # the entries a pull request adds or changes
@@ -86,6 +86,9 @@ def schema_errors(inst, sch, root=None, path="$"):
         if not any(is_type(inst, t) for t in ts):
             return ["%s: should be %s" % (path, " or ".join(ts))]
     errs = []
+    if "if" in sch:
+        branch = "else" if schema_errors(inst, sch["if"], root, path) else "then"
+        errs += schema_errors(inst, sch.get(branch, {}), root, path)
     if "const" in sch and inst != sch["const"]:
         errs.append("%s: should be %s" % (path, json.dumps(sch["const"])))
     if "enum" in sch and inst not in sch["enum"]:
@@ -124,6 +127,10 @@ def schema_errors(inst, sch, root=None, path="$"):
 
 def load_schema(world=False):
     return json.loads((WORLD_SCHEMA if world else SCHEMA).read_text(encoding="utf-8"))
+
+
+# The schema is the one list of curated groups, in display order (not the engine's subject categories).
+GROUPS = tuple(load_schema()["properties"]["group"]["enum"])
 
 
 # --- add ----------------------------------------------------------------------------------------------------------------
@@ -303,7 +310,7 @@ def _record(doc, a, title, entry_id, author, licence, training, model, tier, rou
 def add(src, db=None, entry_id=None, author=None, licence=LICENCE, training=None, model=None, tier=None,
         rounds=None, period=None, place=None, featured=False, gallery=None, stills=None, refs=None, title=None,
         construct_version=None, notes=None, added=None, force=False, world=None, render_still=False,
-        scene_doc=None):
+        scene_doc=None, group=None):
     """Copy a frozen construct into the database as <db>/<id>/ with a draft entry.json (a world: add_world). Returns
     (folder, entry, what is left to fill in or look at). `scene_doc` replaces the scene's text (an edited copy)."""
     db = Path(db or DB)
@@ -313,6 +320,10 @@ def add(src, db=None, entry_id=None, author=None, licence=LICENCE, training=None
             raise DatabaseError("%s is a world: a world's member is a construct" % scene_path)
         return add_world(scene_path, db, entry_id, author, licence, training, model, tier, rounds, period, place,
                          featured, gallery, stills, refs, title, notes, added, force, render_still)
+    if group is None and not world:
+        raise DatabaseError("a single construct requires --group")
+    if group is not None and group not in GROUPS:
+        raise DatabaseError("unknown group %r; choose one of %s" % (group, ", ".join(GROUPS)))
     scene = scene_doc if scene_doc is not None else json.loads(scene_path.read_text(encoding="utf-8"))
     folder = scene_path.parent
     entry_id = entry_id or slug(folder.name if Path(src).is_dir() else (scene.get("id") or scene.get("title")))
@@ -350,6 +361,8 @@ def add(src, db=None, entry_id=None, author=None, licence=LICENCE, training=None
     entry = _record(scene, scene.get("authoring") or {}, title, entry_id, author, licence, training, model, tier,
                     rounds, period, place, featured, gallery, construct_version, notes, added,
                     "construct-database-entry")
+    if group is not None:
+        entry["group"] = group
     if world:
         entry = {**{k: entry[k] for k in list(entry)[:5]}, "world": world, **{k: entry[k] for k in list(entry)[5:]}}
     entry["photos"], entry["stills"] = photos, names
@@ -843,6 +856,7 @@ def main(argv=None):
     a.add_argument("source", help="a project folder (its scene.json or world.json), a scene.json or a world.json")
     a.add_argument("--id", help="the entry's id and folder name (default: from the folder's name)")
     a.add_argument("--title", help="default: the scene's title")
+    a.add_argument("--group", choices=GROUPS, help="required for a single construct: its curated browsing group")
     a.add_argument("--author", help="who made it, as they want to be credited")
     a.add_argument("--licence", default=LICENCE, help="default: CC BY 4.0 (any other needs a LICENSE beside the scene)")
     a.add_argument("--not-for-training", action="store_true", help="training: false (implied by any licence but CC BY 4.0)")
@@ -902,11 +916,13 @@ def main(argv=None):
             if args.year_to is not None:
                 period["to"] = args.year_to
         try:
+            if args.group is None and not _is_world(_scene_in(args.source)):
+                ap.error("a single construct requires --group")
             dest, entry, todo = add(args.source, args.db, args.id, args.author, args.licence,
                                     False if args.not_for_training else None, args.model, args.tier, args.rounds,
                                     period, place, args.featured, args.gallery, args.still[:2] or None, args.refs,
                                     args.title, args.construct_version, args.notes, force=args.force,
-                                    render_still=args.render_still)
+                                    render_still=args.render_still, group=args.group)
         except (DatabaseError, OSError, ValueError, world_mod.WorldError) as exc:
             sys.stderr.write("add: %s\n" % exc)
             return 1

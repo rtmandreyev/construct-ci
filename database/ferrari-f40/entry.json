@@ -1,5 +1,6 @@
 {
  "format": "construct-database-entry",
+ "group": "Cars and motorcycles",
  "version": 1,
  "id": "ferrari-f40",
  "title": "Ferrari F40",

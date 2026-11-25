@@ -1,5 +1,6 @@
 {
  "format": "construct-database-entry",
+ "group": "Furniture",
  "version": 1,
  "id": "eames-lounge-chair",
  "title": "Eames Lounge Chair 670 and Ottoman 671",

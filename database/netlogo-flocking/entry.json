@@ -1,5 +1,6 @@
 {
  "format": "construct-database-entry",
+ "group": "Simulations",
  "version": 1,
  "id": "netlogo-flocking",
  "title": "Flocking: from random to aligned",

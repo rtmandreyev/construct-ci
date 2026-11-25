@@ -1,5 +1,6 @@
 {
  "format": "construct-database-entry",
+ "group": "Simulations",
  "version": 1,
  "id": "netlogo-wolf-sheep",
  "title": "Wolf Sheep Predation: the cycle, rising",

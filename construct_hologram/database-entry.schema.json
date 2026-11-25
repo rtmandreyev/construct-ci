@@ -22,6 +22,9 @@
   "stills",
   "featured"
  ],
+ "if": {"required": ["world"]},
+ "then": {},
+ "else": {"required": ["group"]},
  "additionalProperties": false,
  "properties": {
   "format": {
@@ -55,6 +58,21 @@
   "training": {
    "type": "boolean",
    "description": "whether the construct's files may be used to train models (true under CC BY 4.0)"
+  },
+  "group": {
+   "type": "string",
+   "enum": [
+    "Buildings and places",
+    "Cars and motorcycles",
+    "Spacecraft",
+    "Space",
+    "Music and sound",
+    "Watches, clocks and instruments",
+    "Furniture",
+    "Characters and fiction",
+    "Simulations"
+   ],
+   "description": "the curated browsing group, in display order; required for a single entry, not for a world's member"
   },
   "category": {
    "type": "string",

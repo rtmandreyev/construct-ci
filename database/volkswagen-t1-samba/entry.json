@@ -1,5 +1,6 @@
 {
  "format": "construct-database-entry",
+ "group": "Cars and motorcycles",
  "version": 1,
  "id": "volkswagen-t1-samba",
  "title": "Volkswagen Type 2 T1 Samba (23-window, 1963)",

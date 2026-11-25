@@ -1,5 +1,6 @@
 {
  "format": "construct-database-entry",
+ "group": "Spacecraft",
  "version": 1,
  "id": "soyuz",
  "title": "Soyuz MS in orbit",

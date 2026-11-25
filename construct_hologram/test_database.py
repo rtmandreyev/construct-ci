@@ -55,6 +55,7 @@ def entry(root, **kw):
     db = Path(root, "database")
     kw.setdefault("author", "A. Builder")
     kw.setdefault("model", "Some Model 1")
+    kw.setdefault("group", "Buildings and places")
     dest, e, _ = DB.add(project(root, kw.pop("scene", "bulging-tube.fixed")), db, added="2026-11-24", **kw)
     return db, dest, e
 
@@ -62,7 +63,7 @@ def entry(root, **kw):
 class Schema(unittest.TestCase):
     KEYWORDS = {"$schema", "$id", "title", "description", "type", "required", "additionalProperties", "properties",
                 "const", "enum", "pattern", "minLength", "maxLength", "minimum", "maximum", "items", "minItems",
-                "maxItems"}
+                "maxItems", "if", "then", "else"}
 
     def test_the_schemas_use_only_what_the_check_implements(self):
         for world in (False, True):
@@ -78,10 +79,28 @@ class Schema(unittest.TestCase):
                 self.assertIn(k, self.KEYWORDS, "%s.%s" % (path, k))
                 if k in ("properties",):
                     walk(v, path + ".properties")
-                elif k in ("items", "additionalProperties") and isinstance(v, dict):
+                elif k in ("items", "additionalProperties", "if", "then", "else") and isinstance(v, dict):
                     walk(v, "%s.%s" % (path, k))
         walk(schema)
         self.assertEqual(set(schema["required"]) - set(schema["properties"]), set())
+
+    def test_groups_are_closed_and_in_display_order(self):
+        schema = DB.load_schema()
+        groups = ["Buildings and places", "Cars and motorcycles", "Spacecraft", "Space", "Music and sound",
+                  "Watches, clocks and instruments", "Furniture", "Characters and fiction", "Simulations"]
+        self.assertEqual(schema["properties"]["group"]["enum"], groups)
+        self.assertEqual(list(DB.GROUPS), groups)
+        with tempfile.TemporaryDirectory() as d:
+            _, _, e = entry(d)
+            for group in groups:
+                self.assertEqual(DB.schema_errors(dict(e, group=group), schema), [])
+            for group in ("object", "Unknown", "", None):
+                self.assertTrue(any("$.group" in x for x in DB.schema_errors(dict(e, group=group), schema)))
+            del e["group"]
+            self.assertIn("$: group is missing", DB.schema_errors(e, schema))
+            e["world"] = "a-yard"
+            self.assertEqual(DB.schema_errors(e, schema), [])   # members stay under their world
+            self.assertNotIn("group", DB.load_schema(world=True)["properties"])
 
     def test_a_draft_holds_and_each_broken_field_is_named(self):
         with tempfile.TemporaryDirectory() as d:
@@ -108,7 +127,7 @@ class Add(unittest.TestCase):
     def test_a_project_goes_in_whole_with_a_draft_entry(self):
         with tempfile.TemporaryDirectory() as d:
             db = Path(d, "database")
-            dest, e, todo = DB.add(project(d), db, added="2026-11-24")
+            dest, e, todo = DB.add(project(d), db, added="2026-11-24", group="Buildings and places")
             self.assertEqual(dest, db / "garden-pipe")
             self.assertEqual(sorted(x.relative_to(dest).as_posix() for x in dest.rglob("*") if x.is_file()),
                              ["entry.json", "hero.jpg", "refs/own.jpg", "scene.json", "scene.materials.json"])
@@ -135,7 +154,7 @@ class Add(unittest.TestCase):
             s["history"] = {"periods": [{"id": "then", "label": "THEN", "date": "c. 560–540 BC"},
                                         {"id": "now", "label": "NOW", "date": "2019–2021 evidence, viewed 2026"}]}
             (p / "scene.json").write_text(json.dumps(s))
-            _, e, _ = DB.add(p, Path(d, "database"), author="A. Builder")
+            _, e, _ = DB.add(p, Path(d, "database"), group="Buildings and places", author="A. Builder")
             self.assertEqual(e["made_with"], {"model": None, "tier": "masterpiece", "rounds": 2})
             self.assertEqual((e["verdict"], e["scores"]), ("good", {"identity": 3, "honesty": 2}))
             self.assertEqual(e["period"], {"label": "THEN (c. 560–540 BC) / NOW (2019–2021 evidence, viewed 2026)",
@@ -146,7 +165,7 @@ class Add(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = project(d)
             (p / "LICENSE").write_text("CC BY-NC-SA 3.0\n")
-            _, e, _ = DB.add(p, Path(d, "database"), author="A. Builder", licence="CC BY-NC-SA 3.0")
+            _, e, _ = DB.add(p, Path(d, "database"), group="Buildings and places", author="A. Builder", licence="CC BY-NC-SA 3.0")
             self.assertFalse(e["training"])
             self.assertTrue(Path(d, "database", "garden-pipe", "LICENSE").is_file())
 
@@ -158,14 +177,33 @@ class Add(unittest.TestCase):
                 DB.add(w, Path(d, "database"))
             self.assertFalse(Path(d, "database").exists())
 
+    def test_add_requires_a_known_group_before_writing(self):
+        with tempfile.TemporaryDirectory() as d:
+            p, db = project(d), Path(d, "database")
+            for group in (None, "Unknown"):
+                with self.subTest(group=group):
+                    with self.assertRaisesRegex(DB.DatabaseError, "requires --group|unknown group"):
+                        DB.add(p, db, group=group)
+                    self.assertFalse(db.exists())
+                    args = ["add", str(p), "--db", str(db)]
+                    if group is not None:
+                        args += ["--group", group]
+                    with contextlib.redirect_stderr(io.StringIO()) as err:
+                        with self.assertRaises(SystemExit) as exc:
+                            DB.main(args)
+                    self.assertEqual(exc.exception.code, 2)
+                    self.assertIn("--group", err.getvalue())
+                    self.assertFalse(db.exists())
+
     def test_the_command_line_adds_and_prints_what_is_left(self):
         with tempfile.TemporaryDirectory() as d:
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 code = DB.main(["add", str(project(d)), "--db", str(Path(d, "database")), "--author", "A. Builder",
-                                "--model", "Some Model 1", "--place", "51.5", "-0.12", "11", "--featured"])
+                                "--group", "Buildings and places", "--model", "Some Model 1", "--place", "51.5", "-0.12", "11", "--featured"])
             self.assertEqual(code, 0)
             e = json.loads(Path(d, "database", "garden-pipe", "entry.json").read_text())
+            self.assertEqual(e["group"], "Buildings and places")
             self.assertEqual(e["place"], {"latitude": 51.5, "longitude": -0.12, "height": 11.0})
             self.assertTrue(e["featured"])
             self.assertIn("then: python3 scripts/database.py check garden-pipe", out.getvalue())
@@ -236,6 +274,21 @@ class Check(unittest.TestCase):
             self.assertIn("the id 'garden-pipe' is not its folder's name 'other-pipe'", found["other-pipe"])
             self.assertNotIn("garden-pipe", found)
             self.assertEqual(self.check(db, ["missing"], gate=False)["missing"], ["database/missing is not there"])
+
+    def test_check_refuses_missing_or_unknown_group(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e = entry(d)
+            for group, words in ((None, "group is missing"), ("object", "$.group")):
+                bad = dict(e, group=group)
+                if group is None:
+                    del bad["group"]
+                DB.write_entry(dest, bad)
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(DB.main(["check", "--db", str(db), "--no-gate"]), 1)
+                self.assertIn(words, out.getvalue())
+            # A stray world marker cannot bypass the single-entry requirement.
+            DB.write_entry(dest, dict(bad, world="a-yard"))
+            self.assertIn("but it is a single entry", "\n".join(self.check(db, gate=False)[dest.name]))
 
     def test_the_command_line_fails_on_a_problem(self):
         with tempfile.TemporaryDirectory() as d:
@@ -333,6 +386,43 @@ class Worlds(unittest.TestCase):
                           "placement far names '/elsewhere/scene.json'",
                           "members: gable says 5 placements, world.json has 2"):
                 self.assertIn(words, text)
+
+    def test_world_add_does_not_require_group(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = Path(d, "database")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(DB.main(["add", str(yard(d)), "--db", str(db), "--author", "A. Builder"]), 0)
+            dest = db / "worlds" / "yard"
+            e = json.loads((dest / "entry.json").read_text())
+            self.assertNotIn("group", e)
+            for member in e["members"]:
+                self.assertNotIn("group", json.loads((dest / member["entry"] / "entry.json").read_text()))
+            self.assertEqual(self.check(db, gate=False), {})
+
+    def test_the_site_groups_singles_in_curated_order_with_counts_and_sorted_titles(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import database_site
+        with tempfile.TemporaryDirectory() as d:
+            db, _, _, _ = self.add(d)
+            for name, title, group in (("zulu-chair", "Zulu chair", "Furniture"),
+                                       ("alpha-chair", "Alpha chair", "Furniture"),
+                                       ("a-probe", "A probe", "Spacecraft")):
+                DB.add(project(d, name=name), db, title=title, group=group, author="A. Builder")
+            out = Path(d, "site")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(database_site.main(db, out, pages=False), 0)
+            page = (out / "index.html").read_text()
+            data = json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', page, re.S).group(1))
+            self.assertEqual(data["groups"], list(DB.GROUPS))
+            sections = re.findall(r'<section id="group-(\d+)"><h2>(.*?) <span id="gn-\d+">(\d+)</span>', page)
+            self.assertEqual([name for _, name, _ in sections], list(DB.GROUPS))
+            self.assertEqual([int(count) for _, _, count in sections], [1, 0, 1, 0, 0, 0, 2, 0, 0])
+            chairs = [c["title"] for c in data["singles"] if c["group"] == "Furniture"]
+            self.assertEqual(chairs, ["Alpha chair", "Zulu chair"])
+            self.assertEqual(len(data["singles"]), 4)   # no world-only members in the groups
+            self.assertIn("matches = sorted(singles.filter((c) => c.group === group))", page)
+            self.assertIn("matches.length + ' of ' + total", page)
+            self.assertLess(page.index('id="worlds-sec"'), page.index('id="group-0"'))
 
     def test_the_site_shows_singles_and_worlds_as_toggles(self):
         sys.path.insert(0, str(ROOT / "scripts"))

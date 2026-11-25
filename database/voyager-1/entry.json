@@ -1,5 +1,6 @@
 {
  "format": "construct-database-entry",
+ "group": "Spacecraft",
  "version": 1,
  "id": "voyager-1",
  "title": "Voyager 1",

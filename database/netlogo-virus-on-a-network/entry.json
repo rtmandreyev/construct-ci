@@ -1,5 +1,6 @@
 {
  "format": "construct-database-entry",
+ "group": "Simulations",
  "version": 1,
  "id": "netlogo-virus-on-a-network",
  "title": "Virus on a Network (NetLogo)",

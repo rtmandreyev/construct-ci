@@ -42,7 +42,8 @@ database/worlds/<id>/world.json`).
 | `id`, `title` | lowercase words joined by hyphens, the folder's name; the title as the scene gives it |
 | `author` | who made the construct, as they want to be credited |
 | `licence`, `training` | `"CC BY 4.0"` and `true`; any other licence needs a `LICENSE` file and `training: false` |
-| `category`, `accuracy` | the scene's own subject category and how well it is known (optional) |
+| `group` | required for a single construct: its curated browsing group from the list below; not required for world members, which stay under their world |
+| `category`, `accuracy` | the scene's own subject category and how well it is known (optional); not the curated group |
 | `made_with` | `model` (the AI model or models that wrote the scene, or what made it), `tier`, `rounds`; optional `construct` (the version) and `note`. `null` where it is not recorded |
 | `verdict`, `scores` | the independent critic's verdict and its scores (0 to 3 a criterion), `null` when it had none |
 | `period` | `{label, from, to}`: when the thing shown stands, years negative before the common era; `null` if timeless or unknown |
@@ -56,19 +57,34 @@ database/worlds/<id>/world.json`).
 | `added`, `notes` | the date it went in; anything a reader should know |
 
 A world's `entry.json` (schema: [construct_hologram/database-world.schema.json](../construct_hologram/database-world.schema.json))
-has the same record and `members`: each `{id, title, entry, placements, note}`, where `entry` is `members/<id>` or
+has the same record except `group`, and `members`: each `{id, title, entry, placements, note}`, where `entry` is `members/<id>` or
 `../../<id>` (a single entry) and `placements` how many times the world places it.
+
+The closed list of groups, in browsing order:
+
+1. Buildings and places
+2. Cars and motorcycles
+3. Spacecraft
+4. Space
+5. Music and sound
+6. Watches, clocks and instruments
+7. Furniture
+8. Characters and fiction
+9. Simulations
+
+World members do not need a `group`: they are shown only inside their world's toggle.
 
 A draft is written for you; check what it says, and fill in what the scene does not record.
 
 ## Adding one
 
 ```sh
-python3 scripts/database.py add path/to/project --author "Your Name" --model "GPT-6.1 Sol"
+python3 scripts/database.py add path/to/project --author "Your Name" --group "Buildings and places" --model "GPT-6.1 Sol"
 python3 scripts/database.py check <id>
 ```
 
-`add` takes a project folder (its `scene.json`) or a scene file. It copies the scene, its finish map (wherever
+`add` takes a project folder (its `scene.json`) or a scene file; a single construct requires `--group` from the list
+above. It copies the scene, its finish map (wherever
 Construct keeps one), `defects.md`, the stills beside it (or the newest review's hero) and the photographs in
 `dossier/photos/` (or `--refs DIR`) that `credits.json` lists with an open licence, and it writes `entry.json` from
 what the scene records: title, tier, rounds, the critic's verdict and scores, sources, a historical construct's
@@ -78,7 +94,7 @@ periods. It prints what is left to fill in. Options: `--id`, `--title`, `--licen
 
 Freeze the construct first, and only once it is finished: the database holds the version that was judged.
 
-Given a world (a world project folder or its `world.json`), `add` adds the world and every construct it places: a
+Given a world (a world project folder or its `world.json`), `add` does not require `--group` and adds the world and every construct it places: a
 construct with the same bytes as a single entry is named, any other becomes a member. A world that only places
 constructs already in the database is refused.
 
@@ -117,7 +133,9 @@ python3 scripts/database.py site --out ../database-site
 ```
 
 writes a browsable copy (not part of the repository): one page with every single construct as a card and every world
-as a toggle that opens to its members, searchable and filterable by verdict, licence and category; each card
+as a toggle that opens to its members. Single constructs appear in the curated group order above, with a heading
+and count for each group and titles A to Z within it by default (the sort control can change that order). The index
+is searchable and filterable by verdict, licence and the scene's category; each card
 shows its still, maker, verdict, licence, period and place, and opens the construct's own page, built with `construct
 build`, to turn and examine. `--no-pages` writes the index alone; `--jobs` builds that many pages at once.
 
