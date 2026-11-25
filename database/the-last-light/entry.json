@@ -38,5 +38,10 @@
  ],
  "featured": true,
  "gallery": "examples/the-last-light",
- "added": "2026-11-24"
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "MAYBE",
+  "note": "the only landscape; generic, and its export has gaps"
+ }
 }

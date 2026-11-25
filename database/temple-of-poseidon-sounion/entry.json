@@ -1,0 +1,207 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "temple-of-poseidon-sounion",
+ "title": "Temple of Poseidon, Sounion",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "Claude Opus 5.5",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "As built (c. 440 BC) / Today (2026)",
+  "from": -440,
+  "to": 2026
+ },
+ "place": {
+  "latitude": 37.6499,
+  "longitude": 24.0248,
+  "source": "Pleiades 580086 (the temple's footprint)"
+ },
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request: then and now, the Temple of Poseidon at Cape Sounion, as built and as it stands today",
+   "kind": "user_request"
+  },
+  {
+   "id": "paga-miles-2016",
+   "title": "J. Paga and M. M. Miles, 'The Archaic Temple of Poseidon at Sounion', Hesperia 85.4 (2016), pp. 657-710 (own fieldwork; reproduces Staïs 1900 pl. VI as its Fig. 3, the state plan)",
+   "url": "https://ascsa.edu.gr/publications/hesperia/article/85/4/657-710",
+   "kind": "report"
+  },
+  {
+   "id": "stais-1900",
+   "title": "V. Staïs, Sounion excavation report and state plan (Archaiologike Ephemeris 1900, pl. VI), read secondhand as quoted and reproduced in Paga and Miles 2016 (pp. 660, 669); Staïs's plate was based on Dörpfeld's plan (Paga and Miles n. 3)",
+   "url": "Paga and Miles 2016, p. 669 and Fig. 3",
+   "kind": "report"
+  },
+  {
+   "id": "perseus-sounion",
+   "title": "Perseus Digital Library, building catalogue: Sounion, Temple of Poseidon (bibliography: Dinsmoor 1975, pp. 181-182; PECS 854)",
+   "url": "http://www.perseus.tufts.edu/hopper/artifact?name=Sounion,+Temple+of+Poseidon&object=Building",
+   "kind": "document"
+  },
+  {
+   "id": "ancient-greece-org",
+   "title": "ancient-greece.org, 'Sounion' (rounded figures, no source named)",
+   "url": "https://ancient-greece.org/?p=4456",
+   "kind": "document"
+  },
+  {
+   "id": "blouet-1831-section",
+   "title": "G.-A. Blouet, Expédition scientifique de Morée III (1831-38), pl. 35: Sunium, measured transverse section through the pronaos, with a 10-metre scale bar (Commons scan)",
+   "url": "https://commons.wikimedia.org/wiki/File:Sunium_-_Blouet_Guillaume-abel_-_1831.jpg",
+   "kind": "drawing"
+  },
+  {
+   "id": "blouet-1831-plan",
+   "title": "G.-A. Blouet, Expédition scientifique de Morée III, Sunium plan (drawn 6 x 12 before excavation: its length is not used)",
+   "url": "https://commons.wikimedia.org/wiki/File:Sunium_(3)_-_Blouet_Guillaume-abel_-_1831.jpg",
+   "kind": "drawing"
+  },
+  {
+   "id": "blouet-1831-view",
+   "title": "G.-A. Blouet, Expédition scientifique de Morée III, pl. 30: view of the ruin in 1829",
+   "url": "https://commons.wikimedia.org/wiki/File:Sunium_(2)_-_Blouet_Guillaume-abel_-_1831.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-north",
+   "title": "Photograph: the temple from the north-east (Jebulon, 2018)",
+   "url": "https://commons.wikimedia.org/wiki/File:Temple_of_Poseidon_2_Cape_Sounion_Greece.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-south",
+   "title": "Photograph: the south colonnade (George Fournaris, 2014)",
+   "url": "https://commons.wikimedia.org/wiki/File:Temple_of_Poseidon,_Sounion.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-west",
+   "title": "Photograph: the west end and terrace (A. Savin, 2013)",
+   "url": "https://commons.wikimedia.org/wiki/File:Attica_06-13_Sounion_21_Temple_of_Poseidon.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-interior",
+   "title": "Photograph: from the west-north-west into the temple (Nikthestoned, 2012)",
+   "url": "https://commons.wikimedia.org/wiki/File:Temple_of_Poseidon_from_the_East,_June_2012.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-cape",
+   "title": "Photograph: the temple on the cape (Berthold Werner, 2017)",
+   "url": "https://commons.wikimedia.org/wiki/File:Greece_Cape_Sounion_BW_2017-10-09_10-55-40.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "stais-1900-plan",
+   "title": "Staïs's state plan of the temple platform (1900, pl. VI), as reproduced in Paga and Miles 2016, Fig. 3: cella, antae and the columns standing in 1900",
+   "url": "Paga and Miles 2016, Fig. 3 (after Staïs 1900, pl. VI)",
+   "kind": "drawing"
+  },
+  {
+   "id": "hephaisteion",
+   "title": "The Hephaisteion in Athens: the Doric frieze of a contemporary temple attributed to the same architect (triglyph rhythm, by type)",
+   "url": "Perseus building catalogue; Paga and Miles 2016",
+   "kind": "analogy"
+  }
+ ],
+ "photos": [
+  {
+   "file": "refs/ref01.jpg",
+   "author": "Guillaume Abel Blouet",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Sunium_-_Blouet_Guillaume-abel_-_1831.jpg",
+   "date": "1831"
+  },
+  {
+   "file": "refs/ref02.jpg",
+   "author": "Guillaume Abel Blouet",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Sunium_(2)_-_Blouet_Guillaume-abel_-_1831.jpg",
+   "date": "1831"
+  },
+  {
+   "file": "refs/ref03.jpg",
+   "author": "Guillaume Abel Blouet",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Sunium_(3)_-_Blouet_Guillaume-abel_-_1831.jpg",
+   "date": "1831"
+  },
+  {
+   "file": "refs/ref04.jpg",
+   "author": "Guillaume Abel Blouet",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Sunium_(4)_-_Blouet_Guillaume-abel_-_1831.jpg",
+   "date": "1831"
+  },
+  {
+   "file": "refs/ref05.jpg",
+   "author": "Guillaume Abel Blouet",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Sunium_(5)_-_Blouet_Guillaume-abel_-_1831.jpg",
+   "date": "1831"
+  },
+  {
+   "file": "refs/ref06.jpg",
+   "author": "Jebulon",
+   "licence": "CC0",
+   "url": "https://commons.wikimedia.org/wiki/File:Temple_of_Poseidon_2_Cape_Sounion_Greece.jpg",
+   "date": "2018-08-22 11:56:21"
+  },
+  {
+   "file": "refs/ref07.jpg",
+   "author": "George Fournaris",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Temple_of_Poseidon,_Sounion.jpg",
+   "date": "2014-11-25 10:25:33"
+  },
+  {
+   "file": "refs/ref08.jpg",
+   "author": "A.Savin",
+   "licence": "CC BY-SA 3.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Attica_06-13_Sounion_21_Temple_of_Poseidon.jpg",
+   "date": "2013-07-02"
+  },
+  {
+   "file": "refs/ref09.jpg",
+   "author": "Nikthestoned",
+   "licence": "CC BY-SA 3.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Temple_of_Poseidon_from_the_East,_June_2012.jpg",
+   "date": "2012-06-15"
+  },
+  {
+   "file": "refs/ref10.jpg",
+   "author": "Berthold Werner",
+   "licence": "CC BY-SA 3.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Greece_Cape_Sounion_BW_2017-10-09_10-55-40.jpg",
+   "date": "2017-10-09"
+  }
+ ],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24",
+ "notes": "Then and now, with a held-out check (see its dossier); paused after round 9, its best."
+}

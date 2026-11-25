@@ -32,5 +32,10 @@
  ],
  "featured": true,
  "gallery": "examples/gothic-cathedral-nave",
- "added": "2026-11-24"
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "MAYBE",
+  "note": "the only interior; a generic first pass with export gaps"
+ }
 }

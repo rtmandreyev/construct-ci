@@ -97,5 +97,10 @@
  "featured": true,
  "gallery": "examples/films/voyager-1",
  "added": "2026-11-24",
- "notes": "Made in film mode: it assembles across a piece of music; the video is in the gallery's film section."
+ "notes": "Made in film mode: it assembles across a piece of music; the video is in the gallery's film section.",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "MAYBE",
+  "note": "its most iconic feature, the Golden Record, is unbuilt"
+ }
 }

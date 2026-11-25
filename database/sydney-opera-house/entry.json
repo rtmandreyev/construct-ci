@@ -71,5 +71,10 @@
  ],
  "featured": true,
  "gallery": "examples/sydney-opera-house",
- "added": "2026-11-24"
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "NO",
+  "note": "the weakest recorded verdict in the gallery; rebuild before shipping"
+ }
 }

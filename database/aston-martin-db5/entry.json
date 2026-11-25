@@ -55,5 +55,10 @@
  ],
  "featured": true,
  "gallery": "examples/aston-martin-db5",
- "added": "2026-11-24"
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "SHIP",
+  "note": "the only GT car; clean check"
+ }
 }

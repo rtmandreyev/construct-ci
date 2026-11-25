@@ -93,5 +93,10 @@
  "featured": true,
  "gallery": "examples/films/james-webb-space-telescope",
  "added": "2026-11-24",
- "notes": "Made in film mode: it assembles across a piece of music; the video is in the gallery's film section."
+ "notes": "Made in film mode: it assembles across a piece of music; the video is in the gallery's film section.",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "SHIP",
+  "note": "the first real spacecraft; the cleanest rights in the gallery"
+ }
 }

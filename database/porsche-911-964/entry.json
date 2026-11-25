@@ -1,0 +1,77 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "porsche-911-964",
+ "title": "Porsche 911 · Type 964",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "vehicle",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "showcase",
+  "rounds": 2
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Porsche 911, 964 generation, Showcase construct",
+   "kind": "user_request"
+  },
+  {
+   "id": "specs",
+   "title": "Auto-Data.net — 964 Carrera 2 3.6 technical specifications",
+   "url": "https://auto-data.net/en/porsche-911-964-carrera-2-3.6-250hp-6626",
+   "kind": "document"
+  },
+  {
+   "id": "porsche-classic",
+   "title": "Porsche Classic — Type 964 identity: integrated bumpers, retractable spoiler, Cup mirrors from MY1992 (search excerpt; direct page blocked)",
+   "url": "https://www.porsche.com/usa/accessoriesandservice/classic/models/964/964",
+   "kind": "document"
+  },
+  {
+   "id": "history",
+   "title": "Ultimatecarpage — Porsche 911 Carrera 2 Coupe, Wouter Melissen",
+   "url": "https://www.ultimatecarpage.com/car/7012/Porsche-911-Carrera-2-Coupe.html",
+   "kind": "document"
+  },
+  {
+   "id": "ref-side",
+   "title": "Porsche press photo — side profile, manually traced in side-trace.json; dimensions constrained to specs",
+   "url": "https://www.auto-data.net/images/f17/Porsche-911-964.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-front",
+   "title": "Porsche press photo — front three-quarter; wings, hood, round lamps, integrated bumper",
+   "url": "https://www.auto-data.net/images/f12/Porsche-911-964.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-front-low",
+   "title": "Porsche press photo — low front three-quarter; lamp inclination and front fascia",
+   "url": "https://www.auto-data.net/images/f24/Porsche-911-964.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-rear",
+   "title": "Porsche press photo — rear three-quarter; glazing, louvered spoiler, reflector strip and single exhaust",
+   "url": "https://www.auto-data.net/images/f0/Porsche-911-964.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24",
+ "notes": "Once in the gallery, back from the repository's history."
+}

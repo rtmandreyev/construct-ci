@@ -1,0 +1,71 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "k6-telephone-kiosk",
+ "title": "K6 telephone kiosk, Sir Giles Gilbert Scott, 1935",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "fast",
+  "rounds": 2
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request: a K6 kiosk as it stands in Britain today",
+   "kind": "user_request"
+  },
+  {
+   "id": "wikipedia",
+   "title": "Wikipedia, 'Red telephone box', K6 section",
+   "url": "https://en.wikipedia.org/wiki/Red_telephone_box (K6: 2.51 m, 0.69 t, 1935 design, 1936 production, eight rows of three panes, embossed bas-relief crown, currant red BS381C-539)",
+   "kind": "document"
+  },
+  {
+   "id": "he-1395285",
+   "title": "Historic England list entry 1395285, K6 Telephone Kiosk, East Holme",
+   "url": "https://historicengland.org.uk/listing/the-list/list-entry/1395285 (three glazed sides including the door, solid rear, eight horizontal strips with narrow margin lights, crown in relief above a glazed panel reading TELEPHONE on each arched side)",
+   "kind": "document"
+  },
+  {
+   "id": "telephone-box",
+   "title": "The Telephone Box (National Telephone Kiosk Collection), 'The Story of Kiosk No 6'",
+   "url": "http://www.the-telephone-box.co.uk/kiosks/k6/ (cast-iron sections on a concrete base, teak door and glazing bars, entablature with illuminated sign and ventilation slots, segmental pediments and domed roof)",
+   "kind": "document"
+  },
+  {
+   "id": "faq",
+   "title": "The Telephone Box, FAQs",
+   "url": "http://the-telephone-box.co.uk/faqs (K6 approximately 8 ft/244 cm high, 3 ft/91 cm wide, about 750 kg)",
+   "kind": "document"
+  },
+  {
+   "id": "ref-front",
+   "title": "K6 at Monks Eleigh, Suffolk (Wikimedia Commons)",
+   "url": "photo of a K6 in situ, used to measure the vertical proportions: plinth, glazing band, entablature, pediment and dome",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-side",
+   "title": "K6 at Cavendish, Suffolk (Wikimedia Commons)",
+   "url": "photo used to check the glazing pattern and crown on the side faces",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24",
+ "notes": "Once in the gallery, back from the repository's history."
+}

@@ -1,0 +1,68 @@
+{
+  "about": "Presentation finishes: the technical report describes warm light tenelija limestone, krecnjak paving and traditional stone roofs. Hex colours are illustrative choices, not measured surface colours. Original and rebuilt stone deliberately share a finish: no unverified present-day weathering difference is invented.",
+  "materials": [
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "Warm local limestone · illustrative",
+      "color": "#c9c0ad",
+      "finish": "plastic",
+      "roughness": 0.92,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "*-cliff",
+        "*-rock-*"
+      ],
+      "name": "Natural conglomerate · illustrative",
+      "color": "#827c70",
+      "finish": "plastic",
+      "roughness": 1,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "*-tower-roof",
+        "house-roof-*"
+      ],
+      "name": "Grey stone roof slabs · illustrative",
+      "color": "#999b93",
+      "finish": "plastic",
+      "roughness": 0.93,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "house-*"
+      ],
+      "name": "Lime-plastered riverside context · illustrative",
+      "color": "#ddd6bf",
+      "finish": "plastic",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "*-window-*",
+        "*-slit-*"
+      ],
+      "name": "Dark window recess",
+      "color": "#303836",
+      "finish": "plastic",
+      "roughness": 0.85,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "neretva"
+      ],
+      "name": "Neretva water · schematic",
+      "color": "#497f7b",
+      "finish": "plastic",
+      "roughness": 0.35,
+      "metallic": 0
+    }
+  ]
+}

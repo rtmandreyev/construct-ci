@@ -1,0 +1,44 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "vigil-mask",
+ "title": "VIGIL, the mask (without its fins)",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "fictional",
+ "accuracy": "original",
+ "made_with": {
+  "model": null,
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The artist's brief for an avatar mask",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24",
+ "notes": "An original robotic mask. This entry is the mask without its two sensor fins (27 parts removed). The model that made it is not recorded."
+}

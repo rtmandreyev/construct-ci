@@ -1,0 +1,185 @@
+{
+  "materials": [
+    {
+      "name": "KVHI Kurogane Gunmetal Midnight Paint",
+      "finish": "paint",
+      "color": "#283446",
+      "parts": [
+        "front-nose-shell",
+        "front-nose-sculpted-cheek",
+        "fender-pontoon-front",
+        "front-fender-inner-skirt",
+        "front-hood-hatch",
+        "headlamp-aero-shroud-brow",
+        "door-outer-shell",
+        "door-outer-shell-left",
+        "sidepod-upper-cowl",
+        "sidepod-outer-flank",
+        "fender-haunch-rear",
+        "rear-fender-inner-skirt",
+        "rear-deck-clamshell",
+        "canopy-rear-buttress-fairing",
+        "roof-turbine-air-scoop",
+        "rear-deck-louvre-blade-*"
+      ]
+    },
+    {
+      "name": "Autoclave Dry Carbon Aero & Monocoque",
+      "finish": "plastic",
+      "color": "#141820",
+      "parts": [
+        "monocoque-*",
+        "rocker-*",
+        "front-splitter-*",
+        "front-diveplane-*",
+        "front-intake-*",
+        "front-hood-s-duct-vent",
+        "front-hood-louvre-blade-*",
+        "sidepod-intake-plenum-throat",
+        "sidepod-cowl-splitter-blade",
+        "arch-lip-*",
+        "headlamp-recess-shelf",
+        "rear-diffuser-*",
+        "rear-venturi-*",
+        "rear-exhaust-carbon-shroud",
+        "turbine-exhaust-petal-ring",
+        "active-*",
+        "dorsal-stabilizer-fin",
+        "rear-lightbar-visor-trough",
+        "canopy-frame-arch",
+        "wing-mirror-*",
+        "front-carbon-crash-box",
+        "rear-carbon-crash-attenuator",
+        "wheel-aero-ring-*"
+      ]
+    },
+    {
+      "name": "Electrochromic Canopy & HUD Glazing",
+      "finish": "glass",
+      "color": "#88c8ff",
+      "parts": [
+        "canopy-dome-glass",
+        "canopy-side-window-glass*",
+        "holo-hud-combiner-visor"
+      ]
+    },
+    {
+      "name": "Cyber-Slick Track Compound Rubber",
+      "finish": "rubber",
+      "color": "#17191c",
+      "parts": [
+        "tyre-*"
+      ]
+    },
+    {
+      "name": "Forged Magnesium-Titanium Wheel Rims",
+      "finish": "brushed",
+      "color": "#647087",
+      "parts": [
+        "wheel-barrel-*",
+        "wheel-hub-*",
+        "wheel-spokes-*",
+        "wheel-outer-lip-*"
+      ]
+    },
+    {
+      "name": "Cross-Drilled Carbon-Ceramic Brake Rotors",
+      "finish": "brushed",
+      "color": "#454c59",
+      "parts": [
+        "brake-disc-*",
+        "brake-rotor-*"
+      ]
+    },
+    {
+      "name": "Anodized Gold Calipers, Pushrods & Inconel Exhaust",
+      "finish": "paint",
+      "color": "#e69b18",
+      "parts": [
+        "brake-caliper-*",
+        "wheel-centerlock-*",
+        "*-pushrod-strut",
+        "*-bellcrank-rocker",
+        "*-inboard-coilover",
+        "*-damper-reservoir",
+        "turbine-stator-*",
+        "cryo-pressure-regulator",
+        "kvhi-nose-badge-shield",
+        "pedal-master-cylinder-*"
+      ]
+    },
+    {
+      "name": "Cryo-Hydrogen Tanks & SiC Power Electronics",
+      "finish": "paint",
+      "color": "#1e587d",
+      "parts": [
+        "cryo-hydrogen-tank",
+        "front-sic-inverter"
+      ]
+    },
+    {
+      "name": "Brushed Titanium & Inconel Mechanical Structure",
+      "finish": "brushed",
+      "color": "#828c9e",
+      "parts": [
+        "turbine-*",
+        "front-subframe-*",
+        "rear-subframe-*",
+        "front-shock-*",
+        "rear-shock-*",
+        "*-wishbone",
+        "*-upright-knuckle",
+        "*-halfshaft-axle",
+        "*-tie-rod",
+        "*-anti-roll-bar",
+        "sidepod-intercooler-*",
+        "intercooler-*",
+        "front-radiator-*",
+        "front-coolant-*",
+        "front-eaxle-*",
+        "front-axial-flux-motor",
+        "front-steering-rack-housing",
+        "rear-transaxle-*",
+        "cryo-tank-strap-*",
+        "cockpit-roll-hoop*"
+      ]
+    },
+    {
+      "name": "Alcantara & Carbon Endurance Cockpit",
+      "finish": "plastic",
+      "color": "#12161f",
+      "parts": [
+        "seat-*",
+        "dashboard-*",
+        "center-*",
+        "cockpit-*",
+        "steering-*",
+        "driver-*",
+        "passenger-*",
+        "console-*",
+        "pedal-*"
+      ]
+    },
+    {
+      "name": "Katana Cyan Laser DRL & Telemetry Optics",
+      "finish": "light",
+      "color": "#00f0ff",
+      "parts": [
+        "katana-*",
+        "headlamp-laser-*",
+        "dorsal-fin-crest-light",
+        "holo-hud-*"
+      ]
+    },
+    {
+      "name": "Horizon Ruby Plasma Tail-Light Optics",
+      "finish": "light",
+      "color": "#ff1a4b",
+      "parts": [
+        "horizon-*",
+        "taillight-*",
+        "rear-fia-rain-light"
+      ]
+    }
+  ]
+}

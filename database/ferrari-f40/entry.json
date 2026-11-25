@@ -83,5 +83,10 @@
  ],
  "featured": true,
  "gallery": "examples/ferrari-f40",
- "added": "2026-11-24"
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "MAYBE",
+  "note": "a second sports car, with a weaker verdict than the DB5"
+ }
 }

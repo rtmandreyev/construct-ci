@@ -95,5 +95,10 @@
  ],
  "featured": true,
  "gallery": "examples/patek-philippe-5320g",
- "added": "2026-11-24"
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "NO",
+  "note": "the Speedmaster already covers watches"
+ }
 }

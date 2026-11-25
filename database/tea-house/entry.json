@@ -32,5 +32,10 @@
  ],
  "featured": true,
  "gallery": "examples/tea-house",
- "added": "2026-11-24"
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "MAYBE",
+  "note": "also in the street world; a generic first pass"
+ }
 }
