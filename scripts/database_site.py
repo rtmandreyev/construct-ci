@@ -97,7 +97,10 @@ def build_pages(jobs, workers=4, log=sys.stdout):
 
     def one(job):
         scene, dest = job
-        if (dest / "construct.html").is_file() and (dest / "construct.html").stat().st_mtime >= scene.stat().st_mtime:
+        # a world's page holds its members: it is as new as the newest file in its folder
+        newest = max((f.stat().st_mtime for f in scene.parent.rglob("*.json")), default=0) \
+            if scene.name == "world.json" else scene.stat().st_mtime
+        if (dest / "construct.html").is_file() and (dest / "construct.html").stat().st_mtime >= newest:
             return dest, None
         dest.mkdir(parents=True, exist_ok=True)
         r = subprocess.run([sys.executable, "-m", "construct_hologram", "build", str(scene), "--out", str(dest)],
