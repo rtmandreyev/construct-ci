@@ -4,6 +4,9 @@ Every construct that passes Construct's checks, each in its own folder with its 
 [gallery](../examples/) is what we curate and show; the database is everything, with its honest record, and an
 entry marked `featured` is also in the gallery.
 
+Worlds are in `worlds/<id>/`, each with its own constructs in `members/`; a world names the single entries it places
+instead of copying them, so every construct is here once.
+
 Each `<id>/` folder holds `scene.json`, its finish map `scene.materials.json` when it has one, `entry.json` (who made
 it, the licence, the model, tier and rounds, the critic's verdict and scores, period, place, sources, photographs),
 one or two stills, `defects.md` when a solid-view warning stays for a reason, and `refs/` with reference photographs

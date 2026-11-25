@@ -1,7 +1,8 @@
 The construct database (this folder, database/) is licensed differently from Construct's code.
 
 Unless an entry says otherwise, each entry in this folder (its scene.json, scene.materials.json, entry.json,
-defects.md and stills) is licensed under the Creative Commons Attribution 4.0 International License:
+defects.md and stills; a world's world.json, world.materials.json and its members) is licensed under the Creative
+Commons Attribution 4.0 International License:
 
   Creative Commons Attribution 4.0 International (CC BY 4.0)
   https://creativecommons.org/licenses/by/4.0/
@@ -16,7 +17,8 @@ Exceptions, each stated in the entry itself:
 
 - An entry whose entry.json names another licence carries its own LICENSE file, which governs it, and is marked
   "training": false. The NetLogo-derived entries (database/netlogo-*/) are under CC BY-NC-SA 3.0, as the NetLogo
-  Models Library models they derive from are.
+  Models Library models they derive from are. The Stortorget world (database/worlds/stortorget-at-christmas/) and its
+  members are under CC BY-SA 4.0, as the photograph it was made to match is.
 - Reference photographs (an entry's refs/ folder) keep their own licences, named with their authors and sources in
   the entry's "photos" list (public domain, CC0, CC BY or CC BY-SA). The CC BY 4.0 grant above, and the permission to
   train, cover the construct's own files, and a photograph only as far as its own licence allows.

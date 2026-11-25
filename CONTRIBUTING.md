@@ -91,6 +91,9 @@ python3 scripts/database.py check your-project
   URL only and never added as a file.
 - **Other licences.** An entry that cannot be CC BY (the NetLogo-derived ones are CC BY-NC-SA 3.0, as their models
   are) names its licence in `entry.json`, carries its own `LICENSE` file and is marked `"training": false`.
+- **Worlds** go in whole (`add` takes a world project or its `world.json`): the world in `database/worlds/<id>/`,
+  its own constructs as its members, the single entries it places named, not copied. Work still going on may go in
+  marked `in progress`, its open warnings recorded in `defects.md`.
 - **Checks.** The pull request runs the database check: the entry against its schema, a licence, a unique id, size
   limits, a licence for every photograph, `construct check` with no errors and the solid-view gate (every
   warning fixed or given a reason in the entry's `defects.md`). A person then reviews it.

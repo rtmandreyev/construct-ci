@@ -5,7 +5,9 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import shutil
+import sys
 import subprocess
 import tempfile
 import unittest
@@ -59,10 +61,14 @@ def entry(root, **kw):
 
 class Schema(unittest.TestCase):
     KEYWORDS = {"$schema", "$id", "title", "description", "type", "required", "additionalProperties", "properties",
-                "const", "pattern", "minLength", "maxLength", "minimum", "maximum", "items", "minItems", "maxItems"}
+                "const", "enum", "pattern", "minLength", "maxLength", "minimum", "maximum", "items", "minItems",
+                "maxItems"}
 
-    def test_the_schema_uses_only_what_the_check_implements(self):
-        schema = DB.load_schema()
+    def test_the_schemas_use_only_what_the_check_implements(self):
+        for world in (False, True):
+            self.walk_schema(DB.load_schema(world))
+
+    def walk_schema(self, schema):
 
         def walk(s, path="$"):
             for k, v in s.items():
@@ -144,17 +150,25 @@ class Add(unittest.TestCase):
             self.assertFalse(e["training"])
             self.assertTrue(Path(d, "database", "garden-pipe", "LICENSE").is_file())
 
-    def test_a_world_or_a_folder_with_no_scene_is_refused(self):
+    def test_a_folder_with_no_scene_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
-            w = Path(d, "w")
+            w = Path(d, "empty-folder")
             w.mkdir()
-            (w / "world.json").write_text(json.dumps({"format": "construct-world"}))
-            with self.assertRaisesRegex(DB.DatabaseError, "is a world"):
+            with self.assertRaisesRegex(DB.DatabaseError, "no scene.json or world.json"):
                 DB.add(w, Path(d, "database"))
-            (w / "world.json").unlink()
-            with self.assertRaisesRegex(DB.DatabaseError, "no scene.json"):
-                DB.add(w, Path(d, "database"))
-            self.assertFalse(Path(d, "database", "w").exists())
+            self.assertFalse(Path(d, "database").exists())
+
+    def test_in_progress_records_its_open_warnings_and_finished_may_not_keep_them(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e = entry(d, scene="bulging-tube", status=DB.IN_PROGRESS)
+            self.assertEqual(e["status"], "in progress")
+            text = (dest / "defects.md").read_text()
+            self.assertIn("- downpipe (curve-bulge): open, in progress: bows", text)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(DB.check(None, db, out=io.StringIO()), {})   # the gate reads the open line
+                DB.write_entry(dest, dict(e, status="finished"))
+                found = DB.check(None, db, gate=False, out=io.StringIO())["garden-pipe"]
+            self.assertIn("defects.md: 1 warning still marked 'open, in progress' (downpipe (curve-bulge))", found[0])
 
     def test_the_command_line_adds_and_prints_what_is_left(self):
         with tempfile.TemporaryDirectory() as d:
@@ -238,11 +252,111 @@ class Check(unittest.TestCase):
             db, dest, e = entry(d)
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(DB.main(["check", "--db", str(db), "--no-gate"]), 0)
-            self.assertIn("1 entry; all pass", out.getvalue())
+            self.assertIn("1 entry and 0 worlds; all pass", out.getvalue())
             DB.write_entry(dest, dict(e, author=""))
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(DB.main(["check", "--db", str(db), "--no-gate"]), 1)
             self.assertIn("entry.json $.author: is empty", out.getvalue())
+
+
+def yard(root, pipe="bulging-tube.fixed"):
+    """A world project: the fixture pipe (the same bytes as the single entry garden-pipe) once, a gable twice."""
+    w = Path(root, "yard")
+    for name, src in (("pipe", pipe), ("gable", "open-gable.fixed")):
+        (w / "constructs" / name).mkdir(parents=True)
+        shutil.copyfile(SOLID / ("%s.json" % src), w / "constructs" / name / "scene.json")
+        (w / "constructs" / name / "thumb.jpg").write_bytes(JPG)
+    (w / "thumb.jpg").write_bytes(JPG)
+    (w / "world.json").write_text(json.dumps({
+        "format": "construct-world", "version": 1, "id": "yard", "title": "A yard",
+        "origin": {"lat": 51.5, "lon": -0.1, "alt_m": 12.0},
+        "placements": [{"id": "pipe", "construct": "constructs/pipe/scene.json", "at": [0, 0, 0]},
+                       {"id": "gable-1", "construct": "constructs/gable/scene.json", "at": [30, 0, 0]},
+                       {"id": "gable-2", "construct": "constructs/gable/scene.json", "at": [60, 0, 0]}]}))
+    return w
+
+
+class Worlds(unittest.TestCase):
+    def add(self, d, **kw):
+        db, _, _ = entry(d)   # garden-pipe, a single entry
+        kw.setdefault("author", "A. Builder")
+        dest, e, todo = DB.add(yard(d), db, "a-yard", added="2026-11-24", **kw)
+        return db, dest, e, todo
+
+    def check(self, db, ids=None, gate=True):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return DB.check(ids, db, gate=gate, out=io.StringIO())
+
+    def test_a_world_goes_in_with_its_members_and_names_the_singles_it_places(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e, _ = self.add(d)
+            self.assertEqual(dest, db / "worlds" / "a-yard")
+            self.assertEqual(e["format"], "construct-database-world")
+            self.assertEqual(e["members"], [
+                {"id": "garden-pipe", "title": e["members"][0]["title"], "entry": "../../garden-pipe", "status": "finished", "placements": 1},
+                {"id": "gable", "title": e["members"][1]["title"], "entry": "members/gable", "status": "finished", "placements": 2}])
+            self.assertFalse((dest / "members" / "garden-pipe").exists())   # the single stays single
+            self.assertEqual(json.loads((dest / "members/gable/entry.json").read_text())["world"], "a-yard")
+            w = json.loads((dest / "world.json").read_text())
+            self.assertEqual([p["construct"] for p in w["placements"]],
+                             ["../../garden-pipe/scene.json", "members/gable/scene.json", "members/gable/scene.json"])
+            self.assertEqual(e["place"], {"latitude": 51.5, "longitude": -0.1, "height": 12.0, "source": "the world's own origin"})
+            self.assertEqual(e["stills"], ["thumb.jpg"])
+            self.assertEqual(self.check(db), {})
+            self.assertEqual(DB.schema_errors(e, DB.load_schema(world=True)), [])
+
+    def test_a_world_in_progress_lists_members_not_started_and_passes_with_open_warnings(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, _, _ = entry(d)
+            w = yard(d, pipe="bulging-tube")   # not the single's bytes: its own member, with an open warning
+            dest, e, _ = DB.add_world(w, db, "a-yard", "A. Builder", status=DB.IN_PROGRESS, added="2026-11-24",
+                                      extra_members=[("shed", None, DB.NOT_STARTED, "not started")])
+            self.assertEqual(e["status"], "in progress")
+            self.assertEqual([(m["id"], m["entry"], m["status"]) for m in e["members"]],
+                             [("pipe", "members/pipe", "in progress"), ("gable", "members/gable", "in progress"),
+                              ("shed", None, "not started")])
+            self.assertIn("open, in progress", (dest / "members/pipe/defects.md").read_text())
+            self.assertEqual(self.check(db), {})
+            e["status"] = "finished"   # finished, with members that are not
+            DB.write_entry(dest, e)
+            found = self.check(db, gate=False)["worlds/a-yard"]
+            self.assertIn("status finished, but a member is not: a world is finished when every member is", found)
+
+    def test_the_check_names_a_copy_a_stray_placement_and_a_member_out_of_step(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e, _ = self.add(d)
+            shutil.copytree(db / "garden-pipe", dest / "members" / "pipe-copy")
+            DB.write_entry(dest / "members" / "pipe-copy", dict(json.loads((db / "garden-pipe/entry.json").read_text()),
+                                                               id="pipe-copy", world="a-yard"))
+            w = json.loads((dest / "world.json").read_text())
+            w["placements"].append({"id": "far", "construct": "/elsewhere/scene.json", "at": [90, 0, 0]})
+            (dest / "world.json").write_text(json.dumps(w))
+            e["members"][1]["placements"] = 5
+            DB.write_entry(dest, e)
+            text = "\n".join(self.check(db, gate=False)["worlds/a-yard"])
+            for words in ("members/pipe-copy: a member folder the entry does not list",
+                          "members/pipe-copy: the same construct as the single entry garden-pipe",
+                          "placement far names '/elsewhere/scene.json'",
+                          "members: gable says 5 placements, world.json has 2"):
+                self.assertIn(words, text)
+
+    def test_the_site_shows_singles_and_worlds_as_toggles(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import database_site
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e, _ = self.add(d)
+            out = Path(d, "site")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(database_site.main(db, out, pages=False), 0)
+            page = (out / "index.html").read_text()
+            data = json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', page, re.S).group(1))
+            self.assertEqual([c["id"] for c in data["singles"]], ["garden-pipe"])
+            (world,) = data["worlds"]
+            self.assertEqual((world["id"], [m["id"] for m in world["members"]]), ("a-yard", ["garden-pipe", "gable"]))
+            self.assertTrue(world["members"][0]["shared"])
+            self.assertEqual(world["members"][1]["page"], "pages/worlds/a-yard/members/gable/construct.html")
+            self.assertTrue((out / world["members"][1]["still"]).is_file())
+            self.assertIn('<details class="world"', page)
 
 
 def git(cwd, *args, email="a@example.org"):
@@ -266,7 +380,11 @@ class PullRequest(unittest.TestCase):
             git(d, "add", "database")
             git(d, "commit", "-q", "-s", "-m", "database: a garden pipe")
             self.assertEqual(DB.changed("main", Path(d, "database"), d), ["garden-pipe"])
-            git(d, "rm", "-q", "-r", "database/garden-pipe")
+            DB.add(yard(d), Path(d, "database"), "a-yard", "A. Builder")
+            git(d, "add", "database")
+            git(d, "commit", "-q", "-s", "-m", "database: a yard")
+            self.assertEqual(DB.changed("main", Path(d, "database"), d), ["garden-pipe", "worlds/a-yard"])
+            git(d, "rm", "-q", "-r", "database/garden-pipe", "database/worlds")
             git(d, "commit", "-q", "-s", "-m", "database: not after all")
             self.assertEqual(DB.changed("main", Path(d, "database"), d), [])
 
@@ -310,6 +428,16 @@ class Seeded(unittest.TestCase):
                 self.assertEqual((e["licence"], e["training"]), ("CC BY-NC-SA 3.0", False), g)
             else:
                 self.assertEqual((e["licence"], e["training"]), ("CC BY 4.0", True), g)
+
+    def test_every_gallery_world_is_a_featured_world(self):
+        gallery = sorted("examples/worlds/" + p.name for p in (ROOT / "examples" / "worlds").iterdir()
+                         if (p / "world.json").is_file())
+        found = [json.loads((w / "entry.json").read_text()) for w in DB.worlds()]
+        self.assertEqual(sorted(e["gallery"] for e in found if e.get("featured")), gallery)
+        for e in found:   # a member that is also a single entry is named, never copied
+            for m in e["members"]:
+                if m["entry"] and m["entry"].startswith("../../"):
+                    self.assertTrue((DB.DB / m["entry"][6:] / "scene.json").is_file(), m)
 
     def test_every_entry_passes_the_quick_checks(self):
         with contextlib.redirect_stdout(io.StringIO()):

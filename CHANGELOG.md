@@ -49,7 +49,13 @@ pull request's check (`.github/workflows/database.yml`, `scripts/database.py che
 each photograph, and runs `construct check` and the solid-view gate (each warning fixed or given a reason in
 `defects.md`). Entries are under CC BY 4.0 and may be used to train models; the NetLogo-derived ones keep CC BY-NC-SA
 3.0 and are marked not for training. Every commit carries a `Signed-off-by:` line (the Developer Certificate of
-Origin). Seeded with the 50 constructs of the 1.4 gallery, marked featured; the gallery itself is unchanged.
+Origin). Worlds stay worlds (`database/worlds/<id>/`, their own constructs as members, the single entries they place
+named rather than copied); work still being made goes in marked `in progress`, its open warnings recorded in
+`defects.md`. `scripts/database.py site` writes a browsable copy: constructs as cards, worlds as toggles, each opening
+its built page. Seeded with every construct we have: the 1.4 gallery's 50 constructs and six worlds (featured, with
+the gallery's curation verdicts), Sounion and the Stari Most, VIGIL (without its fins), CANTICLE and the skull cyborg,
+six constructs back from the repository's history, and, in progress, the Kagerō and the Prague and Dresden worlds.
+The gallery itself is unchanged.
 [docs/DATABASE.md](docs/DATABASE.md)
 
 **The flagship path by default.** A historical construct or a world of a real place is made to the standard of the
