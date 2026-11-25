@@ -5,6 +5,7 @@ worlds, and the footprint importer. Historical constructs stay ordinary construc
 import copy
 import json
 import math
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -907,6 +908,41 @@ class Approach(unittest.TestCase):
         self.assertEqual([tiers.approach_mode({"mode": m}) for m in ("picture", "researched", "standard", "measured")],
                          ["standard", "measured", "standard", "measured"])
 
+    def test_the_coverage_gate_names_each_face_no_photograph_shows(self):
+        # Prague (finding 8): fronts outside the attached photos were guessed and never said so; each modelled face
+        # now names the source that shows it, or "inferred", and check lists the gaps for the round to answer
+        from construct_hologram import studio, tiers
+        codes = lambda s: [(w["code"], w["message"].split(":")[0]) for w in audit_mod.audit(s, scene.compile_scene(s))["warnings"]
+                           if w["code"] in audit_mod.FACE_CODES]
+        s = self.house({"mode": "standard", "place": "A real square"})
+        self.assertEqual(codes(s), [("faces-unlisted", "faces")])
+        photo = {"id": "photo-front", "kind": "reference_image", "title": "The front, 1930", "rights": "reference_only"}
+        s["sources"].append(photo)
+        s["authoring"]["approach"]["faces"] = {"front": "photo-front", "rear": "inferred", "roof": ["survey", "photo-front"],
+                                               "left": ["inferred"]}
+        self.assertEqual(errs(s), "")
+        self.assertEqual(codes(s), [("face-inferred", "face rear"), ("face-inferred", "face left")])
+        self.assertEqual(audit_mod.inferred_faces(s), ["rear", "left"])
+        # check --summary lists them for the round to answer; a reason in defects.md answers one
+        rep = {"ok": True, "diagnostics": [{"severity": "warning", "code": c, "path": "scene", "message": m + ": ..."}
+                                           for c, m in codes(s)]}
+        self.assertEqual([a["code"] for a in studio.check_summary(rep)["answer"]], ["face-inferred", "face-inferred"])
+        out = studio.check_summary(rep, reasons={"face rear (face-inferred)": "no photograph of the court side exists"})
+        self.assertEqual(len(out["answer"]), 1)
+        self.assertEqual(out["answered"], {"face-inferred": 1})
+        # a face cites a source the scene has, or says inferred; unknown faces and sources are refused
+        bad = dict(s["authoring"]["approach"], faces={"front": "photo-missing"})
+        self.assertIn("unknown source", errs(dict(s, authoring=dict(s["authoring"], approach=bad))))
+        bad = dict(s["authoring"]["approach"], faces={"facade": "photo-front"})
+        self.assertIn("approach.faces", errs(dict(s, authoring=dict(s["authoring"], approach=bad))))
+        bad = dict(s["authoring"]["approach"], faces={"front": ["inferred", "photo-front"]})
+        self.assertIn("approach.faces.front", errs(dict(s, authoring=dict(s["authoring"], approach=bad))))
+        # an invented place, a generic or a construct outside a world is not asked
+        s["subject"]["category"] = "fictional"
+        self.assertEqual(codes(s), [])
+        self.assertEqual(codes(self.house()), [])
+        self.assertEqual(tiers.FACES, ("front", "rear", "left", "right", "roof", "court"))
+
     def world(self, d, approach, sources=(), provenance=None):
         (d / "house.json").write_text(json.dumps(box_scene("house", 10, 12, 8)))
         doc = {"format": "construct-world", "version": 1, "id": "sq", "title": "A real square",
@@ -964,6 +1000,34 @@ def studio_args(command, scene_path, **kw):
 
 
 # ---------------------------------------------------------------------------- worlds
+
+class PublishedReferences(unittest.TestCase):
+    """Research keeps every photograph it finds (owner, 25 Nov 2026); licences are enforced only where something is
+    published. The repository's examples are: each picture a dossier ships is in its credits.json, with a licence that
+    lets anyone share it (public domain, CC0, CC BY, CC BY-SA). Any other stays a cited link, never a file here."""
+    OPEN = re.compile(r"^(public domain|pd|cc0( 1\.0)?|cc by(-sa)? ?(1\.0|2\.0|2\.5|3\.0|4\.0)?( [a-z]{2,3})?)$", re.I)
+
+    def test_every_photograph_an_example_ships_may_be_shared(self):
+        root = Path(__file__).resolve().parent.parent / "examples"
+        checked = 0
+        for credits in sorted(root.glob("**/dossier/photos/credits.json")):
+            base = credits.parent
+            rows = json.loads(credits.read_text(encoding="utf-8"))
+            listed = {}
+            for c in rows:
+                name = str(c.get("file") or "")
+                listed[(base.parent / name if name.startswith("photos/") else base / name).resolve()] = c
+            for f in sorted(base.iterdir()):
+                if f.name == "credits.json" or f.name.startswith("."):
+                    continue
+                c = listed.get(f.resolve())
+                self.assertIsNotNone(c, "%s is not in credits.json: no licence, so it cannot be published" % f)
+                lic = str(c.get("licence") or c.get("license") or "").strip()
+                self.assertTrue(self.OPEN.match(lic), "%s: %r does not let anyone share it; keep it as a cited link"
+                                % (f.relative_to(root), lic))
+                checked += 1
+        self.assertGreater(checked, 0)
+
 
 def box_scene(sid, w, h, d):
     return {"format": "construct-scene", "version": 2, "id": sid, "title": sid, "units": "m", "seed": 1,

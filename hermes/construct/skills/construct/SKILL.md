@@ -112,9 +112,17 @@ show what each step makes, and wait for the user between steps.
    named subjects** (a specific car, a cathedral, a machine whose likeness matters): on a smaller model, say so
    before starting and offer fast here, or masterpiece with a frontier model.
 
-   **Pictures: ask before downloading any image**, on every path (a construct, a world, then and now). List the
-   openly licensed ones you found as links with their author and licence, and download only those the user picks,
-   with their credits recorded. Pictures the user attached are theirs to use as references; ask who took them.
+   **Photographs: research them all, ask nothing.** For a world (measured or not) and for a named subject, search
+   the web for photographs, drawings, postcards and street-level images of every building or subject as part of
+   research, and save each in the project (`dossier/photos/` with `credits.json`: file, page, author, date and licence
+   when known, viewpoint, what it shows). No permission step and no licence filter: licences matter only for what is
+   published (the database, a public pack, the repository's examples), and a construct never contains a
+   photograph's pixels. Pictures the user attached anchor the date and the views, credited to their photographer;
+   research adds the rest unless the request says to use only those. Prefer the photograph dated nearest the scene;
+   an older or newer one serves for unchanged fabric, with a note saying so. Each construct in a world lists its
+   modelled faces in `authoring.approach.faces` (front, rear, left, right, roof, court), each with the source that
+   shows it or `"inferred"`: `check` lists every inferred face for the round to answer, and the critic is told which
+   faces are guesses. A gap means search harder; ask the user only for a main front where nothing turns up.
 
    **Draft early.** Research takes at most 40% of the time; by then a complete scene that passes
    `construct_check` is saved. Improve that file in place and check it after every change; a valid scene is
@@ -546,10 +554,9 @@ instead of searching again, write each file as soon as it has content, and conti
   Where it stands, naming the sources.` (`about`: the part, "roof"). Give each fact a plain `label` (what is
   measured, the same for every publication of it: "Stylobate length") and `about`, and each source a short `cite`
   ("Powell 1905"): the evidence board shows these words.
-- **Pictures: ask before downloading any image.** List the openly licensed ones you found (Wikimedia Commons: CC
-  BY, CC BY-SA, public domain) as links with author and licence; download only those the user picks, into
-  `dossier/photos/` with `credits.json` (file, page, author, licence, date, viewpoint). Never use a picture whose
-  licence you did not read. "No pictures" means no downloads: still render and review the construct.
+- **Photographs: research them all** (above): every one you find goes into `dossier/photos/` with `credits.json`
+  (file, page, author, licence and date when known, viewpoint), the one dated nearest THEN preferred; no asking,
+  no licence filter. "No pictures" in the request means no downloads: still render and review the construct.
 
 **B. Import (extractor only):** the separate agent calls `construct_command(argv=["dossier", "import", "dossier",
 "--build", "build", "--holdout", "heldout/holdout.json"], project=...)`, checks the split and hands the builder
@@ -573,8 +580,8 @@ NOW (lost parts sink and dissolve, return and rise, the camera stays); the prove
 known. Exports take `period` (`construct_export(format="glb", period="now")`). **The evidence board**:
 `construct_inspect(project=..., board=true)` shows the construct, world or dossier as a drawing sheet (sources as
 numbered balloons, facts as dimensions, line types, then and now, the photographs where they were taken, licences,
-questions, the check sealed until calibrate); put its MEDIA line in your reply. It fetches nothing: ask before
-downloading any picture for it; to take the pictures off (after asking), `construct_command(argv=["board",
+questions, the check sealed until calibrate); put its MEDIA line in your reply. It fetches nothing: it shows the
+pictures research saved; to take the pictures off (after asking), `construct_command(argv=["board",
 "<project folder>", "--remove-images"])`: every link and credit stays.
 
 **E. The check** (step 5): `{"arch-span": {"measure": "extent", "parts": "arch-original", "axis": "x", "period":

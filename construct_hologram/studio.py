@@ -348,10 +348,10 @@ def _rounds(args):
 
 
 def check_summary(report, examples=3, reasons=None):
-    """check, summarised for a round's builder (finding 52): the errors and the solid view's warnings (which a round
-    answers by a fix or a line in defects.md) whole, each other warning counted by code with a few examples, one
+    """check, summarised for a round's builder (finding 52): the errors, the solid view's warnings and the faces no
+    photograph shows (which a round answers by a fix or a line in defects.md) whole, each other warning counted by code with a few examples, one
     hint a code."""
-    must = set(audit_mod.SOLID_VIEW_CODES)
+    must = set(audit_mod.SOLID_VIEW_CODES) | set(audit_mod.FACE_CODES)
     out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}, "answered": {}}
     for d in report.get("diagnostics") or []:
         code = d.get("code")

@@ -266,6 +266,9 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
             pk["identity"] = [{"feature": p["label"], "parts": [p["id"]]} for p in scene["parts"] if p.get("source") == "art"]
             pk["identity"] += [{"feature": n["text"], "parts": [n["part"]]} for n in scene.get("annotations", [])
                                if not n["id"].startswith("legend-")]
+    guessed = face_notes(scene, Path(scene_path).parent)
+    if guessed:   # the coverage gate: a guessed front is never judged as a researched one
+        pk["inferred_faces"] = guessed
     from . import history
     if history.is_historical(scene) or scene.get("format") == "construct-world":
         # Worlds keep their own placement sources and the children's namespaced facts in the compiled geometry.
@@ -274,6 +277,29 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
     (out / "packet.json").write_text(json.dumps(pk, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "packet.md").write_text(packet_text(pk), encoding="utf-8")
     return pk
+
+
+def face_notes(scene, base_dir):
+    """The faces no photograph shows, per construct: [{"construct", "faces"}], from the scene's own
+    authoring.approach.faces, or for a world from each construct it places."""
+    from . import audit as audit_mod, world as world_mod
+    if scene.get("format") != "construct-world":
+        faces = audit_mod.inferred_faces(scene)
+        return [{"construct": scene.get("title") or scene.get("id") or "this construct", "faces": faces}] if faces else []
+    out, seen = [], set()
+    for r in scene.get("placements") or []:
+        name = r.get("construct")
+        if not isinstance(name, str) or name in seen:
+            continue
+        seen.add(name)
+        try:
+            child = world_mod.load(world_mod.default_resolver(name, base_dir))
+        except (OSError, ValueError, world_mod.WorldError):
+            continue
+        faces = audit_mod.inferred_faces(child) if isinstance(child, dict) and child.get("subject") else []
+        if faces:
+            out.append({"construct": child.get("title") or name, "faces": faces})
+    return out
 
 
 # UTF-8 bytes of the JSON provenance payload (not the rubric, request, references or renders). Reserve room for
@@ -409,6 +435,10 @@ def packet_text(pk):
         for cnt in run["counts"]:
             lines.append("- Counts over time, %s, as [%s, value]: %s" % (cnt["name"], run["clock"].get("label", "tick"),
                                                                        json.dumps(cnt["values"])))
+    if pk.get("inferred_faces"):
+        lines.append("- Faces no photograph shows (the builder inferred them): judge each as a guess, never as researched, "
+                     "and name any that looks wrong for the building (a mirrored front, a missing oriel or painted facade):")
+        lines += ["  - %s: %s" % (x["construct"], ", ".join(x["faces"])) for x in pk["inferred_faces"]]
     hb = pk.get("history")
     if hb:
         hb = _bounded_history(hb)  # also bound older packets passed directly to run()/packet_text()

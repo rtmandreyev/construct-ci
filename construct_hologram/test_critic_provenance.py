@@ -147,6 +147,42 @@ class CriticProvenance(unittest.TestCase):
             self.assertNotIn("authoring", pk["history"])
 
 
+class InferredFaces(unittest.TestCase):
+    """Prague (finding 8): the critic is told which faces no photograph shows, so a guessed front is never judged as
+    researched; for a world, per construct it places."""
+
+    def test_the_packet_names_the_inferred_faces(self):
+        from construct_hologram.test_history import box_scene
+        doc = box_scene("house", 10, 12, 8)
+        doc["title"] = "Storch house"
+        doc["sources"].append({"id": "photo-front", "kind": "reference_image", "title": "The front", "rights": "reference_only"})
+        doc["authoring"] = {"tier": "masterpiece", "research": "done", "sources": ["photo-front"],
+                            "approach": {"mode": "measured", "faces": {"front": "photo-front", "left": "inferred",
+                                                                       "rear": "inferred"}}}
+        self.assertEqual(scene.validate(doc), [])
+        TMP.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=TMP) as directory:
+            d = Path(directory)
+            (d / "house.json").write_text(json.dumps(doc), encoding="utf-8")
+            with patch("construct_hologram.render.review", return_value=[]), \
+                    patch("construct_hologram.render.stills", return_value=[]):
+                pk = critic.packet(d / "house.json", d / "packet", summary=False)
+            self.assertEqual(pk["inferred_faces"], [{"construct": "Storch house", "faces": ["rear", "left"]}])
+            text = critic.packet_text(pk)
+            self.assertIn("Faces no photograph shows", text)
+            self.assertIn("  - Storch house: rear, left", text)
+            # a world: each construct it places, once
+            w = {"format": "construct-world", "version": 1, "id": "sq", "title": "A square",
+                 "placements": [{"id": "a", "construct": "house.json", "at": [0, 0, 0]},
+                                {"id": "b", "construct": "house.json", "at": [20, 0, 0]}]}
+            self.assertEqual(critic.face_notes(w, d), [{"construct": "Storch house", "faces": ["rear", "left"]}])
+            # nothing inferred: no note
+            doc["authoring"]["approach"]["faces"] = {"front": "photo-front"}
+            (d / "house.json").write_text(json.dumps(doc), encoding="utf-8")
+            self.assertEqual(critic.face_notes(w, d), [])
+            self.assertNotIn("Faces no photograph", critic.packet_text(dict(pk, inferred_faces=[])))
+
+
 class WorldCriticProvenance(unittest.TestCase):
     def test_world_sources_namespaced_child_facts_and_placement_provenance_reach_packet(self):
         TMP.mkdir(parents=True, exist_ok=True)

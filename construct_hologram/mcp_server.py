@@ -60,7 +60,7 @@ INSTRUCTIONS = (
     "record|refresh|undo <folder> ...`, each change checked before it is written, then `construct build "
     "<folder>/world.json`. The evidence board (what a construct, world or dossier stands on: sources, facts as "
     "dimensions, then and now, photographs where they were taken, licences, the check) is `construct board "
-    "<project folder>`, one self-contained page; it fetches nothing, so ask before downloading any picture for it."
+    "<project folder>`, one self-contained page; it fetches nothing: it shows the pictures research saved."
     "\n\n" + prompts.HISTORICAL)
 
 TOOLS = [

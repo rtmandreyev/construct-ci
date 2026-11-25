@@ -222,8 +222,11 @@ a place is always a measured world. The choice is kept in the world (`approach.m
 later changes keep it. In a measured world the world is warned when it holds measured data that no placement stands
 on (`all-inferred`), or records no data at all and does not say so (`measured-no-data`). The support check applies to both.
 
-**Pictures.** Pictures you attach are the reference: the agent copies them into the world's folder, records each
-as a source with its photographer's credit, and gives them to every critic. It asks before downloading any image.
+**Pictures.** Pictures you attach anchor the date and the views: the agent copies them into the world's folder,
+records each as a source with its photographer's credit, and gives them to every critic. It also researches every
+photograph of each building it can find online, without asking, and lists each construct's faces with the picture
+that shows it, or says the face is inferred (see [Historical](HISTORICAL.md#photographs-in-either-kind-of-world)).
+Say "only these photos" to keep it to yours.
 
 What a world places comes from three sources:
 - the user's own projects;

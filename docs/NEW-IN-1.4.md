@@ -13,6 +13,7 @@ In the commands below, `construct` is short for `python3 construct_hologram/cli.
 - [On the command line](#on-the-command-line)
 - [In Hermes](#in-hermes)
 - [What is in an example's folder](#what-is-in-an-examples-folder)
+- [Photographs are researched](#photographs-are-researched)
 
 ## Then and now with the shipped examples
 
@@ -128,3 +129,7 @@ agent follows).
 | `defects.md` | why each known fit defect stays |
 
 Not shipped: the dossier's own texts and publications, the raw held-out material and anything copyrighted.
+
+## Photographs are researched
+
+A world, a measured world and a named subject now research every photograph, drawing and postcard of each building the agent can find online, with no question first and no licence filter, each saved with its source URL, date and licence when known. Pictures you attach anchor the date and the views; say "only these photos" to keep it to yours. Each construct lists its faces (front, rear, left, right, roof, court) with the picture that shows each or `"inferred"`; `construct check` warns `face-inferred` for each guessed face, `check --summary` lists it for the round to answer, and the critic's packet names it, so a guessed front is never judged as researched. Licences are enforced only on what is published: the database, a public pack and the repository's examples. [Historical mode](HISTORICAL.md#photographs-in-either-kind-of-world)

@@ -41,8 +41,10 @@ presentation of the same checked reconstruction, not an exemption from this proc
    to seek and the cost (typically 2–4 active hours, possibly across usage windows). Wait for the user's go unless
    already given. Offer fast as an explicitly labelled draft: every step and the check still apply, only rounds go.
 2. **Research the build dossier.** Prefer excavation/survey reports, measured plans, sections and open data before
-   photographs; record sources, rights, dates, dimensions, reading tolerances, endpoints and open questions. Ask
-   before downloading pictures. Inspect every build source's citations for the held-out publication, including
+   photographs; record sources, rights, dates, dimensions, reading tolerances, endpoints and open questions.
+   Research every photograph, drawing and postcard of the subject you can find, without asking and without a
+   licence filter, into `dossier/photos/` with `credits.json` (source URL, date and licence when known); prefer the
+   one dated nearest THEN. Licences are enforced only where something is published. Inspect every build source's citations for the held-out publication, including
    tables, notes, quoted figures and a common earlier plan. Audit contamination per key, not just per publication.
 3. **Pre-register and seal the extraction.** Choose the held-out source by identity before the builder sees its
    values. Save `ground-truth/preregistration.md`: source pair and lineage, check keys, endpoints, measurement
@@ -659,6 +661,18 @@ allows; the world audit warns `all-inferred` when it holds measured data that no
 always a measured world. Each measured construct's check prints its evidence measure, and
 `construct explain world.json` writes the world's report: how it was made, the world's measure, each building's
 grade, the check, what is unknown, the sources and licences. See [Worlds](WORLDS.md).
+
+**Photographs in either kind of world.** Research looks for photographs, drawings, postcards and street-level
+images of every building as an ordinary step, asks nothing and filters no licence; each is saved with its source
+URL, date and licence when known. Attached pictures anchor the date and the views; research adds the rest unless
+the request says to use only those. The photograph dated nearest the scene is preferred; an older or newer one
+serves for unchanged fabric, with a note. Each construct lists its modelled faces in `authoring.approach.faces`
+(`front`, `rear`, `left`, `right`, `roof`, `court`), each the source that shows it or `"inferred"`. `check` warns
+`face-inferred` for each guessed face (an `answer` item in `check --summary`, answered by a photograph or a reason
+in defects.md) and `faces-unlisted` when none are listed; the critic's packet names the inferred faces, so a
+guessed front is never judged as researched. A gap means search harder; the user is asked only for a main front
+where nothing turns up. Licences are enforced only on what is published: the database, a public pack, the
+repository's examples (only a picture anyone may share ships as a file; any other stays a cited link).
 
 ## The footprint importer
 

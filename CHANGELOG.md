@@ -62,8 +62,13 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   the same line; the plan still ends "Go, or fast?". In Hermes, `/construct make|world|measured|then-and-now <it>`
   sends the phrase as your message where Hermes allows a command to (in the gateway only with
   `plugins.entries.construct.allow_gateway_injection: true`), and otherwise prints it to send.
-- **Pictures are asked for.** On every path the agent asks before downloading any image, listing its author and
-  licence; pictures the user attaches are copied into the project, credited, and given to every critic.
+- **Photographs are researched, not asked for.** A world, a measured world and a named subject research every
+  photograph of each building found online, with no question and no licence filter, saved with source URL, date
+  and licence when known; the one dated nearest the scene is preferred, and attached pictures anchor the scene
+  without limiting it. Each construct lists its faces in `authoring.approach.faces` with the source that shows
+  each or `"inferred"`: `check` warns `face-inferred` (an `answer` item in `check --summary`) and
+  `faces-unlisted`, and the critic's packet names the inferred faces. Licences are enforced only where something
+  is published; a test keeps the repository's examples to pictures anyone may share.
 
 **The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
 dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its

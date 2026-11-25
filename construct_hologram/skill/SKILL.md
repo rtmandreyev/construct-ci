@@ -343,7 +343,7 @@ When the user asks what a construct, world or dossier stands on (its sources, ho
 photographs), `construct board <project folder | scene | world.json>` writes `board.html`: one self-contained page
 (sources as numbered balloons, facts as dimensions, line types for how each part is known, the revision table,
 figures by publication, photographs standing where they were taken, licences, open questions, the check sealed
-until `calibrate`). It fetches nothing; ask before downloading any picture for it; `--remove-images` (after asking)
+until `calibrate`). It fetches nothing: it shows the pictures research saved; `--remove-images` (after asking)
 deletes the downloaded pictures and keeps every link and credit. Details: `docs/BOARD.md`.
 
 ## A historical reconstruction (historical mode)
@@ -397,8 +397,18 @@ The historical layer records:
   you recognised in the plan and ask once: "A world, or a measured world (about an hour or two more, on the city's
   survey data)?" Only "measured" or "not measured" in the request chooses without asking; "from these photos" does
   not. A then and now of a place is always measured. Record it as `authoring.approach: {mode: "standard" or
-  "measured", place, date}` in the world and in each construct; `explain world.json` writes the world's report. Ask before
-  downloading any image; pictures the user attached are the reference, credited to their photographer.
+  "measured", place, date}` in the world and in each construct; `explain world.json` writes the world's report.
+- **Photographs: research them all, ask nothing.** For a world (measured or not) and for a named subject, search
+  the web for photographs, drawings, postcards and street-level images of every building or subject as part of
+  research, and save each in the project (`dossier/photos/` with `credits.json`: file, page, author, date and licence
+  when known, viewpoint, what it shows). No permission step and no licence filter: licences matter only for what is
+  published (the database, a public pack, the repository's examples), and a construct never contains a
+  photograph's pixels. Pictures the user attached anchor the date and the views, credited to their photographer;
+  research adds the rest unless the request says to use only those. Prefer the photograph dated nearest the scene;
+  an older or newer one serves for unchanged fabric, with a note saying so. Each construct in a world lists its
+  modelled faces in `authoring.approach.faces` (front, rear, left, right, roof, court), each with the source that
+  shows it or `"inferred"`: `check` lists every inferred face for the round to answer, and the critic is told which
+  faces are guesses. A gap means search harder; ask the user only for a main front where nothing turns up.
 Write numbers, not hedges; a neutral tone for war damage and sacred sites. Details: `references/historical.md`.
 
 ## Rules that keep it honest and safe

@@ -131,14 +131,35 @@ def approach_mode(block):
     """The mode of an `authoring.approach` block, old names read as the new ones; None when there is none."""
     mode = block.get("mode") if isinstance(block, dict) else None
     return APPROACH_OLD.get(mode, mode)
-APPROACH_KEYS = {"mode", "place", "date", "fast", "data", "note"}
+APPROACH_KEYS = {"mode", "place", "date", "fast", "data", "note", "faces"}
+# a world member's modelled faces, each with the source that shows it or "inferred" (not photographed): the coverage gate
+FACES = ("front", "rear", "left", "right", "roof", "court")
+FACE_INFERRED = "inferred"
 
 
-def check_approach(a, err, where):
-    """An `authoring.approach` block: {mode, place?, date?, fast?, data?, note?}. err(path, message)."""
+def check_approach(a, err, where, source_ids=None):
+    """An `authoring.approach` block: {mode, place?, date?, fast?, data?, note?, faces?}. err(path, message);
+    `source_ids`, when given, are the scene's sources a face may cite."""
     if not isinstance(a, dict) or set(a) - APPROACH_KEYS or "mode" not in a:
-        err(where, "expected {mode: \"standard\" or \"measured\", place?, date?, fast?, data?, note?}")
+        err(where, "expected {mode: \"standard\" or \"measured\", place?, date?, fast?, data?, note?, faces?}")
         return
+    if "faces" in a:
+        f = a["faces"]
+        if not isinstance(f, dict) or not f or set(f) - set(FACES):
+            err(where + ".faces", "expected {face: source id(s) or \"inferred\"} for the modelled faces, each one of %s"
+                % ", ".join(FACES))
+        else:
+            for face, v in f.items():
+                ids = [v] if isinstance(v, str) else v
+                if not (isinstance(ids, list) and ids and all(isinstance(x, str) and x for x in ids)) or \
+                        (FACE_INFERRED in ids and len(ids) > 1):
+                    err("%s.faces.%s" % (where, face), "expected the id of the source that shows it, a list of them, or "
+                                                       "\"inferred\" (not photographed)")
+                elif source_ids is not None:
+                    for x in ids:
+                        if x != FACE_INFERRED and x not in source_ids:
+                            err("%s.faces.%s" % (where, face), "unknown source %r: cite a source of the scene that "
+                                                               "shows this face, or say \"inferred\"" % (x,))
     if approach_mode(a) not in APPROACH_MODES:
         err(where + ".mode", "expected \"standard\" (a world: every building researched, found sizes graded by their "
                              "source) or \"measured\" (a measured world: open survey data and a dossier per building as well)")
@@ -295,7 +316,7 @@ def check(c, a, source_ids, scene_sources, where="scene.authoring"):
                       "rounds", "provenance_note", "approach"}, {"tier", "research"}, where):
         return
     if "approach" in a:
-        check_approach(a["approach"], c.err, where + ".approach")
+        check_approach(a["approach"], c.err, where + ".approach", source_ids)
     if "provenance_note" in a:   # what the provenance view should say about how this construct records its evidence
         c.text(a["provenance_note"], where + ".provenance_note", 400)
     if "rounds" in a:  # the round timeline (`construct rounds` writes it)

@@ -314,6 +314,8 @@ def audit(scene, geometry):
             "every part is inferred or by analogy, but the scene holds measured evidence (%s): put it on the parts it sizes or shapes "
             "(a size from a measured dimension is verified, an outline fitted to a measured drawing traced, split as "
             "{\"size\": .., \"shape\": ..} where they differ)" % ", ".join((measured + drawn)[:5]))
+    for code, face, message in face_gaps(scene):   # the coverage gate: a guessed front is never taken for a researched one
+        add(warnings, code, None, message)
     if approach == "measured" and not history.is_historical(scene):   # a measured world grades each building
         m = history.measure_scene(scene, geometry)
         if m:
@@ -740,6 +742,38 @@ def _near(samples, target, geo, grid, cell, gap2):
             if (_seg_dist2(sp, *pr) if len(pr) == 2 else _tri_dist2(sp, *pr)) <= gap2:
                 return True
     return False
+
+
+# ---------------------------------------------------------------------------- the photographs' coverage (Prague)
+def face_gaps(scene):
+    """A world member's faces no photograph shows: [(code, face, message)]. Each modelled face names the source that
+    shows it in `authoring.approach.faces`, or "inferred"; a member of a real place that lists none is asked to."""
+    from . import tiers
+    a = (scene.get("authoring") or {}).get("approach")
+    if not isinstance(a, dict) or scene["subject"].get("category") == "fictional" or \
+            scene["subject"].get("accuracy") in ("generic", "original"):
+        return []
+    faces = a.get("faces")
+    if not isinstance(faces, dict):
+        return [("faces-unlisted", None, "faces: the construct lists none of its modelled faces: record "
+                 "authoring.approach.faces, each face it models (%s) with the source that shows it, or \"inferred\" where "
+                 "no photograph does" % ", ".join(tiers.FACES))]
+    return [("face-inferred", f, "face %s: not photographed, inferred. Search harder (street-level images, postcards, "
+             "archive and heritage photographs, other dates) and cite the one that shows it; only for a main front where "
+             "nothing turns up ask the user, or give the reason in defects.md (`- face %s (face-inferred): ...`)" % (f, f))
+            for f in tiers.FACES if faces.get(f) in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED])]
+
+
+def inferred_faces(scene):
+    """The faces a construct says no photograph shows ("inferred"), in FACES order."""
+    from . import tiers
+    a = (scene.get("authoring") or {}).get("approach")
+    faces = a.get("faces") if isinstance(a, dict) else None
+    return [f for f in tiers.FACES if isinstance(faces, dict) and faces.get(f) in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED])]
+
+
+# the warnings `check --summary` lists in full for a round to answer: the solid view's, and the photographs' coverage
+FACE_CODES = ("face-inferred", "faces-unlisted")
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)

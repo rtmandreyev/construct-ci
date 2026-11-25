@@ -19,6 +19,11 @@ from . import params as params_mod
 from . import scene as scene_mod
 
 AUDIT_HINTS = {
+    "face-inferred": "Find a photograph of that face (street-level images, postcards, archive and heritage photographs, "
+                     "another date where the fabric is unchanged), save it with its source URL, date and licence, add it "
+                     "as a source and cite it in authoring.approach.faces; or give the reason in defects.md.",
+    "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "
+                      "modelled face, each the source that shows it or \"inferred\".",
     "see-through-by-name": "Rename the part for what it is (a frame, a mullion, a facade), or name it in the finish map: "
                            "a rule naming a part wins over its name in the solid view.",
     "curve-bulge": "Add points along the bend where the tube should curve, or set \"smooth\": false.",
