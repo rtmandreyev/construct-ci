@@ -1,0 +1,41 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "netlogo-virus-on-a-network",
+ "title": "Virus on a Network (NetLogo)",
+ "author": "the Construct project, from Uri Wilensky's NetLogo model (NetLogo Models Library)",
+ "licence": "CC BY-NC-SA 3.0",
+ "training": false,
+ "category": "other",
+ "accuracy": "recorded",
+ "made_with": {
+  "model": "none: computed from the recorded run by construct netlogo",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "A construct of a NetLogo run",
+   "kind": "user_request"
+  },
+  {
+   "id": "run",
+   "title": "A run of Virus on a Network (NetLogo 7.0.4), recorded with construct.nls",
+   "kind": "dataset"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/netlogo-virus-on-a-network",
+ "added": "2026-11-24",
+ "notes": "A recorded run of a NetLogo Models Library model, drawn as a construct. The model, with Construct's recording added, and how the run was made are in the gallery folder."
+}

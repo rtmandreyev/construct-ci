@@ -1,0 +1,94 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "braun-sk4",
+ "title": "Braun Phonosuper SK 4, Rams and Gugelot, 1956",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 3,
+  "density": 3,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The owner's request",
+   "url": "Masterpiece construct of a Braun SK 4 radio-phonograph (Dieter Rams and Hans Gugelot, 1956) plus a printable replacement for one missing large control knob.",
+   "kind": "user_request"
+  },
+  {
+   "id": "wiki-de",
+   "title": "Braun SK 4 (deutsche Wikipedia)",
+   "url": "https://de.wikipedia.org/wiki/Braun_SK_4 : lacquered sheet-metal casing with punched speaker/vent slots, elm (Rueste) side walls, light-grey controls all on the top, acrylic hood with a rear cutout for long-playing records, PC 3 turntable, five valves, 295 DM.",
+   "kind": "document"
+  },
+  {
+   "id": "museum-dns",
+   "title": "Die Neue Sammlung: Stereo-Phonosuper SK4-1",
+   "url": "https://die-neue-sammlung.de/en/objekt/radio-phono-combination-stereo-phonosuper-sk4-1 : size H 29 cm, L 58 cm, D 24.4 cm; metal painted white, elm wood, PMMA clear/white/grey; controls on the top under a Perspex hood that folds back.",
+   "kind": "document"
+  },
+  {
+   "id": "vam",
+   "title": "V&A: Phonosuper radiogram SK55",
+   "url": "https://collections.vam.ac.uk/item/O168285/ : Height 24 cm, Width 58 cm, Depth 29 cm (measured for Cold War Modern, 2008); metal, wood and acrylic plastic.",
+   "kind": "document"
+  },
+  {
+   "id": "dasprogramm",
+   "title": "das programm: SK 4 phonosuper, 1956",
+   "url": "https://dasprogramm.co.uk/shop/braun/view/368 : dimensions 580 x 244 x 290 mm; Gugelot enclosure, Wagenfeld PC 3 phono module, Lindinger controls, Aicher tuning scale, Rams acrylic hood.",
+   "kind": "document"
+  },
+  {
+   "id": "hifiblueprint",
+   "title": "hifi blueprint: Braun SK 4 (1956)",
+   "url": "https://hifiblueprint.com/classics/braun-sk-4 : reports Radiomuseum's 580 x 240 x 290 mm and 11 kg; valves ECC85, 2x EF89, EABC80, EL84, 3 W; PC 3 three speeds, no changer, no counterweight; Isophon 170 x 250 mm elliptical speaker.",
+   "kind": "document"
+  },
+  {
+   "id": "photo-1",
+   "title": "Front view, lid closed (Alf van Beem, CC0)",
+   "url": "refs/photo-1.jpg : '1956 Braun Phonosuper SK4 Schneewittchensarg.JPG', Alf van Beem, CC0, Wikimedia Commons. Scale: 3.02 px per mm on the front face.",
+   "kind": "observation"
+  },
+  {
+   "id": "photo-2",
+   "title": "Lid open, control panel (With Associates, CC BY-SA 2.0)",
+   "url": "refs/photo-2.jpg : 'Braun SK 4.1.jpg', With Associates, CC BY-SA 2.0, Wikimedia Commons.",
+   "kind": "observation"
+  },
+  {
+   "id": "photo-3",
+   "title": "Three-quarter view from the left (Andy Armstrong, CC BY-SA 2.0)",
+   "url": "refs/photo-3.jpg : 'Pinakothek der Moderne. Record Player (6786756466).jpg', Andy Armstrong, CC BY-SA 2.0, Wikimedia Commons.",
+   "kind": "observation"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/braun-sk4",
+ "added": "2026-11-24"
+}

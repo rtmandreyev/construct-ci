@@ -1,0 +1,36 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "brass-orrery",
+ "title": "Brass Orrery — The Clockwork Solar System",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "machine",
+ "accuracy": "generic",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Public showcase orrery request",
+   "url": "A brass orrery of the solar system: the sun at the centre and the planets on arms that orbit at different speeds, on a geared base.",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/brass-orrery",
+ "added": "2026-11-24"
+}

@@ -1,0 +1,148 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "leica-m3",
+ "title": "Leica M3, 1954 / Summicron 5 cm 1:2",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "standard",
+  "rounds": null
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 1,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Public showcase commission",
+   "url": "Leica M3 (1954), collapsible 50 mm Summicron extends on presentation opening; no reference images or assigned palette.",
+   "kind": "user_request"
+  },
+  {
+   "id": "leica-history",
+   "title": "Leica official 1954 chronology",
+   "url": "https://timeline.leica-camera.com/en/years/1954",
+   "kind": "document"
+  },
+  {
+   "id": "auction",
+   "title": "Leitz Auction A02280, M3 700074 with Summicron 1115548",
+   "url": "https://www.leitz-auction.com/en/Leica-M3-First-Batch-Double-Corner/A02280",
+   "kind": "document"
+  },
+  {
+   "id": "dimensions",
+   "title": "Published M3 specification",
+   "url": "https://en.wikipedia.org/wiki/Leica_M3 ; https://www.lomography.com/magazine/257219-lomopedia-leica-m3 ; https://leica-m.de/leica-m3/",
+   "kind": "document"
+  },
+  {
+   "id": "lens-spec",
+   "title": "KJ Vogelius: collapsible Summicron specifications and operation",
+   "url": "https://gear.vogelius.se/-reviews/leica-summicron-50-collapsible/index.html",
+   "kind": "document"
+  },
+  {
+   "id": "leica-lens",
+   "title": "Leica Classic: 1954 M-mount Summicron 2/5cm SOOIC-M",
+   "url": "https://classic.leica-camera.com/en/Leica-Summicron-2-5cm-collapsible-SOOIC-M/35868-6",
+   "kind": "document"
+  },
+  {
+   "id": "a1",
+   "title": "Auction photograph A1",
+   "url": "https://www.leitz-auction.com/media/dc/20/0c/1756994722/A02280_1.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "a2",
+   "title": "Auction photograph A2",
+   "url": "https://www.leitz-auction.com/media/73/ff/2a/1756994725/A02280_2.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "a3",
+   "title": "Auction photograph A3",
+   "url": "https://www.leitz-auction.com/media/bb/60/1c/1756994729/A02280_3.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "a4",
+   "title": "Auction photograph A4",
+   "url": "https://www.leitz-auction.com/media/f8/02/4b/1756994733/A02280_4.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "a5",
+   "title": "Auction photograph A5",
+   "url": "https://www.leitz-auction.com/media/57/c1/d3/1756994737/A02280_5.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "a6",
+   "title": "Auction photograph A6",
+   "url": "https://www.leitz-auction.com/media/1c/e3/cc/1756994740/A02280_6.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "a7",
+   "title": "Auction photograph A7",
+   "url": "https://www.leitz-auction.com/media/92/30/68/1756994744/A02280_7.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "a8",
+   "title": "Auction photograph A8",
+   "url": "https://www.leitz-auction.com/media/82/92/e6/1756994748/A02280_8.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "a9",
+   "title": "Auction photograph A9",
+   "url": "https://www.leitz-auction.com/media/c3/19/63/1756994752/A02280_9.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "lens-photo",
+   "title": "Leica Classic three-quarter lens photograph",
+   "url": "https://classic.leica-camera.com/media/88/2a/85/1782211229/35868_6_a.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "section",
+   "title": "Summicron optical schematic, not a prescription",
+   "url": "https://gear.vogelius.se/-reviews/leica-summicron-50-collapsible/summicron-50-collapsible-diagram.png",
+   "kind": "observation"
+  },
+  {
+   "id": "studio",
+   "title": "Reconstruction studio presentation design",
+   "url": "Assembly, quiet scan, camera tour, lock-turn angle and animation timing are decorative choices.",
+   "kind": "generated"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/leica-m3",
+ "added": "2026-11-24"
+}

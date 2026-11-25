@@ -1,0 +1,46 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "netlogo-wolf-sheep",
+ "title": "Wolf Sheep Predation: the cycle, rising",
+ "author": "the Construct project, from Uri Wilensky's NetLogo model (NetLogo Models Library)",
+ "licence": "CC BY-NC-SA 3.0",
+ "training": false,
+ "category": "other",
+ "accuracy": "recorded",
+ "made_with": {
+  "model": "none for the data, computed from the recorded run; art direction by Claude Opus 5.5",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "A construct of a NetLogo run",
+   "kind": "user_request"
+  },
+  {
+   "id": "run",
+   "title": "A run of Wolf Sheep Predation (NetLogo 7.0.4, random-seed 11), recorded with construct.nls",
+   "kind": "dataset"
+  },
+  {
+   "id": "art",
+   "title": "Art direction by Claude Opus 5.5",
+   "kind": "generated"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/netlogo-wolf-sheep",
+ "added": "2026-11-24",
+ "notes": "A recorded run of a NetLogo Models Library model, drawn as a construct. The model, with Construct's recording added, and how the run was made are in the gallery folder."
+}

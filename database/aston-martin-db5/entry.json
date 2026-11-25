@@ -1,0 +1,59 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "aston-martin-db5",
+ "title": "Aston Martin DB5",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "vehicle",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Claude Opus 5.5",
+  "tier": "masterpiece",
+  "rounds": 5
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The request: a construct of an Aston Martin DB5",
+   "kind": "user_request"
+  },
+  {
+   "id": "wikipedia-db5",
+   "title": "Wikipedia: Aston Martin DB5 (specifications)",
+   "url": "https://en.wikipedia.org/wiki/Aston_Martin_DB5",
+   "kind": "document"
+  },
+  {
+   "id": "ref-profile",
+   "title": "Wikimedia Commons: File:Aston_Martin_DB5.svg (side-elevation illustration), viewed and measured, not copied",
+   "url": "https://commons.wikimedia.org/wiki/File:Aston_Martin_DB5.svg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "spec-sites",
+   "title": "Classic-car spec sites (supercars.net, supercarnostalgia.com, thoroughbred-cars.com): height, track, tyres",
+   "url": "https://supercarnostalgia.com/blog/aston-martin-db5",
+   "kind": "document"
+  },
+  {
+   "id": "ref-photos",
+   "title": "Wikimedia Commons photos of 1964 DB5 coupes (front, three-quarter): viewed and measured, not copied",
+   "url": "https://commons.wikimedia.org/wiki/File:1964_Aston_Martin_DB5_Blue.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/aston-martin-db5",
+ "added": "2026-11-24"
+}

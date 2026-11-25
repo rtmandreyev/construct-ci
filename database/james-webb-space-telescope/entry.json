@@ -1,0 +1,97 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "james-webb-space-telescope",
+ "title": "James Webb Space Telescope — built at L2",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "machine",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request",
+   "url": "The James Webb Space Telescope at L2: 18 gold hexagonal segments, the secondary on three struts, the five-layer sunshield, the bus, the solar array, the high-gain antenna; assembling slowly across a 55-second ambient piece, then calm idle life.",
+   "kind": "user_request"
+  },
+  {
+   "id": "nasa-sunshield",
+   "title": "NASA Science — Webb's Sunshield",
+   "url": "https://science.nasa.gov/mission/webb/webbs-sunshield/",
+   "kind": "document"
+  },
+  {
+   "id": "nasa-fact-sheet",
+   "title": "NASA — James Webb Space Telescope Fact Sheet",
+   "url": "https://science.nasa.gov/mission/webb/fact-sheet/",
+   "kind": "document"
+  },
+  {
+   "id": "nasa-telescope-overview",
+   "title": "NASA Science — Telescope Overview",
+   "url": "https://science.nasa.gov/mission/webb/science-overview/science-explainers/telescope-overview/",
+   "kind": "document"
+  },
+  {
+   "id": "jwst-docs-telescope",
+   "title": "JWST User Documentation — JWST Telescope",
+   "url": "https://jwst-docs.stsci.edu/jwst-observatory-hardware/jwst-telescope",
+   "kind": "document"
+  },
+  {
+   "id": "ntrs-design",
+   "title": "The Design, Verification, and Performance of JWST (NTRS 20230009106)",
+   "url": "https://ntrs.nasa.gov/api/citations/20230009106/downloads/",
+   "kind": "document"
+  },
+  {
+   "id": "ref-three-quarter",
+   "title": "Artist's impression, three-quarter view of the deployed observatory",
+   "url": "Local research copy of the reference image, kept out of the scene and out of any build",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-side",
+   "title": "Artist's impression, side elevation with the mirror face on",
+   "url": "Local research copy of the reference image, kept out of the scene and out of any build",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-top",
+   "title": "Rendered view showing the 18-segment mirror field and the shield planform",
+   "url": "Local research copy of the reference image, kept out of the scene and out of any build",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-bottom",
+   "title": "Sun-facing underside: bus, solar array, antenna, layered shield edges",
+   "url": "Local research copy of the reference image, kept out of the scene and out of any build",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-blueprint",
+   "title": "Blueprint side elevation of the deployed observatory",
+   "url": "Local research copy of the reference image, kept out of the scene and out of any build",
+   "kind": "drawing"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg",
+  "poster.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/films/james-webb-space-telescope",
+ "added": "2026-11-24",
+ "notes": "Made in film mode: it assembles across a piece of music; the video is in the gallery's film section."
+}

@@ -1,0 +1,41 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "netlogo-viral-marketing",
+ "title": "Simple Viral Marketing — one run",
+ "author": "the Construct project, from Uri Wilensky's NetLogo model (NetLogo Models Library)",
+ "licence": "CC BY-NC-SA 3.0",
+ "training": false,
+ "category": "other",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "standard",
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "NetLogo Simple Viral Marketing construct request",
+   "kind": "user_request"
+  },
+  {
+   "id": "svm-data",
+   "title": "One run of NetLogo's Simple Viral Marketing model (random-seed 2026; the model © 2012 Uri Wilensky, CC BY-NC-SA 3.0)",
+   "kind": "dataset"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/netlogo-viral-marketing",
+ "added": "2026-11-24",
+ "notes": "A recorded run of a NetLogo Models Library model, drawn as a construct. The model, with Construct's recording added, and how the run was made are in the gallery folder."
+}

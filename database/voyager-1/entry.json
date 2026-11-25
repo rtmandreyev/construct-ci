@@ -1,0 +1,101 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "voyager-1",
+ "title": "Voyager 1",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "machine",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "masterpiece",
+  "rounds": 5
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request: Voyager 1, dish above the bus, RTG boom, science boom with the scan platform, the 13 m magnetometer boom, the Golden Record on the bus",
+   "kind": "user_request"
+  },
+  {
+   "id": "nasa-helio",
+   "title": "NASA Heliophysics Data Portal: Voyager 1 spacecraft description",
+   "url": "https://helio.data.nasa.gov/mission/Voyager1",
+   "kind": "document"
+  },
+  {
+   "id": "ntrs-voyager",
+   "title": "The Voyager Spacecraft (NASA NTRS 19790008720): structure, dish support ring, booms, RTGs",
+   "url": "https://archive.org/details/NASA_NTRS_Archive_19790008720",
+   "kind": "document"
+  },
+  {
+   "id": "pds-vg1",
+   "title": "NASA PDS instrument host profile: Voyager 1 (bus, booms, magnetometer boom)",
+   "url": "https://pds.nasa.gov/ds-view/pds/viewHostProfile.jsp?INSTRUMENT_HOST_ID=VG1",
+   "kind": "document"
+  },
+  {
+   "id": "jpl-quicklook",
+   "title": "JPL Voyager Quicklook: 3.7 m HGA, 13 m mag boom, 2-DOF scan platform",
+   "url": "https://space.jpl.nasa.gov/msl/QuickLooks/voyagerQL.html",
+   "kind": "document"
+  },
+  {
+   "id": "jpl-pia14113",
+   "title": "JPL PIA14113: Voyager's special cargo, the 12-inch Golden Record and its cover",
+   "url": "https://www.jpl.nasa.gov/images/pia14113-voyagers-special-cargo-the-golden-record/",
+   "kind": "document"
+  },
+  {
+   "id": "ref-profile",
+   "title": "Voyager side elevation, JPL photograph (Wikimedia Commons, Voyager.jpg)",
+   "url": "Reference image, viewed for comparison only; not copied or published",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-model",
+   "title": "Voyager spacecraft model, three-quarter (Wikimedia Commons)",
+   "url": "Reference image, viewed for comparison only; not copied or published",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-diagram",
+   "title": "Voyager spacecraft structure, annotated schematic (Wikimedia Commons)",
+   "url": "Reference image, viewed for comparison only; not copied or published",
+   "kind": "drawing"
+  },
+  {
+   "id": "ref-scan",
+   "title": "Voyager science boom and scan platform, JPL close-up",
+   "url": "Reference image, viewed for comparison only; not copied or published",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-mag",
+   "title": "Voyager magnetometer mast, deployment (JPL PIA21738)",
+   "url": "Reference image, viewed for comparison only; not copied or published",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-record",
+   "title": "Installing the Golden Record cover on the Voyager bus, 1977 (JPL)",
+   "url": "Reference image, viewed for comparison only; not copied or published",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "poster.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/films/voyager-1",
+ "added": "2026-11-24",
+ "notes": "Made in film mode: it assembles across a piece of music; the video is in the gallery's film section."
+}

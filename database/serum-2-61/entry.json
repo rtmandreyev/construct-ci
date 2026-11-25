@@ -1,0 +1,98 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "serum-2-61",
+ "title": "SERUM 2 / 61 - original hardware concept, audited revision",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "machine",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 5
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 2,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Standalone flagship 61-key native Serum 2 brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "design",
+   "title": "Original product design and explicitly estimated engineering provisions",
+   "kind": "generated"
+  },
+  {
+   "id": "serum-manual",
+   "title": "Official Serum 2 User Guide 1.0.3; user copy byte-identical",
+   "url": "https://xferrecords.com/manual/serum-2/docs",
+   "kind": "document"
+  },
+  {
+   "id": "magnolia",
+   "title": "Frap Tools Magnolia specifications and manual",
+   "url": "https://frap.tools/magnolia/",
+   "kind": "document"
+  },
+  {
+   "id": "udo",
+   "title": "UDO Super 6 official manual and product documentation",
+   "url": "https://www.udo-audio.com/super-6",
+   "kind": "document"
+  },
+  {
+   "id": "modal",
+   "title": "Modal 002 official archived manual v1.03",
+   "url": "https://modalelectronics.com/wp-content/uploads/2025/08/MODAL002_MANUAL_v1-03.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "andromeda",
+   "title": "Alesis Andromeda A6 Reference Manual",
+   "url": "https://www.alesis.com/rscdn/1571/documents/a6_manual.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "nautilus",
+   "title": "Korg NAUTILUS multicore resource allocation specifications",
+   "url": "https://www.korg.com/us/products/synthesizers/nautilus/specifications.php",
+   "kind": "document"
+  },
+  {
+   "id": "ti-dac",
+   "title": "TI PCM1690 eight-channel audio DAC example",
+   "url": "https://www.ti.com/product/PCM1690",
+   "kind": "document"
+  },
+  {
+   "id": "ti-adc",
+   "title": "TI PCM1862 stereo ADC example",
+   "url": "https://www.ti.com/product/PCM1862",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/serum-2-61",
+ "added": "2026-11-24"
+}

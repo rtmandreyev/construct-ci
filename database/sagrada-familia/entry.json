@@ -1,0 +1,65 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "sagrada-familia",
+ "title": "Sagrada Família, completed design",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 2
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Private Sagrada Família construct request",
+   "kind": "user_request"
+  },
+  {
+   "id": "official",
+   "title": "Basilica information booklet 10: towers, lanterns and sacristies",
+   "url": "https://sagradafamilia.org/documents/20142/1000561/Booklet_10.pdf/d5c2d0df-43ce-b6d2-0b51-103d5718820e",
+   "kind": "document"
+  },
+  {
+   "id": "dimensions",
+   "title": "Sagrada Família dimensions and Latin-cross plan",
+   "url": "https://en.wikipedia.org/wiki/Sagrada_Fam%C3%ADlia",
+   "kind": "document"
+  },
+  {
+   "id": "ref-main-elevation",
+   "title": "Sagrada Família official Nativity facade photograph, 2012; private comparison only",
+   "url": "https://commons.wikimedia.org/wiki/File:Sagrada_Fam%C3%ADlia._Fa%C3%A7ana_del_Naixement.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-plan",
+   "title": "SagradaFamiliaPlanView: tower-location plan; private trace only",
+   "url": "https://commons.wikimedia.org/wiki/File:SagradaFamiliaPlanView.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-three-quarter",
+   "title": "SF maig 2 cropped: modern Nativity three-quarter photograph; private comparison only",
+   "url": "https://commons.wikimedia.org/wiki/File:SF_maig_2_cropped.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/sagrada-familia",
+ "added": "2026-11-24"
+}

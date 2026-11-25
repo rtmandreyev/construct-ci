@@ -1,0 +1,43 @@
+{
+  "about": "Hues chosen for presentation, not a measured polychromy reconstruction.",
+  "materials": [
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "Poros limestone / conjectural pale stucco",
+      "color": "#cabea4",
+      "finish": "paint",
+      "roughness": 0.94
+    },
+    {
+      "parts": [
+        "tiled-roof",
+        "cover-tile-seams-*"
+      ],
+      "name": "Indicative terracotta",
+      "color": "#ad684a",
+      "finish": "paint",
+      "roughness": 0.9
+    },
+    {
+      "parts": [
+        "bedrock",
+        "foundation-trace-*"
+      ],
+      "name": "Limestone bedrock",
+      "color": "#9a927b",
+      "finish": "paint",
+      "roughness": 1
+    },
+    {
+      "parts": [
+        "door-leaf-*"
+      ],
+      "name": "Reconstructed timber",
+      "color": "#69503b",
+      "finish": "wood",
+      "roughness": 0.8
+    }
+  ]
+}

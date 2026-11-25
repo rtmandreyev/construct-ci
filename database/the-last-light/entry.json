@@ -1,0 +1,42 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "the-last-light",
+ "title": "The Last Light — sea cliff at dusk",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "generic",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Public showcase: a sea cliff at dusk",
+   "url": "A sea cliff at dusk: a tall rock headland with a lighthouse at its edge whose beam sweeps the sea, a stair cut into the rock, and waves breaking at the base. About 60 m from the water to the top of the cliff.",
+   "kind": "user_request"
+  },
+  {
+   "id": "design",
+   "title": "Scene author's generic spatial interpretation; no survey, real station or measured sea state is asserted",
+   "url": "Original declarative geometry and staging, designed for this request. No external artwork, photographs or authentic station characteristics are used.",
+   "kind": "generated"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/the-last-light",
+ "added": "2026-11-24"
+}

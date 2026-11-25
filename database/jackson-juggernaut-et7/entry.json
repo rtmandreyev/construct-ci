@@ -1,0 +1,83 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "jackson-juggernaut-et7",
+ "title": "Jackson Juggernaut ET7 | Seven strings, one equilibrium",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Public showcase: Jackson Juggernaut ET7 seven-string electric guitar",
+   "kind": "user_request"
+  },
+  {
+   "id": "jackson",
+   "title": "Jackson Pro Plus Series Signature Misha Mansoor Juggernaut ET7, model 2914017554",
+   "url": "https://www.jacksonguitars.com/products/pro-plus-series-signature-misha-mansoor-juggernaut-et7",
+   "kind": "document"
+  },
+  {
+   "id": "front",
+   "title": "Official exact-model front photograph, 3000 by 895 pixels; visually measured, not copied",
+   "url": "https://www.jacksonguitars.com/cdn/shop/files/2914017554_jac_ins_frt_1_rr.png?width=3000",
+   "kind": "observation"
+  },
+  {
+   "id": "back",
+   "title": "Official exact-model back photograph, 3000 by 885 pixels",
+   "url": "https://www.jacksonguitars.com/cdn/shop/files/2914017554_jac_ins_bck_1_rl.png?width=3000",
+   "kind": "observation"
+  },
+  {
+   "id": "bridge-photo",
+   "title": "Official oblique bridge and controls detail",
+   "url": "https://www.fmicassets.com/Damroot/Original/10124/jksn_2914017554_highlight2.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "neck-photo",
+   "title": "Official oblique rear neck and heel detail",
+   "url": "https://www.fmicassets.com/Damroot/Original/10124/jksn_2914017554_highlight1.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "evertune-tech",
+   "title": "EverTune Bridge Tech Specs: 10.4 mm saddle spacing; F7 is F plus 10.4 mm width",
+   "url": "https://www.evertune.com/resources/bridge_tech_specs.php",
+   "kind": "document"
+  },
+  {
+   "id": "evertune-plan",
+   "title": "EverTune ET001 F and T overall dimensions, 2017e01; six-string plan, not guitar-body plan",
+   "url": "https://evertune.com/resources/instructions_drawings_and_CAD/PDF/EVERTUNE__ET001FT-Overall-Dimensions__2017e01.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "evertune-guide",
+   "title": "EverTune Quick Start Guide: independent saddles, tuning, intonation and action",
+   "url": "https://www.evertune.com/resources/quick_start_guide.php",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/jackson-juggernaut-et7",
+ "added": "2026-11-24"
+}
