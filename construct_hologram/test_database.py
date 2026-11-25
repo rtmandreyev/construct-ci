@@ -1,0 +1,317 @@
+"""The construct database (docs/DATABASE.md): the entry schema, scripts/database.py add, and the pull request's
+check (scripts/database.py check and signoff), on small fixtures and on the seeded entries."""
+
+import contextlib
+import importlib.util
+import io
+import json
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+SOLID = HERE / "testdata" / "solid-view"
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+JPG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+
+
+def database():
+    spec = importlib.util.spec_from_file_location("database_under_test", ROOT / "scripts" / "database.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+DB = database()
+
+
+def project(root, scene="bulging-tube.fixed", name="garden-pipe"):
+    """A project folder as a builder leaves it: the scene, a finish map, a still, a dossier of photographs."""
+    p = Path(root, name)
+    (p / "maps").mkdir(parents=True)
+    shutil.copyfile(SOLID / ("%s.json" % scene), p / "scene.json")
+    (p / "maps" / "finish.json").write_text(json.dumps({"materials": [{"parts": "*", "name": "zinc", "color": "#999999"}]}))
+    (p / "hero.jpg").write_bytes(JPG)
+    photos = p / "dossier" / "photos"
+    photos.mkdir(parents=True)
+    (photos / "own.jpg").write_bytes(JPG)
+    (photos / "closed.jpg").write_bytes(JPG)
+    (photos / "stray.png").write_bytes(PNG)
+    (photos / "credits.json").write_text(json.dumps([
+        {"file": "own.jpg", "page": "https://example.org/own", "author": "A. Builder", "licence": "CC BY 4.0",
+         "viewpoint": "from the street"},
+        {"file": "closed.jpg", "page": "https://example.org/closed", "author": "A. Photographer",
+         "licence": "All rights reserved"}]))
+    return p
+
+
+def entry(root, **kw):
+    """A complete entry in <root>/database/<id>/ from the fixture project."""
+    db = Path(root, "database")
+    kw.setdefault("author", "A. Builder")
+    kw.setdefault("model", "Some Model 1")
+    dest, e, _ = DB.add(project(root, kw.pop("scene", "bulging-tube.fixed")), db, added="2026-11-24", **kw)
+    return db, dest, e
+
+
+class Schema(unittest.TestCase):
+    KEYWORDS = {"$schema", "$id", "title", "description", "type", "required", "additionalProperties", "properties",
+                "const", "pattern", "minLength", "maxLength", "minimum", "maximum", "items", "minItems", "maxItems"}
+
+    def test_the_schema_uses_only_what_the_check_implements(self):
+        schema = DB.load_schema()
+
+        def walk(s, path="$"):
+            for k, v in s.items():
+                if path.endswith(".properties"):
+                    walk(v, "%s.%s" % (path, k))
+                    continue
+                self.assertIn(k, self.KEYWORDS, "%s.%s" % (path, k))
+                if k in ("properties",):
+                    walk(v, path + ".properties")
+                elif k in ("items", "additionalProperties") and isinstance(v, dict):
+                    walk(v, "%s.%s" % (path, k))
+        walk(schema)
+        self.assertEqual(set(schema["required"]) - set(schema["properties"]), set())
+
+    def test_a_draft_holds_and_each_broken_field_is_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, dest, e = entry(d)
+            schema = DB.load_schema()
+            self.assertEqual(DB.schema_errors(e, schema), [])
+            for change, words in (
+                    ({"id": "Bad_Id"}, "$.id"), ({"licence": ""}, "$.licence: is empty"),
+                    ({"scores": {"identity": 4}}, "$.scores.identity"),
+                    ({"place": {"latitude": 91, "longitude": 0}}, "$.place.latitude"),
+                    ({"place": {"latitude": 10}}, "longitude is missing"),
+                    ({"stills": []}, "$.stills: 0 items"),
+                    ({"photos": [{"file": "refs/a.jpg", "author": "x"}]}, "licence is missing"),
+                    ({"colour": "red"}, "colour is not a field"),
+                    ({"training": "yes"}, "$.training: should be boolean")):
+                bad = dict(e, **change)
+                self.assertTrue(any(words in x for x in DB.schema_errors(bad, schema)), (change, DB.schema_errors(bad, schema)))
+            bad = dict(e)
+            del bad["author"]
+            self.assertIn("$: author is missing", DB.schema_errors(bad, schema))
+
+
+class Add(unittest.TestCase):
+    def test_a_project_goes_in_whole_with_a_draft_entry(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = Path(d, "database")
+            dest, e, todo = DB.add(project(d), db, added="2026-11-24")
+            self.assertEqual(dest, db / "garden-pipe")
+            self.assertEqual(sorted(x.relative_to(dest).as_posix() for x in dest.rglob("*") if x.is_file()),
+                             ["entry.json", "hero.jpg", "refs/own.jpg", "scene.json", "scene.materials.json"])
+            self.assertEqual(json.loads((dest / "entry.json").read_text()), e)
+            self.assertEqual((e["id"], e["licence"], e["training"], e["stills"], e["featured"]),
+                             ("garden-pipe", "CC BY 4.0", True, ["hero.jpg"], False))
+            own, closed = e["photos"]
+            self.assertEqual(own, {"file": "refs/own.jpg", "author": "A. Builder", "licence": "CC BY 4.0",
+                                   "url": "https://example.org/own", "note": "from the street"})
+            self.assertNotIn("file", closed)   # cited, never republished
+            self.assertEqual(closed["url"], "https://example.org/closed")
+            self.assertTrue(todo[0].startswith("fill in author"))
+            self.assertTrue(any("closed.jpg" in t and "cited URL" in t for t in todo))
+            self.assertTrue(any("stray.png" in t and "not in credits.json" in t for t in todo))
+            with self.assertRaises(DB.DatabaseError):   # never over an entry already there
+                DB.add(project(d, name="garden-pipe-2"), db, entry_id="garden-pipe")
+
+    def test_what_the_scene_records_fills_the_draft(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = project(d)
+            s = json.loads((p / "scene.json").read_text())
+            s["authoring"] = {"tier": "masterpiece", "rounds": [{"round": 1}, {"round": 2}],
+                              "critic": {"verdict": "good", "scores": {"identity": 3, "honesty": 2}}}
+            s["history"] = {"periods": [{"id": "then", "label": "THEN", "date": "c. 560–540 BC"},
+                                        {"id": "now", "label": "NOW", "date": "2019–2021 evidence, viewed 2026"}]}
+            (p / "scene.json").write_text(json.dumps(s))
+            _, e, _ = DB.add(p, Path(d, "database"), author="A. Builder")
+            self.assertEqual(e["made_with"], {"model": None, "tier": "masterpiece", "rounds": 2})
+            self.assertEqual((e["verdict"], e["scores"]), ("good", {"identity": 3, "honesty": 2}))
+            self.assertEqual(e["period"], {"label": "THEN (c. 560–540 BC) / NOW (2019–2021 evidence, viewed 2026)",
+                                           "from": -560, "to": 2021})
+            self.assertTrue(e["sources"] and all(set(x) <= {"id", "title", "url", "kind"} for x in e["sources"]))
+
+    def test_another_licence_brings_its_license_and_no_training(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = project(d)
+            (p / "LICENSE").write_text("CC BY-NC-SA 3.0\n")
+            _, e, _ = DB.add(p, Path(d, "database"), author="A. Builder", licence="CC BY-NC-SA 3.0")
+            self.assertFalse(e["training"])
+            self.assertTrue(Path(d, "database", "garden-pipe", "LICENSE").is_file())
+
+    def test_a_world_or_a_folder_with_no_scene_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = Path(d, "w")
+            w.mkdir()
+            (w / "world.json").write_text(json.dumps({"format": "construct-world"}))
+            with self.assertRaisesRegex(DB.DatabaseError, "is a world"):
+                DB.add(w, Path(d, "database"))
+            (w / "world.json").unlink()
+            with self.assertRaisesRegex(DB.DatabaseError, "no scene.json"):
+                DB.add(w, Path(d, "database"))
+            self.assertFalse(Path(d, "database", "w").exists())
+
+    def test_the_command_line_adds_and_prints_what_is_left(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = DB.main(["add", str(project(d)), "--db", str(Path(d, "database")), "--author", "A. Builder",
+                                "--model", "Some Model 1", "--place", "51.5", "-0.12", "11", "--featured"])
+            self.assertEqual(code, 0)
+            e = json.loads(Path(d, "database", "garden-pipe", "entry.json").read_text())
+            self.assertEqual(e["place"], {"latitude": 51.5, "longitude": -0.12, "height": 11.0})
+            self.assertTrue(e["featured"])
+            self.assertIn("then: python3 scripts/database.py check garden-pipe", out.getvalue())
+
+
+class Check(unittest.TestCase):
+    def check(self, db, ids=None, gate=True):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return DB.check(ids, db, gate=gate, out=io.StringIO())
+
+    def test_a_complete_entry_passes_the_audit_and_the_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, _, _ = entry(d)
+            self.assertEqual(self.check(db), {})
+
+    def test_the_gate_needs_each_solid_view_warning_fixed_or_given_a_reason(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, _ = entry(d, scene="bulging-tube")
+            found = self.check(db)["garden-pipe"]
+            self.assertEqual(len(found), 1)
+            self.assertIn("the solid-view gate: 1 solid-view warning open without a reason: downpipe (curve-bulge)", found[0])
+            self.assertIn("database/garden-pipe/defects.md", found[0])
+            self.assertEqual(self.check(db, gate=False), {})   # the quick checks alone do not audit
+            (dest / "defects.md").write_text("- downpipe (curve-bulge): the pipe bends that way on the building\n")
+            self.assertEqual(self.check(db), {})
+
+    def test_a_scene_construct_check_refuses_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, _ = entry(d)
+            s = json.loads((dest / "scene.json").read_text())
+            s["parts"][0]["shape"] = {"type": "box"}   # no size
+            (dest / "scene.json").write_text(json.dumps(s))
+            found = self.check(db)["garden-pipe"]
+            self.assertTrue(found[0].startswith("construct check: "), found)
+
+    def test_files_sizes_licences_and_photographs(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e = entry(d)
+            (dest / "notes.txt").write_text("x")
+            (dest / "refs" / "extra.jpg").write_bytes(JPG)
+            (dest / "refs" / "fake.jpg").write_text("not a picture")
+            e = dict(e, licence="CC BY-NC 4.0", photos=e["photos"] + [
+                {"file": "refs/fake.jpg", "author": "B", "licence": "CC BY-NC 4.0"}, {"author": "C", "licence": "x"}])
+            DB.write_entry(dest, e)
+            old = dict(DB.LIMITS)
+            DB.LIMITS["still"] = 10
+            try:
+                found = self.check(db, gate=False)["garden-pipe"]
+            finally:
+                DB.LIMITS.update(old)
+            text = "\n".join(found)
+            for words in ("notes.txt: not a file an entry holds", "refs/extra.jpg: a photograph with no row",
+                          "refs/fake.jpg: not a JPEG", "refs/fake.jpg is under 'CC BY-NC 4.0'",
+                          "a row with neither a file nor a url", "hero.jpg: 0.0 MB, over the 0.0 MB a still may be",
+                          "carries its own LICENSE file", "is marked training: false"):
+                self.assertIn(words, text)
+
+    def test_the_id_is_its_folder_and_unique(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e = entry(d)
+            shutil.copytree(dest, db / "another-pipe")
+            found = self.check(db, gate=False)
+            self.assertIn("the id 'garden-pipe' is not its folder's name 'another-pipe'", found["another-pipe"])
+            self.assertNotIn("garden-pipe", found)
+            self.assertEqual(self.check(db, ["missing"], gate=False)["missing"], ["database/missing is not there"])
+
+    def test_the_command_line_fails_on_a_problem(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e = entry(d)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(DB.main(["check", "--db", str(db), "--no-gate"]), 0)
+            self.assertIn("1 entry; all pass", out.getvalue())
+            DB.write_entry(dest, dict(e, author=""))
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(DB.main(["check", "--db", str(db), "--no-gate"]), 1)
+            self.assertIn("entry.json $.author: is empty", out.getvalue())
+
+
+def git(cwd, *args, email="a@example.org"):
+    return subprocess.run(["git", "-c", "user.name=A", "-c", "user.email=%s" % email, "-c", "commit.gpgsign=false",
+                           *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
+
+
+@unittest.skipUnless(shutil.which("git"), "git is not installed")
+class PullRequest(unittest.TestCase):
+    def repo(self, d):
+        git(d, "init", "-q", "-b", "main")
+        Path(d, "README").write_text("x")
+        git(d, "add", ".")
+        git(d, "commit", "-q", "-m", "start")
+        git(d, "checkout", "-q", "-b", "contribution")
+
+    def test_changed_entries_are_the_ones_the_branch_touches(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.repo(d)
+            entry(d)
+            git(d, "add", "database")
+            git(d, "commit", "-q", "-s", "-m", "database: a garden pipe")
+            self.assertEqual(DB.changed("main", Path(d, "database"), d), ["garden-pipe"])
+            git(d, "rm", "-q", "-r", "database/garden-pipe")
+            git(d, "commit", "-q", "-s", "-m", "database: not after all")
+            self.assertEqual(DB.changed("main", Path(d, "database"), d), [])
+
+    def test_every_commit_is_signed_off_by_its_author(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.repo(d)
+            Path(d, "a").write_text("a")
+            git(d, "add", "a")
+            git(d, "commit", "-q", "-s", "-m", "signed")
+            self.assertEqual(DB.unsigned("main", d), [])
+            Path(d, "b").write_text("b")
+            git(d, "add", "b")
+            git(d, "commit", "-q", "-m", "unsigned")
+            Path(d, "c").write_text("c")
+            git(d, "add", "c")
+            git(d, "commit", "-q", "-m", "someone else's\n\nSigned-off-by: B <b@example.org>")
+            self.assertEqual([(s, why) for _, s, why in DB.unsigned("main", d)],
+                             [("someone else's", "signed off by another email than the author's"),
+                              ("unsigned", "no sign-off")])
+
+
+class Seeded(unittest.TestCase):
+    """database/ as shipped: every gallery construct is in it, featured, and every entry passes the quick checks (the
+    audit and the gate run in the pull request's check: `python3 scripts/database.py check`)."""
+
+    def test_every_gallery_construct_is_a_featured_entry(self):
+        ex = ROOT / "examples"
+        gallery = ["examples/" + e["slug"] for e in json.loads((ex / "examples.json").read_text())["examples"]]
+        gallery += ["examples/films/" + f["slug"] for f in json.loads((ex / "films.json").read_text())["films"]]
+        gallery += sorted("examples/" + p.name for p in ex.glob("netlogo-*"))
+        gallery += ["examples/parthenon-then-and-now", "examples/apollo-at-corinth-then-and-now"]
+        found = {}
+        for f in DB.entries():
+            e = json.loads((f / "entry.json").read_text())
+            if e.get("featured"):
+                found[e["gallery"]] = e
+                self.assertEqual((f / "scene.json").read_bytes(), (ROOT / e["gallery"] / "scene.json").read_bytes(), f.name)
+        self.assertEqual(sorted(found), sorted(gallery))
+        for g, e in found.items():
+            if g.startswith("examples/netlogo-"):
+                self.assertEqual((e["licence"], e["training"]), ("CC BY-NC-SA 3.0", False), g)
+            else:
+                self.assertEqual((e["licence"], e["training"]), ("CC BY 4.0", True), g)
+
+    def test_every_entry_passes_the_quick_checks(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(DB.check([], gate=False, out=io.StringIO()), {})
+
+
+if __name__ == "__main__":
+    unittest.main()
