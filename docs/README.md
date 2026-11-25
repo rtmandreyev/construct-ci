@@ -15,6 +15,7 @@ need them.
 | If you want to… | read |
 | --- | --- |
 | see what is new in 1.4: then and now, on the two shipped examples | [NEW-IN-1.4.md](NEW-IN-1.4.md) |
+| add a construct to the database by pull request, or read what an entry records | [DATABASE.md](DATABASE.md) |
 | see what is new in 1.3: worlds, one feature each | [NEW-IN-1.3.md](NEW-IN-1.3.md) |
 | place constructs together in a world, in Hermes or by hand | [for/worlds-walkthrough.md](for/worlds-walkthrough.md) and [WORLDS.md](WORLDS.md) |
 | hand a construct or a world to another agent or harness, resume one, set a budget | [PORTABLE.md](PORTABLE.md) |
