@@ -1,0 +1,486 @@
+{
+  "about": "Natural finish reconstruction for Štorchův dům. Chosen approximate lime plaster, sandstone, fired clay, oak, dull copper and dark glazing; no sampled colour measurements, no authentic fresco artwork. Every solid has matching per-part look.color. Inferred finishes, not verified Christmas 2023 condition.",
+  "materials": [
+    {
+      "parts": [
+        "mass-footprint-01",
+        "wall-1419",
+        "wall-1420",
+        "wall-1426",
+        "wall-1430",
+        "wall-61466",
+        "wall-61467",
+        "wall-61468",
+        "wall-61469",
+        "wall-61491",
+        "wall-61492",
+        "wall-61493",
+        "wall-61494",
+        "wall-61495",
+        "wall-61496",
+        "wall-61497",
+        "wall-61499"
+      ],
+      "name": "Warm lime plaster",
+      "color": "#c9b99b",
+      "finish": "paint",
+      "roughness": 0.93
+    },
+    {
+      "parts": [
+        "wall-1421",
+        "wall-1422",
+        "wall-1423",
+        "wall-1425",
+        "wall-1431",
+        "wall-61472",
+        "wall-61473"
+      ],
+      "name": "Party-wall limewash",
+      "color": "#b7aa94",
+      "finish": "paint",
+      "roughness": 0.95
+    },
+    {
+      "parts": [
+        "roof-1409",
+        "roof-1410",
+        "roof-1411",
+        "roof-1412",
+        "roof-1413",
+        "roof-1414",
+        "roof-1415",
+        "roof-1416",
+        "roof-1417",
+        "roof-1418",
+        "roof-61464",
+        "roof-61465",
+        "roof-61476",
+        "roof-61477",
+        "roof-61478",
+        "roof-61485",
+        "roof-61486",
+        "roof-61487",
+        "roof-61488",
+        "roof-61489",
+        "roof-61490",
+        "roof-1410-t02",
+        "roof-1410-t03",
+        "roof-1410-t04",
+        "roof-1410-t05",
+        "roof-1410-t06",
+        "roof-1410-t07",
+        "roof-1410-t08",
+        "roof-1410-t09",
+        "roof-1410-t10",
+        "roof-1413-t02",
+        "roof-1418-t02",
+        "roof-61478-t02",
+        "roof-course-1409-a",
+        "roof-course-1409-b",
+        "roof-course-1410-a",
+        "roof-course-1411-a",
+        "roof-course-1411-b",
+        "roof-course-1412-a",
+        "roof-course-1412-b",
+        "roof-course-1412-c",
+        "roof-course-1412-d",
+        "roof-course-1413-a",
+        "roof-course-1413-b",
+        "roof-course-1414-a",
+        "roof-course-1414-b",
+        "roof-course-1415-a",
+        "roof-course-1415-b",
+        "roof-course-1416-a",
+        "roof-course-1417-a",
+        "roof-course-1417-b",
+        "roof-course-1418-a",
+        "roof-course-1418-b",
+        "roof-course-61464-a",
+        "roof-course-61464-b",
+        "roof-course-61464-c",
+        "roof-course-61464-d",
+        "roof-course-61465-a",
+        "roof-course-61465-b",
+        "roof-course-61476-a",
+        "roof-course-61476-b",
+        "roof-course-61477-a",
+        "roof-course-61477-b",
+        "roof-course-61478-a",
+        "roof-course-61478-b",
+        "roof-course-61485-a",
+        "roof-course-61485-b",
+        "roof-course-61486-a",
+        "roof-course-61487-a",
+        "roof-course-61487-b",
+        "roof-course-61488-a",
+        "roof-course-61488-b",
+        "roof-course-61489-a",
+        "roof-course-61489-b",
+        "roof-course-61490-a",
+        "roof-course-61490-b",
+        "roof-course-1410-t04a",
+        "roof-course-1410-t04b",
+        "roof-course-1410-t06a",
+        "roof-course-1410-t06b",
+        "roof-course-1410-t07a",
+        "roof-course-1410-t07b",
+        "roof-course-1410-t08a",
+        "roof-course-1410-t08b",
+        "roof-course-1410-t09a",
+        "roof-course-1410-t10a",
+        "roof-course-1410-t10b",
+        "roof-course-1413-t02a",
+        "roof-course-1413-t02b",
+        "roof-course-1413-t02c",
+        "roof-course-1413-t02d",
+        "roof-course-1418-t02a",
+        "roof-course-1418-t02b",
+        "roof-course-61478-t02a",
+        "roof-course-61478-t02b"
+      ],
+      "name": "Fired clay roof skin",
+      "color": "#804c37",
+      "finish": "paint",
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "roof-61471",
+        "roof-61498"
+      ],
+      "name": "Dull sheet metal flat roof",
+      "color": "#66645b",
+      "finish": "brushed",
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "front-window-reveal-1",
+        "front-window-reveal-2",
+        "front-window-reveal-3",
+        "front-window-reveal-4",
+        "rear-window-frame-1",
+        "rear-window-frame-2",
+        "court-reveal-stack",
+        "court-return-reveal",
+        "rear-window-frame-1-upper",
+        "court-reveal-stack-upper"
+      ],
+      "name": "Recessed sandstone surrounds",
+      "color": "#8c7961",
+      "finish": "paint",
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "front-window-glass-1",
+        "front-window-glass-2",
+        "front-window-glass-3",
+        "front-window-glass-4",
+        "front-ground-glass",
+        "rear-glass-1",
+        "rear-glass-2",
+        "court-glass-stack",
+        "court-return-glass",
+        "front-gable-glass-lancets"
+      ],
+      "name": "Dark glazing",
+      "color": "#344344",
+      "finish": "glass",
+      "roughness": 0.28
+    },
+    {
+      "parts": [
+        "front-mullion-1",
+        "front-mullion-2",
+        "front-mullion-3",
+        "front-ground-side-window",
+        "rear-eave",
+        "front-transom-east",
+        "front-transom-mid",
+        "front-transom-west",
+        "rear-mullion-1",
+        "rear-mullion-2",
+        "rear-transom-1",
+        "rear-transom-2",
+        "court-mullion-stack",
+        "court-transom-stack",
+        "court-return-mullion",
+        "court-return-transom",
+        "front-gable-timber-sash",
+        "front-ground-timber-mullion",
+        "front-ground-timber-transom",
+        "front-upper-timber-mullion",
+        "front-upper-timber-transom"
+      ],
+      "name": "Weathered oak",
+      "color": "#514333",
+      "finish": "wood",
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "front-ground-door"
+      ],
+      "name": "Heavy entrance oak",
+      "color": "#50402e",
+      "finish": "wood",
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "front-sill-east",
+        "front-sill-mid",
+        "front-sill-west",
+        "rear-sills-1",
+        "rear-sills-2",
+        "court-sill-stack",
+        "court-return-sill",
+        "front-gable-sill",
+        "front-upper-sill"
+      ],
+      "name": "Pale stone drip sills",
+      "color": "#d3c5a9",
+      "finish": "paint",
+      "roughness": 0.91
+    },
+    {
+      "parts": [
+        "front-ground-door-jamb",
+        "front-ground-arch"
+      ],
+      "name": "Portal sandstone",
+      "color": "#ab9677",
+      "finish": "paint",
+      "roughness": 0.93
+    },
+    {
+      "parts": [
+        "front-cornice-lower",
+        "front-cornice-upper",
+        "rear-belt",
+        "west-party-pier",
+        "front-gable-raking-coping"
+      ],
+      "name": "Architectural stone courses",
+      "color": "#b9a889",
+      "finish": "paint",
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "front-cornice-dentils",
+        "front-gable-window-frame"
+      ],
+      "name": "Carved stone trim",
+      "color": "#a28d70",
+      "finish": "paint",
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "west-party-courses",
+        "east-party-courses",
+        "west-party-bond-joints",
+        "east-party-bond-joints",
+        "west-party-courses-upper",
+        "east-party-courses-upper",
+        "west-party-bond-joints-upper",
+        "east-party-bond-joints-upper"
+      ],
+      "name": "Limewashed masonry construction articulation",
+      "color": "#ab9e88",
+      "finish": "paint",
+      "roughness": 0.96
+    },
+    {
+      "parts": [
+        "east-party-tie-plates"
+      ],
+      "name": "Blackened iron wall ties",
+      "color": "#454641",
+      "finish": "brushed",
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "front-downpipe",
+        "rear-downpipe",
+        "front-rainwater-bracket-pipe",
+        "front-rainwater-bracket-gutter"
+      ],
+      "name": "Weathered copper rainwater goods",
+      "color": "#596b60",
+      "finish": "brushed",
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "ridge-source-main",
+        "ridge-source-west",
+        "ridge-source-rear"
+      ],
+      "name": "Fired clay ridge coping",
+      "color": "#965f40",
+      "finish": "paint",
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "side-rear-west-belt",
+        "side-rear-east-belt",
+        "rear-corner-quoin-west",
+        "rear-corner-quoin-east",
+        "court-belt-north",
+        "court-belt-west",
+        "court-belt-south",
+        "rear-corner-quoin-west-bond",
+        "rear-corner-quoin-east-bond",
+        "rear-corner-quoin-belt-cap-west",
+        "rear-corner-quoin-belt-cap-east",
+        "court-belt-corner-northwest",
+        "court-belt-corner-southwest",
+        "side-west-pier-belt"
+      ],
+      "name": "Inferred bonded stone and belts",
+      "color": "#b9a889",
+      "finish": "paint",
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "side-rear-west-base",
+        "side-rear-east-base",
+        "rear-exposed-base",
+        "side-main-west-base",
+        "side-main-east-base",
+        "court-exposed-base-north",
+        "court-exposed-base-west",
+        "court-exposed-base-south"
+      ],
+      "name": "Inferred exposed stone base courses",
+      "color": "#9b917e",
+      "finish": "paint",
+      "roughness": 0.94
+    },
+    {
+      "parts": [
+        "side-rear-west-courses",
+        "side-rear-east-courses"
+      ],
+      "name": "Inferred limewashed party-wall courses",
+      "color": "#ab9e88",
+      "finish": "paint",
+      "roughness": 0.96
+    },
+    {
+      "parts": [
+        "roof-course-61471-a",
+        "roof-course-61471-b",
+        "roof-course-61498-a",
+        "roof-course-61498-b",
+        "roof-flashing-high-reentrant",
+        "roof-flashing-middle",
+        "roof-flashing-upper-east-slope",
+        "roof-flashing-upper-east-ridge",
+        "roof-flashing-flat-seams-middle",
+        "roof-flashing-flat-seams-high"
+      ],
+      "name": "Inferred dull metal sheet seams and flashings",
+      "color": "#66645b",
+      "finish": "brushed",
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "roof-gutter-street",
+        "roof-gutter-rear",
+        "roof-gutter-low-east"
+      ],
+      "name": "Inferred weathered copper gutter channels",
+      "color": "#596b60",
+      "finish": "brushed",
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "roof-hip-coping-rear",
+        "roof-hip-coping-rear-west"
+      ],
+      "name": "Inferred clay hip caps",
+      "color": "#965f40",
+      "finish": "paint",
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "front-gable-inner-rebate",
+        "front-gable-lancet-inner-rebate",
+        "rear-sill-drip-1",
+        "rear-sill-drip-2",
+        "court-sill-drip",
+        "court-return-sill-drip",
+        "front-gable-coping-mitre-joints"
+      ],
+      "name": "Inferred stone rebates and drip undersides",
+      "color": "#8c7961",
+      "finish": "paint",
+      "roughness": 0.93
+    },
+    {
+      "parts": [
+        "front-gable-kneeler-west",
+        "front-gable-kneeler-east"
+      ],
+      "name": "Inferred stone coping kneelers",
+      "color": "#b9a889",
+      "finish": "paint",
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "rear-opening-head-1",
+        "rear-opening-head-2",
+        "court-opening-head",
+        "court-return-opening-head",
+        "side-rear-west-cap-profile",
+        "side-rear-east-cap-profile"
+      ],
+      "name": "Inferred stone opening-head hoods",
+      "color": "#d3c5a9",
+      "finish": "paint",
+      "roughness": 0.91
+    },
+    {
+      "parts": [
+        "rear-timber-head-1",
+        "rear-timber-head-2",
+        "court-timber-head",
+        "court-return-timber-head"
+      ],
+      "name": "Inferred oak opening-head rebates",
+      "color": "#514333",
+      "finish": "wood",
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "roof-module-1412",
+        "roof-module-1413",
+        "roof-module-61464",
+        "roof-module-1418",
+        "roof-module-front-upper",
+        "roof-module-1409",
+        "roof-module-1415",
+        "roof-module-61465",
+        "roof-module-61477",
+        "roof-module-61478"
+      ],
+      "name": "Inferred clay covering joints",
+      "color": "#61422e",
+      "finish": "paint",
+      "roughness": 0.9
+    }
+  ]
+}

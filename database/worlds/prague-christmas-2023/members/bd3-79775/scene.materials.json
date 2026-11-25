@@ -1,0 +1,19 @@
+{
+ "about":"Natural material reconstruction for BD3-79775. All hues chosen, not sampled or authenticated to the unseen house in 2023. IPR supplies geometry, not color; NPÚ classicist description supplies period context. Inferred lime plaster, pale limestone, timber sash, dark glazing, weathered red clay roofing and gray metal. Every rule matches per-part look.color. Rear repair patches, tile layout, flashing and entrance hardware are inferred construction, not authenticated 2023 condition. No authentic sign, mural, house emblem or generated historic artwork is claimed.",
+ "materials":[
+  {"parts":["mass-footprint-01"],"name":"Inferred warm lime plaster","color":"#c9bda6","finish":"paint","roughness":0.92},
+  {"parts":["mass-upper-96928","west-gable-infill","south-east-gable-infill","chimney-stack"],"name":"Inferred muted rear plaster","color":"#b9ae98","finish":"paint","roughness":0.94},
+  {"parts":["rear-field-*"],"name":"Inferred repaired lime plaster","color":"#c0b49c","finish":"paint","roughness":0.95},
+  {"parts":["subgrade-inside-footprint","west-plinth","south-east-plinth","south-west-plinth","southwest-nib-plinth","rear-*-base-ledge","rear-stone-*"],"name":"Inferred rough base masonry","color":"#928778","finish":"paint","roughness":0.96},
+  {"parts":["roof-43450","roof-43451","roof-43452","roof-43453","roof-43454","roof-courses-*","roof-hip-cap-*","ridge-cap-main","chimney-pot"],"name":"Inferred weathered clay tiles","color":"#80523f","finish":"paint","roughness":0.9},
+  {"parts":["roof-96928","flat-roof-rear-coping","flat-roof-west-coping","roof-north-gutter","roof-east-gutter","north-downpipe","east-downpipe","roof-flat-standing-seams","roof-chimney-flashing-*","roof-folded-*","rear-short-return-coping","rear-coping-drop-*","opening-*-door-handle","opening-*-door-hinges"],"name":"Inferred weathered metal roofing and hardware","color":"#66625a","finish":"brushed","roughness":0.77,"metallic":0.3},
+  {"parts":["north-plinth","east-plinth","north-ground-jamb-*","east-ground-jamb-*","north-ground-heads","east-ground-heads","chimney-crown","opening-*-door-threshold"],"name":"Inferred gray sandstone portal and base","color":"#918575","finish":"paint","roughness":0.95},
+  {"parts":["north-stringcourses","east-stringcourses","north-cornice-*","east-cornice-*","north-quoin-*","east-quoin-*","north-window-left-*","north-window-right-*","north-window-head-*","north-window-sill-*","north-window-hood-*","east-window-left-*","east-window-right-*","east-window-head-*","east-window-sill-*","east-window-hood-*","opening-*-sill-apron-*","opening-*-outer-jamb-*"],"name":"Inferred pale classical lime trim","color":"#ddd3bd","finish":"paint","roughness":0.88},
+  {"parts":["north-window-reveal-*","east-window-reveal-*","north-ground-reveals","east-ground-reveals"],"name":"Inferred deep opening shadow backing","color":"#514b40","finish":"paint","roughness":0.97},
+  {"parts":["north-window-glass-*","east-window-glass-*","north-ground-glass","east-ground-glass"],"name":"Inferred dark reflected window glass","color":"#4d6060","finish":"glass","roughness":0.24},
+  {"parts":["north-window-mullion-*","north-window-transom-*","east-window-mullion-*","east-window-transom-*","opening-*-inner-rebate-*"],"name":"Inferred painted timber sash","color":"#ded8c7","finish":"wood","roughness":0.7},
+  {"parts":["north-ground-transoms","east-ground-transoms","north-door-leaf","east-door-leaf"],"name":"Inferred dark oak entrance joinery","color":"#5d4934","finish":"wood","roughness":0.75},
+  {"parts":["north-door-panel-lower","east-door-panel-lower","opening-*-door-meeting-stile"],"name":"Inferred raised oak door panels","color":"#756044","finish":"wood","roughness":0.76},
+  {"parts":["west-floor-scar","west-plaster-repair","south-east-joints","south-west-joints","southwest-nib-joints","rear-*-plaster-seam"],"name":"Inferred plaster repair and construction joints","color":"#aea18c","finish":"paint","roughness":0.96}
+ ]
+}

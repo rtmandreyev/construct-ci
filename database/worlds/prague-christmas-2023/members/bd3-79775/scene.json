@@ -1,0 +1,9568 @@
+{
+  "format": "construct-scene",
+  "version": 2,
+  "id": "prague-christmas-2023-bd3-79775",
+  "title": "Prague Christmas 2023 — dům U Černé lišky",
+  "subject": {
+    "category": "architecture",
+    "summary": "BD3-79775, U Černé lišky / U černého vlka, Nám. Franze Kafky 19/5 and Mikulášská 19/2. Exact municipal shell coordinates, inferred classicist architectural reconstruction. No identifiable per-house appearance in the five supplied 2023 photos; no measured facade drawing. Identity is a strong cross-layer link, not cadastral certification.",
+    "accuracy": "approximate",
+    "synthetic": false
+  },
+  "units": "m",
+  "seed": 79775,
+  "sources": [
+    {
+      "id": "request",
+      "kind": "user_request",
+      "title": "All-exterior independently movable Prague building contract",
+      "rights": "user_private",
+      "ref": "production-brief.md; BD3-79775 only; source frame x east, y up, z south; no world edits."
+    },
+    {
+      "id": "ipr",
+      "kind": "dataset",
+      "title": "IPR Praha Budovy3D BD3-79775",
+      "rights": "permitted",
+      "ref": "https://geoportalpraha.cz/data-a-sluzby/7e6316e95cfe4f36ae06bbfb687bf34b ; datový podklad © IPR Praha; CC BY4.0 https://creativecommons.org/licenses/by/4.0/ . Assigned production/sandbox-full/source-evidence/bd3-79775.json; original EPSG:5514 transformed to EPSG:32633 local, Bpv unchanged. Revision2020, source update literal200908; not a Christmas2023 survey. Exact six roof plates43450-43454,96928, foundation43461,96932. Modified into solid architectural components; finish and ornament not surveyed."
+    },
+    {
+      "id": "terrain",
+      "kind": "dataset",
+      "title": "IPR Praha original bare-earth terrain TIN",
+      "rights": "permitted",
+      "ref": "https://geoportalpraha.cz/data-a-sluzby/4e61cff9fad14031868f60e12d2a06ac ; datový podklad © IPR Praha; CC BY4.0; declared2023/export2024; Bpv. Perimeter190.57391613558582–190.95733508800524m is TIN interpolation, not identified pavement. No selected-tile vertical bound established."
+    },
+    {
+      "id": "npu",
+      "kind": "document",
+      "title": "NPÚ dům U Černé lišky, main element15421408",
+      "rights": "reference_only",
+      "ref": "https://pamatkovykatalog.cz/x-15421408 ; dossier perimeter-house-19.json: exact IDOB_PG324999/RUIAN21642192 join, unique hole-aware foundation containment. Gothic two-storey house, Renaissance addition of third upper storey, Baroque ground-floor disposition; present facades from early19th-century classicist alteration. Source quote in existing dossier, not a measured elevation."
+    },
+    {
+      "id": "photo02",
+      "kind": "reference_image",
+      "title": "Anaj7 photo02, 9 December2023",
+      "rights": "permitted",
+      "ref": "dashboard_20261114_131909_2f0abd2b_prague-xmas-2023-02.jpg ; Anaj7; 2023-12-09; CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/ ; supplied unchanged; house not identifiable."
+    },
+    {
+      "id": "photo06",
+      "kind": "reference_image",
+      "title": "Anaj7 photo06, 9 December2023",
+      "rights": "permitted",
+      "ref": "dashboard_20261114_131909_4a039e71_prague-xmas-2023-06.jpg ; Anaj7; 2023-12-09; CC BY-SA4.0; west forecourt outside identifiable coverage."
+    },
+    {
+      "id": "photo03",
+      "kind": "reference_image",
+      "title": "Anaj7 photo03, 9 December2023",
+      "rights": "permitted",
+      "ref": "dashboard_20261114_131909_68456f9e_prague-xmas-2023-03.jpg ; Anaj7; 2023-12-09; CC BY-SA4.0; not an orthographic reference."
+    },
+    {
+      "id": "photo01",
+      "kind": "reference_image",
+      "title": "Anaj7 photo01, 9 December2023",
+      "rights": "permitted",
+      "ref": "dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg ; Anaj7; 2023-12-09; CC BY-SA4.0; looks toward Týn, not assigned house."
+    },
+    {
+      "id": "photo08",
+      "kind": "reference_image",
+      "title": "Anaj7 photo08, 9 December2023",
+      "rights": "permitted",
+      "ref": "dashboard_20261114_131910_96529e51_prague-xmas-2023-08.jpg ; Anaj7; 2023-12-09; CC BY-SA4.0; no identifiable assigned facade."
+    }
+  ],
+  "facts": [
+    {
+      "key": "footprint",
+      "value": "[[-5.411301,7.79396],[-6.536255,9.123391],[-7.583543,-6.184696],[6.830755,-7.710811],[9.608658,5.636842],[0.32381,7.118531]]",
+      "unit": "m local XZ",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Full source-profile union, one component, zero holes. No bounding rectangle. Source simplified area216.06032496625534m2; original216.06023607618835m2. Hausdorff0.000011560443194668471m is same-source consistency, not independent survey."
+    },
+    {
+      "key": "roof-plates",
+      "value": "43450,43451,43452,43453,43454,96928",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "All six source-coordinate roof polygons retained. Source face planes are extruded downward0.13m, an inferred thickness. Their exposed outer planes and subdivisions are source verified, not inferred from total height."
+    },
+    {
+      "key": "roof-height-local",
+      "value": "14.82506–18.52006",
+      "unit": "m local Y",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Roof vertices205.3989765–209.09397649999994m Bpv. Min roof vertex is not every eave. Flat southwest component is at18.52006m. Municipal wall plates have source infill profiles."
+    },
+    {
+      "key": "ground-reference",
+      "value": 190.57391613558582,
+      "unit": "m Bpv",
+      "certainty": "verified",
+      "source": "terrain",
+      "note": "Low original-TIN foundation-perimeter reference. Upper perimeter endpoint190.95733508800524m; not surveyed pavement or a floor. Source bases190.5329765 and190.7059765m Bpv are distinct."
+    },
+    {
+      "key": "shell-base",
+      "value": 0,
+      "unit": "m local Y",
+      "certainty": "inferred",
+      "source": "request",
+      "note": "Bodybase at low original-TIN perimeter reference. Buried skirt remains within exact source footprint; no display platform or claimed basement."
+    },
+    {
+      "key": "classicist-reconstruction",
+      "value": "Ground plus three upper storeys; early19th-century classicist facades described by NPÚ. Window count, dimensions, colors, cornices, doors, inferred blank party-wall treatment and roof detailing are reconstruction, not a measured 2023 elevation.",
+      "certainty": "inferred",
+      "source": "npu"
+    },
+    {
+      "key": "front-bearing",
+      "value": "North Kafka-square and east Mikulášská elevations, derived from addresses and actual corner position; no front+Z assumption or rotation toward camera.",
+      "certainty": "inferred",
+      "source": "npu"
+    },
+    {
+      "key": "working-band",
+      "value": 1.5,
+      "unit": "m horizontal",
+      "certainty": "inferred",
+      "source": "request",
+      "note": "Project working band only, not IPR confidence/bound/guaranteed accuracy. EPSG operation1m is separate; no vertical bound established; same-source matches not held-out validation."
+    }
+  ],
+  "parts": [
+    {
+      "id": "mass-footprint-01",
+      "label": "Exact full municipal footprint body",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprint",
+        "roof-height-local"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 14.82506,
+        "profile": [
+          [
+            -5.411301,
+            7.79396
+          ],
+          [
+            -6.536255,
+            9.123391
+          ],
+          [
+            -7.583543,
+            -6.184696
+          ],
+          [
+            6.830755,
+            -7.710811
+          ],
+          [
+            9.608658,
+            5.636842
+          ],
+          [
+            0.32381,
+            7.118531
+          ]
+        ]
+      },
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#c9bda6"
+      }
+    },
+    {
+      "id": "mass-upper-96928",
+      "label": "Source high flat-roof southwest component",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates",
+        "roof-height-local"
+      ],
+      "stage": 1,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 3.565,
+        "profile": [
+          [
+            -0.290589,
+            2.801951
+          ],
+          [
+            0.32381,
+            7.118531
+          ],
+          [
+            -5.411301,
+            7.79396
+          ],
+          [
+            -6.536255,
+            9.123391
+          ],
+          [
+            -6.897325,
+            3.845497
+          ]
+        ]
+      },
+      "at": [
+        0,
+        14.82506,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#b9ae98"
+      }
+    },
+    {
+      "id": "subgrade-inside-footprint",
+      "label": "Inferred buried skirt, not basement survey",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "shell-base"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 0.3,
+        "profile": [
+          [
+            -5.411301,
+            7.79396
+          ],
+          [
+            -6.536255,
+            9.123391
+          ],
+          [
+            -7.583543,
+            -6.184696
+          ],
+          [
+            6.830755,
+            -7.710811
+          ],
+          [
+            9.608658,
+            5.636842
+          ],
+          [
+            0.32381,
+            7.118531
+          ]
+        ]
+      },
+      "at": [
+        0,
+        -0.3,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#928778"
+      }
+    },
+    {
+      "id": "roof-43450",
+      "label": "IPR roof plane43450",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "extrude",
+        "axis": "z",
+        "height": 0.13,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            6.68864327,
+            0
+          ],
+          [
+            5.87132235,
+            9.83642238
+          ]
+        ]
+      },
+      "at": [
+        -0.290589,
+        18.52006,
+        2.801951
+      ],
+      "rotate": [
+        -69.74722824,
+        -8.97581786,
+        180
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#80523f"
+      }
+    },
+    {
+      "id": "roof-43451",
+      "label": "IPR roof plane43451",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "extrude",
+        "axis": "z",
+        "height": 0.13,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            4.3600859,
+            0
+          ],
+          [
+            0.15853536,
+            10.10107401
+          ]
+        ]
+      },
+      "at": [
+        0.32381,
+        18.52006,
+        7.118531
+      ],
+      "rotate": [
+        -68.54301032,
+        81.89923644,
+        180
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#80523f"
+      }
+    },
+    {
+      "id": "roof-43452",
+      "label": "IPR roof plane43452",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "extrude",
+        "axis": "z",
+        "height": 0.13,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            10.94005133,
+            0
+          ],
+          [
+            5.9723933,
+            12.25590078
+          ]
+        ]
+      },
+      "at": [
+        9.608658,
+        14.82506,
+        5.636842
+      ],
+      "rotate": [
+        -85.45389987,
+        15.01842128,
+        159.53137239
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#80523f"
+      }
+    },
+    {
+      "id": "roof-43453",
+      "label": "IPR roof plane43453",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "extrude",
+        "axis": "z",
+        "height": 0.13,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            13.22439905,
+            0
+          ],
+          [
+            9.65332056,
+            10.88462354
+          ]
+        ]
+      },
+      "at": [
+        6.830755,
+        14.82506,
+        -7.710811
+      ],
+      "rotate": [
+        -54.26873347,
+        -52.65071878,
+        152.57688372
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#80523f"
+      }
+    },
+    {
+      "id": "roof-43454",
+      "label": "IPR narrow roof return43454",
+      "role": "structure",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "extrude",
+        "axis": "z",
+        "height": 0.13,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            14.49486443,
+            0
+          ],
+          [
+            -0.02962015,
+            0.83724266
+          ]
+        ]
+      },
+      "at": [
+        -7.583543,
+        14.83406,
+        -6.184696
+      ],
+      "rotate": [
+        70.38698574,
+        6.04367908,
+        -0.03577434
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#80523f"
+      }
+    },
+    {
+      "id": "roof-96928",
+      "label": "IPR high flat roof96928, not a courtyard cap",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "extrude",
+        "axis": "z",
+        "height": 0.13,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            4.3600859,
+            0
+          ],
+          [
+            4.22061544,
+            5.77306249
+          ],
+          [
+            5.37825884,
+            7.07412746
+          ],
+          [
+            0.10214886,
+            6.68786322
+          ]
+        ]
+      },
+      "at": [
+        -0.290589,
+        18.52006,
+        2.801951
+      ],
+      "rotate": [
+        90,
+        -81.89923644,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#66625a"
+      }
+    },
+    {
+      "id": "west-gable-infill",
+      "label": "Source west wall upper infill43460",
+      "role": "structure",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "extrude",
+        "axis": "z",
+        "height": 0.2,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            10.053639478,
+            0
+          ],
+          [
+            10.053639478,
+            3.695
+          ],
+          [
+            0.789234822,
+            0.29
+          ],
+          [
+            0,
+            0.009
+          ]
+        ]
+      },
+      "at": [
+        -7.583543,
+        14.82506,
+        -6.184696
+      ],
+      "rotate": [
+        0.0,
+        -86.086195,
+        0.0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#b9ae98"
+      }
+    },
+    {
+      "id": "south-east-gable-infill",
+      "label": "Source sloping south return43457",
+      "role": "structure",
+      "certainty": {
+        "size": "verified",
+        "shape": "verified"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "extrude",
+        "axis": "z",
+        "height": 0.2,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            9.402329747,
+            0
+          ],
+          [
+            9.402329747,
+            3.695
+          ]
+        ]
+      },
+      "at": [
+        9.608658,
+        14.82506,
+        5.636842
+      ],
+      "rotate": [
+        0,
+        -170.93311021,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.45,
+        "color": "#b9ae98"
+      }
+    },
+    {
+      "id": "north-plinth",
+      "label": "North stone socle",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 1,
+      "shape": {
+        "type": "box",
+        "size": [
+          14.49,
+          0.72,
+          0.22
+        ]
+      },
+      "at": [
+        -0.387,
+        0.36,
+        -7.047
+      ],
+      "rotate": [
+        0,
+        6.04368,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "east-plinth",
+      "label": "East stone socle",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 1,
+      "shape": {
+        "type": "box",
+        "size": [
+          13.63,
+          0.72,
+          0.22
+        ]
+      },
+      "at": [
+        8.318,
+        0.36,
+        -1.057
+      ],
+      "rotate": [
+        0,
+        -78.24347,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "north-stringcourses",
+      "label": "North floor stringcourses",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          14.7,
+          0.19,
+          0.28
+        ]
+      },
+      "at": [
+        -0.392,
+        3.9,
+        -7.097
+      ],
+      "rotate": [
+        0,
+        6.04368,
+        0
+      ],
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            0,
+            3.35,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-stringcourses",
+      "label": "East floor stringcourses",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          13.84,
+          0.19,
+          0.28
+        ]
+      },
+      "at": [
+        8.367,
+        3.9,
+        -1.068
+      ],
+      "rotate": [
+        0,
+        -78.24347,
+        0
+      ],
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            0,
+            3.35,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-cornice-bed",
+      "label": "North architrave bed",
+      "role": "identity",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "box",
+        "size": [
+          14.71,
+          0.36,
+          0.3
+        ]
+      },
+      "at": [
+        -0.392,
+        14.28,
+        -7.097
+      ],
+      "rotate": [
+        0,
+        6.04368,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-cornice-crown",
+      "label": "North projecting cornice crown",
+      "role": "identity",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "axis": "x",
+        "height": 14.88,
+        "profile": [
+          [
+            -0.11,
+            0.14
+          ],
+          [
+            -0.11,
+            -0.1
+          ],
+          [
+            -0.07,
+            -0.1
+          ],
+          [
+            -0.07,
+            -0.19
+          ],
+          [
+            -0.03,
+            -0.19
+          ],
+          [
+            0,
+            -0.26
+          ],
+          [
+            0.04,
+            -0.29
+          ],
+          [
+            0.08,
+            -0.29
+          ],
+          [
+            0.11,
+            -0.19
+          ],
+          [
+            0.11,
+            0.14
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        -7.796648,
+        14.56,
+        -6.373668
+      ],
+      "rotate": [
+        0,
+        6.04368,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 1.15,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-cornice-bed",
+      "label": "East architrave bed",
+      "role": "identity",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "box",
+        "size": [
+          13.85,
+          0.36,
+          0.3
+        ]
+      },
+      "at": [
+        8.367,
+        14.28,
+        -1.068
+      ],
+      "rotate": [
+        0,
+        -78.24347,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-cornice-crown",
+      "label": "East projecting cornice crown",
+      "role": "identity",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "axis": "x",
+        "height": 14.01,
+        "profile": [
+          [
+            -0.11,
+            0.14
+          ],
+          [
+            -0.11,
+            -0.1
+          ],
+          [
+            -0.07,
+            -0.1
+          ],
+          [
+            -0.07,
+            -0.19
+          ],
+          [
+            -0.03,
+            -0.19
+          ],
+          [
+            0,
+            -0.26
+          ],
+          [
+            0.04,
+            -0.29
+          ],
+          [
+            0.08,
+            -0.29
+          ],
+          [
+            0.11,
+            -0.19
+          ],
+          [
+            0.11,
+            0.14
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        6.998708,
+        14.56,
+        -7.938051
+      ],
+      "rotate": [
+        0,
+        -78.24347,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 1.15,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-quoin-left",
+      "label": "North end quoin stack",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.66,
+          0.43,
+          0.2
+        ]
+      },
+      "at": [
+        -7.18,
+        0.98,
+        -6.35
+      ],
+      "rotate": [
+        0,
+        6.04368,
+        0
+      ],
+      "repeat": {
+        "count": 25,
+        "step": {
+          "at": [
+            0,
+            0.53,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-quoin-right",
+      "label": "North east corner quoin stack",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.66,
+          0.43,
+          0.2
+        ]
+      },
+      "at": [
+        6.48,
+        0.98,
+        -7.79
+      ],
+      "rotate": [
+        0,
+        6.04368,
+        0
+      ],
+      "repeat": {
+        "count": 25,
+        "step": {
+          "at": [
+            0,
+            0.53,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-quoin-south",
+      "label": "East south end quoin stack",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.66,
+          0.43,
+          0.2
+        ]
+      },
+      "at": [
+        9.64,
+        0.98,
+        5.23
+      ],
+      "rotate": [
+        0,
+        -78.24347,
+        0
+      ],
+      "repeat": {
+        "count": 25,
+        "step": {
+          "at": [
+            0,
+            0.53,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-reveal-f1",
+      "label": "North piano nobile reveal backings",
+      "role": "structure",
+      "certainty": "inferred",
+      "source": "npu",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.53,
+          2.32,
+          0.12
+        ]
+      },
+      "at": [
+        -5.651148,
+        5.65,
+        -6.429512
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#514b40"
+      }
+    },
+    {
+      "id": "north-window-glass-f1",
+      "label": "North first floor glazing",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.2,
+          1.96,
+          0.05
+        ]
+      },
+      "at": [
+        -5.659571,
+        5.65,
+        -6.509067
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "glass",
+        "weight": 0.45,
+        "color": "#4d6060"
+      }
+    },
+    {
+      "id": "north-window-left-f1",
+      "label": "North first floor left jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          2.32,
+          0.22
+        ]
+      },
+      "at": [
+        -4.992,
+        5.65,
+        -6.66
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-right-f1",
+      "label": "North first floor right jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          2.32,
+          0.22
+        ]
+      },
+      "at": [
+        -6.344,
+        5.65,
+        -6.517
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-head-f1",
+      "label": "North first floor lintel",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.65,
+          0.19,
+          0.25
+        ]
+      },
+      "at": [
+        -5.668,
+        6.74,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-sill-f1",
+      "label": "North first floor projecting sill",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "axis": "x",
+        "height": 1.8,
+        "profile": [
+          [
+            -0.1,
+            -0.18
+          ],
+          [
+            -0.1,
+            0.07
+          ],
+          [
+            -0.06,
+            0.07
+          ],
+          [
+            -0.06,
+            0.19
+          ],
+          [
+            0.02,
+            0.23
+          ],
+          [
+            0.08,
+            0.15
+          ],
+          [
+            0.08,
+            -0.18
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        -4.779002,
+        4.52,
+        -6.742758
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-mullion-f1",
+      "label": "North first floor timber central sash",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.08,
+          2.02,
+          0.12
+        ]
+      },
+      "at": [
+        -5.668,
+        5.65,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "north-window-transom-f1",
+      "label": "North first floor timber transom",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.27,
+          0.07,
+          0.12
+        ]
+      },
+      "at": [
+        -5.668,
+        5.95,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "north-window-hood-f1",
+      "label": "North first floor classical hood",
+      "role": "identity",
+      "certainty": "inferred",
+      "source": "npu",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "axis": "x",
+        "height": 1.94,
+        "profile": [
+          [
+            -0.08,
+            -0.12
+          ],
+          [
+            -0.08,
+            0.04
+          ],
+          [
+            -0.04,
+            0.04
+          ],
+          [
+            -0.04,
+            0.16
+          ],
+          [
+            0.015,
+            0.22
+          ],
+          [
+            0.06,
+            0.22
+          ],
+          [
+            0.08,
+            0.13
+          ],
+          [
+            0.08,
+            -0.12
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        -4.709391,
+        7.02,
+        -6.750128
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.05,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-reveal-f2",
+      "label": "North second floor reveal backings",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.53,
+          2.16,
+          0.12
+        ]
+      },
+      "at": [
+        -5.651148,
+        9,
+        -6.429512
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#514b40"
+      }
+    },
+    {
+      "id": "north-window-glass-f2",
+      "label": "North second floor glazing",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.2,
+          1.8,
+          0.05
+        ]
+      },
+      "at": [
+        -5.659571,
+        9,
+        -6.509067
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "glass",
+        "weight": 0.45,
+        "color": "#4d6060"
+      }
+    },
+    {
+      "id": "north-window-left-f2",
+      "label": "North second floor left jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          2.16,
+          0.22
+        ]
+      },
+      "at": [
+        -4.992,
+        9,
+        -6.66
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-right-f2",
+      "label": "North second floor right jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          2.16,
+          0.22
+        ]
+      },
+      "at": [
+        -6.344,
+        9,
+        -6.517
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-head-f2",
+      "label": "North second floor lintel",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.65,
+          0.19,
+          0.25
+        ]
+      },
+      "at": [
+        -5.668,
+        10.01,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-sill-f2",
+      "label": "North second floor sill",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "axis": "x",
+        "height": 1.8,
+        "profile": [
+          [
+            -0.1,
+            -0.18
+          ],
+          [
+            -0.1,
+            0.07
+          ],
+          [
+            -0.06,
+            0.07
+          ],
+          [
+            -0.06,
+            0.19
+          ],
+          [
+            0.02,
+            0.23
+          ],
+          [
+            0.08,
+            0.15
+          ],
+          [
+            0.08,
+            -0.18
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        -4.779002,
+        7.95,
+        -6.742758
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-mullion-f2",
+      "label": "North second floor timber sash",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.08,
+          1.86,
+          0.12
+        ]
+      },
+      "at": [
+        -5.668,
+        9,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "north-window-transom-f2",
+      "label": "North second floor transom",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.27,
+          0.07,
+          0.12
+        ]
+      },
+      "at": [
+        -5.668,
+        9.25,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "north-window-reveal-f3",
+      "label": "North third floor reveal backings",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.43,
+          1.91,
+          0.12
+        ]
+      },
+      "at": [
+        -5.651148,
+        12.3,
+        -6.429512
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#514b40"
+      }
+    },
+    {
+      "id": "north-window-glass-f3",
+      "label": "North third floor glazing",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.1,
+          1.56,
+          0.05
+        ]
+      },
+      "at": [
+        -5.659571,
+        12.3,
+        -6.509067
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "glass",
+        "weight": 0.45,
+        "color": "#4d6060"
+      }
+    },
+    {
+      "id": "north-window-left-f3",
+      "label": "North third floor left jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          1.91,
+          0.22
+        ]
+      },
+      "at": [
+        -5.042,
+        12.3,
+        -6.655
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-right-f3",
+      "label": "North third floor right jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          1.91,
+          0.22
+        ]
+      },
+      "at": [
+        -6.294,
+        12.3,
+        -6.522
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-head-f3",
+      "label": "North third floor lintel",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.54,
+          0.19,
+          0.25
+        ]
+      },
+      "at": [
+        -5.668,
+        13.19,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-sill-f3",
+      "label": "North third floor sill",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "axis": "x",
+        "height": 1.7,
+        "profile": [
+          [
+            -0.1,
+            -0.18
+          ],
+          [
+            -0.1,
+            0.07
+          ],
+          [
+            -0.06,
+            0.07
+          ],
+          [
+            -0.06,
+            0.19
+          ],
+          [
+            0.02,
+            0.23
+          ],
+          [
+            0.08,
+            0.15
+          ],
+          [
+            0.08,
+            -0.18
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        -4.828724,
+        11.38,
+        -6.737494
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "north-window-mullion-f3",
+      "label": "North third floor sash",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.08,
+          1.62,
+          0.12
+        ]
+      },
+      "at": [
+        -5.668,
+        12.3,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "north-window-transom-f3",
+      "label": "North third floor transom",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.17,
+          0.07,
+          0.12
+        ]
+      },
+      "at": [
+        -5.668,
+        12.5,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "east-window-reveal-f1",
+      "label": "East first floor reveals",
+      "role": "structure",
+      "certainty": "inferred",
+      "source": "npu",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.53,
+          2.32,
+          0.12
+        ]
+      },
+      "at": [
+        7.387822,
+        5.65,
+        -5.230455
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#514b40"
+      }
+    },
+    {
+      "id": "east-window-glass-f1",
+      "label": "East first floor glazing",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.2,
+          1.96,
+          0.05
+        ]
+      },
+      "at": [
+        7.466144,
+        5.65,
+        -5.246755
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "glass",
+        "weight": 0.45,
+        "color": "#4d6060"
+      }
+    },
+    {
+      "id": "east-window-left-f1",
+      "label": "East first floor left jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          2.32,
+          0.22
+        ]
+      },
+      "at": [
+        7.683,
+        5.65,
+        -4.597
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-right-f1",
+      "label": "East first floor right jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          2.32,
+          0.22
+        ]
+      },
+      "at": [
+        7.406,
+        5.65,
+        -5.929
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-head-f1",
+      "label": "East first floor lintel",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.65,
+          0.19,
+          0.25
+        ]
+      },
+      "at": [
+        7.544465,
+        6.74,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-sill-f1",
+      "label": "East first floor projecting sill",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "axis": "x",
+        "height": 1.8,
+        "profile": [
+          [
+            -0.1,
+            -0.18
+          ],
+          [
+            -0.1,
+            0.07
+          ],
+          [
+            -0.06,
+            0.07
+          ],
+          [
+            -0.06,
+            0.19
+          ],
+          [
+            0.02,
+            0.23
+          ],
+          [
+            0.08,
+            0.15
+          ],
+          [
+            0.08,
+            -0.18
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        7.786585,
+        4.52,
+        -4.394161
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-mullion-f1",
+      "label": "East first floor timber sash",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.08,
+          2.02,
+          0.12
+        ]
+      },
+      "at": [
+        7.544465,
+        5.65,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "east-window-transom-f1",
+      "label": "East first floor transom",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.27,
+          0.07,
+          0.12
+        ]
+      },
+      "at": [
+        7.544465,
+        5.95,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "east-window-hood-f1",
+      "label": "East first floor classical hood",
+      "role": "identity",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "axis": "x",
+        "height": 1.94,
+        "profile": [
+          [
+            -0.08,
+            -0.12
+          ],
+          [
+            -0.08,
+            0.04
+          ],
+          [
+            -0.04,
+            0.04
+          ],
+          [
+            -0.04,
+            0.16
+          ],
+          [
+            0.015,
+            0.22
+          ],
+          [
+            0.06,
+            0.22
+          ],
+          [
+            0.08,
+            0.13
+          ],
+          [
+            0.08,
+            -0.12
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        7.800848,
+        7.02,
+        -4.325629
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.05,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-reveal-f2",
+      "label": "East second floor reveals",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.53,
+          2.16,
+          0.12
+        ]
+      },
+      "at": [
+        7.387822,
+        9,
+        -5.230455
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#514b40"
+      }
+    },
+    {
+      "id": "east-window-glass-f2",
+      "label": "East second floor glazing",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.2,
+          1.8,
+          0.05
+        ]
+      },
+      "at": [
+        7.466144,
+        9,
+        -5.246755
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "glass",
+        "weight": 0.45,
+        "color": "#4d6060"
+      }
+    },
+    {
+      "id": "east-window-left-f2",
+      "label": "East second floor left jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          2.16,
+          0.22
+        ]
+      },
+      "at": [
+        7.683,
+        9,
+        -4.597
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-right-f2",
+      "label": "East second floor right jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          2.16,
+          0.22
+        ]
+      },
+      "at": [
+        7.406,
+        9,
+        -5.929
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-head-f2",
+      "label": "East second floor lintel",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.65,
+          0.19,
+          0.25
+        ]
+      },
+      "at": [
+        7.544465,
+        10.01,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-sill-f2",
+      "label": "East second floor sill",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "axis": "x",
+        "height": 1.8,
+        "profile": [
+          [
+            -0.1,
+            -0.18
+          ],
+          [
+            -0.1,
+            0.07
+          ],
+          [
+            -0.06,
+            0.07
+          ],
+          [
+            -0.06,
+            0.19
+          ],
+          [
+            0.02,
+            0.23
+          ],
+          [
+            0.08,
+            0.15
+          ],
+          [
+            0.08,
+            -0.18
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        7.786585,
+        7.95,
+        -4.394161
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-mullion-f2",
+      "label": "East second floor sash",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.08,
+          1.86,
+          0.12
+        ]
+      },
+      "at": [
+        7.544465,
+        9,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "east-window-transom-f2",
+      "label": "East second floor transom",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.27,
+          0.07,
+          0.12
+        ]
+      },
+      "at": [
+        7.544465,
+        9.25,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "east-window-reveal-f3",
+      "label": "East third floor reveals",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.43,
+          1.91,
+          0.12
+        ]
+      },
+      "at": [
+        7.387822,
+        12.3,
+        -5.230455
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#514b40"
+      }
+    },
+    {
+      "id": "east-window-glass-f3",
+      "label": "East third floor glazing",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.1,
+          1.56,
+          0.05
+        ]
+      },
+      "at": [
+        7.466144,
+        12.3,
+        -5.246755
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "glass",
+        "weight": 0.45,
+        "color": "#4d6060"
+      }
+    },
+    {
+      "id": "east-window-left-f3",
+      "label": "East third floor left jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          1.91,
+          0.22
+        ]
+      },
+      "at": [
+        7.673,
+        12.3,
+        -4.646
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-right-f3",
+      "label": "East third floor right jamb",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.17,
+          1.91,
+          0.22
+        ]
+      },
+      "at": [
+        7.416,
+        12.3,
+        -5.88
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-head-f3",
+      "label": "East third floor lintel",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.54,
+          0.19,
+          0.25
+        ]
+      },
+      "at": [
+        7.544465,
+        13.19,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-sill-f3",
+      "label": "East third floor sill",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "axis": "x",
+        "height": 1.7,
+        "profile": [
+          [
+            -0.1,
+            -0.18
+          ],
+          [
+            -0.1,
+            0.07
+          ],
+          [
+            -0.06,
+            0.07
+          ],
+          [
+            -0.06,
+            0.19
+          ],
+          [
+            0.02,
+            0.23
+          ],
+          [
+            0.08,
+            0.15
+          ],
+          [
+            0.08,
+            -0.18
+          ]
+        ],
+        "type": "extrude"
+      },
+      "at": [
+        7.776397,
+        11.38,
+        -4.443112
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#ddd3bd"
+      }
+    },
+    {
+      "id": "east-window-mullion-f3",
+      "label": "East third floor sash",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.08,
+          1.62,
+          0.12
+        ]
+      },
+      "at": [
+        7.544465,
+        12.3,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "east-window-transom-f3",
+      "label": "East third floor transom",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.17,
+          0.07,
+          0.12
+        ]
+      },
+      "at": [
+        7.544465,
+        12.5,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#ded8c7"
+      }
+    },
+    {
+      "id": "north-ground-reveals",
+      "label": "North ground-floor deep portal backings",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.72,
+          2.7,
+          0.14
+        ]
+      },
+      "at": [
+        -5.651148,
+        2,
+        -6.429512
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.75,
+        "color": "#514b40"
+      }
+    },
+    {
+      "id": "north-ground-glass",
+      "label": "North ground-floor glass panels",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.28,
+          2.22,
+          0.07
+        ]
+      },
+      "at": [
+        -5.659571,
+        2,
+        -6.509067
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "glass",
+        "weight": 0.55,
+        "color": "#4d6060"
+      }
+    },
+    {
+      "id": "north-ground-jamb-left",
+      "label": "North ground-floor stone jamb left",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.24,
+          2.7,
+          0.32
+        ]
+      },
+      "at": [
+        -4.922,
+        2,
+        -6.667
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "north-ground-jamb-right",
+      "label": "North ground-floor stone jamb right",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.24,
+          2.7,
+          0.32
+        ]
+      },
+      "at": [
+        -6.414,
+        2,
+        -6.51
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "north-ground-heads",
+      "label": "North ground-floor stone lintels",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.96,
+          0.26,
+          0.35
+        ]
+      },
+      "at": [
+        -5.668,
+        3.27,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "north-ground-transoms",
+      "label": "North ground-floor timber transoms",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.4,
+          0.11,
+          0.15
+        ]
+      },
+      "at": [
+        -5.668,
+        2.66,
+        -6.589
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#5d4934"
+      }
+    },
+    {
+      "id": "north-door-leaf",
+      "label": "Inferred Kafka-square entrance timber leaf",
+      "role": "identity",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.31,
+          1.95,
+          0.14
+        ]
+      },
+      "at": [
+        -0.397,
+        1.7,
+        -7.146
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#5d4934"
+      }
+    },
+    {
+      "id": "north-door-panel-lower",
+      "label": "North entrance raised lower panel",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 6,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.06,
+          0.65,
+          0.08
+        ]
+      },
+      "at": [
+        -0.411,
+        1.17,
+        -7.28
+      ],
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            0,
+            0.95,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#756044"
+      }
+    },
+    {
+      "id": "east-ground-reveals",
+      "label": "East ground-floor portal backings",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.72,
+          2.7,
+          0.14
+        ]
+      },
+      "at": [
+        7.387822,
+        2,
+        -5.230455
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.75,
+        "color": "#514b40"
+      }
+    },
+    {
+      "id": "east-ground-glass",
+      "label": "East ground-floor glass panels",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.28,
+          2.22,
+          0.07
+        ]
+      },
+      "at": [
+        7.466144,
+        2,
+        -5.246755
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "glass",
+        "weight": 0.55,
+        "color": "#4d6060"
+      }
+    },
+    {
+      "id": "east-ground-jamb-left",
+      "label": "East ground-floor stone jamb left",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.24,
+          2.7,
+          0.32
+        ]
+      },
+      "at": [
+        7.697,
+        2,
+        -4.529
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "east-ground-jamb-right",
+      "label": "East ground-floor stone jamb right",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.24,
+          2.7,
+          0.32
+        ]
+      },
+      "at": [
+        7.392,
+        2,
+        -5.997
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "east-ground-heads",
+      "label": "East ground-floor lintels",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 4,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.96,
+          0.26,
+          0.35
+        ]
+      },
+      "at": [
+        7.544465,
+        3.27,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "east-ground-transoms",
+      "label": "East ground-floor transoms",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.4,
+          0.11,
+          0.15
+        ]
+      },
+      "at": [
+        7.544465,
+        2.66,
+        -5.263055
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#5d4934"
+      }
+    },
+    {
+      "id": "east-door-leaf",
+      "label": "Inferred Mikulášská entrance timber leaf",
+      "role": "identity",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 5,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.31,
+          1.95,
+          0.14
+        ]
+      },
+      "at": [
+        8.125162,
+        1.7,
+        -2.472842
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#5d4934"
+      }
+    },
+    {
+      "id": "east-door-panel-lower",
+      "label": "East entrance raised panels",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 6,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.06,
+          0.65,
+          0.08
+        ]
+      },
+      "at": [
+        8.26,
+        1.17,
+        -2.501
+      ],
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            0,
+            0.95,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#756044"
+      }
+    },
+    {
+      "id": "west-plinth",
+      "label": "West inferred shared-wall base masonry",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 1,
+      "shape": {
+        "type": "box",
+        "size": [
+          15.34,
+          0.62,
+          0.18
+        ],
+        "ribs": 12
+      },
+      "at": [
+        -7.15,
+        0.31,
+        1.476
+      ],
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#928778"
+      }
+    },
+    {
+      "id": "west-floor-scar",
+      "label": "West shallow plaster construction joints, inferred party-wall treatment",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          15.3,
+          0.12,
+          0.13
+        ]
+      },
+      "at": [
+        -7.12,
+        3.8,
+        1.474
+      ],
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0,
+            3.35,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.55,
+        "color": "#aea18c"
+      }
+    },
+    {
+      "id": "west-plaster-repair",
+      "label": "West vertical plaster seam, inferred not observed",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.2,
+          13.84,
+          0.13
+        ]
+      },
+      "at": [
+        -7.26,
+        7.68,
+        -0.4
+      ],
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#aea18c"
+      }
+    },
+    {
+      "id": "south-east-plinth",
+      "label": "Southeast shared-wall masonry base",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 1,
+      "shape": {
+        "type": "box",
+        "size": [
+          9.4,
+          0.62,
+          0.18
+        ],
+        "ribs": 12
+      },
+      "at": [
+        4.98,
+        0.31,
+        6.467
+      ],
+      "rotate": [
+        0,
+        -170.93311,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#928778"
+      }
+    },
+    {
+      "id": "south-east-joints",
+      "label": "Southeast inferred shared-wall plaster joints",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          9.4,
+          0.12,
+          0.13
+        ]
+      },
+      "at": [
+        4.976,
+        3.8,
+        6.437
+      ],
+      "rotate": [
+        0,
+        -170.93311,
+        0
+      ],
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0,
+            3.35,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.55,
+        "color": "#aea18c"
+      }
+    },
+    {
+      "id": "south-west-plinth",
+      "label": "Southwest irregular return masonry base",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 1,
+      "shape": {
+        "type": "box",
+        "size": [
+          5.77,
+          0.62,
+          0.18
+        ],
+        "ribs": 12
+      },
+      "at": [
+        -2.533,
+        0.31,
+        7.546
+      ],
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#928778"
+      }
+    },
+    {
+      "id": "south-west-joints",
+      "label": "Southwest inferred shared-wall plaster joints",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          5.77,
+          0.12,
+          0.13
+        ]
+      },
+      "at": [
+        -2.537,
+        3.8,
+        7.516
+      ],
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            0,
+            3.35,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.55,
+        "color": "#aea18c"
+      }
+    },
+    {
+      "id": "southwest-nib-plinth",
+      "label": "Short southwest source chamfer base",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 1,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.74,
+          0.62,
+          0.18
+        ],
+        "ribs": 12
+      },
+      "at": [
+        -5.905,
+        0.31,
+        8.517
+      ],
+      "rotate": [
+        0,
+        -130.237635,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#928778"
+      }
+    },
+    {
+      "id": "southwest-nib-joints",
+      "label": "Short source chamfer construction articulation",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          1.74,
+          0.12,
+          0.13
+        ]
+      },
+      "at": [
+        -5.93,
+        3.8,
+        8.496
+      ],
+      "rotate": [
+        0,
+        -130.237635,
+        0
+      ],
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            0,
+            3.35,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.55,
+        "color": "#aea18c"
+      }
+    },
+    {
+      "id": "flat-roof-rear-coping",
+      "label": "High southwest return zinc coping",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "box",
+        "size": [
+          5.85,
+          0.14,
+          0.3
+        ]
+      },
+      "at": [
+        -2.54,
+        18.5,
+        7.46
+      ],
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#66625a"
+      }
+    },
+    {
+      "id": "flat-roof-west-coping",
+      "label": "High west return coping",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "box",
+        "size": [
+          5.3,
+          0.14,
+          0.3
+        ]
+      },
+      "at": [
+        -6.717,
+        18.5,
+        6.484
+      ],
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#66625a"
+      }
+    },
+    {
+      "id": "ridge-cap-main",
+      "label": "Source junction ridge terracotta cap",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "tube",
+        "path": [
+          [
+            -7.529787,
+            15.12,
+            -5.397294
+          ],
+          [
+            -0.290589,
+            18.53,
+            2.801951
+          ],
+          [
+            0.32381,
+            18.53,
+            7.118531
+          ]
+        ],
+        "radius": 0.11,
+        "sides": 6,
+        "samples": 2,
+        "longitudinal": 3,
+        "caps": true
+      },
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#80523f"
+      }
+    },
+    {
+      "id": "roof-north-gutter",
+      "label": "North eaves metal gutter",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "box",
+        "size": [
+          14.62,
+          0.16,
+          0.24
+        ]
+      },
+      "at": [
+        -0.39,
+        14.73,
+        -7.09
+      ],
+      "rotate": [
+        0,
+        6.04368,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.7,
+        "color": "#66625a"
+      }
+    },
+    {
+      "id": "roof-east-gutter",
+      "label": "East eaves metal gutter",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "roof-plates"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "box",
+        "size": [
+          13.75,
+          0.16,
+          0.24
+        ]
+      },
+      "at": [
+        8.35,
+        14.73,
+        -1.065
+      ],
+      "rotate": [
+        0,
+        -78.24347,
+        0
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.7,
+        "color": "#66625a"
+      }
+    },
+    {
+      "id": "north-downpipe",
+      "label": "North rainwater downpipe, inferred",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 6,
+      "shape": {
+        "type": "cylinder",
+        "radius": 0.075,
+        "height": 14.68,
+        "segments": 8,
+        "caps": true
+      },
+      "at": [
+        -6.76,
+        0.05,
+        -6.58
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#66625a"
+      }
+    },
+    {
+      "id": "east-downpipe",
+      "label": "East rainwater downpipe, inferred",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 6,
+      "shape": {
+        "type": "cylinder",
+        "radius": 0.075,
+        "height": 14.68,
+        "segments": 8,
+        "caps": true
+      },
+      "at": [
+        9.62,
+        0.05,
+        4.45
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.6,
+        "color": "#66625a"
+      }
+    },
+    {
+      "id": "chimney-stack",
+      "label": "Inferred plastered chimney, not municipal measured detail",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.76,
+          1.85,
+          0.82
+        ]
+      },
+      "at": [
+        -3.1,
+        18.1,
+        2.5
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.75,
+        "color": "#b9ae98"
+      }
+    },
+    {
+      "id": "chimney-crown",
+      "label": "Inferred chimney stone cap",
+      "role": "structure",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.94,
+          0.18,
+          1
+        ]
+      },
+      "at": [
+        -3.1,
+        19.1,
+        2.5
+      ],
+      "look": {
+        "fill": "dark",
+        "weight": 0.85,
+        "color": "#918575"
+      }
+    },
+    {
+      "id": "chimney-pot",
+      "label": "Inferred terracotta flue pots",
+      "role": "detail",
+      "certainty": "inferred",
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "stage": 3,
+      "shape": {
+        "type": "cylinder",
+        "radius": 0.16,
+        "height": 0.37,
+        "segments": 10,
+        "caps": true
+      },
+      "at": [
+        -3.3,
+        19.19,
+        2.5
+      ],
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            0.4,
+            0,
+            0
+          ]
+        }
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#80523f"
+      }
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-courses-north",
+      "label": "Inferred clay tile course lips following source north plane",
+      "look": {
+        "color": "#80523f",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "role": "detail",
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            6.59,
+            14.968,
+            -7.3553
+          ],
+          [
+            0.6438,
+            14.968,
+            -6.7141
+          ],
+          [
+            -5.7936,
+            15.098,
+            -5.677
+          ],
+          [
+            6.3394,
+            15.098,
+            -6.9855
+          ],
+          [
+            6.0889,
+            15.228,
+            -6.6156
+          ],
+          [
+            -7.3279,
+            15.228,
+            -5.1687
+          ],
+          [
+            -7.0516,
+            15.358,
+            -4.8556
+          ],
+          [
+            5.8383,
+            15.358,
+            -6.2457
+          ],
+          [
+            5.5878,
+            15.488,
+            -5.8759
+          ],
+          [
+            -6.7752,
+            15.488,
+            -4.5426
+          ],
+          [
+            -6.4988,
+            15.618,
+            -4.2296
+          ],
+          [
+            5.3372,
+            15.618,
+            -5.506
+          ],
+          [
+            5.0867,
+            15.748,
+            -5.1361
+          ],
+          [
+            -6.2224,
+            15.748,
+            -3.9165
+          ],
+          [
+            -5.946,
+            15.878,
+            -3.6035
+          ],
+          [
+            4.8361,
+            15.878,
+            -4.7663
+          ],
+          [
+            4.5856,
+            16.008,
+            -4.3964
+          ],
+          [
+            -5.6696,
+            16.008,
+            -3.2904
+          ],
+          [
+            -5.3932,
+            16.138,
+            -2.9774
+          ],
+          [
+            4.335,
+            16.138,
+            -4.0265
+          ],
+          [
+            4.0845,
+            16.268,
+            -3.6567
+          ],
+          [
+            -5.1168,
+            16.268,
+            -2.6644
+          ],
+          [
+            -4.8405,
+            16.398,
+            -2.3513
+          ],
+          [
+            3.8339,
+            16.398,
+            -3.2868
+          ],
+          [
+            3.5834,
+            16.528,
+            -2.9169
+          ],
+          [
+            -4.5641,
+            16.528,
+            -2.0383
+          ],
+          [
+            -4.2877,
+            16.658,
+            -1.7252
+          ],
+          [
+            3.3328,
+            16.658,
+            -2.5471
+          ],
+          [
+            3.0823,
+            16.788,
+            -2.1772
+          ],
+          [
+            -4.0113,
+            16.788,
+            -1.4122
+          ],
+          [
+            -3.7349,
+            16.918,
+            -1.0992
+          ],
+          [
+            2.8317,
+            16.918,
+            -1.8073
+          ],
+          [
+            2.5812,
+            17.048,
+            -1.4375
+          ],
+          [
+            -3.4585,
+            17.048,
+            -0.7861
+          ],
+          [
+            -3.1821,
+            17.178,
+            -0.4731
+          ],
+          [
+            2.3306,
+            17.178,
+            -1.0676
+          ],
+          [
+            2.0801,
+            17.308,
+            -0.6977
+          ],
+          [
+            -2.9058,
+            17.308,
+            -0.16
+          ],
+          [
+            -2.6294,
+            17.438,
+            0.153
+          ],
+          [
+            1.8295,
+            17.438,
+            -0.3279
+          ],
+          [
+            1.579,
+            17.568,
+            0.042
+          ],
+          [
+            -2.353,
+            17.568,
+            0.466
+          ],
+          [
+            -2.0766,
+            17.698,
+            0.7791
+          ],
+          [
+            1.3285,
+            17.698,
+            0.4119
+          ],
+          [
+            1.0779,
+            17.828,
+            0.7817
+          ],
+          [
+            -1.8002,
+            17.828,
+            1.0921
+          ],
+          [
+            -1.5238,
+            17.958,
+            1.4052
+          ],
+          [
+            0.8274,
+            17.958,
+            1.1516
+          ],
+          [
+            0.5768,
+            18.088,
+            1.5215
+          ],
+          [
+            -1.2474,
+            18.088,
+            1.7182
+          ],
+          [
+            -0.9711,
+            18.218,
+            2.0312
+          ],
+          [
+            0.3263,
+            18.218,
+            1.8913
+          ],
+          [
+            0.0757,
+            18.348,
+            2.2612
+          ],
+          [
+            -0.6947,
+            18.348,
+            2.3443
+          ],
+          [
+            -0.4183,
+            18.478,
+            2.6573
+          ],
+          [
+            -0.1748,
+            18.478,
+            2.6311
+          ]
+        ],
+        "radius": 0.018,
+        "samples": 1,
+        "sides": 4,
+        "type": "tube"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-courses-east",
+      "label": "Inferred clay tile course lips following source east plane",
+      "look": {
+        "color": "#80523f",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "role": "detail",
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            9.2739,
+            14.968,
+            5.541
+          ],
+          [
+            6.59,
+            14.968,
+            -7.3553
+          ],
+          [
+            6.3394,
+            15.098,
+            -6.9855
+          ],
+          [
+            8.9257,
+            15.098,
+            5.4412
+          ],
+          [
+            8.5774,
+            15.228,
+            5.3415
+          ],
+          [
+            6.0889,
+            15.228,
+            -6.6156
+          ],
+          [
+            5.8383,
+            15.358,
+            -6.2457
+          ],
+          [
+            8.2291,
+            15.358,
+            5.2418
+          ],
+          [
+            7.8808,
+            15.488,
+            5.142
+          ],
+          [
+            5.5878,
+            15.488,
+            -5.8759
+          ],
+          [
+            5.3372,
+            15.618,
+            -5.506
+          ],
+          [
+            7.5325,
+            15.618,
+            5.0423
+          ],
+          [
+            7.1842,
+            15.748,
+            4.9426
+          ],
+          [
+            5.0867,
+            15.748,
+            -5.1361
+          ],
+          [
+            4.8361,
+            15.878,
+            -4.7663
+          ],
+          [
+            6.836,
+            15.878,
+            4.8428
+          ],
+          [
+            6.4877,
+            16.008,
+            4.7431
+          ],
+          [
+            4.5856,
+            16.008,
+            -4.3964
+          ],
+          [
+            4.335,
+            16.138,
+            -4.0265
+          ],
+          [
+            6.1394,
+            16.138,
+            4.6433
+          ],
+          [
+            5.7911,
+            16.268,
+            4.5436
+          ],
+          [
+            4.0845,
+            16.268,
+            -3.6567
+          ],
+          [
+            3.8339,
+            16.398,
+            -3.2868
+          ],
+          [
+            5.4428,
+            16.398,
+            4.4439
+          ],
+          [
+            5.0945,
+            16.528,
+            4.3441
+          ],
+          [
+            3.5834,
+            16.528,
+            -2.9169
+          ],
+          [
+            3.3328,
+            16.658,
+            -2.5471
+          ],
+          [
+            4.7463,
+            16.658,
+            4.2444
+          ],
+          [
+            4.398,
+            16.788,
+            4.1446
+          ],
+          [
+            3.0823,
+            16.788,
+            -2.1772
+          ],
+          [
+            2.8317,
+            16.918,
+            -1.8073
+          ],
+          [
+            4.0497,
+            16.918,
+            4.0449
+          ],
+          [
+            3.7014,
+            17.048,
+            3.9452
+          ],
+          [
+            2.5812,
+            17.048,
+            -1.4375
+          ],
+          [
+            2.3306,
+            17.178,
+            -1.0676
+          ],
+          [
+            3.3531,
+            17.178,
+            3.8454
+          ],
+          [
+            3.0049,
+            17.308,
+            3.7457
+          ],
+          [
+            2.0801,
+            17.308,
+            -0.6977
+          ],
+          [
+            1.8295,
+            17.438,
+            -0.3279
+          ],
+          [
+            2.6566,
+            17.438,
+            3.6459
+          ],
+          [
+            2.3083,
+            17.568,
+            3.5462
+          ],
+          [
+            1.579,
+            17.568,
+            0.042
+          ],
+          [
+            1.3285,
+            17.698,
+            0.4119
+          ],
+          [
+            1.96,
+            17.698,
+            3.4465
+          ],
+          [
+            1.6117,
+            17.828,
+            3.3467
+          ],
+          [
+            1.0779,
+            17.828,
+            0.7817
+          ],
+          [
+            0.8274,
+            17.958,
+            1.1516
+          ],
+          [
+            1.2634,
+            17.958,
+            3.247
+          ],
+          [
+            0.9152,
+            18.088,
+            3.1472
+          ],
+          [
+            0.5768,
+            18.088,
+            1.5215
+          ],
+          [
+            0.3263,
+            18.218,
+            1.8913
+          ],
+          [
+            0.5669,
+            18.218,
+            3.0475
+          ],
+          [
+            0.2186,
+            18.348,
+            2.9478
+          ],
+          [
+            0.0757,
+            18.348,
+            2.2612
+          ],
+          [
+            -0.1748,
+            18.478,
+            2.6311
+          ],
+          [
+            -0.1297,
+            18.478,
+            2.848
+          ]
+        ],
+        "radius": 0.018,
+        "samples": 1,
+        "sides": 4,
+        "type": "tube"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-courses-west",
+      "label": "Inferred tile lips on source west triangle",
+      "look": {
+        "color": "#80523f",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "role": "detail",
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            -7.5122,
+            15.228,
+            -5.1396
+          ],
+          [
+            -7.3279,
+            15.228,
+            -5.1687
+          ],
+          [
+            -7.0516,
+            15.358,
+            -4.8556
+          ],
+          [
+            -7.488,
+            15.358,
+            -4.7867
+          ],
+          [
+            -7.4639,
+            15.488,
+            -4.4338
+          ],
+          [
+            -6.7752,
+            15.488,
+            -4.5426
+          ],
+          [
+            -6.4988,
+            15.618,
+            -4.2296
+          ],
+          [
+            -7.4397,
+            15.618,
+            -4.0809
+          ],
+          [
+            -7.4156,
+            15.748,
+            -3.7281
+          ],
+          [
+            -6.2224,
+            15.748,
+            -3.9165
+          ],
+          [
+            -5.946,
+            15.878,
+            -3.6035
+          ],
+          [
+            -7.3914,
+            15.878,
+            -3.3752
+          ],
+          [
+            -7.3673,
+            16.008,
+            -3.0223
+          ],
+          [
+            -5.6696,
+            16.008,
+            -3.2904
+          ],
+          [
+            -5.3932,
+            16.138,
+            -2.9774
+          ],
+          [
+            -7.3431,
+            16.138,
+            -2.6694
+          ],
+          [
+            -7.319,
+            16.268,
+            -2.3165
+          ],
+          [
+            -5.1168,
+            16.268,
+            -2.6644
+          ],
+          [
+            -4.8405,
+            16.398,
+            -2.3513
+          ],
+          [
+            -7.2948,
+            16.398,
+            -1.9636
+          ],
+          [
+            -7.2707,
+            16.528,
+            -1.6108
+          ],
+          [
+            -4.5641,
+            16.528,
+            -2.0383
+          ],
+          [
+            -4.2877,
+            16.658,
+            -1.7252
+          ],
+          [
+            -7.2465,
+            16.658,
+            -1.2579
+          ],
+          [
+            -7.2224,
+            16.788,
+            -0.905
+          ],
+          [
+            -4.0113,
+            16.788,
+            -1.4122
+          ],
+          [
+            -3.7349,
+            16.918,
+            -1.0992
+          ],
+          [
+            -7.1982,
+            16.918,
+            -0.5521
+          ],
+          [
+            -7.1741,
+            17.048,
+            -0.1992
+          ],
+          [
+            -3.4585,
+            17.048,
+            -0.7861
+          ],
+          [
+            -3.1821,
+            17.178,
+            -0.4731
+          ],
+          [
+            -7.1499,
+            17.178,
+            0.1536
+          ],
+          [
+            -7.1258,
+            17.308,
+            0.5065
+          ],
+          [
+            -2.9058,
+            17.308,
+            -0.16
+          ],
+          [
+            -2.6294,
+            17.438,
+            0.153
+          ],
+          [
+            -7.1017,
+            17.438,
+            0.8594
+          ],
+          [
+            -7.0775,
+            17.568,
+            1.2123
+          ],
+          [
+            -2.353,
+            17.568,
+            0.466
+          ],
+          [
+            -2.0766,
+            17.698,
+            0.7791
+          ],
+          [
+            -7.0534,
+            17.698,
+            1.5652
+          ],
+          [
+            -7.0292,
+            17.828,
+            1.9181
+          ],
+          [
+            -1.8002,
+            17.828,
+            1.0921
+          ],
+          [
+            -1.5238,
+            17.958,
+            1.4052
+          ],
+          [
+            -7.0051,
+            17.958,
+            2.2709
+          ],
+          [
+            -6.9809,
+            18.088,
+            2.6238
+          ],
+          [
+            -1.2474,
+            18.088,
+            1.7182
+          ],
+          [
+            -0.9711,
+            18.218,
+            2.0312
+          ],
+          [
+            -6.9568,
+            18.218,
+            2.9767
+          ],
+          [
+            -6.9326,
+            18.348,
+            3.3296
+          ],
+          [
+            -0.6947,
+            18.348,
+            2.3443
+          ],
+          [
+            -0.4183,
+            18.478,
+            2.6573
+          ],
+          [
+            -6.9085,
+            18.478,
+            3.6825
+          ]
+        ],
+        "radius": 0.018,
+        "samples": 1,
+        "sides": 4,
+        "type": "tube"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-courses-south",
+      "label": "Inferred tile lips on source southeast triangle",
+      "look": {
+        "color": "#80523f",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "role": "detail",
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            9.2739,
+            14.968,
+            5.541
+          ],
+          [
+            9.2947,
+            14.968,
+            5.6869
+          ],
+          [
+            8.968,
+            15.098,
+            5.7391
+          ],
+          [
+            8.9257,
+            15.098,
+            5.4412
+          ],
+          [
+            8.5774,
+            15.228,
+            5.3415
+          ],
+          [
+            8.6414,
+            15.228,
+            5.7912
+          ],
+          [
+            8.3147,
+            15.358,
+            5.8433
+          ],
+          [
+            8.2291,
+            15.358,
+            5.2418
+          ],
+          [
+            7.8808,
+            15.488,
+            5.142
+          ],
+          [
+            7.988,
+            15.488,
+            5.8955
+          ],
+          [
+            7.6614,
+            15.618,
+            5.9476
+          ],
+          [
+            7.5325,
+            15.618,
+            5.0423
+          ],
+          [
+            7.1842,
+            15.748,
+            4.9426
+          ],
+          [
+            7.3347,
+            15.748,
+            5.9997
+          ],
+          [
+            7.008,
+            15.878,
+            6.0519
+          ],
+          [
+            6.836,
+            15.878,
+            4.8428
+          ],
+          [
+            6.4877,
+            16.008,
+            4.7431
+          ],
+          [
+            6.6814,
+            16.008,
+            6.104
+          ],
+          [
+            6.3547,
+            16.138,
+            6.1561
+          ],
+          [
+            6.1394,
+            16.138,
+            4.6433
+          ],
+          [
+            5.7911,
+            16.268,
+            4.5436
+          ],
+          [
+            6.028,
+            16.268,
+            6.2082
+          ],
+          [
+            5.7014,
+            16.398,
+            6.2604
+          ],
+          [
+            5.4428,
+            16.398,
+            4.4439
+          ],
+          [
+            5.0945,
+            16.528,
+            4.3441
+          ],
+          [
+            5.3747,
+            16.528,
+            6.3125
+          ],
+          [
+            5.0481,
+            16.658,
+            6.3646
+          ],
+          [
+            4.7463,
+            16.658,
+            4.2444
+          ],
+          [
+            4.398,
+            16.788,
+            4.1446
+          ],
+          [
+            4.7214,
+            16.788,
+            6.4168
+          ],
+          [
+            4.3947,
+            16.918,
+            6.4689
+          ],
+          [
+            4.0497,
+            16.918,
+            4.0449
+          ],
+          [
+            3.7014,
+            17.048,
+            3.9452
+          ],
+          [
+            4.0681,
+            17.048,
+            6.521
+          ],
+          [
+            3.7414,
+            17.178,
+            6.5731
+          ],
+          [
+            3.3531,
+            17.178,
+            3.8454
+          ],
+          [
+            3.0049,
+            17.308,
+            3.7457
+          ],
+          [
+            3.4147,
+            17.308,
+            6.6253
+          ],
+          [
+            3.0881,
+            17.438,
+            6.6774
+          ],
+          [
+            2.6566,
+            17.438,
+            3.6459
+          ],
+          [
+            2.3083,
+            17.568,
+            3.5462
+          ],
+          [
+            2.7614,
+            17.568,
+            6.7295
+          ],
+          [
+            2.4347,
+            17.698,
+            6.7817
+          ],
+          [
+            1.96,
+            17.698,
+            3.4465
+          ],
+          [
+            1.6117,
+            17.828,
+            3.3467
+          ],
+          [
+            2.1081,
+            17.828,
+            6.8338
+          ],
+          [
+            1.7814,
+            17.958,
+            6.8859
+          ],
+          [
+            1.2634,
+            17.958,
+            3.247
+          ],
+          [
+            0.9152,
+            18.088,
+            3.1472
+          ],
+          [
+            1.4547,
+            18.088,
+            6.9381
+          ],
+          [
+            1.1281,
+            18.218,
+            6.9902
+          ],
+          [
+            0.5669,
+            18.218,
+            3.0475
+          ],
+          [
+            0.2186,
+            18.348,
+            2.9478
+          ],
+          [
+            0.8014,
+            18.348,
+            7.0423
+          ],
+          [
+            0.4747,
+            18.478,
+            7.0944
+          ],
+          [
+            -0.1297,
+            18.478,
+            2.848
+          ]
+        ],
+        "radius": 0.018,
+        "samples": 1,
+        "sides": 4,
+        "type": "tube"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        3.1,
+        7.68,
+        6.77
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-south-east-plaster-seam",
+      "label": "Inferred southeast vertical plaster joint",
+      "look": {
+        "color": "#aea18c",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        9.06689,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.13,
+          13.84,
+          0.16
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -3.7,
+        9.53,
+        7.7
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-south-west-plaster-seam",
+      "label": "Inferred southwest vertical plaster joint",
+      "look": {
+        "color": "#aea18c",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.13,
+          17.54,
+          0.16
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -7.15,
+        0.68,
+        1.476
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-west-base-ledge",
+      "label": "Inferred west base weathering ledge",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          15.4,
+          0.16,
+          0.26
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        4.98,
+        0.68,
+        6.467
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-south-east-base-ledge",
+      "label": "Inferred southeast base weathering ledge",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        9.06689,
+        0
+      ],
+      "shape": {
+        "size": [
+          9.45,
+          0.16,
+          0.26
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        -2.533,
+        0.68,
+        7.546
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-south-west-base-ledge",
+      "label": "Inferred southwest base weathering ledge",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          5.83,
+          0.16,
+          0.26
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        -5.905,
+        0.68,
+        8.517
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-short-return-base-ledge",
+      "label": "Inferred short-return joined base ledge",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -130.237635,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.8,
+          0.16,
+          0.26
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        -5.974,
+        18.5,
+        8.459
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-short-return-coping",
+      "label": "Inferred high chamfer metal coping connection",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -130.237635,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.86,
+          0.14,
+          0.3
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        -2.52,
+        18.37,
+        7.6
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-coping-drop-south",
+      "label": "Inferred southwest coping weathering drip",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          5.84,
+          0.2,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        -6.86,
+        18.37,
+        6.49
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-coping-drop-west",
+      "label": "Inferred west coping weathering drip",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          5.3,
+          0.2,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-hip-cap-north-east",
+      "label": "Inferred hip cap following source junction",
+      "look": {
+        "color": "#80523f",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "structure",
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            6.830755,
+            14.86,
+            -7.710811
+          ],
+          [
+            -0.290589,
+            18.55506,
+            2.801951
+          ]
+        ],
+        "radius": 0.085,
+        "samples": 2,
+        "sides": 6,
+        "type": "tube"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-hip-cap-south-east",
+      "label": "Inferred southeast hip cap",
+      "look": {
+        "color": "#80523f",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "structure",
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            9.608658,
+            14.86,
+            5.636842
+          ],
+          [
+            -0.290589,
+            18.55506,
+            2.801951
+          ]
+        ],
+        "radius": 0.085,
+        "samples": 2,
+        "sides": 6,
+        "type": "tube"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-flat-standing-seams",
+      "label": "Inferred metal standing seams on high flat return",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "role": "detail",
+      "rotate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            -6,
+            18.535,
+            3.70376
+          ],
+          [
+            -6,
+            18.535,
+            8.48966
+          ],
+          [
+            -5.2,
+            18.535,
+            7.76907
+          ],
+          [
+            -5.2,
+            18.535,
+            3.5774
+          ],
+          [
+            -4.4,
+            18.535,
+            3.45104
+          ],
+          [
+            -4.4,
+            18.535,
+            7.67486
+          ],
+          [
+            -3.6,
+            18.535,
+            7.58064
+          ],
+          [
+            -3.6,
+            18.535,
+            3.32468
+          ],
+          [
+            -2.8,
+            18.535,
+            3.19832
+          ],
+          [
+            -2.8,
+            18.535,
+            7.48642
+          ],
+          [
+            -2,
+            18.535,
+            7.39221
+          ],
+          [
+            -2,
+            18.535,
+            3.07196
+          ],
+          [
+            -1.2,
+            18.535,
+            2.94559
+          ],
+          [
+            -1.2,
+            18.535,
+            7.29799
+          ],
+          [
+            -0.4,
+            18.535,
+            7.20377
+          ],
+          [
+            -0.4,
+            18.535,
+            2.81923
+          ]
+        ],
+        "radius": 0.02,
+        "samples": 1,
+        "sides": 4,
+        "type": "tube"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        -3.1,
+        18.268,
+        2.5
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-chimney-flashing-apron",
+      "label": "Inferred chimney apron, not measured repair state",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "structure",
+      "rotate": [
+        -69.747228,
+        -8.975818,
+        180.0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.05,
+        "profile": [
+          [
+            -0.6,
+            -0.6
+          ],
+          [
+            0.6,
+            -0.6
+          ],
+          [
+            0.6,
+            0.6
+          ],
+          [
+            -0.6,
+            0.6
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        -3.1,
+        18.4,
+        2.5
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-chimney-flashing-collar",
+      "label": "Inferred chimney upstand collar",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "structure",
+      "shape": {
+        "size": [
+          0.9,
+          0.32,
+          0.97
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        -5.678,
+        4.36,
+        -6.68
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-sill-apron-f1",
+      "label": "Inferred north first-floor sill underside return",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.47,
+          0.18,
+          0.3
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        -5.678,
+        7.79,
+        -6.68
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-sill-apron-f2",
+      "label": "Inferred north second-floor sill underside return",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.47,
+          0.18,
+          0.3
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        -5.678,
+        11.22,
+        -6.68
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-sill-apron-f3",
+      "label": "Inferred north third-floor sill underside return",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.37,
+          0.18,
+          0.3
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        7.63,
+        4.36,
+        -5.281
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-sill-apron-f1",
+      "label": "Inferred east first-floor sill underside return",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.47,
+          0.18,
+          0.3
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        7.63,
+        7.79,
+        -5.281
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-sill-apron-f2",
+      "label": "Inferred east second-floor sill underside return",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.47,
+          0.18,
+          0.3
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        7.63,
+        11.22,
+        -5.281
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-sill-apron-f3",
+      "label": "Inferred east third-floor sill underside return",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.37,
+          0.18,
+          0.3
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        -4.998,
+        5.65,
+        -6.72
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-outer-jamb-left",
+      "label": "Inferred returned outer stone jamb, first floor",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.13,
+          2.38,
+          0.13
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        -6.35,
+        5.65,
+        -6.577
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-outer-jamb-right",
+      "label": "Inferred returned outer stone jamb, first floor",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.13,
+          2.38,
+          0.13
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        7.742,
+        5.65,
+        -4.609
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-outer-jamb-left",
+      "label": "Inferred east returned outer stone jamb, first floor",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.13,
+          2.38,
+          0.13
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        7.465,
+        5.65,
+        -5.941
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-outer-jamb-right",
+      "label": "Inferred east returned outer stone jamb, first floor",
+      "look": {
+        "color": "#ddd3bd",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.13,
+          2.38,
+          0.13
+        ],
+        "type": "box"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        -0.405,
+        0.68,
+        -7.22
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-door-threshold",
+      "label": "Inferred north entrance stone threshold",
+      "look": {
+        "color": "#918575",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.6,
+          0.19,
+          0.42
+        ],
+        "type": "box"
+      },
+      "stage": 4
+    },
+    {
+      "at": [
+        8.185,
+        0.68,
+        -2.485
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-door-threshold",
+      "label": "Inferred east entrance stone threshold",
+      "look": {
+        "color": "#918575",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.6,
+          0.19,
+          0.42
+        ],
+        "type": "box"
+      },
+      "stage": 4
+    },
+    {
+      "at": [
+        -0.409,
+        1.71,
+        -7.25
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-door-meeting-stile",
+      "label": "Inferred north door central meeting stile",
+      "look": {
+        "color": "#756044",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          1.9,
+          0.1
+        ],
+        "type": "box"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        8.23,
+        1.71,
+        -2.495
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-door-meeting-stile",
+      "label": "Inferred east door central meeting stile",
+      "look": {
+        "color": "#756044",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          1.9,
+          0.1
+        ],
+        "type": "box"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        -0.16,
+        1.68,
+        -7.29
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-door-handle",
+      "label": "Inferred modest metal north entrance pull",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.08,
+          0.32,
+          0.12
+        ],
+        "type": "box"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        8.27,
+        1.68,
+        -2.25
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-door-handle",
+      "label": "Inferred modest metal east entrance pull",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.08,
+          0.32,
+          0.12
+        ],
+        "type": "box"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        0.2,
+        1.1,
+        -7.28
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-door-hinges",
+      "label": "Inferred north door iron hinges",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            0,
+            0.6,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.14,
+          0.12
+        ],
+        "type": "box"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        8.35,
+        1.1,
+        -1.88
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-door-hinges",
+      "label": "Inferred east door iron hinges",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            0,
+            0.6,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.14,
+          0.12
+        ],
+        "type": "box"
+      },
+      "stage": 6
+    },
+    {
+      "at": [
+        -7.43,
+        2.24,
+        -3.63
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-west-ground",
+      "label": "Inferred west lower lime-plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            0.3331,
+            0,
+            4.8686
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.78,
+          2.9,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -7.43,
+        5.55,
+        -3.63
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-west-f1",
+      "label": "Inferred west middle lime-plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            0.3331,
+            0,
+            4.8686
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.78,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -7.43,
+        8.9,
+        -3.63
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-west-f2",
+      "label": "Inferred west upper lime-plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            0.3331,
+            0,
+            4.8686
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.78,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -7.43,
+        12.25,
+        -3.63
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-west-f3",
+      "label": "Inferred west top lime-plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            0.3331,
+            0,
+            4.8686
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.78,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        7.19,
+        2.24,
+        6.08
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southeast-ground",
+      "label": "Inferred southeast lower lime-plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -4.44377,
+            0,
+            0.70914
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        9.06689,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.35,
+          2.9,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        7.19,
+        5.55,
+        6.08
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southeast-f1",
+      "label": "Inferred southeast middle lime-plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -4.44377,
+            0,
+            0.70914
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        9.06689,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.35,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        7.19,
+        8.9,
+        6.08
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southeast-f2",
+      "label": "Inferred southeast upper lime-plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -4.44377,
+            0,
+            0.70914
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        9.06689,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.35,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        7.19,
+        12.25,
+        6.08
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southeast-f3",
+      "label": "Inferred southeast top lime-plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -4.44377,
+            0,
+            0.70914
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        9.06689,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.35,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -1.23,
+        2.24,
+        7.35
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southwest-ground",
+      "label": "Inferred southwest lower plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -2.631811,
+            0,
+            0.309951
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          2.53,
+          2.9,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -1.23,
+        5.55,
+        7.35
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southwest-f1",
+      "label": "Inferred southwest middle plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -2.631811,
+            0,
+            0.309951
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          2.53,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -1.23,
+        8.9,
+        7.35
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southwest-f2",
+      "label": "Inferred southwest upper plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -2.631811,
+            0,
+            0.309951
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          2.53,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -1.23,
+        12.25,
+        7.35
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southwest-f3",
+      "label": "Inferred southwest top plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -2.631811,
+            0,
+            0.309951
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          2.53,
+          3.08,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -1.23,
+        16.27,
+        7.35
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-southwest-high",
+      "label": "Inferred high southwest plaster field below coping",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -2.631811,
+            0,
+            0.309951
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          2.53,
+          3.1,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -5.925,
+        2.24,
+        8.5
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-short-return",
+      "label": "Inferred short-return connected plaster construction fields",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            0,
+            3.35,
+            0
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -130.237635,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.5,
+          2.9,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -7.54,
+        0.19,
+        -5.51
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-stone-west-lower",
+      "label": "Inferred west individually jointed base stones",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 18,
+        "step": {
+          "at": [
+            0.05631,
+            0,
+            0.82308
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.79,
+          0.26,
+          0.22
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        -7.52,
+        0.49,
+        -5.28
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-stone-west-upper",
+      "label": "Inferred west staggered upper base course",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 18,
+        "step": {
+          "at": [
+            0.05631,
+            0,
+            0.82308
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.79,
+          0.26,
+          0.22
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        9.12,
+        0.19,
+        5.83
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-stone-southeast-lower",
+      "label": "Inferred southeast individually jointed base stones",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 11,
+        "step": {
+          "at": [
+            -0.81469,
+            0,
+            0.13001
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        9.06689,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.79,
+          0.26,
+          0.22
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        8.92,
+        0.49,
+        5.86
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-stone-southeast-upper",
+      "label": "Inferred southeast staggered upper base course",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 11,
+        "step": {
+          "at": [
+            -0.81469,
+            0,
+            0.13001
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        9.06689,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.79,
+          0.26,
+          0.22
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        -0.4,
+        0.19,
+        7.3
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-stone-southwest-lower",
+      "label": "Inferred southwest individually jointed base stones",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.81934,
+            0,
+            0.09649
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.79,
+          0.26,
+          0.22
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        -0.6,
+        0.49,
+        7.325
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-stone-southwest-upper",
+      "label": "Inferred southwest staggered upper base course",
+      "look": {
+        "color": "#928778",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.81934,
+            0,
+            0.09649
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.79,
+          0.26,
+          0.22
+        ],
+        "type": "box"
+      },
+      "stage": 1
+    },
+    {
+      "at": [
+        -3.593957,
+        18.45,
+        3.323724
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-folded-north-bed",
+      "label": "Inferred high-flat north folded weathering bed",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        8.975818,
+        0
+      ],
+      "shape": {
+        "size": [
+          6.72,
+          0.16,
+          0.35
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        -3.593957,
+        18.56,
+        3.323724
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-folded-north-cap",
+      "label": "Inferred high-flat north shallow folded cap",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        8.975818,
+        0
+      ],
+      "shape": {
+        "size": [
+          6.76,
+          0.08,
+          0.43
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        0.01661,
+        18.45,
+        4.960241
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-folded-east-bed",
+      "label": "Inferred high-flat east folded weathering bed",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -81.899236,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.39,
+          0.16,
+          0.35
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        0.01661,
+        18.56,
+        4.960241
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-folded-east-cap",
+      "label": "Inferred high-flat east shallow folded cap",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -81.899236,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.43,
+          0.08,
+          0.43
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        -5.664,
+        5.65,
+        -6.55
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-inner-rebate-f1",
+      "label": "Inferred north first-floor returned timber sash frame",
+      "look": {
+        "color": "#ded8c7",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.1,
+        "profile": [
+          [
+            -0.65,
+            -1.03
+          ],
+          [
+            -0.55,
+            -1.03
+          ],
+          [
+            -0.55,
+            0.93
+          ],
+          [
+            0.55,
+            0.93
+          ],
+          [
+            0.55,
+            -1.03
+          ],
+          [
+            0.65,
+            -1.03
+          ],
+          [
+            0.65,
+            1.03
+          ],
+          [
+            -0.65,
+            1.03
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        -5.664,
+        9,
+        -6.55
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-inner-rebate-f2",
+      "label": "Inferred north second-floor returned timber sash frame",
+      "look": {
+        "color": "#ded8c7",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.1,
+        "profile": [
+          [
+            -0.65,
+            -0.94
+          ],
+          [
+            -0.55,
+            -0.94
+          ],
+          [
+            -0.55,
+            0.84
+          ],
+          [
+            0.55,
+            0.84
+          ],
+          [
+            0.55,
+            -0.94
+          ],
+          [
+            0.65,
+            -0.94
+          ],
+          [
+            0.65,
+            0.94
+          ],
+          [
+            -0.65,
+            0.94
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        -5.664,
+        12.3,
+        -6.55
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-north-inner-rebate-f3",
+      "label": "Inferred north third-floor returned timber sash frame",
+      "look": {
+        "color": "#ded8c7",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            2.635271,
+            0,
+            -0.27901
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.95632,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.1,
+        "profile": [
+          [
+            -0.6,
+            -0.82
+          ],
+          [
+            -0.5,
+            -0.82
+          ],
+          [
+            -0.5,
+            0.72
+          ],
+          [
+            0.5,
+            0.72
+          ],
+          [
+            0.5,
+            -0.82
+          ],
+          [
+            0.6,
+            -0.82
+          ],
+          [
+            0.6,
+            0.82
+          ],
+          [
+            -0.6,
+            0.82
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        7.505,
+        5.65,
+        -5.255
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-inner-rebate-f1",
+      "label": "Inferred east first-floor returned timber sash frame",
+      "look": {
+        "color": "#ded8c7",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.1,
+        "profile": [
+          [
+            -0.65,
+            -1.03
+          ],
+          [
+            -0.55,
+            -1.03
+          ],
+          [
+            -0.55,
+            0.93
+          ],
+          [
+            0.55,
+            0.93
+          ],
+          [
+            0.55,
+            -1.03
+          ],
+          [
+            0.65,
+            -1.03
+          ],
+          [
+            0.65,
+            1.03
+          ],
+          [
+            -0.65,
+            1.03
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        7.505,
+        9,
+        -5.255
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-inner-rebate-f2",
+      "label": "Inferred east second-floor returned timber sash frame",
+      "look": {
+        "color": "#ded8c7",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.1,
+        "profile": [
+          [
+            -0.65,
+            -0.94
+          ],
+          [
+            -0.55,
+            -0.94
+          ],
+          [
+            -0.55,
+            0.84
+          ],
+          [
+            0.55,
+            0.84
+          ],
+          [
+            0.55,
+            -0.94
+          ],
+          [
+            0.65,
+            -0.94
+          ],
+          [
+            0.65,
+            0.94
+          ],
+          [
+            -0.65,
+            0.94
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        7.505,
+        12.3,
+        -5.255
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "opening-east-inner-rebate-f3",
+      "label": "Inferred east third-floor returned timber sash frame",
+      "look": {
+        "color": "#ded8c7",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            0.580697,
+            0,
+            2.790213
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        101.75653,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.1,
+        "profile": [
+          [
+            -0.6,
+            -0.82
+          ],
+          [
+            -0.5,
+            -0.82
+          ],
+          [
+            -0.5,
+            0.72
+          ],
+          [
+            0.5,
+            0.72
+          ],
+          [
+            0.5,
+            -0.82
+          ],
+          [
+            0.6,
+            -0.82
+          ],
+          [
+            0.6,
+            0.82
+          ],
+          [
+            -0.6,
+            0.82
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 5
+    },
+    {
+      "at": [
+        -6.787,
+        16.2,
+        6.489
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-west-high",
+      "label": "Inferred continuous high-west plaster construction field",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          4.98,
+          4.1,
+          0.08
+        ],
+        "type": "box"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -7.56,
+        11.45,
+        -4.6
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-repair-west-upper",
+      "label": "Inferred shallow upper-west plaster repair return",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.04,
+        "profile": [
+          [
+            -0.7,
+            -0.55
+          ],
+          [
+            0.75,
+            -0.55
+          ],
+          [
+            0.75,
+            0.25
+          ],
+          [
+            0.45,
+            0.25
+          ],
+          [
+            0.45,
+            0.6
+          ],
+          [
+            -0.7,
+            0.6
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -6.96,
+        16.8,
+        5.0
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-repair-west-high",
+      "label": "Inferred shallow high-west repair edge return",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.04,
+        "profile": [
+          [
+            -0.7,
+            -0.5
+          ],
+          [
+            0.8,
+            -0.5
+          ],
+          [
+            0.8,
+            0.2
+          ],
+          [
+            0.5,
+            0.2
+          ],
+          [
+            0.5,
+            0.65
+          ],
+          [
+            -0.7,
+            0.65
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        4.0,
+        12.2,
+        6.64
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-repair-south-east",
+      "label": "Inferred shallow southeast upper plaster repair return",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        189.06689,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.04,
+        "profile": [
+          [
+            -0.8,
+            -0.45
+          ],
+          [
+            0.65,
+            -0.45
+          ],
+          [
+            0.65,
+            0.2
+          ],
+          [
+            0.4,
+            0.2
+          ],
+          [
+            0.4,
+            0.6
+          ],
+          [
+            -0.8,
+            0.6
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -2.5,
+        16.1,
+        7.53
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-repair-south-west",
+      "label": "Inferred shallow southwest upper plaster repair return",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        186.716834,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.04,
+        "profile": [
+          [
+            -0.7,
+            -0.5
+          ],
+          [
+            0.7,
+            -0.5
+          ],
+          [
+            0.7,
+            0.25
+          ],
+          [
+            0.4,
+            0.25
+          ],
+          [
+            0.4,
+            0.6
+          ],
+          [
+            -0.7,
+            0.6
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -5.86,
+        11.8,
+        8.544
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "rear-field-repair-short-return",
+      "label": "Inferred shallow short-return upper plaster repair",
+      "look": {
+        "color": "#c0b49c",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -130.237635,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.04,
+        "profile": [
+          [
+            -0.45,
+            -0.45
+          ],
+          [
+            0.5,
+            -0.45
+          ],
+          [
+            0.5,
+            0.2
+          ],
+          [
+            0.2,
+            0.2
+          ],
+          [
+            0.2,
+            0.5
+          ],
+          [
+            -0.45,
+            0.5
+          ]
+        ],
+        "type": "extrude"
+      },
+      "stage": 2
+    },
+    {
+      "at": [
+        -2.54,
+        18.59,
+        7.46
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-folded-south-cap",
+      "label": "Inferred shallow south coping cap with drip projection",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        6.716834,
+        0
+      ],
+      "shape": {
+        "size": [
+          5.86,
+          0.08,
+          0.43
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        -6.717,
+        18.59,
+        6.484
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-folded-west-cap",
+      "label": "Inferred shallow west coping cap with drip projection",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        93.913737,
+        0
+      ],
+      "shape": {
+        "size": [
+          5.34,
+          0.08,
+          0.43
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    },
+    {
+      "at": [
+        -5.974,
+        18.59,
+        8.459
+      ],
+      "basis": [
+        "classicist-reconstruction"
+      ],
+      "certainty": "inferred",
+      "id": "roof-folded-short-return-cap",
+      "label": "Inferred shallow short-return joined coping cap",
+      "look": {
+        "color": "#66625a",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -130.237635,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.89,
+          0.08,
+          0.43
+        ],
+        "type": "box"
+      },
+      "stage": 3
+    }
+  ],
+  "articulations": [],
+  "assets": [],
+  "labels": [],
+  "anchors": {
+    "base": {
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ]
+    },
+    "front": {
+      "face": "front",
+      "part": "north-door-leaf"
+    },
+    "grip": {
+      "point": [
+        -0.290589,
+        18.52006,
+        2.801951
+      ]
+    },
+    "spine": {
+      "face": "front",
+      "part": "east-door-leaf"
+    }
+  },
+  "annotations": [],
+  "presentation": {
+    "framing": {
+      "yaw": 143,
+      "pitch": 18,
+      "fit": 1.08
+    },
+    "views": [
+      {
+        "id": "street-kafka-north",
+        "label": "Kafka-square north street facade",
+        "yaw": -173.95632,
+        "pitch": 5,
+        "distance": 1.05
+      },
+      {
+        "id": "street-mikulasska-east",
+        "label": "Mikulášská east street facade",
+        "yaw": 101.75653,
+        "pitch": 5,
+        "distance": 1.05
+      },
+      {
+        "id": "party-west",
+        "label": "West shared-wall construction, inferred",
+        "yaw": -86.08626,
+        "pitch": 10,
+        "distance": 1.08
+      },
+      {
+        "id": "rear-south",
+        "label": "South rear and high return, inferred",
+        "yaw": 8,
+        "pitch": 10,
+        "distance": 1.08
+      },
+      {
+        "id": "southwest-chamfer",
+        "label": "Southwest source notch and short return",
+        "yaw": -130,
+        "pitch": 12,
+        "distance": 1.08
+      },
+      {
+        "id": "roof-high",
+        "label": "All six municipal roof plates",
+        "yaw": 30,
+        "pitch": 68,
+        "distance": 1.08
+      },
+      {
+        "id": "north-window-close",
+        "label": "North window construction close",
+        "target": "north-window-reveal-f1",
+        "yaw": -168,
+        "pitch": 8,
+        "distance": 1.45
+      },
+      {
+        "distance": 1.8,
+        "id": "kafka-door-close",
+        "label": "Kafka-square entrance joinery",
+        "pitch": 4,
+        "target": "north-door-leaf",
+        "yaw": -168
+      },
+      {
+        "distance": 1.8,
+        "id": "mikulasska-door-close",
+        "label": "Mikulášská entrance joinery",
+        "pitch": 4,
+        "target": "east-door-leaf",
+        "yaw": 110
+      },
+      {
+        "distance": 1.8,
+        "id": "rear-wall-close",
+        "label": "West inferred plaster and base joins",
+        "pitch": 5,
+        "target": "rear-field-west-ground",
+        "yaw": -86
+      },
+      {
+        "distance": 4.5,
+        "id": "chimney-roof-close",
+        "label": "Inferred chimney flashing construction",
+        "pitch": 30,
+        "target": "chimney-stack",
+        "yaw": -40
+      },
+      {
+        "distance": 1.45,
+        "id": "flat-return-close",
+        "label": "High flat return and weathering joints",
+        "pitch": 32,
+        "target": "roof-96928",
+        "yaw": -40
+      }
+    ],
+    "atmosphere": {
+      "haze": 0.15,
+      "grid": false,
+      "scanlines": false,
+      "projector": false,
+      "motes": 0
+    },
+    "certainty_style": "subtle",
+    "background": "deep",
+    "float": 0
+  },
+  "animation": {
+    "assembly": {
+      "style": "build",
+      "seconds": 16,
+      "interference": false
+    },
+    "idle": {
+      "life": "off",
+      "events": []
+    },
+    "camera": {
+      "drift": 0,
+      "breathe": 0
+    },
+    "reduced_motion": "still"
+  },
+  "authoring": {
+    "tier": "masterpiece",
+    "research": "done",
+    "sources": [
+      "ipr",
+      "terrain",
+      "npu",
+      "photo01",
+      "photo02",
+      "photo03",
+      "photo06",
+      "photo08"
+    ],
+    "approach": {
+      "mode": "researched",
+      "place": "Prague Old Town Square",
+      "date": "2023-12-09"
+    },
+    "identity": [
+      {
+        "feature": "Nonrectangular corner house with north/east classicist fronts, inferred detail",
+        "parts": [
+          "mass-footprint-01",
+          "north-cornice-crown",
+          "east-cornice-crown",
+          "north-door-leaf",
+          "east-door-leaf"
+        ]
+      },
+      {
+        "feature": "Six source roof planes and high southwest return, no courtyard in source topology",
+        "parts": [
+          "roof-43450",
+          "roof-43451",
+          "roof-43452",
+          "roof-43453",
+          "roof-43454",
+          "roof-96928",
+          "mass-upper-96928"
+        ]
+      }
+    ],
+    "review_rounds": 0,
+    "outcome": "unreviewed",
+    "next": [
+      "Native full masterpiece review; verify roof/outline coordinates and all-side material captures; inferred rear surfaces require independent scrutiny."
+    ],
+    "critic": {
+      "scene_sha256": "f63f4e82d6bf1794d8c9d8a81c25165118c5621d5cc7351feef6582bd8f34e23",
+      "verdict": "improve",
+      "scores": {
+        "silhouette": 3,
+        "proportions": 3,
+        "identity": 2,
+        "depth": 2,
+        "composition": 3,
+        "assembly": 3,
+        "motion": 3,
+        "density": 1,
+        "honesty": 3
+      },
+      "round": 4,
+      "defects": 3
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "result": "baseline",
+        "minutes": 2.8,
+        "changes": [
+          "draft"
+        ],
+        "summary": "The west and south exterior planes and short southwest return drop to a different detail tier from the street elevations: broad uninterrupte"
+      },
+      {
+        "round": 2,
+        "result": "kept",
+        "minutes": 7.7,
+        "changes": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "summary": "The rear/shared-wall and tall southwest-return surfaces are a materially lower detail tier than the north/east fronts. Large near-face regio"
+      },
+      {
+        "round": 3,
+        "result": "kept",
+        "minutes": 4.7,
+        "changes": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "summary": "The west and south near-facing wall surfaces remain a low-detail tier: large empty rectangular wall fields repeat between widely spaced band"
+      },
+      {
+        "round": 4,
+        "result": "kept",
+        "minutes": 4.8,
+        "changes": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "summary": "The west/south exteriors and tall southwest return are dominated by broad, evenly divided blank panels, with only a low coursed base and iso"
+      },
+      {
+        "round": 5,
+        "result": "reverted",
+        "minutes": 1.3,
+        "changes": [],
+        "summary": "The actual west/south and tall southwest-return surfaces remain a low-detail tier: broad repeated rectangular divisions, a base strip and is"
+      },
+      {
+        "round": 6,
+        "result": "reverted",
+        "minutes": 1.2,
+        "changes": [],
+        "summary": "The west, south and short southwest exterior surfaces remain a substantially lower-detail tier than the street fronts. Their own visible tre"
+      },
+      {
+        "round": 7,
+        "result": "reverted",
+        "minutes": 1.5,
+        "changes": [],
+        "summary": "The west/south exterior and elevated southwest return still have a low-detail tier. Large wall panels are bounded mainly by uninterrupted ba"
+      },
+      {
+        "round": 8,
+        "result": "reverted",
+        "minutes": 1.0,
+        "changes": [],
+        "summary": "The west, south and tall southwest-return exteriors remain a markedly lower-detail tier than the street fronts. Their actual near surfaces a"
+      },
+      {
+        "round": 9,
+        "result": "reverted",
+        "minutes": 1.2,
+        "changes": [],
+        "summary": "The west, south and short return receive only coarse rectangular subdivisions, widely separated bands, a basal course and a handful of patch"
+      },
+      {
+        "round": 10,
+        "result": "reverted",
+        "minutes": 1.0,
+        "changes": [],
+        "summary": "The west/south exterior treatment falls to a large regular panel grid, a narrow base course and a few isolated polygonal patch outlines. In "
+      },
+      {
+        "round": 11,
+        "result": "reverted",
+        "minutes": 0.9,
+        "changes": [],
+        "summary": "The west and south exteriors, including the tall southwest return, read mainly as broad flat fields divided by long straight strips, with a "
+      },
+      {
+        "round": 12,
+        "result": "reverted",
+        "minutes": 0.9,
+        "changes": [],
+        "summary": "The near west/south faces and tall southwest return are predominantly large empty wall panels separated by long straight storey lines, with "
+      }
+    ]
+  }
+}

@@ -1,0 +1,924 @@
+{
+  "about": "Natural finishes approximated from supplied Anaj7 photos/dossiers: warm pale plaster, muted red/brown tile, weathered copper, dark apertures. Every color is an inferred presentation choice, not a measured color fact. datový podklad © IPR Praha, CC BY4.0; photos Anaj7 CC BY-SA4.0. Exact match to each part look.color.",
+  "materials": [
+    {
+      "parts": [
+        "b78711-mass-1",
+        "b78711-facade-east"
+      ],
+      "name": "Inferred natural finish #d8ccb3",
+      "color": "#d8ccb3",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78722-mass-1",
+        "b78722-facade-east"
+      ],
+      "name": "Inferred natural finish #ccc7b7",
+      "color": "#ccc7b7",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78875-mass-1",
+        "b78875-mass-2",
+        "b78875-mass-3",
+        "b78875-facade-east",
+        "b78875-facade-south"
+      ],
+      "name": "Inferred natural finish #d0bb9e",
+      "color": "#d0bb9e",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78981-mass-1",
+        "b78981-facade-east"
+      ],
+      "name": "Inferred natural finish #d7d2c0",
+      "color": "#d7d2c0",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-mass-1",
+        "b79239-mass-2",
+        "b79239-tower-west-shaft",
+        "b79239-tower-east-shaft",
+        "b79239-dome-drum",
+        "b79239-curved-baroque-front",
+        "b79239-front-windows",
+        "b79239-tower-west-arched-face",
+        "b79239-tower-east-arched-face",
+        "b79239-apse-east-windows"
+      ],
+      "name": "Inferred natural finish #d5cdb4",
+      "color": "#d5cdb4",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79254-mass-1",
+        "b79254-facade-east"
+      ],
+      "name": "Inferred natural finish #c9c3b3",
+      "color": "#c9c3b3",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79736-mass-1",
+        "b79736-facade-east"
+      ],
+      "name": "Inferred natural finish #d9d0b7",
+      "color": "#d9d0b7",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79771-mass-1",
+        "b79771-facade-east"
+      ],
+      "name": "Inferred natural finish #c8bda3",
+      "color": "#c8bda3",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79775-mass-1",
+        "b79775-facade-east"
+      ],
+      "name": "Inferred natural finish #d4c4a7",
+      "color": "#d4c4a7",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79913-mass-1",
+        "b79913-facade-south"
+      ],
+      "name": "Inferred natural finish #d8c5a4",
+      "color": "#d8c5a4",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79941-mass-1",
+        "b79941-facade-east"
+      ],
+      "name": "Inferred natural finish #bdc7b0",
+      "color": "#bdc7b0",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79951-mass-1",
+        "b79951-facade-east"
+      ],
+      "name": "Inferred natural finish #cebca0",
+      "color": "#cebca0",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79991-mass-1",
+        "b79991-mass-2",
+        "b79991-facade-east"
+      ],
+      "name": "Inferred natural finish #c6c0ad",
+      "color": "#c6c0ad",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80060-mass-1",
+        "b80060-facade-east"
+      ],
+      "name": "Inferred natural finish #d7b7a5",
+      "color": "#d7b7a5",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80178-mass-1",
+        "b80178-facade-east"
+      ],
+      "name": "Inferred natural finish #d0c7b1",
+      "color": "#d0c7b1",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80182-mass-1",
+        "b80182-facade-east"
+      ],
+      "name": "Inferred natural finish #d4c1a0",
+      "color": "#d4c1a0",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80379-mass-1",
+        "b80379-facade-east"
+      ],
+      "name": "Inferred natural finish #dbcfb9",
+      "color": "#dbcfb9",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80513-mass-1",
+        "b80513-facade-east"
+      ],
+      "name": "Inferred natural finish #c4baa1",
+      "color": "#c4baa1",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80712-mass-1",
+        "b80712-facade-east"
+      ],
+      "name": "Inferred natural finish #d1b7a1",
+      "color": "#d1b7a1",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80781-mass-1",
+        "b80781-facade-east"
+      ],
+      "name": "Inferred natural finish #b9c5c3",
+      "color": "#b9c5c3",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81163-mass-1",
+        "b81163-facade-east"
+      ],
+      "name": "Inferred natural finish #d5c5a3",
+      "color": "#d5c5a3",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81166-mass-1",
+        "b81166-facade-east",
+        "b81166-ground-arcade"
+      ],
+      "name": "Inferred natural finish #cfc4a8",
+      "color": "#cfc4a8",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81678-mass-1",
+        "b81678-facade-east",
+        "b81678-west-high-wing"
+      ],
+      "name": "Inferred natural finish #d3b8a0",
+      "color": "#d3b8a0",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81702-mass-1",
+        "b81702-facade-east"
+      ],
+      "name": "Inferred natural finish #d9d0bc",
+      "color": "#d9d0bc",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78711-roof-cap-1",
+        "b78711-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #805343",
+      "color": "#805343",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78722-roof-cap-1",
+        "b78722-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #754e40",
+      "color": "#754e40",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78875-roof-cap-1",
+        "b78875-roof-cap-2",
+        "b78875-roof-cap-3",
+        "b78875-roof-pitch-1",
+        "b78875-roof-pitch-2",
+        "b78875-roof-pitch-3"
+      ],
+      "name": "Inferred natural finish #795747",
+      "color": "#795747",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78981-roof-cap-1",
+        "b78981-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #815b4a",
+      "color": "#815b4a",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-roof-cap-1",
+        "b79239-roof-cap-2",
+        "b79239-roof-pitch-west"
+      ],
+      "name": "Inferred natural finish #785747",
+      "color": "#785747",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79254-roof-cap-1",
+        "b79254-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #6b6660",
+      "color": "#6b6660",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79736-roof-cap-1",
+        "b79736-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #835947",
+      "color": "#835947",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79771-roof-cap-1",
+        "b79771-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #7c5140",
+      "color": "#7c5140",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79775-roof-cap-1",
+        "b79775-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #885a45",
+      "color": "#885a45",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79913-roof-cap-1",
+        "b79913-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #775140",
+      "color": "#775140",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79941-roof-cap-1",
+        "b79941-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #855e49",
+      "color": "#855e49",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79951-roof-cap-1",
+        "b79951-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #705344",
+      "color": "#705344",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79991-roof-cap-1",
+        "b79991-roof-cap-2",
+        "b79991-roof-pitch-1",
+        "b79991-roof-pitch-2"
+      ],
+      "name": "Inferred natural finish #655f57",
+      "color": "#655f57",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80060-roof-cap-1",
+        "b80060-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #8b5945",
+      "color": "#8b5945",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80178-roof-cap-1",
+        "b80178-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #815945",
+      "color": "#815945",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80182-roof-cap-1",
+        "b80182-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #80513f",
+      "color": "#80513f",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80379-roof-cap-1",
+        "b80379-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #875d48",
+      "color": "#875d48",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80513-roof-cap-1",
+        "b80513-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #7b5444",
+      "color": "#7b5444",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80712-roof-cap-1",
+        "b80712-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #865642",
+      "color": "#865642",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80781-roof-cap-1",
+        "b80781-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #755646",
+      "color": "#755646",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81163-roof-cap-1",
+        "b81163-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #805544",
+      "color": "#805544",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81166-roof-cap-1",
+        "b81166-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #735747",
+      "color": "#735747",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81678-roof-cap-1",
+        "b81678-roof-pitch-1",
+        "b81678-west-high-roof"
+      ],
+      "name": "Inferred natural finish #865945",
+      "color": "#865945",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81702-roof-cap-1",
+        "b81702-roof-pitch-1"
+      ],
+      "name": "Inferred natural finish #805643",
+      "color": "#805643",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78711-subgrade",
+        "b78722-subgrade",
+        "b78875-subgrade",
+        "b78981-subgrade",
+        "b79239-subgrade",
+        "b79254-subgrade",
+        "b79736-subgrade",
+        "b79771-subgrade",
+        "b79775-subgrade",
+        "b79913-subgrade",
+        "b79941-subgrade",
+        "b79951-subgrade",
+        "b79991-subgrade",
+        "b80060-subgrade",
+        "b80178-subgrade",
+        "b80182-subgrade",
+        "b80379-subgrade",
+        "b80513-subgrade",
+        "b80712-subgrade",
+        "b80781-subgrade",
+        "b81163-subgrade",
+        "b81166-subgrade",
+        "b81678-subgrade",
+        "b81702-subgrade"
+      ],
+      "name": "Inferred natural finish #746d60",
+      "color": "#746d60",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78711-cornice"
+      ],
+      "name": "Inferred natural finish #e5ddcb",
+      "color": "#e5ddcb",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78722-cornice"
+      ],
+      "name": "Inferred natural finish #e2dfd0",
+      "color": "#e2dfd0",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78875-cornice"
+      ],
+      "name": "Inferred natural finish #e2d8c0",
+      "color": "#e2d8c0",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b78981-cornice"
+      ],
+      "name": "Inferred natural finish #e5e0d1",
+      "color": "#e5e0d1",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79254-cornice"
+      ],
+      "name": "Inferred natural finish #dcd6c6",
+      "color": "#dcd6c6",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79736-cornice"
+      ],
+      "name": "Inferred natural finish #e5ddc7",
+      "color": "#e5ddc7",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79771-cornice"
+      ],
+      "name": "Inferred natural finish #dfd5bf",
+      "color": "#dfd5bf",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79775-cornice"
+      ],
+      "name": "Inferred natural finish #e2d6bc",
+      "color": "#e2d6bc",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79913-cornice"
+      ],
+      "name": "Inferred natural finish #e5d7be",
+      "color": "#e5d7be",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79941-cornice"
+      ],
+      "name": "Inferred natural finish #d8ddc9",
+      "color": "#d8ddc9",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79951-cornice"
+      ],
+      "name": "Inferred natural finish #e1d3bc",
+      "color": "#e1d3bc",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79991-cornice"
+      ],
+      "name": "Inferred natural finish #ddd6c4",
+      "color": "#ddd6c4",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80060-cornice"
+      ],
+      "name": "Inferred natural finish #e5d5c4",
+      "color": "#e5d5c4",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80178-cornice"
+      ],
+      "name": "Inferred natural finish #e4dcc9",
+      "color": "#e4dcc9",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80182-cornice"
+      ],
+      "name": "Inferred natural finish #e5d7bf",
+      "color": "#e5d7bf",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80379-cornice"
+      ],
+      "name": "Inferred natural finish #e9e0cf",
+      "color": "#e9e0cf",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80513-cornice"
+      ],
+      "name": "Inferred natural finish #e0d5bf",
+      "color": "#e0d5bf",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80712-cornice"
+      ],
+      "name": "Inferred natural finish #e2d1bd",
+      "color": "#e2d1bd",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b80781-cornice"
+      ],
+      "name": "Inferred natural finish #d9e0d7",
+      "color": "#d9e0d7",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81163-cornice"
+      ],
+      "name": "Inferred natural finish #e4d9bf",
+      "color": "#e4d9bf",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81166-cornice"
+      ],
+      "name": "Inferred natural finish #dfd4b9",
+      "color": "#dfd4b9",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81678-cornice"
+      ],
+      "name": "Inferred natural finish #e5d3bf",
+      "color": "#e5d3bf",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81702-cornice"
+      ],
+      "name": "Inferred natural finish #e9e1d0",
+      "color": "#e9e1d0",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-tower-west-copper-skirt",
+        "b79239-tower-east-copper-skirt",
+        "b79239-tower-west-onion",
+        "b79239-tower-east-onion",
+        "b79239-tower-west-finial",
+        "b79239-tower-east-finial",
+        "b79239-central-dome",
+        "b79239-dome-crown",
+        "b79239-upper-wave-cornice"
+      ],
+      "name": "Inferred natural finish #52756b",
+      "color": "#52756b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-tower-west-belfry",
+        "b79239-tower-east-belfry",
+        "b79239-dome-lantern"
+      ],
+      "name": "Inferred natural finish #485650",
+      "color": "#485650",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-tower-west-cross",
+        "b79239-tower-west-crossbar",
+        "b79239-tower-east-cross",
+        "b79239-tower-east-crossbar"
+      ],
+      "name": "Inferred natural finish #ac965c",
+      "color": "#ac965c",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-front-pilasters"
+      ],
+      "name": "Inferred natural finish #e4dcc7",
+      "color": "#e4dcc7",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b81166-sgraffito-band-low",
+        "b81166-sgraffito-band-high"
+      ],
+      "name": "Inferred natural finish #726652",
+      "color": "#726652",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-tower-west-lantern-piers",
+        "b79239-tower-east-lantern-piers"
+      ],
+      "name": "Inferred natural finish #929e8e",
+      "color": "#929e8e",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-lower-portal-surround",
+        "b79239-lower-portal-arch"
+      ],
+      "name": "Inferred natural finish #ded6c1",
+      "color": "#ded6c1",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-lower-wave-cornice"
+      ],
+      "name": "Inferred natural finish #eee4cd",
+      "color": "#eee4cd",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "b79239-upper-dark-arched-reveals"
+      ],
+      "name": "Inferred natural finish #303b3b",
+      "color": "#303b3b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    }
+  ]
+}

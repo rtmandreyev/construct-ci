@@ -1,0 +1,843 @@
+{
+  "about": "Natural finishes chosen from supplied Anaj7 CC BY-SA4.0 photo01 appearance: warm sandstone, weathered red-brown clay, grey-green slate, patinated copper and gilded clock details. Not a measured colour schedule. Every solid also retains matching look.color for sealed captures. No photo textures. datov\u00fd podklad \u00a9 IPR Praha, CC BY4.0; photo references Anaj7 2023-12-09 CC BY-SA4.0.",
+  "materials": [
+    {
+      "parts": [
+        "mass-footprint-01",
+        "mass-footprint-02",
+        "mass-footprint-03",
+        "mass-footprint-04",
+        "house-core-upper"
+      ],
+      "name": "Natural architectural finish #b8aa8d",
+      "color": "#b8aa8d",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "house-miks-upper"
+      ],
+      "name": "Natural architectural finish #bfb293",
+      "color": "#bfb293",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "house-rooster-upper"
+      ],
+      "name": "Natural architectural finish #c7bc9e",
+      "color": "#c7bc9e",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "west-return-upper",
+        "west-sliver-upper"
+      ],
+      "name": "Natural architectural finish #b9ae98",
+      "color": "#b9ae98",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "north-torso-upper"
+      ],
+      "name": "Natural architectural finish #b0a389",
+      "color": "#b0a389",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-shaft"
+      ],
+      "name": "Natural architectural finish #a99b83",
+      "color": "#a99b83",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "east-chapel-body"
+      ],
+      "name": "Natural architectural finish #b7a78a",
+      "color": "#b7a78a",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "chapel-oriel"
+      ],
+      "name": "Natural architectural finish #b8a88a",
+      "color": "#b8a88a",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-bay-mass"
+      ],
+      "name": "Natural architectural finish #b7a589",
+      "color": "#b7a589",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-sw-buttress"
+      ],
+      "name": "Natural architectural finish #b9ab8f",
+      "color": "#b9ab8f",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-nw-buttress"
+      ],
+      "name": "Natural architectural finish #aa9b82",
+      "color": "#aa9b82",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-se-buttress"
+      ],
+      "name": "Natural architectural finish #b4a487",
+      "color": "#b4a487",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-ne-buttress"
+      ],
+      "name": "Natural architectural finish #a99a81",
+      "color": "#a99a81",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "roof-1236",
+        "roof-1237",
+        "roof-1238",
+        "roof-1239",
+        "roof-1240",
+        "roof-1241",
+        "roof-1242",
+        "roof-1243",
+        "roof-1244",
+        "roof-1245",
+        "roof-1246",
+        "roof-1247",
+        "roof-1248",
+        "roof-1249",
+        "roof-1250",
+        "roof-1251"
+      ],
+      "name": "Natural architectural finish #6d3b27",
+      "color": "#6d3b27",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "roof-61173",
+        "roof-61174"
+      ],
+      "name": "Natural architectural finish #793f2b",
+      "color": "#793f2b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "roof-61182",
+        "roof-61183",
+        "roof-61184",
+        "roof-61185",
+        "roof-61186",
+        "roof-61187"
+      ],
+      "name": "Natural architectural finish #845b43",
+      "color": "#845b43",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "roof-61195"
+      ],
+      "name": "Natural architectural finish #535552",
+      "color": "#535552",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "roof-61245",
+        "roof-61246"
+      ],
+      "name": "Natural architectural finish #765b48",
+      "color": "#765b48",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "roof-61251",
+        "roof-61252",
+        "roof-61254"
+      ],
+      "name": "Natural architectural finish #505553",
+      "color": "#505553",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "roof-clock-61261",
+        "roof-clock-61262"
+      ],
+      "name": "Natural architectural finish #5b6059",
+      "color": "#5b6059",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "chapel-spire"
+      ],
+      "name": "Natural architectural finish #4b5551",
+      "color": "#4b5551",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-main-roof-west",
+        "turret-sw-spire",
+        "turret-nw-spire",
+        "turret-se-spire",
+        "turret-ne-spire",
+        "tower-roof-61209",
+        "tower-roof-61210",
+        "tower-roof-61211",
+        "tower-roof-61212",
+        "tower-roof-61213",
+        "tower-roof-61215",
+        "tower-roof-61217",
+        "tower-roof-61220",
+        "tower-roof-61221",
+        "tower-roof-61222"
+      ],
+      "name": "Natural architectural finish #46514f",
+      "color": "#46514f",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "terminal-rod"
+      ],
+      "name": "Natural architectural finish #736548",
+      "color": "#736548",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "terminal-ball"
+      ],
+      "name": "Natural architectural finish #a48a4b",
+      "color": "#a48a4b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "gallery-south-deck",
+        "gallery-north-deck",
+        "gallery-east-deck",
+        "gallery-west-deck"
+      ],
+      "name": "Natural architectural finish #b3a68d",
+      "color": "#b3a68d",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "gallery-south-arcade",
+        "gallery-north-arcade",
+        "gallery-east-arcade",
+        "gallery-west-arcade"
+      ],
+      "name": "Natural architectural finish #b7a88b",
+      "color": "#b7a88b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "gallery-south-eave",
+        "gallery-north-eave",
+        "gallery-east-eave",
+        "gallery-west-eave"
+      ],
+      "name": "Natural architectural finish #8a7d65",
+      "color": "#8a7d65",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-stone-recess",
+        "orloj-left-pilaster",
+        "orloj-right-pilaster",
+        "orloj-divider-corbel"
+      ],
+      "name": "Natural architectural finish #6b6659",
+      "color": "#6b6659",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-astronomical-dial"
+      ],
+      "name": "Natural architectural finish #58909b",
+      "color": "#58909b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-earth-disc"
+      ],
+      "name": "Natural architectural finish #28434a",
+      "color": "#28434a",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-twilight-ring"
+      ],
+      "name": "Natural architectural finish #b59a58",
+      "color": "#b59a58",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-outer-gold-ring"
+      ],
+      "name": "Natural architectural finish #c5a65a",
+      "color": "#c5a65a",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-hour-ring"
+      ],
+      "name": "Natural architectural finish #b99a52",
+      "color": "#b99a52",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-zodiac"
+      ],
+      "name": "Natural architectural finish #c0a45d",
+      "color": "#c0a45d",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-calendar-disc"
+      ],
+      "name": "Natural architectural finish #7b4935",
+      "color": "#7b4935",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-calendar-rim"
+      ],
+      "name": "Natural architectural finish #9aa7a3",
+      "color": "#9aa7a3",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-calendar-centre"
+      ],
+      "name": "Natural architectural finish #b18b47",
+      "color": "#b18b47",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-apostle-window-left",
+        "orloj-apostle-window-right"
+      ],
+      "name": "Natural architectural finish #292f2b",
+      "color": "#292f2b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-window-stone-arch"
+      ],
+      "name": "Natural architectural finish #a99c7e",
+      "color": "#a99c7e",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-canopy-shadow"
+      ],
+      "name": "Natural architectural finish #5c705c",
+      "color": "#5c705c",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-left-statue-pedestal",
+        "orloj-right-statue-pedestal",
+        "orloj-left-statue-robe",
+        "orloj-right-statue-robe",
+        "orloj-left-statue-head",
+        "orloj-right-statue-head"
+      ],
+      "name": "Natural architectural finish #85735e",
+      "color": "#85735e",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "front-west-windows",
+        "front-core-windows",
+        "front-tower-house-windows",
+        "front-rooster-windows"
+      ],
+      "name": "Natural architectural finish #776a54",
+      "color": "#776a54",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "front-core-cornice",
+        "front-west-cornice"
+      ],
+      "name": "Natural architectural finish #a69778",
+      "color": "#a69778",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "front-gothic-portal-door"
+      ],
+      "name": "Natural architectural finish #383b30",
+      "color": "#383b30",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "front-core-dormers"
+      ],
+      "name": "Natural architectural finish #b3a68a",
+      "color": "#b3a68a",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "rear-west-windows",
+        "rear-core-windows"
+      ],
+      "name": "Natural architectural finish #716b59",
+      "color": "#716b59",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "torso-north-windows"
+      ],
+      "name": "Natural architectural finish #81765f",
+      "color": "#81765f",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-south-lancet",
+        "tower-east-lancet"
+      ],
+      "name": "Natural architectural finish #514f43",
+      "color": "#514f43",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-clock-south"
+      ],
+      "name": "Natural architectural finish #32382f",
+      "color": "#32382f",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-clock-south-rim"
+      ],
+      "name": "Natural architectural finish #b69a55",
+      "color": "#b69a55",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "chapel-east-tracery"
+      ],
+      "name": "Natural architectural finish #6a695b",
+      "color": "#6a695b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "window-core-frame-low",
+        "window-core-frame-mid",
+        "window-core-frame-high"
+      ],
+      "name": "Natural architectural finish #766a53",
+      "color": "#766a53",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "window-core-pane-low",
+        "window-core-pane-mid",
+        "window-core-pane-high"
+      ],
+      "name": "Natural architectural finish #475450",
+      "color": "#475450",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "window-core-transom-low",
+        "window-core-transom-mid",
+        "window-core-transom-high",
+        "window-core-mullion-low",
+        "window-core-mullion-mid",
+        "window-core-mullion-high"
+      ],
+      "name": "Natural architectural finish #352f26",
+      "color": "#352f26",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "window-west-frame-low",
+        "window-west-frame-mid",
+        "window-west-frame-high"
+      ],
+      "name": "Natural architectural finish #8d7e61",
+      "color": "#8d7e61",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "window-west-pane-low",
+        "window-west-pane-mid",
+        "window-west-pane-high"
+      ],
+      "name": "Natural architectural finish #4b5248",
+      "color": "#4b5248",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "window-rooster-frame"
+      ],
+      "name": "Natural architectural finish #a29476",
+      "color": "#a29476",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "window-rooster-pane"
+      ],
+      "name": "Natural architectural finish #454d44",
+      "color": "#454d44",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "stone-south-course",
+        "stone-east-course"
+      ],
+      "name": "Natural architectural finish #81765e",
+      "color": "#81765e",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "stone-south-redpatch"
+      ],
+      "name": "Natural architectural finish #8b7760",
+      "color": "#8b7760",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "stone-south-quoin"
+      ],
+      "name": "Natural architectural finish #c0b298",
+      "color": "#c0b298",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "calendar-month-01",
+        "calendar-month-02",
+        "calendar-month-03",
+        "calendar-month-04",
+        "calendar-month-05",
+        "calendar-month-06",
+        "calendar-month-07",
+        "calendar-month-08",
+        "calendar-month-09",
+        "calendar-month-10",
+        "calendar-month-11",
+        "calendar-month-12"
+      ],
+      "name": "Natural architectural finish #bd9a53",
+      "color": "#bd9a53",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-sun-hand"
+      ],
+      "name": "Natural architectural finish #d0b66b",
+      "color": "#d0b66b",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-moon-hand"
+      ],
+      "name": "Natural architectural finish #c7c3ad",
+      "color": "#c7c3ad",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "orloj-hour-12",
+        "orloj-hour-06",
+        "orloj-hour-03",
+        "orloj-hour-09"
+      ],
+      "name": "Natural architectural finish #cbb169",
+      "color": "#cbb169",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "gothic-roof-gable"
+      ],
+      "name": "Natural architectural finish #b9aa8a",
+      "color": "#b9aa8a",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "gable-lancet-panes"
+      ],
+      "name": "Natural architectural finish #424c44",
+      "color": "#424c44",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {
+      "parts": [
+        "tower-clock-hour-hand",
+        "tower-clock-minute-hand"
+      ],
+      "name": "Natural architectural finish #c5ab61",
+      "color": "#c5ab61",
+      "finish": "paint",
+      "roughness": 0.9,
+      "metallic": 0
+    },
+    {"parts":["orloj-canopy-lip"],"name":"Copper hood lip","color":"#8b9672","finish":"paint","roughness":0.75},
+    {"parts":["orloj-astronomical-outer-scale"],"name":"Gilded engraved scale","color":"#cdb471","finish":"paint"},
+    {"parts":["orloj-zodiac-cell-band","orloj-scale-tick-*"],"name":"Gilded zodiac divisions","color":"#cfb16e","finish":"paint"},
+    {"parts":["calendar-relief-motif-*"],"name":"Calendar reliefs — inferred not copied paintings","color":"#77583b","finish":"paint"},
+    {"parts":["gallery-*-solid-arches"],"name":"Gallery arch stone","color":"#b5a78b","finish":"paint","roughness":0.9},
+    {"parts":["gallery-*-header"],"name":"Gallery spandrel sandstone","color":"#ab9c7c","finish":"paint","roughness":0.9},
+    {"parts":["gallery-balustrade-south"],"name":"Stone balusters","color":"#aa9c80","finish":"paint"},
+    {"parts":["gallery-balustrade-south-rail"],"name":"Stone rail","color":"#c0b294","finish":"paint"},
+    {"parts":["turret-*-collar"],"name":"Turret collar stone","color":"#8c8d77","finish":"paint"},
+    {"parts":["bellcote-base"],"name":"Weathered copper bellcote foot","color":"#435a4c","finish":"paint"},
+    {"parts":["bellcote-post-*"],"name":"Copper lantern posts","color":"#425b4e","finish":"paint"},
+    {"parts":["bellcote-cornice"],"name":"Copper lantern cornice","color":"#496350","finish":"paint"},
+    {"parts":["bellcote-spire"],"name":"Patinated copper spire","color":"#47634e","finish":"paint"},
+    {"parts":["bellcote-finial"],"name":"Gilded bellcote finial","color":"#b9a268","finish":"paint"},
+    {"parts":["bellcote-bell"],"name":"Bell bronze","color":"#8a7954","finish":"paint"},
+    {"parts":["bellcote-bell-hanger"],"name":"Bell support metal","color":"#4a4a35","finish":"paint"},
+    {"parts":["portal-outer-moulding"],"name":"Dark weathered sandstone moulding","color":"#81755e","finish":"paint"},
+    {"parts":["portal-inner-moulding"],"name":"Recessed sandstone moulding","color":"#a29476","finish":"paint"},
+    {"parts":["portal-door-panels"],"name":"Dark timber door panels","color":"#252c25","finish":"wood"},
+    {"parts":["chapel-deep-window"],"name":"Chapel dark glazing","color":"#36443c","finish":"paint"},
+    {"parts":["chapel-mullion","chapel-tracery-roundel"],"name":"Chapel dressed stone","color":"#b8a98c","finish":"paint"},
+    {"parts":["chapel-sill-collar"],"name":"Chapel sill stone","color":"#aa9c7e","finish":"paint"},
+    {"parts":["orloj-statue-*-arms"],"name":"Carved allegory arms","color":"#8a775b","finish":"paint"},
+    {"parts":["orloj-sill-console-scrolls"],"name":"Carved console stone","color":"#736a56","finish":"paint"},
+    {"parts":["orloj-upper-carved-surround","orloj-lower-carved-surround"],"name":"Carved dial surrounds","color":"#756f5c","finish":"paint"},
+    {"parts":["roof-*-tile-courses"],"name":"Clay tile course seams","color":"#643e2c","finish":"paint"},
+    {"parts":["tower-stone-patch-a"],"name":"Warm masonry patch A","color":"#99785f","finish":"paint"},
+    {"parts":["tower-stone-patch-b"],"name":"Masonry patch B","color":"#8f755e","finish":"paint"},
+    {"parts":["tower-stone-patch-c"],"name":"Masonry patch C","color":"#c4b79c","finish":"paint"},
+    {"parts":["tower-stone-patch-d"],"name":"Masonry patch D","color":"#9b826a","finish":"paint"},
+    {"parts":["tower-stone-patch-e"],"name":"Masonry patch E","color":"#92755d","finish":"paint"},
+    {"parts":["tower-stone-patch-f"],"name":"Masonry patch F","color":"#beb094","finish":"paint"},
+    {"parts":["clock-return-white-face"],"name":"White auxiliary clock","color":"#d6dbcf","finish":"paint"},
+    {"parts":["clock-return-rim"],"name":"Auxiliary clock rim","color":"#695c43","finish":"paint"},
+    {"parts":["clock-return-hands"],"name":"Auxiliary clock hands","color":"#303d37","finish":"paint"},
+    {"parts":["clock-return-shield"],"name":"Heraldic shield stone","color":"#8d705c","finish":"paint"},
+    {"parts":["clock-return-ledge"],"name":"Stone shield ledge","color":"#9a8a6d","finish":"paint"},
+    {"parts":["chapel-east-moulded-frame","chapel-side-frame"],"name":"Chapel frame stone","color":"#c0af8d","finish":"paint"},
+    {"parts":["chapel-east-branch-*"],"name":"Chapel tracery stone","color":"#b8a98c","finish":"paint"},
+    {"parts":["chapel-side-lancet"],"name":"Chapel side dark glazing","color":"#3c4b40","finish":"paint"},
+    {"parts":["chapel-upper-cornice"],"name":"Chapel eave stone","color":"#9d8f71","finish":"paint"},
+    {"parts":["chapel-oriel-colonette-*"],"name":"Oriel colonette stone","color":"#b7a88a","finish":"paint"},
+    {"parts":["window-core-sill-*"],"name":"Stone window sills","color":"#a59676","finish":"paint"},
+    {"parts":["window-core-lintel-*"],"name":"Dressed stone lintels","color":"#b4a587","finish":"paint"},
+    {"parts":["orloj-twilight-field"],"name":"Astronomical twilight field","color":"#8b5435","finish":"paint"},
+    {"parts":["orloj-apostle-shutter-*"],"name":"Apostle shutter timber","color":"#5c5845","finish":"wood"},
+    {"parts":["orloj-lower-figure-*","orloj-lower-arms-*"],"name":"Lower carved allegory robes","color":"#82644a","finish":"paint"},
+    {"parts":["orloj-lower-head-*"],"name":"Lower carved allegory heads","color":"#ad8c67","finish":"paint"},
+    {"parts":["orloj-lower-bracket-*"],"name":"Lower carved consoles","color":"#746b56","finish":"paint"},
+    {"parts":["orloj-canopy-soffit"],"name":"Dark copper canopy underside","color":"#343c32","finish":"paint"},
+    {"parts":["orloj-upper-relief-tier","orloj-lower-relief-tier"],"name":"Nested sandstone relief","color":"#94876a","finish":"paint"},
+    {"parts":["orloj-*-foliage-clusters"],"name":"Carved Gothic foliage","color":"#83795f","finish":"paint"},
+    {"parts":["portal-*-carved-shoulder"],"name":"Carved portal shoulders","color":"#8f8064","finish":"paint"},
+    {"parts":["portal-crest-console"],"name":"Portal crest stone","color":"#897d62","finish":"paint"},
+    {"parts":["roof-core-ridge-cap"],"name":"Clay roof ridge caps","color":"#79422b","finish":"paint"},
+    {"parts":["orloj-vanity-mirror"],"name":"Gilded carved mirror","color":"#ad985d","finish":"paint"},
+    {"parts":["orloj-scholar-book"],"name":"Carved book attribute","color":"#ab956c","finish":"paint"},
+    {"parts":["finish-core-west-parge"],"name":"Warm core plaster west","color":"#baad8f","finish":"paint","roughness":0.94},
+    {"parts":["finish-core-east-parge"],"name":"Warm core plaster east","color":"#c0b394","finish":"paint","roughness":0.94},
+    {"parts":["finish-west-house-parge"],"name":"Western house plaster","color":"#c0b395","finish":"paint","roughness":0.94},
+    {"parts":["tower-clock-indices-*","tower-clock-inner-chapter","tower-clock-roman-*"],"name":"Upper clock gilt chapter marks","color":"#c5ab61","finish":"brushed","roughness":0.65}
+  ]
+}

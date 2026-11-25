@@ -1,0 +1,29 @@
+{
+ "about":"BD3-78711 chosen natural finishes, NOT measured colour facts. All five Anaj7 2023 CC BY-SA4.0 supplied photos inspected; none identifies this house facade. Ochre lime render, buff sandstone, timber, grey glazing and clay tiles are explicit inference. Municipal geometry © IPR Praha CC BY4.0. Per-part look.color matches this map. No textures or authentic sign artwork used.",
+ "materials":[
+ {"parts":["mass-footprint-01","wall-upper-west-41919"],"name":"Inferred weathered ochre lime render","color":"#bba98d","finish":"paint","roughness":0.95},
+ {"parts":["subgrade-inside-outline"],"name":"Inferred buried masonry","color":"#887b69","finish":"paint","roughness":1},
+ {"parts":["wall-upper-north-*","wall-upper-south-*"],"name":"Inferred adjoining-gable lime render","color":"#ad9c85","finish":"paint","roughness":0.97},
+ {"parts":["roof-41912-*","roof-95494","roof-95495","roof-95496"],"name":"Inferred muted clay tiles west and return","color":"#815247","finish":"paint","roughness":0.9},
+ {"parts":["roof-41913-*","roof-95497","roof-95498"],"name":"Inferred muted clay tiles east slope","color":"#89594b","finish":"paint","roughness":0.9},
+ {"parts":["chimney-120301-120305"],"name":"Inferred brick chimney surface","color":"#9c8170","finish":"paint","roughness":0.96},
+ {"parts":["chimney-cap"],"name":"Inferred stone chimney crown","color":"#c9baa2","finish":"paint","roughness":0.92},
+ {"parts":["west-window-reveal-*","west-ground-reveals","east-window-reveal-*"],"name":"Inferred dark window recess backing","color":"#383c38","finish":"paint","roughness":0.96},
+ {"parts":["west-window-surround-*","west-sill-*","west-hood-*","west-stringcourse","west-cornice-lower","west-cornice-upper"],"name":"Inferred buff sandstone facade trim","color":"#d5c8af","finish":"paint","roughness":0.91},
+ {"parts":["west-window-glass-*","west-ground-window-fanlights","east-window-glass-*"],"name":"Inferred clear grey glazing","color":"#485253","finish":"glass","roughness":0.15},
+ {"parts":["west-window-mullion-*","west-window-transom-*","west-ground-door-panels","east-window-mullion-*","east-ground-door"],"name":"Inferred weathered dark timber joinery","color":"#51493e","finish":"wood","roughness":0.8},
+ {"parts":["west-pilasters","west-cornice-dentils"],"name":"Inferred lighter lime plaster pilasters","color":"#cdbb9d","finish":"paint","roughness":0.94},
+ {"parts":["west-plinth","east-plinth"],"name":"Inferred worn stone base","color":"#988773","finish":"paint","roughness":0.96},
+ {"parts":["west-ground-portal"],"name":"Inferred sandstone ground surrounds","color":"#c5b297","finish":"paint","roughness":0.92},
+ {"parts":["east-window-frame-*","east-sill-*","east-door-surround","east-cornice"],"name":"Inferred rear masonry trim","color":"#cbbca0","finish":"paint","roughness":0.93},
+ {"parts":["north-repair-courses","south-repair-courses"],"name":"Inferred shallow render lift seams","color":"#aa9982","finish":"paint","roughness":0.98},
+ {"parts":["south-render-repair"],"name":"Inferred old south render patch","color":"#b3a28a","finish":"paint","roughness":0.98},
+ {"parts":["north-render-repair"],"name":"Inferred north renewed lime patch","color":"#b4a48d","finish":"paint","roughness":0.97},
+ {"parts":["joinery-*"],"name":"Inferred detailed timber leaves, rails and service transoms","color":"#51493e","finish":"wood","roughness":0.8},
+ {"parts":["threshold-*"],"name":"Inferred fitted stone door thresholds","color":"#cbbca0","finish":"paint","roughness":0.93},
+ {"parts":["plinth-*"],"name":"Inferred adjoining-wall continuous stone base","color":"#988773","finish":"paint","roughness":0.96},
+ {"parts":["covering-41912","covering-95494","covering-95495","covering-95496"],"name":"Inferred shallow clay roof-course relief","color":"#815247","finish":"paint","roughness":0.9},
+ {"parts":["covering-41913-*","covering-95497","covering-95498"],"name":"Inferred shallow east clay roof-course relief","color":"#89594b","finish":"paint","roughness":0.9},
+ {"parts":["source-ridge-flashing","roof-east-hip-flashing-a","west-gutter","east-gutter","west-downpipe","east-downpipe","flashing-*"],"name":"Inferred oxidised sheet-metal rainwater and flashing","color":"#665b51","finish":"brushed","roughness":0.8,"metallic":0.3}
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "bd3-79878",
+ "title": "Church of Our Lady before Týn",
+ "author": "the Construct project",
+ "world": "prague-christmas-2023",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "status": "in progress",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 1,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Prague Christmas 2023 owner contract and approved uncertainty policy",
+   "kind": "user_request"
+  },
+  {
+   "id": "ipr",
+   "title": "IPR Praha Budovy 3D, ID_BUD 79878",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/7e6316e95cfe4f36ae06bbfb687bf34b ; evidence/79878.json; datový podklad © IPR Praha; CC BY4.0 https://creativecommons.org/licenses/by/4.0/ . Modified: frame transformed to UTM33N east/up/south and primitive architectural interpretation. Original source record numbers cited in facts. Revision 2020-07-17; AKTUALIZAC literal200908, code meaning unverified; not a Christmas2023 survey.",
+   "kind": "dataset"
+  },
+  {
+   "id": "terrain",
+   "title": "IPR Praha terrain, original TIN perimeter evaluation",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/4e61cff9fad14031868f60e12d2a06ac ; datový podklad © IPR Praha; CC BY4.0 https://creativecommons.org/licenses/by/4.0/ . Declared2023 lidar, export2024-04-11 timezone unspecified. Ground reference192.32726678340697mBpv is low perimeter bare-earth TIN, not a surveyed finished floor.",
+   "kind": "dataset"
+  },
+  {
+   "id": "pct",
+   "title": "Prague City Tourism — Chrám Matky Boží před Týnem",
+   "url": "https://prague.eu/cs/objevujte/chram-matky-bozi-pred-tynem/ ; research-gpt61 landmarks-finished quotes Q012-Q014. Věže jsou80metrů vysoké. Severní Eva, Jižní cca o1m vyšší Adam. Délka52m, šířka28m, výška střední lodi44m, vedlejších24m. Endpoints unspecified; these descriptive claims do not rescale the municipal geometry.",
+   "kind": "document"
+  },
+  {
+   "id": "npu",
+   "title": "NPÚ 15378904, kostel Panny Marie před Týnem",
+   "url": "https://pamatkovykatalog.cz/x-15378904 ; Gothic basilican three-aisled church with triple choral termination. Entity linkage from official point in municipal foundation, not independent cadastral verification.",
+   "kind": "document"
+  },
+  {
+   "id": "photo01",
+   "title": "Anaj7 — Prague Christmas 2023 photo01",
+   "url": "references/dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo02",
+   "title": "Anaj7 — Prague Christmas 2023 photo02",
+   "url": "references/dashboard_20261114_131909_2f0abd2b_prague-xmas-2023-02.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo03",
+   "title": "Anaj7 — Prague Christmas 2023 photo03",
+   "url": "references/dashboard_20261114_131909_68456f9e_prague-xmas-2023-03.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo06",
+   "title": "Anaj7 — Prague Christmas 2023 photo06",
+   "url": "references/dashboard_20261114_131909_4a039e71_prague-xmas-2023-06.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo08",
+   "title": "Anaj7 — Prague Christmas 2023 photo08",
+   "url": "references/dashboard_20261114_131910_96529e51_prague-xmas-2023-08.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

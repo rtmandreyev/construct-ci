@@ -1,0 +1,8048 @@
+{
+  "format": "construct-scene",
+  "version": 2,
+  "id": "prague-tyn-79878",
+  "title": "Prague Christmas 2023 — Church of Our Lady before Týn",
+  "subject": {
+    "category": "architecture",
+    "summary": "Týn church in its municipal geospatial frame: asymmetric Gothic west towers, layered slate crowns, basilican nave and three apsidal endings. Appearance interpreted from Anaj7's 9 December 2023 photographs; details and roof articulation are explicitly inferred.",
+    "accuracy": "approximate",
+    "synthetic": false
+  },
+  "units": "m",
+  "seed": 79878,
+  "sources": [
+    {
+      "id": "request",
+      "kind": "user_request",
+      "title": "Prague Christmas 2023 owner contract and approved uncertainty policy",
+      "rights": "user_private"
+    },
+    {
+      "id": "ipr",
+      "kind": "dataset",
+      "title": "IPR Praha Budovy 3D, ID_BUD 79878",
+      "rights": "permitted",
+      "ref": "https://geoportalpraha.cz/data-a-sluzby/7e6316e95cfe4f36ae06bbfb687bf34b ; evidence/79878.json; datový podklad © IPR Praha; CC BY4.0 https://creativecommons.org/licenses/by/4.0/ . Modified: frame transformed to UTM33N east/up/south and primitive architectural interpretation. Original source record numbers cited in facts. Revision 2020-07-17; AKTUALIZAC literal200908, code meaning unverified; not a Christmas2023 survey."
+    },
+    {
+      "id": "terrain",
+      "kind": "dataset",
+      "title": "IPR Praha terrain, original TIN perimeter evaluation",
+      "rights": "permitted",
+      "ref": "https://geoportalpraha.cz/data-a-sluzby/4e61cff9fad14031868f60e12d2a06ac ; datový podklad © IPR Praha; CC BY4.0 https://creativecommons.org/licenses/by/4.0/ . Declared2023 lidar, export2024-04-11 timezone unspecified. Ground reference192.32726678340697mBpv is low perimeter bare-earth TIN, not a surveyed finished floor."
+    },
+    {
+      "id": "pct",
+      "kind": "document",
+      "title": "Prague City Tourism — Chrám Matky Boží před Týnem",
+      "rights": "reference_only",
+      "ref": "https://prague.eu/cs/objevujte/chram-matky-bozi-pred-tynem/ ; research-gpt61 landmarks-finished quotes Q012-Q014. Věže jsou80metrů vysoké. Severní Eva, Jižní cca o1m vyšší Adam. Délka52m, šířka28m, výška střední lodi44m, vedlejších24m. Endpoints unspecified; these descriptive claims do not rescale the municipal geometry."
+    },
+    {
+      "id": "npu",
+      "kind": "document",
+      "title": "NPÚ 15378904, kostel Panny Marie před Týnem",
+      "rights": "reference_only",
+      "ref": "https://pamatkovykatalog.cz/x-15378904 ; Gothic basilican three-aisled church with triple choral termination. Entity linkage from official point in municipal foundation, not independent cadastral verification."
+    },
+    {
+      "id": "photo01",
+      "kind": "reference_image",
+      "title": "Anaj7 — Prague Christmas 2023 photo01",
+      "rights": "permitted",
+      "ref": "references/dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "id": "photo02",
+      "kind": "reference_image",
+      "title": "Anaj7 — Prague Christmas 2023 photo02",
+      "rights": "permitted",
+      "ref": "references/dashboard_20261114_131909_2f0abd2b_prague-xmas-2023-02.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "id": "photo03",
+      "kind": "reference_image",
+      "title": "Anaj7 — Prague Christmas 2023 photo03",
+      "rights": "permitted",
+      "ref": "references/dashboard_20261114_131909_68456f9e_prague-xmas-2023-03.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "id": "photo06",
+      "kind": "reference_image",
+      "title": "Anaj7 — Prague Christmas 2023 photo06",
+      "rights": "permitted",
+      "ref": "references/dashboard_20261114_131909_4a039e71_prague-xmas-2023-06.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "id": "photo08",
+      "kind": "reference_image",
+      "title": "Anaj7 — Prague Christmas 2023 photo08",
+      "rights": "permitted",
+      "ref": "references/dashboard_20261114_131910_96529e51_prague-xmas-2023-08.jpg ; Anaj7, 2023-12-09, CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "facts": [
+    {
+      "key": "footprint",
+      "value": 1675.4281475029695,
+      "unit": "m2",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Union of foundation records338,60143,60152,60175,60200,60278,60303,60326,60349,60389,60413. Exact two GIS simple faces including tiny interior slit; transformation simplification residual0.000374m is processing deviation, not survey accuracy."
+    },
+    {
+      "key": "nave-eaves",
+      "value": 32.54571,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Local roof plate318/319/320/321/322/324 eave vertices; Bpv224.8729765. Nave plan record338."
+    },
+    {
+      "key": "nave-ridge",
+      "value": "42.39471–42.81071",
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Records318-324 ridge endpoints; local frame above192.32726678340697mBpv. Western ridge slightly higher. Primitive roof simplification documented."
+    },
+    {
+      "key": "aisle-eaves",
+      "value": 18.26,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Rounded source local18.25-18.27 south60119-60133, north60144-60146; transept chapel outer eaves14.67171 in60122/60124/60125."
+    },
+    {
+      "key": "tower-crown-south",
+      "value": "51.54871–73.50471",
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Main south crown base vertices60201-60208; tip[-20.275329,73.50471,13.465989]. Support ring60153-60166 at50.21-51.54871. Wider south plan60175."
+    },
+    {
+      "key": "tower-crown-north",
+      "value": "51.50171–73.50171",
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "North crown60209-60216 tip[-25.829831,73.50171,-5.66578], base widths approximately5.22 by5.88 in analytical nave frame. Support roof60176-60187."
+    },
+    {
+      "key": "corner-spires",
+      "value": 8,
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Four per main tower: roof groups60233-60244,60255-60265,60279-60290,60304-60313,60327-60338,60350-60359,60368-60379,60390-60400; source base52.81071 and apex61.01171. Shapes inferred as octagonal slate pyramids."
+    },
+    {
+      "key": "roof-turret",
+      "value": "46.15571–51.71071",
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Records60217-60224; ridge turret apex[10.559455,51.71071,-6.580791], octagon base about1.4m radius. Shaft descends to roof ridge42.45."
+    },
+    {
+      "key": "published-tower-height",
+      "value": 80,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "pct",
+      "note": "Q012/Q015 generic published tower height; endpoints unspecified; not endpoint-equivalent to municipal roof max and not imposed on model."
+    },
+    {
+      "key": "detail-inference",
+      "value": "Photo-read stonework, dark slate, Gothic lancets, crown galleries and gold ornament; unseen east/sides restrained Gothic inference, no measured elevation traced.",
+      "certainty": "inferred",
+      "source": "photo02"
+    }
+  ],
+  "parts": [
+    {
+      "id": "mass-footprint-01",
+      "label": "Exact western footprint face including interior slit",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprint"
+      ],
+      "stage": 0,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 14.67171,
+        "profile": [
+          [
+            -23.871616,
+            18.342907
+          ],
+          [
+            -25.309587,
+            13.661378
+          ],
+          [
+            -26.093913,
+            11.042289
+          ],
+          [
+            -26.626989,
+            10.989462
+          ],
+          [
+            -27.146654,
+            10.433875
+          ],
+          [
+            -27.120052,
+            9.620928
+          ],
+          [
+            -26.525822,
+            9.065
+          ],
+          [
+            -27.783053,
+            5.4659
+          ],
+          [
+            -28.981249,
+            1.412609
+          ],
+          [
+            -29.397348,
+            1.398993
+          ],
+          [
+            -29.953277,
+            0.804763
+          ],
+          [
+            -29.926676,
+            -0.008184
+          ],
+          [
+            -29.510261,
+            -0.403946
+          ],
+          [
+            -31.765773,
+            -7.727474
+          ],
+          [
+            -32.0323,
+            -7.738263
+          ],
+          [
+            -32.588229,
+            -8.332493
+          ],
+          [
+            -32.561627,
+            -9.145441
+          ],
+          [
+            -31.967397,
+            -9.701369
+          ],
+          [
+            -31.15445,
+            -9.674768
+          ],
+          [
+            -30.923078,
+            -9.437638
+          ],
+          [
+            -24.070571,
+            -11.547368
+          ],
+          [
+            -24.058093,
+            -11.824195
+          ],
+          [
+            -23.463863,
+            -12.380123
+          ],
+          [
+            -22.650916,
+            -12.353522
+          ],
+          [
+            -22.367508,
+            -12.050588
+          ],
+          [
+            -20.162387,
+            -12.758291
+          ],
+          [
+            -20.162387,
+            -3.684548
+          ],
+          [
+            -20.411918,
+            -4.527839
+          ],
+          [
+            -20.244867,
+            -3.962801
+          ],
+          [
+            -20.162387,
+            -3.683819
+          ],
+          [
+            -20.162387,
+            19.143729
+          ],
+          [
+            -21.644406,
+            19.604428
+          ],
+          [
+            -22.219872,
+            19.768799
+          ],
+          [
+            -22.230624,
+            20.043387
+          ],
+          [
+            -22.824855,
+            20.599315
+          ],
+          [
+            -23.637802,
+            20.572714
+          ],
+          [
+            -24.193731,
+            19.978483
+          ],
+          [
+            -24.167129,
+            19.165536
+          ],
+          [
+            -23.728116,
+            18.749706
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#b7ac8c"
+      }
+    },
+    {
+      "id": "mass-footprint-02",
+      "label": "Exact eastern footprint face and three choral endings",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprint"
+      ],
+      "stage": 0,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 14.67171,
+        "profile": [
+          [
+            -20.162387,
+            -12.758291
+          ],
+          [
+            14.152198,
+            -23.77107
+          ],
+          [
+            18.045271,
+            -21.86071
+          ],
+          [
+            19.910494,
+            -16.123691
+          ],
+          [
+            23.482633,
+            -15.684841
+          ],
+          [
+            26.861544,
+            -11.412361
+          ],
+          [
+            26.163058,
+            -5.995003
+          ],
+          [
+            23.365443,
+            -3.688381
+          ],
+          [
+            24.874499,
+            2.046346
+          ],
+          [
+            22.770528,
+            5.4494
+          ],
+          [
+            20.384473,
+            6.188375
+          ],
+          [
+            22.482788,
+            13.092767
+          ],
+          [
+            14.011158,
+            15.512336
+          ],
+          [
+            12.052721,
+            8.769238
+          ],
+          [
+            -9.442946,
+            15.427793
+          ],
+          [
+            -13.490794,
+            16.660574
+          ],
+          [
+            -13.510969,
+            17.282159
+          ],
+          [
+            -14.105199,
+            17.838088
+          ],
+          [
+            -14.816948,
+            17.814488
+          ],
+          [
+            -15.138446,
+            17.581993
+          ],
+          [
+            -20.162387,
+            19.143729
+          ],
+          [
+            -20.162387,
+            -3.683819
+          ],
+          [
+            -20.077816,
+            -3.397763
+          ],
+          [
+            -20.079836,
+            -3.405566
+          ],
+          [
+            -20.162387,
+            -3.684548
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#b7ac8c"
+      }
+    },
+    {
+      "id": "mass-nave-upper",
+      "label": "Tall central nave and polygonal eastern choir",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprint",
+        "nave-eaves"
+      ],
+      "stage": 1,
+      "at": [
+        0,
+        14.67171,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 17.874,
+        "profile": [
+          [
+            23.482633,
+            -15.684841
+          ],
+          [
+            26.861544,
+            -11.412361
+          ],
+          [
+            26.163058,
+            -5.995003
+          ],
+          [
+            22.413763,
+            -2.903726
+          ],
+          [
+            -16.42436,
+            8.772772
+          ],
+          [
+            -25.199067,
+            9.640891
+          ],
+          [
+            -26.525822,
+            9.065
+          ],
+          [
+            -27.783053,
+            5.4659
+          ],
+          [
+            -28.981263,
+            1.412559
+          ],
+          [
+            -28.584401,
+            1.425595
+          ],
+          [
+            -27.99017,
+            0.869666
+          ],
+          [
+            -27.969691,
+            0.366997
+          ],
+          [
+            -20.950354,
+            -1.785544
+          ],
+          [
+            -20.941688,
+            -1.788685
+          ],
+          [
+            -19.676673,
+            -2.170535
+          ],
+          [
+            -20.077816,
+            -3.397763
+          ],
+          [
+            -20.079836,
+            -3.405566
+          ],
+          [
+            -20.411918,
+            -4.527839
+          ],
+          [
+            18.024611,
+            -16.354866
+          ],
+          [
+            19.910494,
+            -16.123691
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#b7ac8c"
+      }
+    },
+    {
+      "id": "mass-north-aisle-upper",
+      "label": "Northern aisle exact source plan",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprint",
+        "aisle-eaves"
+      ],
+      "stage": 1,
+      "at": [
+        0,
+        14.67171,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 3.59,
+        "profile": [
+          [
+            18.024611,
+            -16.354866
+          ],
+          [
+            -20.411918,
+            -4.527839
+          ],
+          [
+            -22.340213,
+            -10.735519
+          ],
+          [
+            -22.121588,
+            -10.946344
+          ],
+          [
+            -22.094987,
+            -11.759292
+          ],
+          [
+            -22.367654,
+            -12.050542
+          ],
+          [
+            14.152198,
+            -23.77107
+          ],
+          [
+            18.045271,
+            -21.86071
+          ],
+          [
+            19.910494,
+            -16.123691
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#b7ac8c"
+      }
+    },
+    {
+      "id": "mass-south-aisle-upper",
+      "label": "Southern aisle excluding lower projecting chapel",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprint",
+        "aisle-eaves"
+      ],
+      "stage": 1,
+      "at": [
+        0,
+        14.67171,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 3.59,
+        "profile": [
+          [
+            20.384473,
+            6.188375
+          ],
+          [
+            12.052721,
+            8.769238
+          ],
+          [
+            -9.442946,
+            15.427793
+          ],
+          [
+            -13.490794,
+            16.660574
+          ],
+          [
+            -13.582876,
+            16.564654
+          ],
+          [
+            -14.260318,
+            15.865216
+          ],
+          [
+            -16.42436,
+            8.772772
+          ],
+          [
+            22.413763,
+            -2.903726
+          ],
+          [
+            23.365415,
+            -3.688485
+          ],
+          [
+            24.874499,
+            2.046346
+          ],
+          [
+            22.770528,
+            5.4494
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#b7ac8c"
+      }
+    },
+    {
+      "id": "mass-tower-south",
+      "label": "Adam, wider southern tower measured plan",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprint",
+        "tower-crown-south"
+      ],
+      "stage": 1,
+      "at": [
+        0,
+        14.67171,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 35.54,
+        "profile": [
+          [
+            -25.777778,
+            11.054707
+          ],
+          [
+            -25.179608,
+            10.41258
+          ],
+          [
+            -25.199067,
+            9.640891
+          ],
+          [
+            -16.42436,
+            8.772772
+          ],
+          [
+            -14.260318,
+            15.865216
+          ],
+          [
+            -13.824027,
+            17.184662
+          ],
+          [
+            -15.138446,
+            17.581993
+          ],
+          [
+            -21.644406,
+            19.604428
+          ],
+          [
+            -22.219872,
+            19.768799
+          ],
+          [
+            -23.344954,
+            20.110319
+          ],
+          [
+            -23.728116,
+            18.749706
+          ],
+          [
+            -23.871616,
+            18.342907
+          ],
+          [
+            -25.309587,
+            13.661378
+          ],
+          [
+            -26.093913,
+            11.042289
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#b7ac8c"
+      }
+    },
+    {
+      "id": "mass-tower-north",
+      "label": "Eva, narrower northern tower measured plan",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprint",
+        "tower-crown-north"
+      ],
+      "stage": 1,
+      "at": [
+        0,
+        14.67171,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 35.55,
+        "profile": [
+          [
+            -20.411918,
+            -4.527839
+          ],
+          [
+            -20.077816,
+            -3.397763
+          ],
+          [
+            -19.676673,
+            -2.170535
+          ],
+          [
+            -20.950354,
+            -1.785544
+          ],
+          [
+            -27.969691,
+            0.366997
+          ],
+          [
+            -29.154638,
+            0.767694
+          ],
+          [
+            -29.510261,
+            -0.403946
+          ],
+          [
+            -31.765773,
+            -7.727474
+          ],
+          [
+            -31.219353,
+            -7.711661
+          ],
+          [
+            -30.766975,
+            -8.133258
+          ],
+          [
+            -30.625122,
+            -8.26759
+          ],
+          [
+            -30.598521,
+            -9.080537
+          ],
+          [
+            -30.923078,
+            -9.437638
+          ],
+          [
+            -24.070571,
+            -11.547368
+          ],
+          [
+            -22.700269,
+            -11.980175
+          ],
+          [
+            -22.340213,
+            -10.735519
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#b7ac8c"
+      }
+    },
+    {
+      "id": "roof-nave",
+      "label": "Steep slate nave roof, source ridge and eave envelope",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "nave-eaves",
+        "nave-ridge"
+      ],
+      "stage": 2,
+      "at": [
+        -3.831,
+        32.54571,
+        -2.185
+      ],
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "type": "roof",
+        "style": "gable",
+        "ridge": "x",
+        "size": [
+          50.29,
+          14.15
+        ],
+        "height": 9.95,
+        "overhang": 0,
+        "courses": 10
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#454b50"
+      }
+    },
+    {
+      "id": "roof-choir-east",
+      "label": "Faceted eastern apse hip preserving source maximum endpoint",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "nave-eaves",
+        "nave-ridge"
+      ],
+      "stage": 2,
+      "at": [
+        -0.948,
+        0.0,
+        -3.057
+      ],
+      "rotate": [
+        0,
+        107.2,
+        0
+      ],
+      "shape": {
+        "type": "loft",
+        "round": 0,
+        "sections": [
+          [
+            22.13,
+            7.07,
+            32.54571,
+            42.39471,
+            0.02
+          ],
+          [
+            27.07,
+            5.0,
+            32.54571,
+            35.2,
+            0.02
+          ],
+          [
+            29.03,
+            0.05,
+            32.54571,
+            32.56,
+            0.02
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#454b50"
+      }
+    },
+    {
+      "id": "roof-aisle-north",
+      "label": "Northern aisle shed roof",
+      "role": "mass",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "aisle-eaves"
+      ],
+      "stage": 2,
+      "at": [
+        -21.57,
+        18.26171,
+        -8.37
+      ],
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "x",
+        "height": 38.7,
+        "profile": [
+          [
+            -4.05,
+            0
+          ],
+          [
+            4.05,
+            0
+          ],
+          [
+            4.05,
+            4.89
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#454b50"
+      }
+    },
+    {
+      "id": "roof-aisle-south",
+      "label": "Southern aisle shed roof",
+      "role": "mass",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "aisle-eaves"
+      ],
+      "stage": 2,
+      "at": [
+        -15.04,
+        18.26171,
+        12.81
+      ],
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "type": "extrude",
+        "axis": "x",
+        "height": 38.6,
+        "profile": [
+          [
+            -4.15,
+            0
+          ],
+          [
+            4.15,
+            0
+          ],
+          [
+            -4.15,
+            5.0
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#454b50"
+      }
+    },
+    {
+      "id": "roof-chapel-south",
+      "label": "Low projecting southern chapel hip",
+      "role": "mass",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "aisle-eaves"
+      ],
+      "stage": 2,
+      "at": [
+        17.23,
+        14.67171,
+        11.26
+      ],
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "type": "roof",
+        "style": "hip",
+        "ridge": "z",
+        "size": [
+          8.8,
+          7.2
+        ],
+        "height": 7.24,
+        "overhang": 0,
+        "courses": 5
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.5,
+        "color": "#454b50"
+      }
+    },
+    {
+      "id": "gallery-south",
+      "label": "Adam crown sloping octagonal shoulder",
+      "role": "identity",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "photo02",
+      "basis": [
+        "tower-crown-south"
+      ],
+      "stage": 2,
+      "at": [
+        -20.22,
+        50.21171,
+        13.61
+      ],
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "type": "roof",
+        "style": "hip",
+        "ridge": "z",
+        "size": [
+          9.85,
+          10.55
+        ],
+        "height": 1.337,
+        "overhang": 0,
+        "courses": 2
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#515658"
+      }
+    },
+    {
+      "id": "gallery-north",
+      "label": "Eva crown sloping shoulder",
+      "role": "identity",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "photo02",
+      "basis": [
+        "tower-crown-north"
+      ],
+      "stage": 2,
+      "at": [
+        -25.79,
+        50.22171,
+        -5.75
+      ],
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "type": "roof",
+        "style": "hip",
+        "ridge": "z",
+        "size": [
+          9.85,
+          10.1
+        ],
+        "height": 1.28,
+        "overhang": 0,
+        "courses": 2
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#515658"
+      }
+    },
+    {
+      "id": "crown-south",
+      "label": "Adam main slate crown, source tip fixed",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "tower-crown-south"
+      ],
+      "stage": 3,
+      "at": [
+        -20.275329,
+        51.54871,
+        13.465989
+      ],
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "type": "lathe",
+        "segments": 8,
+        "meridians": 8,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            3.05,
+            0
+          ],
+          [
+            2.92,
+            1
+          ],
+          [
+            2.55,
+            3.8
+          ],
+          [
+            2.25,
+            6
+          ],
+          [
+            1.92,
+            8.2
+          ],
+          [
+            1.72,
+            10
+          ],
+          [
+            1.43,
+            12
+          ],
+          [
+            1.14,
+            14
+          ],
+          [
+            0.55,
+            18.5
+          ],
+          [
+            0.03,
+            21.956
+          ],
+          [
+            0,
+            21.956
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.3,
+        "color": "#313b40"
+      }
+    },
+    {
+      "id": "crown-north",
+      "label": "Eva narrower main slate crown, source tip fixed",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "tower-crown-north"
+      ],
+      "stage": 3,
+      "at": [
+        -25.829831,
+        51.50171,
+        -5.66578
+      ],
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "type": "lathe",
+        "segments": 8,
+        "meridians": 8,
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            2.92,
+            0
+          ],
+          [
+            2.79,
+            1
+          ],
+          [
+            2.43,
+            3.5
+          ],
+          [
+            2.14,
+            5.8
+          ],
+          [
+            1.82,
+            8
+          ],
+          [
+            1.59,
+            10
+          ],
+          [
+            1.3,
+            12
+          ],
+          [
+            1.02,
+            14
+          ],
+          [
+            0.49,
+            18.5
+          ],
+          [
+            0.03,
+            22
+          ],
+          [
+            0,
+            22
+          ]
+        ]
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.3,
+        "color": "#313b40"
+      }
+    },
+    {
+      "id": "turret-nave-shaft",
+      "label": "Octagonal ridge turret lantern",
+      "role": "identity",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-turret"
+      ],
+      "stage": 3,
+      "at": [
+        10.559455,
+        42.4,
+        -6.580791
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.34,
+        "height": 3.75571,
+        "segments": 8,
+        "rings": 2
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.8,
+        "color": "#465054"
+      }
+    },
+    {
+      "id": "turret-nave-roof",
+      "label": "Ridge turret source cap endpoint",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "roof-turret"
+      ],
+      "stage": 3,
+      "at": [
+        10.559455,
+        46.15571,
+        -6.580791
+      ],
+      "shape": {
+        "type": "cone",
+        "radius_bottom": 1.42,
+        "radius_top": 0.03,
+        "height": 5.555,
+        "segments": 8
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.9,
+        "color": "#465054"
+      }
+    },
+    {
+      "id": "spire-n1-shaft",
+      "label": "North rear south corner octagonal shaft",
+      "role": "structure",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 2,
+      "at": [
+        -20.244474,
+        32.5,
+        -2.491041
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.06,
+        "height": 20.31071,
+        "segments": 8,
+        "rings": 3
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#706b60"
+      }
+    },
+    {
+      "id": "spire-n1",
+      "label": "North rear south subsidiary slate spire",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 3,
+      "at": [
+        -20.244474,
+        52.81071,
+        -2.491041
+      ],
+      "shape": {
+        "eave": 0,
+        "height": 0.01,
+        "radius": 1.12,
+        "roof": "pyramid",
+        "roof_height": 8.191,
+        "sides": 4,
+        "type": "tower"
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#39454b"
+      },
+      "rotate": [
+        0.0,
+        17.2,
+        0.0
+      ]
+    },
+    {
+      "id": "spire-n2-shaft",
+      "label": "North west north corner octagonal shaft",
+      "role": "structure",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 2,
+      "at": [
+        -31.591408,
+        14.67171,
+        -8.683584
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.06,
+        "height": 38.137,
+        "segments": 8,
+        "rings": 5
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#706b60"
+      }
+    },
+    {
+      "id": "spire-n2",
+      "label": "North west north subsidiary slate spire",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 3,
+      "at": [
+        -31.591408,
+        52.80871,
+        -8.683584
+      ],
+      "shape": {
+        "eave": 0,
+        "height": 0.01,
+        "radius": 1.12,
+        "roof": "pyramid",
+        "roof_height": 8.193,
+        "sides": 4,
+        "type": "tower"
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#39454b"
+      },
+      "rotate": [
+        0.0,
+        17.2,
+        0.0
+      ]
+    },
+    {
+      "id": "spire-n3-shaft",
+      "label": "North west south corner octagonal shaft",
+      "role": "structure",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 2,
+      "at": [
+        -28.879453,
+        14.67171,
+        0.293477
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.06,
+        "height": 38.139,
+        "segments": 8,
+        "rings": 5
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#706b60"
+      }
+    },
+    {
+      "id": "spire-n3",
+      "label": "North west south subsidiary slate spire",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 3,
+      "at": [
+        -28.879453,
+        52.81071,
+        0.293477
+      ],
+      "shape": {
+        "eave": 0,
+        "height": 0.01,
+        "radius": 1.12,
+        "roof": "pyramid",
+        "roof_height": 8.191,
+        "sides": 4,
+        "type": "tower"
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#39454b"
+      },
+      "rotate": [
+        0.0,
+        17.2,
+        0.0
+      ]
+    },
+    {
+      "id": "spire-n4-shaft",
+      "label": "North rear north corner octagonal shaft",
+      "role": "structure",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 2,
+      "at": [
+        -23.103281,
+        18.26,
+        -11.395623
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.06,
+        "height": 34.55071,
+        "segments": 8,
+        "rings": 5
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#706b60"
+      }
+    },
+    {
+      "id": "spire-n4",
+      "label": "North rear north subsidiary slate spire",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 3,
+      "at": [
+        -23.103281,
+        52.81071,
+        -11.395623
+      ],
+      "shape": {
+        "eave": 0,
+        "height": 0.01,
+        "radius": 1.12,
+        "roof": "pyramid",
+        "roof_height": 8.191,
+        "sides": 4,
+        "type": "tower"
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#39454b"
+      },
+      "rotate": [
+        0.0,
+        17.2,
+        0.0
+      ]
+    },
+    {
+      "id": "spire-s1-shaft",
+      "label": "South west south corner octagonal shaft",
+      "role": "structure",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 2,
+      "at": [
+        -23.150587,
+        14.67171,
+        19.642553
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.06,
+        "height": 38.139,
+        "segments": 8,
+        "rings": 5
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#706b60"
+      }
+    },
+    {
+      "id": "spire-s1",
+      "label": "South west south subsidiary slate spire",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 3,
+      "at": [
+        -23.150587,
+        52.81071,
+        19.642553
+      ],
+      "shape": {
+        "eave": 0,
+        "height": 0.01,
+        "radius": 1.12,
+        "roof": "pyramid",
+        "roof_height": 8.188,
+        "sides": 4,
+        "type": "tower"
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#39454b"
+      },
+      "rotate": [
+        0.0,
+        17.2,
+        0.0
+      ]
+    },
+    {
+      "id": "spire-s2-shaft",
+      "label": "South rear north corner octagonal shaft",
+      "role": "structure",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 2,
+      "at": [
+        -17.132698,
+        32.5,
+        7.508779
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.06,
+        "height": 20.31071,
+        "segments": 8,
+        "rings": 3
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#706b60"
+      }
+    },
+    {
+      "id": "spire-s2",
+      "label": "South rear north subsidiary slate spire",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 3,
+      "at": [
+        -17.132698,
+        52.81071,
+        7.508779
+      ],
+      "shape": {
+        "eave": 0,
+        "height": 0.01,
+        "radius": 1.12,
+        "roof": "pyramid",
+        "roof_height": 8.191,
+        "sides": 4,
+        "type": "tower"
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#39454b"
+      },
+      "rotate": [
+        0.0,
+        17.2,
+        0.0
+      ]
+    },
+    {
+      "id": "spire-s3-shaft",
+      "label": "South rear south corner octagonal shaft",
+      "role": "structure",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 2,
+      "at": [
+        -14.405654,
+        18.26,
+        16.850828
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.06,
+        "height": 34.55071,
+        "segments": 8,
+        "rings": 5
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#706b60"
+      }
+    },
+    {
+      "id": "spire-s3",
+      "label": "South rear south subsidiary slate spire",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 3,
+      "at": [
+        -14.405654,
+        52.81071,
+        16.850828
+      ],
+      "shape": {
+        "eave": 0,
+        "height": 0.01,
+        "radius": 1.12,
+        "roof": "pyramid",
+        "roof_height": 8.191,
+        "sides": 4,
+        "type": "tower"
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#39454b"
+      },
+      "rotate": [
+        0.0,
+        17.2,
+        0.0
+      ]
+    },
+    {
+      "id": "spire-s4-shaft",
+      "label": "South west north corner octagonal shaft",
+      "role": "structure",
+      "certainty": {
+        "size": "inferred",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 2,
+      "at": [
+        -26.14785,
+        14.67171,
+        10.082527
+      ],
+      "shape": {
+        "type": "cylinder",
+        "radius": 1.06,
+        "height": 38.139,
+        "segments": 8,
+        "rings": 5
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 0.65,
+        "color": "#706b60"
+      }
+    },
+    {
+      "id": "spire-s4",
+      "label": "South west north subsidiary slate spire",
+      "role": "identity",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "corner-spires"
+      ],
+      "stage": 3,
+      "at": [
+        -26.14785,
+        52.81071,
+        10.082527
+      ],
+      "shape": {
+        "eave": 0,
+        "height": 0.01,
+        "radius": 1.12,
+        "roof": "pyramid",
+        "roof_height": 8.191,
+        "sides": 4,
+        "type": "tower"
+      },
+      "look": {
+        "fill": "dark",
+        "weight": 1.1,
+        "color": "#39454b"
+      },
+      "rotate": [
+        0.0,
+        17.2,
+        0.0
+      ]
+    },
+    {
+      "at": [
+        -27.94,
+        34.16,
+        5.41
+      ],
+      "basis": [
+        "detail-inference"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-gable",
+      "label": "Tall Gothic west gable with broken stepped shoulders",
+      "look": {
+        "color": "#68675d",
+        "fill": "dark",
+        "weight": 1.2
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.88,
+        "profile": [
+          [
+            -5.1,
+            0
+          ],
+          [
+            5.1,
+            0
+          ],
+          [
+            5.1,
+            1.4
+          ],
+          [
+            4.2,
+            1.4
+          ],
+          [
+            4.2,
+            4
+          ],
+          [
+            3.3,
+            4
+          ],
+          [
+            3.3,
+            6.8
+          ],
+          [
+            2.4,
+            6.8
+          ],
+          [
+            2.4,
+            9.3
+          ],
+          [
+            1.4,
+            9.3
+          ],
+          [
+            0,
+            15.39
+          ],
+          [
+            -1.4,
+            9.3
+          ],
+          [
+            -2.4,
+            9.3
+          ],
+          [
+            -2.4,
+            6.8
+          ],
+          [
+            -3.3,
+            6.8
+          ],
+          [
+            -3.3,
+            4
+          ],
+          [
+            -4.2,
+            4
+          ],
+          [
+            -4.2,
+            1.4
+          ],
+          [
+            -5.1,
+            1.4
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -30.04,
+        33.4,
+        1.15
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-gable-ribs",
+      "label": "Gable vertical tracery piers",
+      "look": {
+        "color": "#4c504c",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 7,
+        "step": {
+          "at": [
+            0.444,
+            0,
+            1.433
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "anchor": "base",
+        "size": [
+          0.82,
+          6.8,
+          0.34
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.06,
+        17,
+        5.45
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-surround",
+      "label": "Great pointed west window stone archivolt",
+      "look": {
+        "color": "#77776b",
+        "fill": "dark",
+        "weight": 1.1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.95,
+        "profile": [
+          [
+            -3.9,
+            0
+          ],
+          [
+            -3.3,
+            0
+          ],
+          [
+            -3.3,
+            10.7
+          ],
+          [
+            -2.5,
+            12.9
+          ],
+          [
+            0,
+            16
+          ],
+          [
+            2.5,
+            12.9
+          ],
+          [
+            3.3,
+            10.7
+          ],
+          [
+            3.3,
+            0
+          ],
+          [
+            3.9,
+            0
+          ],
+          [
+            3.9,
+            11
+          ],
+          [
+            3.1,
+            13.3
+          ],
+          [
+            0,
+            16.8
+          ],
+          [
+            -3.1,
+            13.3
+          ],
+          [
+            -3.9,
+            11
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -28.43,
+        17.5,
+        5.56
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-dark",
+      "label": "Great west window dark glass field",
+      "look": {
+        "color": "#323a3d",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.12,
+        "profile": [
+          [
+            -3.3,
+            0
+          ],
+          [
+            3.3,
+            0
+          ],
+          [
+            3.3,
+            10.2
+          ],
+          [
+            2.5,
+            12.4
+          ],
+          [
+            0,
+            15.5
+          ],
+          [
+            -2.5,
+            12.4
+          ],
+          [
+            -3.3,
+            10.2
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -29.52,
+        18,
+        3.13
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-mullions",
+      "label": "Great window slender stone mullions",
+      "look": {
+        "color": "#858479",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            0.326,
+            0,
+            1.051
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "anchor": "base",
+        "size": [
+          0.24,
+          8.7,
+          0.16
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.93,
+        29.0,
+        5.71
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-rose",
+      "label": "Nested flowing pointed west window head",
+      "look": {
+        "color": "#8a897e",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        -72.8,
+        0.0
+      ],
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            -2.1,
+            -1.7,
+            0
+          ],
+          [
+            -2.5,
+            -0.5,
+            0
+          ],
+          [
+            -2.4,
+            1,
+            0
+          ],
+          [
+            -1.5,
+            2,
+            0
+          ],
+          [
+            0,
+            3.3,
+            0
+          ],
+          [
+            1.5,
+            2,
+            0
+          ],
+          [
+            2.4,
+            1,
+            0
+          ],
+          [
+            2.5,
+            -0.5,
+            0
+          ],
+          [
+            2.1,
+            -1.7,
+            0
+          ],
+          [
+            1.2,
+            -0.7,
+            0
+          ],
+          [
+            0,
+            -1.2,
+            0
+          ],
+          [
+            -1.2,
+            -0.7,
+            0
+          ],
+          [
+            -2.1,
+            -1.7,
+            0
+          ]
+        ],
+        "radius": 0.14,
+        "samples": 3,
+        "sides": 4,
+        "type": "tube"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.72,
+        43.3,
+        5.65
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-madonna-aureole",
+      "label": "Gilded radiating Madonna medallion",
+      "look": {
+        "color": "#c8a540",
+        "fill": "dark",
+        "weight": 1.2
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        -72.8,
+        0.0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.12,
+        "profile": [
+          [
+            0,
+            1.6
+          ],
+          [
+            0.2,
+            1.1
+          ],
+          [
+            0.61,
+            1.48
+          ],
+          [
+            0.6,
+            0.94
+          ],
+          [
+            1.13,
+            1.13
+          ],
+          [
+            0.94,
+            0.6
+          ],
+          [
+            1.48,
+            0.61
+          ],
+          [
+            1.1,
+            0.2
+          ],
+          [
+            1.6,
+            0
+          ],
+          [
+            1.1,
+            -0.2
+          ],
+          [
+            1.48,
+            -0.61
+          ],
+          [
+            0.94,
+            -0.6
+          ],
+          [
+            1.13,
+            -1.13
+          ],
+          [
+            0.6,
+            -0.94
+          ],
+          [
+            0.61,
+            -1.48
+          ],
+          [
+            0.2,
+            -1.1
+          ],
+          [
+            0,
+            -1.6
+          ],
+          [
+            -0.2,
+            -1.1
+          ],
+          [
+            -0.61,
+            -1.48
+          ],
+          [
+            -0.6,
+            -0.94
+          ],
+          [
+            -1.13,
+            -1.13
+          ],
+          [
+            -0.94,
+            -0.6
+          ],
+          [
+            -1.48,
+            -0.61
+          ],
+          [
+            -1.1,
+            -0.2
+          ],
+          [
+            -1.6,
+            0
+          ],
+          [
+            -1.1,
+            0.2
+          ],
+          [
+            -1.48,
+            0.61
+          ],
+          [
+            -0.94,
+            0.6
+          ],
+          [
+            -1.13,
+            1.13
+          ],
+          [
+            -0.6,
+            0.94
+          ],
+          [
+            -0.61,
+            1.48
+          ],
+          [
+            -0.2,
+            1.1
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 5,
+      "scale": [
+        1.04,
+        1.3,
+        1
+      ]
+    },
+    {
+      "at": [
+        -29.11,
+        42.45,
+        5.76
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "madonna-body",
+      "label": "Madonna silhouette in gilded aureole",
+      "look": {
+        "color": "#4b5044",
+        "fill": "dark",
+        "weight": 0.9
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.2,
+        "profile": [
+          [
+            -0.43,
+            0
+          ],
+          [
+            -0.31,
+            0.7
+          ],
+          [
+            -0.24,
+            1.17
+          ],
+          [
+            -0.1,
+            1.38
+          ],
+          [
+            0.08,
+            1.4
+          ],
+          [
+            0.26,
+            1.16
+          ],
+          [
+            0.39,
+            0.03
+          ],
+          [
+            0.16,
+            0.11
+          ],
+          [
+            -0.05,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -29.28,
+        44.01,
+        5.81
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "madonna-head",
+      "label": "Madonna head within aureole",
+      "look": {
+        "color": "#5d5947",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "identity",
+      "shape": {
+        "lat": 4,
+        "lon": 8,
+        "radius": 0.23,
+        "type": "sphere"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -28.22,
+        48.7,
+        5.5
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gable-cross-upright",
+      "label": "West gable iron cross upright",
+      "look": {
+        "color": "#4a514c",
+        "fill": "dark",
+        "weight": 1.1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "anchor": "base",
+        "size": [
+          0.25,
+          3.0,
+          0.26
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -28.22,
+        50.5,
+        5.5
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gable-cross-arm",
+      "label": "West gable cross horizontal arms",
+      "look": {
+        "color": "#4a514c",
+        "fill": "dark",
+        "weight": 1.1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.28,
+          0.24,
+          2.5
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -25.28,
+        38.5,
+        15.08
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "belfry-south-stone",
+      "label": "Adam west belfry rounded stone surround",
+      "look": {
+        "color": "#827b69",
+        "fill": "dark",
+        "weight": 0.9
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.95,
+        "profile": [
+          [
+            -1.7,
+            0
+          ],
+          [
+            -1.27,
+            0
+          ],
+          [
+            -1.27,
+            6.15
+          ],
+          [
+            -1.05,
+            6.95
+          ],
+          [
+            -0.65,
+            7.4
+          ],
+          [
+            0,
+            7.65
+          ],
+          [
+            0.65,
+            7.4
+          ],
+          [
+            1.05,
+            6.95
+          ],
+          [
+            1.27,
+            6.15
+          ],
+          [
+            1.27,
+            0
+          ],
+          [
+            1.7,
+            0
+          ],
+          [
+            1.7,
+            6.2
+          ],
+          [
+            1.45,
+            7.1
+          ],
+          [
+            0.9,
+            7.8
+          ],
+          [
+            0,
+            8.1
+          ],
+          [
+            -0.9,
+            7.8
+          ],
+          [
+            -1.45,
+            7.1
+          ],
+          [
+            -1.7,
+            6.2
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -25.62,
+        38.85,
+        15.18
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "belfry-south-window",
+      "label": "Adam west belfry dark shutter",
+      "look": {
+        "color": "#403a35",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.11,
+        "profile": [
+          [
+            -1.27,
+            0
+          ],
+          [
+            1.27,
+            0
+          ],
+          [
+            1.27,
+            5.8
+          ],
+          [
+            1.05,
+            6.6
+          ],
+          [
+            0.65,
+            7.05
+          ],
+          [
+            0,
+            7.3
+          ],
+          [
+            -0.65,
+            7.05
+          ],
+          [
+            -1.05,
+            6.6
+          ],
+          [
+            -1.27,
+            5.8
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.05,
+        38.7,
+        -4.02
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "belfry-north-stone",
+      "label": "Eva west belfry rounded stone surround",
+      "look": {
+        "color": "#827b69",
+        "fill": "dark",
+        "weight": 0.9
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.9,
+        "profile": [
+          [
+            -1.6,
+            0
+          ],
+          [
+            -1.2,
+            0
+          ],
+          [
+            -1.2,
+            5.9
+          ],
+          [
+            -1,
+            6.65
+          ],
+          [
+            -0.6,
+            7.2
+          ],
+          [
+            0,
+            7.45
+          ],
+          [
+            0.6,
+            7.2
+          ],
+          [
+            1,
+            6.65
+          ],
+          [
+            1.2,
+            5.9
+          ],
+          [
+            1.2,
+            0
+          ],
+          [
+            1.6,
+            0
+          ],
+          [
+            1.6,
+            5.9
+          ],
+          [
+            1.3,
+            6.8
+          ],
+          [
+            0.75,
+            7.5
+          ],
+          [
+            0,
+            7.8
+          ],
+          [
+            -0.75,
+            7.5
+          ],
+          [
+            -1.3,
+            6.8
+          ],
+          [
+            -1.6,
+            5.9
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.39,
+        39.05,
+        -3.92
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "belfry-north-window",
+      "label": "Eva west belfry dark shutter",
+      "look": {
+        "color": "#403a35",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.11,
+        "profile": [
+          [
+            -1.2,
+            0
+          ],
+          [
+            1.2,
+            0
+          ],
+          [
+            1.2,
+            5.55
+          ],
+          [
+            1,
+            6.3
+          ],
+          [
+            0.6,
+            6.85
+          ],
+          [
+            0,
+            7.1
+          ],
+          [
+            -0.6,
+            6.85
+          ],
+          [
+            -1,
+            6.3
+          ],
+          [
+            -1.2,
+            5.55
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -25.81,
+        39.1,
+        15.24
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "belfry-south-slats",
+      "label": "Adam louvred belfry slats",
+      "look": {
+        "color": "#665a4b",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "repeat": {
+        "count": 16,
+        "step": {
+          "at": [
+            0,
+            0.38,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.09,
+          2.32
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -31.58,
+        39.3,
+        -3.86
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "belfry-north-slats",
+      "label": "Eva louvred belfry slats",
+      "look": {
+        "color": "#665a4b",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "repeat": {
+        "count": 15,
+        "step": {
+          "at": [
+            0,
+            0.38,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.09,
+          2.2
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -28.22,
+        33.25,
+        5.6
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-west-continuous",
+      "label": "Continuous Gothic west stringcourse",
+      "look": {
+        "color": "#77776b",
+        "fill": "dark",
+        "weight": 1.0
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.85,
+          0.72,
+          31.2
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -28.4,
+        34.05,
+        5.66
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-west-upper",
+      "label": "Upper west stringcourse moulding",
+      "look": {
+        "color": "#9c9785",
+        "fill": "dark",
+        "weight": 0.9
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.1,
+          0.22,
+          31.5
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -20.28,
+        49.75,
+        13.47
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-tower-south-ring",
+      "label": "Adam projecting crown cornice",
+      "look": {
+        "color": "#7e7d6c",
+        "fill": "dark",
+        "weight": 1.05
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          10.2,
+          0.65,
+          10.9
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -25.83,
+        49.75,
+        -5.67
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-tower-north-ring",
+      "label": "Eva projecting crown cornice",
+      "look": {
+        "color": "#7e7d6c",
+        "fill": "dark",
+        "weight": 1.05
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          10.1,
+          0.65,
+          10.5
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -20.275329,
+        73.00471,
+        13.465989
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-finial-south",
+      "label": "Adam inferred terminal finial above unscaled source mesh",
+      "look": {
+        "color": "#baa05a",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.04,
+            0
+          ],
+          [
+            0.04,
+            0.5
+          ],
+          [
+            0.15,
+            0.64
+          ],
+          [
+            0.2,
+            0.77
+          ],
+          [
+            0.15,
+            0.92
+          ],
+          [
+            0.04,
+            1.05
+          ],
+          [
+            0.025,
+            1.65
+          ],
+          [
+            0,
+            1.65
+          ]
+        ],
+        "segments": 8,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -25.829831,
+        73.00171,
+        -5.66578
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-finial-north",
+      "label": "Eva lower inferred terminal finial above source mesh",
+      "look": {
+        "color": "#baa05a",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.035,
+            0
+          ],
+          [
+            0.035,
+            0.5
+          ],
+          [
+            0.12,
+            0.62
+          ],
+          [
+            0.17,
+            0.72
+          ],
+          [
+            0.12,
+            0.84
+          ],
+          [
+            0.035,
+            0.94
+          ],
+          [
+            0.02,
+            1.12
+          ],
+          [
+            0,
+            1.12
+          ]
+        ],
+        "segments": 8,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -26.1,
+        50.9,
+        15.26
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-south-balustrade",
+      "label": "Adam openwork crown gallery west railing",
+      "look": {
+        "color": "#666b63",
+        "fill": "dark",
+        "weight": 0.95
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "arch": "pointed",
+        "cols": 8,
+        "kind": "arcade",
+        "opening": [
+          0.75,
+          0.72
+        ],
+        "outline": true,
+        "rows": 1,
+        "size": [
+          9.6,
+          1.1
+        ],
+        "type": "facade"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.7,
+        50.9,
+        -3.85
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-north-balustrade",
+      "label": "Eva openwork crown gallery west railing",
+      "look": {
+        "color": "#666b63",
+        "fill": "dark",
+        "weight": 0.95
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "arch": "pointed",
+        "cols": 8,
+        "kind": "arcade",
+        "opening": [
+          0.73,
+          0.72
+        ],
+        "outline": true,
+        "rows": 1,
+        "size": [
+          9.4,
+          1.1
+        ],
+        "type": "facade"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -26.1,
+        51.6,
+        15.26
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-south-rail",
+      "label": "Adam gallery stone handrail",
+      "look": {
+        "color": "#858476",
+        "fill": "dark",
+        "weight": 0.9
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.28,
+          0.22,
+          9.7
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.7,
+        51.6,
+        -3.85
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-north-rail",
+      "label": "Eva gallery stone handrail",
+      "look": {
+        "color": "#858476",
+        "fill": "dark",
+        "weight": 0.9
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.28,
+          0.22,
+          9.5
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -22.85,
+        60.1,
+        14.26
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-south-oriels",
+      "label": "Adam four polygonal projecting crown gallery lozenges",
+      "look": {
+        "color": "#465159",
+        "fill": "dark",
+        "weight": 1.0
+      },
+      "repeat": {
+        "count": 4,
+        "radial": {
+          "axis": "y",
+          "center": [
+            -20.275329,
+            60.1,
+            13.465989
+          ],
+          "span": 360
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.16,
+            0
+          ],
+          [
+            0.35,
+            0.4
+          ],
+          [
+            0.56,
+            0.8
+          ],
+          [
+            0.61,
+            0.95
+          ],
+          [
+            0.58,
+            2.1
+          ],
+          [
+            0.65,
+            2.25
+          ],
+          [
+            0.57,
+            2.4
+          ],
+          [
+            0,
+            2.4
+          ]
+        ],
+        "segments": 6,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.35,
+        59.8,
+        -4.89
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-north-oriels",
+      "label": "Eva four narrower polygonal crown gallery lozenges",
+      "look": {
+        "color": "#465159",
+        "fill": "dark",
+        "weight": 1.0
+      },
+      "repeat": {
+        "count": 4,
+        "radial": {
+          "axis": "y",
+          "center": [
+            -25.829831,
+            59.8,
+            -5.66578
+          ],
+          "span": 360
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.14,
+            0
+          ],
+          [
+            0.31,
+            0.4
+          ],
+          [
+            0.5,
+            0.78
+          ],
+          [
+            0.55,
+            0.94
+          ],
+          [
+            0.52,
+            2.02
+          ],
+          [
+            0.59,
+            2.15
+          ],
+          [
+            0.5,
+            2.33
+          ],
+          [
+            0,
+            2.33
+          ]
+        ],
+        "segments": 6,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -23.35,
+        60.9,
+        14.42
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-south-lozenge-openings",
+      "label": "Adam narrow paired crown-gallery openings",
+      "look": {
+        "color": "#222c31",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "arch": "pointed",
+        "cols": 2,
+        "opening": [
+          0.26,
+          0.83
+        ],
+        "outline": false,
+        "rows": 1,
+        "size": [
+          1.15,
+          1.05
+        ],
+        "type": "facade"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -28.79,
+        60.6,
+        -4.73
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-north-lozenge-openings",
+      "label": "Eva narrow paired crown-gallery openings",
+      "look": {
+        "color": "#222c31",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "arch": "pointed",
+        "cols": 2,
+        "opening": [
+          0.23,
+          0.8
+        ],
+        "outline": false,
+        "rows": 1,
+        "size": [
+          1.02,
+          1.0
+        ],
+        "type": "facade"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -26.85,
+        35.1,
+        10.6
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-quoin-south-left",
+      "label": "Adam west north alternating dark quoin stones",
+      "look": {
+        "color": "#777463",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "repeat": {
+        "count": 13,
+        "step": {
+          "at": [
+            0,
+            1.08,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.4,
+          0.48,
+          1.1
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -24.13,
+        35.6,
+        19.47
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-quoin-south-right",
+      "label": "Adam west south alternating limestone quoins",
+      "look": {
+        "color": "#85816c",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "repeat": {
+        "count": 13,
+        "step": {
+          "at": [
+            0,
+            1.08,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.4,
+          0.48,
+          1.25
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -32.85,
+        35.1,
+        -8.41
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-quoin-north-left",
+      "label": "Eva west north darker quoin rhythm",
+      "look": {
+        "color": "#777463",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "repeat": {
+        "count": 13,
+        "step": {
+          "at": [
+            0,
+            1.07,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.4,
+          0.48,
+          1.05
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -29.78,
+        35.6,
+        -0.05
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-quoin-north-right",
+      "label": "Eva west south limestone quoin rhythm",
+      "look": {
+        "color": "#85816c",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "repeat": {
+        "count": 13,
+        "step": {
+          "at": [
+            0,
+            1.07,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.4,
+          0.48,
+          1.25
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -26.1,
+        35.5,
+        12.1
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-adam-ochre",
+      "label": "Adam broken warm stonework course patches",
+      "look": {
+        "color": "#c7b787",
+        "fill": "dark",
+        "weight": 0.3
+      },
+      "repeat": {
+        "count": 11,
+        "step": {
+          "at": [
+            0,
+            1.23,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.26,
+          1.55
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -24.82,
+        36.1,
+        17.75
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-adam-grey",
+      "label": "Adam dark weathered stone patches",
+      "look": {
+        "color": "#8f907f",
+        "fill": "dark",
+        "weight": 0.3
+      },
+      "repeat": {
+        "count": 10,
+        "step": {
+          "at": [
+            0,
+            1.27,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.29,
+          1.4
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.65,
+        35.2,
+        -7.0
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-eva-ochre",
+      "label": "Eva broken warm stonework course patches",
+      "look": {
+        "color": "#c7b787",
+        "fill": "dark",
+        "weight": 0.3
+      },
+      "repeat": {
+        "count": 11,
+        "step": {
+          "at": [
+            0,
+            1.23,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.26,
+          1.5
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -30.18,
+        35.8,
+        -1.45
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-eva-grey",
+      "label": "Eva dark weathered stone patches",
+      "look": {
+        "color": "#8f907f",
+        "fill": "dark",
+        "weight": 0.3
+      },
+      "repeat": {
+        "count": 10,
+        "step": {
+          "at": [
+            0,
+            1.27,
+            0
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.29,
+          1.32
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -25.33,
+        37.8,
+        15.12
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-belfry-adam-band",
+      "label": "Adam stepped lower belfry moulding",
+      "look": {
+        "color": "#92907c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.45,
+          0.28,
+          9.0
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -30.95,
+        37.8,
+        -4.05
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-belfry-eva-band",
+      "label": "Eva stepped lower belfry moulding",
+      "look": {
+        "color": "#92907c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.45,
+          0.28,
+          7.5
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -12.0,
+        24,
+        7.6
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-nave-south-stone",
+      "label": "South clerestory individual pointed limestone surrounds",
+      "look": {
+        "color": "#948f7b",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            6.1,
+            0,
+            -1.89
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.22,
+        "profile": [
+          [
+            -1.35,
+            0
+          ],
+          [
+            1.35,
+            0
+          ],
+          [
+            1.35,
+            4.2
+          ],
+          [
+            0,
+            6.4
+          ],
+          [
+            -1.35,
+            4.2
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 3
+    },
+    {
+      "at": [
+        -11.93,
+        24.35,
+        7.83
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-nave-south-glass",
+      "label": "South clerestory dark pointed glazing",
+      "look": {
+        "color": "#38434a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            6.1,
+            0,
+            -1.89
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.06,
+        "profile": [
+          [
+            -0.97,
+            0
+          ],
+          [
+            0.97,
+            0
+          ],
+          [
+            0.97,
+            3.8
+          ],
+          [
+            0,
+            5.6
+          ],
+          [
+            -0.97,
+            3.8
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        -11.89,
+        26.6,
+        7.97
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-nave-south-mullion",
+      "label": "South clerestory stone mullions",
+      "look": {
+        "color": "#98937e",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            6.1,
+            0,
+            -1.89
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.16,
+          4.5,
+          0.16
+        ],
+        "type": "box"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        -16.4,
+        24,
+        -6.5
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-nave-north-stone",
+      "label": "North clerestory pointed limestone surrounds",
+      "look": {
+        "color": "#948f7b",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            6.1,
+            0,
+            -1.89
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        197.2,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.22,
+        "profile": [
+          [
+            -1.35,
+            0
+          ],
+          [
+            1.35,
+            0
+          ],
+          [
+            1.35,
+            4.2
+          ],
+          [
+            0,
+            6.4
+          ],
+          [
+            -1.35,
+            4.2
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 3
+    },
+    {
+      "at": [
+        -16.47,
+        24.35,
+        -6.74
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-nave-north-glass",
+      "label": "North clerestory dark pointed glazing",
+      "look": {
+        "color": "#38434a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            6.1,
+            0,
+            -1.89
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        197.2,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.06,
+        "profile": [
+          [
+            -0.97,
+            0
+          ],
+          [
+            0.97,
+            0
+          ],
+          [
+            0.97,
+            3.8
+          ],
+          [
+            0,
+            5.6
+          ],
+          [
+            -0.97,
+            3.8
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        -9.7,
+        6.9,
+        15.65
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-aisle-south",
+      "label": "South aisle seven pointed windows",
+      "look": {
+        "color": "#424d50",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            5.8,
+            0,
+            -1.8
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.12,
+        "profile": [
+          [
+            -1.18,
+            0
+          ],
+          [
+            1.18,
+            0
+          ],
+          [
+            1.18,
+            6.5
+          ],
+          [
+            0,
+            8.6
+          ],
+          [
+            -1.18,
+            6.5
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        -18.6,
+        6.9,
+        -13.3
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-aisle-north",
+      "label": "North aisle six pointed windows",
+      "look": {
+        "color": "#424d50",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            5.8,
+            0,
+            -1.8
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        197.2,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.12,
+        "profile": [
+          [
+            -1.18,
+            0
+          ],
+          [
+            1.18,
+            0
+          ],
+          [
+            1.18,
+            6.5
+          ],
+          [
+            0,
+            8.6
+          ],
+          [
+            -1.18,
+            6.5
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        -14.3,
+        0,
+        17.0
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "buttress-nave-south",
+      "label": "South basilican stepped wall buttresses",
+      "look": {
+        "color": "#a29b83",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            5.8,
+            0,
+            -1.8
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "depth": 1.0,
+        "height": 18.2,
+        "steps": 4,
+        "type": "buttress",
+        "width": 0.8
+      },
+      "source": "npu",
+      "stage": 2
+    },
+    {
+      "at": [
+        -23.1,
+        0,
+        -12.4
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "buttress-nave-north",
+      "label": "North basilican stepped wall buttresses",
+      "look": {
+        "color": "#a29b83",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 7,
+        "step": {
+          "at": [
+            5.8,
+            0,
+            -1.8
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        197.2,
+        0
+      ],
+      "shape": {
+        "depth": 1.0,
+        "height": 18.2,
+        "steps": 4,
+        "type": "buttress",
+        "width": 0.8
+      },
+      "source": "npu",
+      "stage": 2
+    },
+    {
+      "at": [
+        -25.62,
+        23.5,
+        15.25
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-west-lower-adam",
+      "label": "Adam lower west small lancets",
+      "look": {
+        "color": "#515149",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            0,
+            6.9,
+            0
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.13,
+        "profile": [
+          [
+            -0.6,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            2.2
+          ],
+          [
+            0,
+            3.1
+          ],
+          [
+            -0.6,
+            2.2
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.31,
+        23.1,
+        -3.99
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-west-lower-eva",
+      "label": "Eva lower west small lancets",
+      "look": {
+        "color": "#515149",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            0,
+            7,
+            0
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.13,
+        "profile": [
+          [
+            -0.55,
+            0
+          ],
+          [
+            0.55,
+            0
+          ],
+          [
+            0.55,
+            2.1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            -0.55,
+            2.1
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -22.85,
+        62.5,
+        14.26
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-south-oriel-roofs",
+      "label": "Adam pointed oriel roofs",
+      "look": {
+        "color": "#35434a",
+        "fill": "dark",
+        "weight": 1.15
+      },
+      "repeat": {
+        "count": 4,
+        "radial": {
+          "axis": "y",
+          "center": [
+            -20.275329,
+            62.5,
+            13.465989
+          ],
+          "span": 360
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "height": 6.2,
+        "radius_bottom": 0.57,
+        "radius_top": 0.02,
+        "segments": 6,
+        "type": "cone"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.35,
+        62.13,
+        -4.89
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-north-oriel-roofs",
+      "label": "Eva pointed oriel roofs",
+      "look": {
+        "color": "#35434a",
+        "fill": "dark",
+        "weight": 1.15
+      },
+      "repeat": {
+        "count": 4,
+        "radial": {
+          "axis": "y",
+          "center": [
+            -25.829831,
+            62.13,
+            -5.66578
+          ],
+          "span": 360
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "height": 5.6,
+        "radius_bottom": 0.5,
+        "radius_top": 0.02,
+        "segments": 6,
+        "type": "cone"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.91,
+        43.3,
+        5.71
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "madonna-shadow-mandorla",
+      "label": "Gilded inner mandorla behind dark standing sculpture",
+      "look": {
+        "color": "#d2b35b",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.08,
+        "profile": [
+          [
+            -0.7,
+            -0.9
+          ],
+          [
+            0.7,
+            -0.9
+          ],
+          [
+            0.85,
+            0
+          ],
+          [
+            0.55,
+            0.85
+          ],
+          [
+            0,
+            1.08
+          ],
+          [
+            -0.55,
+            0.85
+          ],
+          [
+            -0.85,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -29.22,
+        43.9,
+        6.08
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "madonna-child",
+      "label": "Christ child sculptural detail",
+      "look": {
+        "color": "#6d664b",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "shape": {
+        "lat": 4,
+        "lon": 6,
+        "radii": [
+          0.17,
+          0.29,
+          0.2
+        ],
+        "type": "sphere"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -29.28,
+        37,
+        1.1
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gable-pinnacles-low",
+      "label": "Lower gable pinnacles",
+      "look": {
+        "color": "#61675e",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            2.52,
+            0,
+            8.16
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "eave": 0.1,
+        "height": 2.5,
+        "radius": 0.23,
+        "roof": "pyramid",
+        "roof_height": 1.9,
+        "sides": 4,
+        "type": "tower"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.98,
+        40.4,
+        2.07
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gable-pinnacles-middle",
+      "label": "Middle gable pinnacles",
+      "look": {
+        "color": "#61675e",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            1.95,
+            0,
+            6.31
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "eave": 0.09,
+        "height": 2.5,
+        "radius": 0.22,
+        "roof": "pyramid",
+        "roof_height": 1.9,
+        "sides": 4,
+        "type": "tower"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.64,
+        42.2,
+        3.17
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gable-pinnacles-high",
+      "label": "High gable pinnacles",
+      "look": {
+        "color": "#61675e",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            1.23,
+            0,
+            3.98
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "eave": 0.08,
+        "height": 2.5,
+        "radius": 0.18,
+        "roof": "pyramid",
+        "roof_height": 1.7,
+        "sides": 4,
+        "type": "tower"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.22,
+        50.5,
+        4.44
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gable-cross-trefoil-ends",
+      "label": "Branched cross terminals",
+      "look": {
+        "color": "#4a514c",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            0.63,
+            0,
+            2.03
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.24,
+          0.9,
+          0.18
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -28.75,
+        28.6,
+        5.65
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-tracery-petals",
+      "label": "Curved upper tracery petals",
+      "look": {
+        "color": "#8a897e",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "path": [
+          [
+            -2,
+            -0.6,
+            0
+          ],
+          [
+            -2.2,
+            0.5,
+            0
+          ],
+          [
+            -1.4,
+            1.4,
+            0
+          ],
+          [
+            0,
+            2.3,
+            0
+          ],
+          [
+            1.4,
+            1.4,
+            0
+          ],
+          [
+            2.2,
+            0.5,
+            0
+          ],
+          [
+            2,
+            -0.6,
+            0
+          ],
+          [
+            0,
+            0.5,
+            0
+          ],
+          [
+            -2,
+            -0.6,
+            0
+          ]
+        ],
+        "radius": 0.1,
+        "samples": 4,
+        "sides": 4,
+        "type": "tube"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -29.07,
+        26.5,
+        4.59
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-tracery-lancets",
+      "label": "Paired pointed light tracery",
+      "look": {
+        "color": "#8a897e",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            0.62,
+            0,
+            2
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "path": [
+          [
+            -0.95,
+            -1.6,
+            0
+          ],
+          [
+            -0.95,
+            -0.1,
+            0
+          ],
+          [
+            0,
+            1.1,
+            0
+          ],
+          [
+            0.95,
+            -0.1,
+            0
+          ],
+          [
+            0.95,
+            -1.6,
+            0
+          ]
+        ],
+        "radius": 0.1,
+        "samples": 4,
+        "sides": 4,
+        "type": "tube"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -28.8,
+        17.2,
+        5.68
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-outer-moulding",
+      "label": "Stepped outer window archivolt",
+      "look": {
+        "color": "#96907e",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "path": [
+          [
+            -3.7,
+            0,
+            0
+          ],
+          [
+            -3.7,
+            10.4,
+            0
+          ],
+          [
+            -2.8,
+            12.7,
+            0
+          ],
+          [
+            0,
+            16.1,
+            0
+          ],
+          [
+            2.8,
+            12.7,
+            0
+          ],
+          [
+            3.7,
+            10.4,
+            0
+          ],
+          [
+            3.7,
+            0,
+            0
+          ]
+        ],
+        "radius": 0.2,
+        "samples": 4,
+        "sides": 4,
+        "type": "tube"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -32.35,
+        32.1,
+        -8.05
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-west-corbel-row",
+      "label": "Carved west balcony corbels",
+      "look": {
+        "color": "#7c7e6f",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 27,
+        "step": {
+          "at": [
+            0.31,
+            0,
+            1
+          ]
+        }
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.9,
+        "profile": [
+          [
+            -0.22,
+            0
+          ],
+          [
+            0.22,
+            0
+          ],
+          [
+            0.37,
+            1
+          ],
+          [
+            -0.37,
+            1
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -28.9,
+        34.35,
+        5.8
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-west-parapet-lower",
+      "label": "West balcony lower rail",
+      "look": {
+        "color": "#8a8b7a",
+        "fill": "dark",
+        "weight": 0.9
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.5,
+          0.24,
+          30.5
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -29.25,
+        35.4,
+        5.9
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-west-parapet-upper",
+      "label": "West balcony upper rail",
+      "look": {
+        "color": "#7d8071",
+        "fill": "dark",
+        "weight": 0.9
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.45,
+          0.25,
+          30.8
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -33.55,
+        34.85,
+        -7.7
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-west-parapet-diamonds",
+      "label": "Pierced parapet rings",
+      "look": {
+        "color": "#757b70",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 25,
+        "step": {
+          "at": [
+            0.33,
+            0,
+            1.067
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        90,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "major": 0.44,
+        "minor": 0.105,
+        "segments": 8,
+        "sides": 4,
+        "type": "torus"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -23.150587,
+        48,
+        19.642553
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-corner-south-west-corbels",
+      "label": "Adam west corbelled corner turrets",
+      "look": {
+        "color": "#687066",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -2.997263,
+            0,
+            -9.560026
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1.35,
+            1.3
+          ],
+          [
+            1.36,
+            3.3
+          ],
+          [
+            1.1,
+            3.7
+          ],
+          [
+            0,
+            3.7
+          ]
+        ],
+        "segments": 8,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -31.591408,
+        48,
+        -8.683584
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-corner-north-west-corbels",
+      "label": "Eva west corbelled corner turrets",
+      "look": {
+        "color": "#687066",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            2.711955,
+            0,
+            8.977061
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1.32,
+            1.3
+          ],
+          [
+            1.33,
+            3.3
+          ],
+          [
+            1.1,
+            3.7
+          ],
+          [
+            0,
+            3.7
+          ]
+        ],
+        "segments": 8,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 3
+    },
+    {
+      "at": [
+        -23.37,
+        61.45,
+        14.42
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-south-oriel-windows",
+      "label": "Adam oriel windowed drums",
+      "look": {
+        "color": "#222c31",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "radial": {
+          "axis": "y",
+          "center": [
+            -20.275329,
+            61.45,
+            13.465989
+          ],
+          "span": 360
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.4,
+          0.9,
+          0.08
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -28.81,
+        61.13,
+        -4.75
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gallery-north-oriel-windows",
+      "label": "Eva oriel windowed drums",
+      "look": {
+        "color": "#222c31",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "radial": {
+          "axis": "y",
+          "center": [
+            -25.829831,
+            61.13,
+            -5.66578
+          ],
+          "span": 360
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.35,
+          0.85,
+          0.08
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -29.84,
+        35.8,
+        2.42
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-gable-blind-panels",
+      "label": "Recessed Gothic gable panels",
+      "look": {
+        "color": "#343d37",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            0.444,
+            0,
+            1.433
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.1,
+        "profile": [
+          [
+            -0.37,
+            0
+          ],
+          [
+            0.37,
+            0
+          ],
+          [
+            0.37,
+            3.3
+          ],
+          [
+            0,
+            4.1
+          ],
+          [
+            -0.37,
+            3.3
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -29.03,
+        29,
+        5.74
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-rose-inner",
+      "label": "Nested circular rose heart",
+      "look": {
+        "color": "#8a897e",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "identity",
+      "rotate": [
+        90,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "major": 0.45,
+        "minor": 0.12,
+        "segments": 12,
+        "sides": 4,
+        "type": "torus"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -29.05,
+        29,
+        5.75
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-window-rose-branching",
+      "label": "Flowing rose tracery",
+      "look": {
+        "color": "#8a897e",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "path": [
+          [
+            0,
+            0.65,
+            0
+          ],
+          [
+            -0.65,
+            1.9,
+            0
+          ],
+          [
+            -0.2,
+            2.3,
+            0
+          ],
+          [
+            0.2,
+            2.3,
+            0
+          ],
+          [
+            0.65,
+            1.9,
+            0
+          ],
+          [
+            0,
+            0.65,
+            0
+          ],
+          [
+            1.3,
+            0.65,
+            0
+          ],
+          [
+            2,
+            1.1,
+            0
+          ],
+          [
+            2.2,
+            0.45,
+            0
+          ],
+          [
+            1.95,
+            0,
+            0
+          ],
+          [
+            0.65,
+            0,
+            0
+          ],
+          [
+            1.3,
+            -1.2,
+            0
+          ],
+          [
+            1.55,
+            -1.8,
+            0
+          ],
+          [
+            0.9,
+            -2.15,
+            0
+          ],
+          [
+            0,
+            -0.65,
+            0
+          ],
+          [
+            -0.9,
+            -2.15,
+            0
+          ],
+          [
+            -1.55,
+            -1.8,
+            0
+          ],
+          [
+            -1.3,
+            -1.2,
+            0
+          ],
+          [
+            -0.65,
+            0,
+            0
+          ],
+          [
+            -1.95,
+            0,
+            0
+          ],
+          [
+            -2.2,
+            0.45,
+            0
+          ],
+          [
+            -2,
+            1.1,
+            0
+          ],
+          [
+            -1.3,
+            0.65,
+            0
+          ],
+          [
+            0,
+            0.65,
+            0
+          ]
+        ],
+        "radius": 0.12,
+        "samples": 3,
+        "sides": 4,
+        "type": "tube"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -26.18,
+        35.9,
+        11.8
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-r3-adam-1",
+      "label": "Adam dark course cluster",
+      "look": {
+        "color": "#8f907f",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 27,
+        "step": {
+          "at": [
+            0.006,
+            0.49,
+            0.02
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          0.23,
+          1.3
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -25.71,
+        36.15,
+        13.2
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-r3-adam-2",
+      "label": "Adam warm course cluster",
+      "look": {
+        "color": "#c7b787",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 26,
+        "step": {
+          "at": [
+            -0.006,
+            0.49,
+            -0.02
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          0.27,
+          1.5
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -24.48,
+        35.8,
+        17.2
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-r3-adam-3",
+      "label": "Adam grey course cluster",
+      "look": {
+        "color": "#8f907f",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 27,
+        "step": {
+          "at": [
+            0.003,
+            0.49,
+            0.01
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.11,
+          0.28,
+          1.6
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -24.07,
+        36.1,
+        18.55
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-r3-adam-4",
+      "label": "Adam pale edge courses",
+      "look": {
+        "color": "#c7b787",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 26,
+        "step": {
+          "at": [
+            -0.0045,
+            0.49,
+            -0.015
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          0.25,
+          1
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.8,
+        35.95,
+        -7.5
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-r3-eva-1",
+      "label": "Eva dark course cluster",
+      "look": {
+        "color": "#8f907f",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 27,
+        "step": {
+          "at": [
+            0.006,
+            0.49,
+            0.02
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          0.27,
+          1.35
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.35,
+        36.2,
+        -6.1
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-r3-eva-2",
+      "label": "Eva warm course cluster",
+      "look": {
+        "color": "#c7b787",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 26,
+        "step": {
+          "at": [
+            -0.003,
+            0.49,
+            -0.01
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          0.23,
+          1.2
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -30.1,
+        35.8,
+        -2
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-r3-eva-3",
+      "label": "Eva grey course field",
+      "look": {
+        "color": "#8f907f",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 27,
+        "step": {
+          "at": [
+            -0.003,
+            0.49,
+            -0.01
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          0.26,
+          1.55
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -29.72,
+        36.1,
+        -0.75
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-patch-r3-eva-4",
+      "label": "Eva pale edge courses",
+      "look": {
+        "color": "#c7b787",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 26,
+        "step": {
+          "at": [
+            0.003,
+            0.49,
+            0.01
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.1,
+          0.25,
+          0.95
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -26.25,
+        38.4,
+        15.38
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "belfry-south-outer-arch",
+      "label": "Adam deep outer archivolt",
+      "look": {
+        "color": "#92907c",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "path": [
+          [
+            -1.9,
+            0,
+            0
+          ],
+          [
+            -1.9,
+            6.3,
+            0
+          ],
+          [
+            -1.5,
+            7.4,
+            0
+          ],
+          [
+            0,
+            8.5,
+            0
+          ],
+          [
+            1.5,
+            7.4,
+            0
+          ],
+          [
+            1.9,
+            6.3,
+            0
+          ],
+          [
+            1.9,
+            0,
+            0
+          ]
+        ],
+        "radius": 0.19,
+        "samples": 3,
+        "sides": 4,
+        "type": "tube",
+        "caps": true
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -31.97,
+        38.6,
+        -3.74
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "belfry-north-outer-arch",
+      "label": "Eva deep outer archivolt",
+      "look": {
+        "color": "#92907c",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "path": [
+          [
+            -1.8,
+            0,
+            0
+          ],
+          [
+            -1.8,
+            6.0,
+            0
+          ],
+          [
+            -1.4,
+            7.2,
+            0
+          ],
+          [
+            0,
+            8.2,
+            0
+          ],
+          [
+            1.4,
+            7.2,
+            0
+          ],
+          [
+            1.8,
+            6.0,
+            0
+          ],
+          [
+            1.8,
+            0,
+            0
+          ]
+        ],
+        "radius": 0.18,
+        "samples": 3,
+        "sides": 4,
+        "type": "tube",
+        "caps": true
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        25.2,
+        19.8,
+        -13.57
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-choir-ne-stone",
+      "label": "Inferred north-east choir reveal",
+      "look": {
+        "color": "#948f7b",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        128.339,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.35,
+        "profile": [
+          [
+            -1.35,
+            0
+          ],
+          [
+            1.35,
+            0
+          ],
+          [
+            1.35,
+            7.5
+          ],
+          [
+            0,
+            10.5
+          ],
+          [
+            -1.35,
+            7.5
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 3
+    },
+    {
+      "at": [
+        25.49,
+        20.2,
+        -13.8
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-choir-ne-glass",
+      "label": "North-east choir dark inset",
+      "look": {
+        "color": "#38434a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        128.339,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.03,
+        "profile": [
+          [
+            -0.98,
+            0
+          ],
+          [
+            0.98,
+            0
+          ],
+          [
+            0.98,
+            7.1
+          ],
+          [
+            0,
+            9.6
+          ],
+          [
+            -0.98,
+            7.1
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        26.56,
+        19.8,
+        -8.7
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-choir-e-stone",
+      "label": "Inferred east choir reveal",
+      "look": {
+        "color": "#948f7b",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        82.653,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.35,
+        "profile": [
+          [
+            -1.35,
+            0
+          ],
+          [
+            1.35,
+            0
+          ],
+          [
+            1.35,
+            7.5
+          ],
+          [
+            0,
+            10.5
+          ],
+          [
+            -1.35,
+            7.5
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 3
+    },
+    {
+      "at": [
+        26.92,
+        20.2,
+        -8.65
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-choir-e-glass",
+      "label": "East choir dark inset",
+      "look": {
+        "color": "#38434a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        82.653,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.03,
+        "profile": [
+          [
+            -0.98,
+            0
+          ],
+          [
+            0.98,
+            0
+          ],
+          [
+            0.98,
+            7.1
+          ],
+          [
+            0,
+            9.6
+          ],
+          [
+            -0.98,
+            7.1
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        24.32,
+        19.8,
+        -4.41
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-choir-se-stone",
+      "label": "Inferred south-east choir reveal",
+      "look": {
+        "color": "#948f7b",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        39.505,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.35,
+        "profile": [
+          [
+            -1.35,
+            0
+          ],
+          [
+            1.35,
+            0
+          ],
+          [
+            1.35,
+            7.5
+          ],
+          [
+            0,
+            10.5
+          ],
+          [
+            -1.35,
+            7.5
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 3
+    },
+    {
+      "at": [
+        24.55,
+        20.2,
+        -4.13
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-choir-se-glass",
+      "label": "South-east choir dark inset",
+      "look": {
+        "color": "#38434a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        39.505,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.03,
+        "profile": [
+          [
+            -0.98,
+            0
+          ],
+          [
+            0.98,
+            0
+          ],
+          [
+            0.98,
+            7.1
+          ],
+          [
+            0,
+            9.6
+          ],
+          [
+            -0.98,
+            7.1
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        0,
+        32.42,
+        0
+      ],
+      "basis": [
+        "nave-eaves"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-choir-eaves",
+      "label": "Polygonal choir eaves coping at retained source plan",
+      "look": {
+        "color": "#77776b",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "identity",
+      "shape": {
+        "path": [
+          [
+            18.02,
+            0,
+            -16.35
+          ],
+          [
+            23.48,
+            0,
+            -15.68
+          ],
+          [
+            26.86,
+            0,
+            -11.41
+          ],
+          [
+            26.16,
+            0,
+            -6
+          ],
+          [
+            22.41,
+            0,
+            -2.9
+          ],
+          [
+            18,
+            0,
+            -1.58
+          ]
+        ],
+        "radius": 0.21,
+        "samples": 1,
+        "sides": 4,
+        "type": "tube"
+      },
+      "source": "ipr",
+      "stage": 3
+    },
+    {
+      "at": [
+        26.99,
+        24.8,
+        -8.64
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "window-choir-e-mullions",
+      "label": "Restrained choir central stone tracery",
+      "look": {
+        "color": "#98937e",
+        "fill": "dark",
+        "weight": 0.55
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        82.653,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.16,
+          8.6,
+          0.12
+        ],
+        "type": "box"
+      },
+      "source": "npu",
+      "stage": 4
+    },
+    {
+      "at": [
+        -20.275329,
+        74.3,
+        13.465989
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-finial-adam-cross",
+      "label": "Adam terminal cross",
+      "look": {
+        "color": "#baa05a",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.62,
+          0.035,
+          0.035
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -25.829831,
+        74.0,
+        -5.66578
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-finial-eva-star",
+      "label": "Eva terminal star",
+      "look": {
+        "color": "#baa05a",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.06,
+        "profile": [
+          [
+            0,
+            0.46
+          ],
+          [
+            0.045,
+            0.11
+          ],
+          [
+            0.3,
+            0.3
+          ],
+          [
+            0.11,
+            0.045
+          ],
+          [
+            0.44,
+            0
+          ],
+          [
+            0.11,
+            -0.045
+          ],
+          [
+            0.3,
+            -0.3
+          ],
+          [
+            0.045,
+            -0.11
+          ],
+          [
+            0,
+            -0.46
+          ],
+          [
+            -0.045,
+            -0.11
+          ],
+          [
+            -0.3,
+            -0.3
+          ],
+          [
+            -0.11,
+            -0.045
+          ],
+          [
+            -0.44,
+            0
+          ],
+          [
+            -0.11,
+            0.045
+          ],
+          [
+            -0.3,
+            0.3
+          ],
+          [
+            -0.045,
+            0.11
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -29.91,
+        35.7,
+        2.46
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "west-gable-panel-mouldings",
+      "label": "Carved blind gable archivolts",
+      "look": {
+        "color": "#7d8071",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            0.444,
+            0,
+            1.433
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "path": [
+          [
+            -0.46,
+            0,
+            0
+          ],
+          [
+            -0.46,
+            3.5,
+            0
+          ],
+          [
+            0,
+            4.35,
+            0
+          ],
+          [
+            0.46,
+            3.5,
+            0
+          ],
+          [
+            0.46,
+            0,
+            0
+          ]
+        ],
+        "radius": 0.11,
+        "samples": 2,
+        "sides": 4,
+        "type": "tube"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -23.6,
+        21.3,
+        20.2
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-lower-adam-course",
+      "label": "Lower west stone dressings",
+      "look": {
+        "color": "#8f907f",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 18,
+        "step": {
+          "at": [
+            -0.03,
+            0.62,
+            -0.1
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.12,
+          0.26,
+          1.4
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -32.3,
+        20.8,
+        -7.8
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "stone-lower-eva-course",
+      "label": "Lower Eva stone dressings",
+      "look": {
+        "color": "#8f907f",
+        "fill": "dark",
+        "weight": 0.25
+      },
+      "repeat": {
+        "count": 18,
+        "step": {
+          "at": [
+            0.015,
+            0.65,
+            0.05
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.12,
+          0.3,
+          1.7
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 4
+    },
+    {
+      "at": [
+        -2.5,
+        32.4,
+        -10
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-nave-north-eave",
+      "label": "North eaves return",
+      "look": {
+        "color": "#77776b",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          39,
+          0.25,
+          0.42
+        ],
+        "type": "box"
+      },
+      "source": "npu",
+      "stage": 3
+    },
+    {
+      "at": [
+        1.9,
+        32.4,
+        3.3
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "cornice-nave-south-eave",
+      "label": "South eaves return",
+      "look": {
+        "color": "#77776b",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        17.2,
+        0
+      ],
+      "shape": {
+        "size": [
+          39,
+          0.25,
+          0.42
+        ],
+        "type": "box"
+      },
+      "source": "npu",
+      "stage": 3
+    },
+    {
+      "at": [
+        -31.591408,
+        60.6,
+        -8.683584
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-finial-nw-corners",
+      "label": "West Eva corner gilt balls and stems",
+      "look": {
+        "color": "#baa05a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            2.711955,
+            0,
+            8.977061
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.04,
+            0
+          ],
+          [
+            0.04,
+            0.5
+          ],
+          [
+            0.15,
+            0.6
+          ],
+          [
+            0.16,
+            0.72
+          ],
+          [
+            0.04,
+            0.82
+          ],
+          [
+            0.025,
+            1.35
+          ],
+          [
+            0,
+            1.35
+          ]
+        ],
+        "segments": 6,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -23.103281,
+        60.6,
+        -11.395623
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-finial-ne-corners",
+      "label": "Rear Eva corner gilt balls and stems",
+      "look": {
+        "color": "#baa05a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            2.858807,
+            0,
+            8.904582
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.04,
+            0
+          ],
+          [
+            0.04,
+            0.5
+          ],
+          [
+            0.15,
+            0.6
+          ],
+          [
+            0.16,
+            0.72
+          ],
+          [
+            0.04,
+            0.82
+          ],
+          [
+            0.025,
+            1.35
+          ],
+          [
+            0,
+            1.35
+          ]
+        ],
+        "segments": 6,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -23.150587,
+        60.597,
+        19.642553
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-finial-sw-corners",
+      "label": "West Adam corner gilt balls and stems",
+      "look": {
+        "color": "#baa05a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            -2.997263,
+            0.003,
+            -9.560026
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.04,
+            0
+          ],
+          [
+            0.04,
+            0.5
+          ],
+          [
+            0.15,
+            0.6
+          ],
+          [
+            0.16,
+            0.72
+          ],
+          [
+            0.04,
+            0.82
+          ],
+          [
+            0.025,
+            1.35
+          ],
+          [
+            0,
+            1.35
+          ]
+        ],
+        "segments": 6,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -17.132698,
+        60.6,
+        7.508779
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "gold-finial-se-corners",
+      "label": "Rear Adam corner gilt balls and stems",
+      "look": {
+        "color": "#baa05a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 2,
+        "step": {
+          "at": [
+            2.727044,
+            0,
+            9.342049
+          ]
+        }
+      },
+      "role": "identity",
+      "shape": {
+        "profile": [
+          [
+            0,
+            0
+          ],
+          [
+            0.04,
+            0
+          ],
+          [
+            0.04,
+            0.5
+          ],
+          [
+            0.15,
+            0.6
+          ],
+          [
+            0.16,
+            0.72
+          ],
+          [
+            0.04,
+            0.82
+          ],
+          [
+            0.025,
+            1.35
+          ],
+          [
+            0,
+            1.35
+          ]
+        ],
+        "segments": 6,
+        "type": "lathe"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -29.39,
+        42.59,
+        5.85
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "madonna-drapery-folds",
+      "label": "Shallow sculptural robe ridges",
+      "look": {
+        "color": "#8e805b",
+        "fill": "dark",
+        "weight": 0.5
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -72.8,
+        0
+      ],
+      "shape": {
+        "caps": true,
+        "path": [
+          [
+            -0.2,
+            0,
+            0
+          ],
+          [
+            -0.12,
+            0.7,
+            0
+          ],
+          [
+            0.02,
+            1.1,
+            0
+          ],
+          [
+            0.08,
+            0.5,
+            0
+          ],
+          [
+            0.22,
+            0,
+            0
+          ]
+        ],
+        "radius": 0.045,
+        "samples": 2,
+        "sides": 4,
+        "type": "tube"
+      },
+      "source": "photo02",
+      "stage": 5
+    },
+    {
+      "at": [
+        -29.28,
+        44.18,
+        6.1
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "madonna-child-head",
+      "label": "Christ child head sculptural detail",
+      "look": {
+        "color": "#80704f",
+        "fill": "dark",
+        "weight": 0.5
+      },
+      "role": "detail",
+      "shape": {
+        "lat": 3,
+        "lon": 6,
+        "radius": 0.12,
+        "type": "sphere"
+      },
+      "source": "photo02",
+      "stage": 5
+    }
+  ],
+  "reading": {
+    "how": [
+      "Municipal footprint and roof endpoints control scale and pose; perspective photographs control visible appearance.",
+      "Light wire view is analytical; solid view carries natural limestone, dark slate and gold finishes.",
+      "Stone subdivisions, Gothic tracery and crown articulation are inferred; no measured orthographic elevation was traced.",
+      "Published tower height is not endpoint-equivalent to the source mesh; finial additions remain separate inference.",
+      "Ground is the low original-TIN perimeter reference in Bpv; no artificial platform.",
+      "Source update code200908 and dataset revision2020 do not prove a Christmas2023 survey.",
+      "Working horizontal band is project-chosen, not a guaranteed survey error; no selected-tile vertical error bound is claimed."
+    ]
+  },
+  "presentation": {
+    "framing": {
+      "fit": 0.95,
+      "pitch": 14,
+      "yaw": -48
+    },
+    "views": [
+      {
+        "distance": 1.05,
+        "id": "west-front",
+        "label": "Actual west front",
+        "pitch": 4,
+        "yaw": -72.8
+      },
+      {
+        "distance": 1,
+        "id": "from-below",
+        "label": "West elevation from low viewpoint",
+        "pitch": -4,
+        "yaw": -62
+      },
+      {
+        "distance": 1.05,
+        "id": "roof",
+        "label": "Nave and three east endings",
+        "pitch": 45,
+        "yaw": 112
+      },
+      {
+        "distance": 0.88,
+        "id": "crowns",
+        "label": "Adam and Eva crown architecture",
+        "pitch": 8,
+        "yaw": -72.8
+      },
+      {
+        "distance": 0.95,
+        "id": "sacred-detail",
+        "label": "Gable sculpture and blind tracery detail",
+        "pitch": 2,
+        "target": "west-gable",
+        "yaw": -72.8
+      }
+    ],
+    "atmosphere": {
+      "haze": 0.15,
+      "scanlines": false,
+      "vignette": true,
+      "grid": false,
+      "projector": false,
+      "motes": 0
+    },
+    "occlusion": "xray",
+    "certainty_style": "subtle",
+    "background": "deep",
+    "float": 0
+  },
+  "animation": {
+    "assembly": {
+      "style": "build",
+      "seconds": 12,
+      "interference": false
+    },
+    "idle": {
+      "life": "off",
+      "events": [],
+      "strength": 0
+    },
+    "camera": {
+      "drift": 0,
+      "breathe": 0
+    },
+    "reduced_motion": "still"
+  },
+  "authoring": {
+    "tier": "masterpiece",
+    "research": "done",
+    "sources": [
+      "ipr",
+      "terrain",
+      "pct",
+      "npu",
+      "photo02",
+      "photo01"
+    ],
+    "approach": {
+      "mode": "researched",
+      "place": "Prague Old Town Square",
+      "date": "2023-12-09"
+    },
+    "identity": [
+      {
+        "feature": "Asymmetric Gothic Adam and Eva with layered galleries",
+        "parts": [
+          "mass-tower-south",
+          "mass-tower-north",
+          "crown-south",
+          "crown-north",
+          "gallery-south-oriels",
+          "gallery-north-oriels"
+        ]
+      },
+      {
+        "feature": "Eight lower corner subsidiary slate spires",
+        "parts": [
+          "spire-n1",
+          "spire-n2",
+          "spire-n3",
+          "spire-n4",
+          "spire-s1",
+          "spire-s2",
+          "spire-s3",
+          "spire-s4"
+        ]
+      },
+      {
+        "feature": "Basilican nave and triple choral ending",
+        "parts": [
+          "mass-nave-upper",
+          "roof-nave",
+          "roof-choir-east",
+          "roof-chapel-south"
+        ]
+      },
+      {
+        "feature": "Gothic west gable, gold Madonna and great window",
+        "parts": [
+          "west-gable",
+          "gold-madonna-aureole",
+          "madonna-body",
+          "west-window-surround",
+          "west-window-rose"
+        ]
+      }
+    ],
+    "review_rounds": 0,
+    "outcome": "self-reviewed",
+    "next": [
+      "Independent masterpiece critique of full draft, roof silhouette and photo likeness."
+    ],
+    "critic": {
+      "scene_sha256": "e02af56d4b35ba3fb92236d8688ad63eb8e1935633b463ef1c6ea546c77c3ee0",
+      "verdict": "improve",
+      "scores": {
+        "silhouette": 2,
+        "proportions": 2,
+        "identity": 2,
+        "depth": 2,
+        "composition": 3,
+        "assembly": 3,
+        "motion": 3,
+        "density": 1,
+        "honesty": 3
+      },
+      "round": 11,
+      "defects": 5
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "result": "baseline",
+        "minutes": 0.4,
+        "changes": [
+          "draft"
+        ],
+        "summary": "The crown profiles break into a broad near-vertical lower trunk, a single horizontal belt of blunt projecting pods and a narrow needle. The "
+      },
+      {
+        "round": 2,
+        "result": "kept",
+        "minutes": 5.2,
+        "changes": [
+          "D1",
+          "D2",
+          "D3",
+          "D5"
+        ],
+        "summary": "The visible masonry finish is too uniform. Photo02/03 show irregular cream fields interrupted by many dark stone courses, quoins, repairs an"
+      },
+      {
+        "round": 3,
+        "result": "kept",
+        "minutes": 3.4,
+        "changes": [
+          "D1",
+          "D2",
+          "D3",
+          "D4"
+        ],
+        "summary": "Each crown reads as a long weakly tapered lower trunk, a continuous projecting ring and then a separate little pyramid cluster. In photo02 t"
+      },
+      {
+        "round": 4,
+        "result": "kept",
+        "minutes": 2.6,
+        "changes": [
+          "D3",
+          "D4",
+          "D8",
+          "D9"
+        ],
+        "summary": "Upper west tower faces carry a useful patch of irregular stone, but detail stops abruptly below the main gallery and at the side corners. Mo"
+      },
+      {
+        "round": 5,
+        "result": "kept",
+        "minutes": 4.0,
+        "changes": [
+          "D1",
+          "D2",
+          "D4",
+          "D7"
+        ],
+        "summary": "Photographed stone variation continues below the intermediate balcony, across the small-window bays and around the great window. The solid r"
+      },
+      {
+        "round": 6,
+        "result": "kept",
+        "minutes": 1.0,
+        "changes": [
+          "D7"
+        ],
+        "summary": "Finish is concentrated in the upper west tower faces. Below the intermediate gallery, around the great window, and across the chapel and lon"
+      },
+      {
+        "round": 7,
+        "result": "kept",
+        "minutes": 1.5,
+        "changes": [
+          "D12"
+        ],
+        "summary": "Visible masonry finish is concentrated around the upper belfry windows. Below the intermediate gallery, short scattered edge marks surround "
+      },
+      {
+        "round": 8,
+        "result": "kept",
+        "minutes": 1.6,
+        "changes": [
+          "D11",
+          "D14"
+        ],
+        "summary": "The central identity feature is reduced to a small radial, gear-like symbol over narrow vertical gable elements. Photo02 shows a substantial"
+      },
+      {
+        "round": 9,
+        "result": "kept",
+        "minutes": 1.3,
+        "changes": [
+          "D13",
+          "D14"
+        ],
+        "summary": "The modeled finish is concentrated around the upper belfry openings. Below the intermediate gallery and around the great west window, the so"
+      },
+      {
+        "round": 10,
+        "result": "kept",
+        "minutes": 1.4,
+        "changes": [
+          "D14"
+        ],
+        "summary": "The masonry treatment stops short of the lower visible west facade. Below the intermediate gallery the tower faces and field around the grea"
+      },
+      {
+        "round": 11,
+        "result": "kept",
+        "minutes": 1.0,
+        "changes": [
+          "D15",
+          "D5",
+          "D7"
+        ],
+        "summary": "The finish is concentrated beside the upper belfry windows and narrow edge strips. Below the intermediate balcony the broad exposed west wal"
+      },
+      {
+        "round": 12,
+        "result": "reverted",
+        "minutes": 0.7,
+        "changes": [],
+        "summary": "Stone variation remains concentrated in narrow belfry-face strips and quoins. The exposed west window shoulders and adjacent tower wall read"
+      }
+    ]
+  }
+}

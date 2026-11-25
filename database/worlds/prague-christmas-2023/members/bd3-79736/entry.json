@@ -1,0 +1,94 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "bd3-79736",
+ "title": "dům U Bílého jelínka · BD3-79736",
+ "author": "the Construct project",
+ "world": "prague-christmas-2023",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "status": "in progress",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 3,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "All-exterior independently movable Prague Christmas 2023 building",
+   "url": "production-brief.md and assigned BD3-79736 contract; static building; no people, vehicles or furnished interiors; all exterior faces required.",
+   "kind": "user_request"
+  },
+  {
+   "id": "ipr",
+   "title": "IPR Praha Budovy3D — BD3-79736",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/7e6316e95cfe4f36ae06bbfb687bf34b ; datový podklad © IPR Praha; CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Assigned source-evidence/bd3-79736.json; EPSG:5514 transformed to EPSG:32633; Bpv vertical. Revision2020-07-17, raw AKTUALIZAC literal200908; not a Christmas2023 survey. Roof plate record IDs retained in part IDs. Derived planar profiles retain coordinates to millimetric processing residual; inferred shell thickness is not a surveyed wall/roof thickness.",
+   "kind": "dataset"
+  },
+  {
+   "id": "terrain",
+   "title": "IPR Praha original terrain TIN — perimeter endpoints",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/4e61cff9fad14031868f60e12d2a06ac ; datový podklad © IPR Praha; CC BY4.0. Declared2023/revision2023-07-15, export2024 caveat. Perimeter bare-earth range190.18773593584865–190.75566107721812m Bpv; not measured pavement. No selected-tile vertical accuracy bound. EPSG operation1m separate from project-inferred1.5m horizontal working band; neither confidence interval nor IPR guarantee.",
+   "kind": "dataset"
+  },
+  {
+   "id": "npu",
+   "title": "NPÚ — dům U Bílého jelínka",
+   "url": "https://pamatkovykatalog.cz/x-15420770 ; catalogue1000150204; exact shared IDOB_PG1199857; RUIAN21642184. Existing perimeter-house-18 dossier: strong cross-layer foundation linkage, not cadastral certification. Quote: Dům je v jádru gotický, charakteristické štíty pocházejí z renesanční přestavby v 16. století. Dnešní podoba fasád je klasicistní. Registration names U bílého jelínka, U černé hvězdy; merged-object and temporal appearance caveats retained.",
+   "kind": "document"
+  },
+  {
+   "id": "photo02",
+   "title": "Anaj7 — original Prague photo02",
+   "url": "dashboard_20261114_131909_2f0abd2b_prague-xmas-2023-02.jpg; Anaj7,2023-12-09,CC BY-SA4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Supplied original inspected; this house not identifiable.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo06",
+   "title": "Anaj7 — original Prague photo06",
+   "url": "dashboard_20261114_131909_4a039e71_prague-xmas-2023-06.jpg; Anaj7,2023-12-09,CC BY-SA4.0. Supplied original inspected; northwest Kafka forecourt beyond frame, not an appearance source for guessed house windows.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo03",
+   "title": "Anaj7 — original Prague photo03",
+   "url": "dashboard_20261114_131909_68456f9e_prague-xmas-2023-03.jpg; Anaj7,2023-12-09,CC BY-SA4.0. Supplied original inspected; no secure identification of this façade.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo01",
+   "title": "Anaj7 — original Prague photo01",
+   "url": "dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg; Anaj7,2023-12-09,CC BY-SA4.0. Supplied original inspected; looks toward Týn, not an image of this house.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo08",
+   "title": "Anaj7 — original Prague photo08",
+   "url": "dashboard_20261114_131910_96529e51_prague-xmas-2023-08.jpg; Anaj7,2023-12-09,CC BY-SA4.0. Supplied original inspected; no house-specific façade evidence.",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

@@ -1,0 +1,22 @@
+{"about":"Natural finish reconstruction for U Lazara BD3-80938. Colours chosen, NOT measured historic paint codes; target frontage photo identity remains unresolved. All plaster, stone, timber, ceramic and metal detail inferred. Every rule matches the per-part look.color. datový podklad © IPR Praha CC BY4.0; Anaj7 supplied photos 2023-12-09 CC BY-SA4.0.","materials":[
+{"parts":["inferred-lime-*"],"name":"Inferred returned lime render and stone detail","color":"#e0d3b5","finish":"paint","roughness":0.94},
+{"parts":["inferred-wood-*"],"name":"Inferred oak gallery and door joinery","color":"#806347","finish":"wood","roughness":0.82},
+{"parts":["inferred-glass-*"],"name":"Inferred gallery glazing","color":"#283b3e","finish":"glass","roughness":0.23},
+{"parts":["inferred-joinery-*"],"name":"Inferred off-white timber sash detail","color":"#f0e6ce","finish":"wood","roughness":0.72},
+{"parts":["inferred-metal-*"],"name":"Inferred zinc roof seams, flashings and drainage","color":"#686c69","finish":"brushed","roughness":0.78,"metallic":0.45},
+{"parts":["inferred-stone-*"],"name":"Inferred subdued sandstone construction joints","color":"#a69c85","finish":"paint","roughness":0.98},
+{"parts":["inferred-tile-*"],"name":"Inferred ceramic covering courses and hips","color":"#a96548","finish":"paint","roughness":0.9},
+{"parts":["mass-footprint-01","mass-north-core","gable-source-1629"],"name":"Warm ochre limewash, inferred","color":"#d2bd91","finish":"paint","roughness":0.95},
+{"parts":["mass-middle-core","mass-northeast-strip","mass-rear-upper","rear-upstand-source-61889","gable-source-61881","gable-source-61878","gable-source-61880","gable-source-61879","gable-source-61909","roof-chimney"],"name":"Rear pale lime plaster, inferred","color":"#c6baa1","finish":"paint","roughness":0.95},
+{"parts":["roof-1624","roof-1625","roof-1627","roof-61874-a","roof-61874-b","roof-61875","roof-chimney-pot"],"name":"Weathered clay tile","color":"#8c4c38","finish":"paint","roughness":0.9},
+{"parts":["roof-1626","roof-1628","roof-61874-c","roof-61908"],"name":"Clay tile alternate pitch","color":"#914e39","finish":"paint","roughness":0.9},
+{"parts":["roof-61884-*","roof-61893","roof-61902","front-drain-west","front-drain-clips","northeast-eave","court-downpipe","rear-end-fascia"],"name":"Weathered zinc standing seam and drainage","color":"#686c69","finish":"brushed","roughness":0.78,"metallic":0.45},
+{"parts":["front-plinth","west-wall-plinth-*","west-party-repair-seams","northeast-party-seams","northeast-plinth","rear-outer-plinth","rear-end-plinth","roof-chimney-cap"],"name":"Muted sandstone base and render joints","color":"#a69c85","finish":"paint","roughness":0.98},
+{"parts":["front-ground-string","front-upper-string","front-cornice-crown","front-corner-pilaster-*","front-frame-*","front-lintel-*","front-window-ears-*","front-gable-volute-*","front-gable-attic-head","front-gable-attic-sill","west-wall-eave-*","court-frames-*","court-heads-*","court-eave","court-return-string","rear-end-sills-*","rear-reentrant-sills-*"],"name":"Pale lime mouldings and stone surrounds","color":"#e0d3b5","finish":"paint","roughness":0.92},
+{"parts":["front-cornice-bed","front-sill-*","front-apron-first","front-portal-*","front-ground-heads","front-ground-sills","court-sills-*","court-return-sills-*","rear-outer-band"],"name":"Aged deeper sandstone moulding beds","color":"#b6a37e","finish":"paint","roughness":0.95},
+{"parts":["front-glass-*","front-ground-glass-*","front-gable-attic-glass","court-glass-*","court-return-glass-*","rear-end-glass-*","rear-reentrant-glass-*"],"name":"Dark recessed window glass","color":"#283b3e","finish":"glass","roughness":0.23},
+{"parts":["front-mullion-*","front-transom-*","front-gable-attic-mullion","court-mullion-*"],"name":"Off-white painted timber window joinery","color":"#f0e6ce","finish":"wood","roughness":0.72},
+{"parts":["front-ground-door","rear-service-door"],"name":"Dark oak entry doors","color":"#4e4031","finish":"wood","roughness":0.82},
+{"parts":["front-door-stile","front-door-panels-*"],"name":"Raised oak entry panels","color":"#806347","finish":"wood","roughness":0.82},
+{"parts":["roof-ridge-*","roof-courses-west"],"name":"Lighter ceramic ridge caps and tile edges","color":"#a96548","finish":"paint","roughness":0.9}
+]}

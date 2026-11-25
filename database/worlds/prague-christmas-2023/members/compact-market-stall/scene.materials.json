@@ -1,0 +1,18 @@
+{
+  "about":"Natural finishes for the same reusable Prague stall, including bounded world-R02 D2 finish pass. White roof/brown timber/evergreen/baubles are photo-informed from supplied Anaj7 2023-12-09 CC BY-SA4.0 photographs. Exact colours, sign/menu wording and serving stock inferred; generic fascia is not authentic vendor branding. All material colours match per-part look.color. No downloaded textures.",
+  "materials":[
+    {"parts":["wall-*","gable-front","gable-back","plank-seams"],"name":"Dark brown timber wall boards","color":"#493023","finish":"wood","roughness":0.86},
+    {"parts":["post-*","header","fascia-*","gable-upright","counter-panel-batten","board-*","eave-timber"],"name":"Traditional brown timber trim and board edges","color":"#68452d","finish":"wood","roughness":0.8},
+    {"parts":["counter","product-tray"],"name":"Warm worn timber serving surfaces","color":"#87603d","finish":"wood","roughness":0.7},
+    {"parts":["roof-*"],"name":"Pale white roof covering","color":"#eeeae0","finish":"paint","roughness":0.92},
+    {"parts":["garland","garland-leaf-down"],"name":"Dark evergreen garland","color":"#283c2b","finish":"plastic","roughness":0.95},
+    {"parts":["garland-leaf-up"],"name":"Lighter evergreen sprigs","color":"#365238","finish":"plastic","roughness":0.95},
+    {"parts":["warm-bulb"],"name":"Static warm bulbs","color":"#ffd28b","finish":"light","roughness":0.3},
+    {"parts":["bauble-red"],"name":"Red Christmas baubles","color":"#9e2630","finish":"paint","roughness":0.3},
+    {"parts":["bauble-gold"],"name":"Gold Christmas baubles","color":"#c69a48","finish":"paint","roughness":0.3},
+    {"parts":["generic-*","serving-tap"],"name":"Generic dark sign boards and tap","color":"#34291e","finish":"paint","roughness":0.8},
+    {"parts":["serving-urn*"],"name":"Brushed metal hot-drinks urn","color":"#b5b3a7","finish":"brushed","roughness":0.45},
+    {"parts":["serving-cup"],"name":"Cream paper cups","color":"#eee2c7","finish":"paint","roughness":0.9},
+    {"parts":["product-bun"],"name":"Generic baked-goods crust","color":"#c38a4b","finish":"plastic","roughness":0.95}
+  ]
+}

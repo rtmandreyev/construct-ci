@@ -1,0 +1,99 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "bd3-81166",
+ "title": "dům U Minuty · BD3-81166",
+ "author": "the Construct project",
+ "world": "prague-christmas-2023",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "status": "in progress",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 10
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 3,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Assigned BD3-81166 full-exterior movable Prague Christmas 2023 building",
+   "kind": "user_request"
+  },
+  {
+   "id": "ipr",
+   "title": "IPR Praha Budovy3D · BD3-81166, source plates update200908, parent revision2020",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/7e6316e95cfe4f36ae06bbfb687bf34b ; assigned source-evidence/bd3-81166.json ; datový podklad © IPR Praha ; CC BY4.0 https://creativecommons.org/licenses/by/4.0/",
+   "kind": "dataset"
+  },
+  {
+   "id": "terrain",
+   "title": "IPR original TIN, Bpv; declared2023 / export2024",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/4e61cff9fad14031868f60e12d2a06ac ; datový podklad © IPR Praha ; CC BY4.0. Perimeter interpolation, not a pavement or floor survey.",
+   "kind": "dataset"
+  },
+  {
+   "id": "npu",
+   "title": "NPÚ dům U Minuty, catalogue15412338,11732/1-36",
+   "url": "https://pamatkovykatalog.cz/x-15412338 ; existing house-3 dossier: late Gothic, Renaissance rework, arcade opened1938. Legal shared-ID join to municipal feature not established.",
+   "kind": "document"
+  },
+  {
+   "id": "pct",
+   "title": "Prague City Tourism — Dům U Minuty",
+   "url": "https://prague.eu/cs/objevujte/dum-u-minuty/ ; existing dossier: Renaissance town house, biblical/mythological/legend sgraffito; part of Town Hall complex. No measured sheet or authentic mural artwork acquired.",
+   "kind": "document"
+  },
+  {
+   "id": "photo01",
+   "title": "Anaj7 Prague Christmas2023-01",
+   "url": "dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg ; Anaj7 ; CC BY-SA4.0 ; supplied image inspected, U Minuty not identifiable in shot.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo02",
+   "title": "Anaj7 Prague Christmas2023-02",
+   "url": "dashboard_20261114_131909_2f0abd2b_prague-xmas-2023-02.jpg ; Anaj7 ; CC BY-SA4.0 ; supplied image inspected, looking toward Týn, not U Minuty.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo03",
+   "title": "Anaj7 Prague Christmas2023-03",
+   "url": "dashboard_20261114_131909_68456f9e_prague-xmas-2023-03.jpg ; Anaj7 ; CC BY-SA4.0 ; supplied image inspected, U Minuty outside frame.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo06",
+   "title": "Anaj7 Prague Christmas2023-06",
+   "url": "dashboard_20261114_131909_4a039e71_prague-xmas-2023-06.jpg ; Anaj7 ; CC BY-SA4.0 ; supplied image inspected, St Nicholas and north side, not assigned frontage.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo08",
+   "title": "Anaj7 Prague Christmas2023-08",
+   "url": "dashboard_20261114_131910_96529e51_prague-xmas-2023-08.jpg ; Anaj7 ; CC BY-SA4.0 ; supplied image inspected, trdelník closeup, no assigned facade.",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

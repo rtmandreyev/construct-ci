@@ -1,0 +1,30 @@
+{
+ "about":"Natural finish approximation for Kinský Palace, 2023 target. Colours chosen by visual reading of Anaj7 supplied photos, not measured paint codes. Unseen wings and all generated architectural dress remain inferred. No textures or authentic artwork reproduced. datový podklad © IPR Praha, CC BY4.0; supplied photographs Anaj7 2023-12-09 CC BY-SA4.0. Every rule matches per-part look.color; material finishes describe presentation, not surveyed historic composition.",
+ "materials":[
+  {"parts":["frontage-chimney-shaft"],"name":"Pale plaster photo-supported chimney, inferred","color":"#e7d4c4","finish":"paint","roughness":0.92},
+  {"parts":["frontage-chimney-cap-lower"],"name":"Salmon chimney cap, inferred","color":"#b87865","finish":"paint","roughness":0.9},
+  {"parts":["frontage-chimney-cap-upper","party-north-lower-cornice"],"name":"Inferred weathered stone weathering course","color":"#c7b9a4","finish":"paint","roughness":0.95},
+  {"parts":["frontage-chimney-flashing","party-south-weathering-cap"],"name":"Inferred weathered metal roof abutments","color":"#73665b","finish":"brushed","roughness":0.82},
+  {"parts":["party-exposed-return-dress","party-north-end-head-bed","party-north-end-head-crown"],"name":"Inferred ivory plaster return construction","color":"#eee3cb","finish":"paint","roughness":0.92},
+  {"parts":["covering-frontage-*"],"name":"Inferred dark tile-course drawing contours","color":"#82402d","finish":"paint","roughness":0.9},
+  {"parts":["court-*-access-door"],"name":"Inferred dark timber courtyard doors","color":"#564536","finish":"wood","roughness":0.8},
+  {"parts":["court-*-access-dress"],"name":"Inferred stone access jambs and lintels","color":"#eee3cb","finish":"paint","roughness":0.9},
+  {"parts":["front-*-portal-panels","court-*-access-joinery"],"name":"Inferred oak door leaf panel relief","color":"#6b5741","finish":"wood","roughness":0.85},
+  {"parts":["front-*-rocaille-rim","attic-n-niche-dress","attic-n-shoulder-moulding","attic-n-finial-*","attic-n-shoulder-sculpture-base","joinery-*"],"name":"Ivory sculpted moulding and sash sections, inferred","color":"#eee3cb","finish":"paint","roughness":0.88},
+  {"parts":["front-*-rocaille-drop","front-*-swag","front-*-cornice-shadowstep","front-s-dormer-scroll-*"],"name":"Salmon carved relief, approximate generated geometry","color":"#b87865","finish":"paint","roughness":0.9},
+  {"parts":["attic-n-salmon-field"],"name":"Pale salmon attic field, inferred","color":"#d7a38f","finish":"paint","roughness":0.9},
+  {"parts":["attic-n-niche-shadow"],"name":"Opaque niche backing, inferred","color":"#716351","finish":"paint","roughness":0.9},
+  {"parts":["attic-n-statue-*","attic-n-shoulder-sculpture-robe","attic-n-shoulder-sculpture-torso","attic-n-shoulder-sculpture-head"],"name":"Permanent sculpture approximate stone masses","color":"#c7b9a4","finish":"paint","roughness":0.95},
+  {"parts":["mass-footprint-*","wall-*"],"name":"Warm cream lime plaster, inferred","color":"#e7d4c4","finish":"paint","roughness":0.92},
+  {"parts":["roof-42*","roof-9574*","roof-9575*","roof-95760","roof-95761"],"name":"Red clay tile roof, inferred natural tone","color":"#a2553c","finish":"paint","roughness":0.9},
+  {"parts":["roof-9572*","roof-9573*","roof-95769","roof-95775","roof-weathering-inferred-*","chimney-source-cap","front-gutter","front-*-downpipe","party-north-coping"],"name":"Weathered metal flashings and source turret caps","color":"#73665b","finish":"brushed","roughness":0.82},
+  {"parts":["roof-ridge-*"],"name":"Weathered ridge tiles","color":"#8c4734","finish":"paint","roughness":0.9},
+  {"parts":["*aperture*"],"name":"Opaque dark aperture backings; glazing abstracted, no interiors","color":"#465256","finish":"paint","roughness":0.5},
+  {"parts":["front-*-frame-*","front-*-sill-*","rear-*-sill-*","front-*-mullions-*","front-*-pilaster","front-*-capital","front-*-cornice-base","front-*-cornice-crown","front-*-stringcourse","front-*-portal-arch","front-*-dormer-body","rear-*-frame-*","court-*-frame-*","court-*-frame","rear-*-belt","rear-*-eave","rear-*-cornice","court-*-eave"],"name":"Ivory stone and painted joinery dress","color":"#eee3cb","finish":"paint","roughness":0.88},
+  {"parts":["front-*-pediment-*","front-*-apron-*","front-*-crown-scroll","front-*-dormer-crown"],"name":"Salmon rocaille relief, generated inferred geometry","color":"#b87865","finish":"paint","roughness":0.9},
+  {"parts":["front-*-portal-door"],"name":"Dark portal oak inferred","color":"#564536","finish":"wood","roughness":0.8},
+  {"parts":["front-*-rustication"],"name":"Rusticated pale masonry","color":"#d8c8b1","finish":"paint","roughness":0.95},
+  {"parts":["front-*-foundation-band","court-*-plinth","court-*-access-threshold"],"name":"Stone socle","color":"#a79b8a","finish":"paint","roughness":0.95},
+  {"parts":["party-*-courses","chimney-source-120340-344"],"name":"Weathered plaster construction and chimney body","color":"#c7b9a4","finish":"paint","roughness":0.95}
+ ]
+}

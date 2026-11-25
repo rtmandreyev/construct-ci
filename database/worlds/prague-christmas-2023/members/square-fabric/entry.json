@@ -1,0 +1,88 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "square-fabric",
+ "title": "Prague Old Town Square — measured ground and inferred stone paving",
+ "author": "the Construct project",
+ "world": "prague-christmas-2023",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "status": "in progress",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 1,
+  "assembly": 2,
+  "motion": 3,
+  "density": 1,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "dem",
+   "title": "datový podklad © IPR Praha · CC BY4.0 · bare-earth TIN58×48 over500×410m, NOT pavement survey · revision2023-07-15/export2024-04-11; Christmas2023 unchanged condition unproven",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/4e61cff9fad14031868f60e12d2a06ac",
+   "kind": "dataset"
+  },
+  {
+   "id": "request",
+   "title": "Prague Christmas 2023 ground contract",
+   "url": "production-brief.md and owner ground-builder contract: fixed frame E458600 N5548520 Bpv192; no snow or display plinth.",
+   "kind": "user_request"
+  },
+  {
+   "id": "terrain-method",
+   "title": "Verified terrain processing and limitations",
+   "url": "production/research-gpt61/terrain-verified/README.md; terrain-evidence.json; source-lineage.json; transformation.json. Original GML TIN EPSG5514; EPSG5239 horizontal operation; regular 1m UTM33N; Bpv unchanged. datový podklad © IPR Praha; CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Terrain revision 2023-07-15; member export 2024-04-11; not proven unchanged since December 2023.",
+   "kind": "document"
+  },
+  {
+   "id": "photo01",
+   "title": "Anaj7 Prague Christmas market photo 01",
+   "url": "references/dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg; Anaj7; 2023-12-09; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Owner supplied. Pale/dark mosaic foreground and smaller grey setts beyond; no tracing.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo02",
+   "title": "Anaj7 Prague Christmas market photo 02",
+   "url": "references/dashboard_20261114_131909_2f0abd2b_prague-xmas-2023-02.jpg; Anaj7; 2023-12-09; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Owner supplied.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo03",
+   "title": "Anaj7 Prague Christmas market photo 03",
+   "url": "references/dashboard_20261114_131909_68456f9e_prague-xmas-2023-03.jpg; Anaj7; 2023-12-09; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Owner supplied.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo06",
+   "title": "Anaj7 Prague Christmas market photo 06",
+   "url": "references/dashboard_20261114_131909_4a039e71_prague-xmas-2023-06.jpg; Anaj7; 2023-12-09; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Owner supplied.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo08",
+   "title": "Anaj7 Prague Christmas market photo 08",
+   "url": "references/dashboard_20261114_131910_96529e51_prague-xmas-2023-08.jpg; Anaj7; 2023-12-09; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Owner supplied.",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

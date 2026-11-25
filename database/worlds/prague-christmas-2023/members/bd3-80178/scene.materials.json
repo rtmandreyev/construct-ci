@@ -1,0 +1,15 @@
+{
+"about":"Natural inferred finishes for BD3-80178. No identifiable house-specific finish in five supplied Anaj7 photos (2023-12-09,CC BY-SA4.0). Lime plaster, sandstone, painted timber, terracotta and dark glazing are plausible reconstruction, not sampled authentic colours. Every part has matching look.color. Source coordinates: datový podklad © IPR Praha,CC BY4.0.",
+"materials":[
+{"parts":["mass-*","wall-*","detail-cheek-*"],"name":"Inferred aged warm lime plaster","color":"#c9bea7","finish":"paint","roughness":0.94},
+{"parts":["roof-70*","roof-71*","detail-roof-*","ridge-*","roof-hip-caps","roof-ridge-sleeves-*","roof-tilefield-*"],"name":"Inferred fired terracotta","color":"#944e3b","finish":"paint","roughness":0.88},
+{"parts":["cornice-plinth"],"name":"Inferred stone foundation facing","color":"#9b9180","finish":"paint","roughness":0.97},
+{"parts":["cornice-belt","cornice-eave*","west-frame-*","sw-frame*","south-frame-*","east-frame-*","recess-frame-*","se-frame*","cheek-frame*","north-frame*","dormer-*-frame","*-sill*","*-hood*","portal-*","corner-*"],"name":"Inferred pale sandstone and stucco dressings","color":"#e1d5bb","finish":"paint","roughness":0.9},
+{"parts":["*-ground-frame","*-ground-threshold","west-apron-*","ashlar-*"],"name":"Inferred darker ground sandstone","color":"#b7a282","finish":"paint","roughness":0.94},
+{"parts":["*-glass*"],"name":"Inferred unlit window glass","color":"#3d4545","finish":"glass","roughness":0.3},
+{"parts":["*-sash*","*-ground-door*"],"name":"Inferred dark painted timber","color":"#63503b","finish":"wood","roughness":0.7},
+{"parts":["roof-seams-*"],"name":"Inferred dark terracotta course joints","color":"#713928","finish":"paint","roughness":0.95},
+{"parts":["roof-flashing-*"],"name":"Inferred weathered lead flashing","color":"#59635d","finish":"brushed","roughness":0.75},
+{"parts":["closure-hardware-*"],"name":"Inferred iron closure pulls, not authenticated fittings","color":"#59635d","finish":"brushed","roughness":0.75},
+{"parts":["*-ground-joint-lines"],"name":"Inferred stone facing joints","color":"#9b9180","finish":"paint","roughness":0.95}
+]}

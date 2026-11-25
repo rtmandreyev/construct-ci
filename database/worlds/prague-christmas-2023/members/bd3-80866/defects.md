@@ -1,0 +1,15 @@
+## Open while in progress
+
+The solid-view warnings this construct still has, recorded as it is now; a finished entry fixes each or gives its reason.
+
+- roof-1525 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 26 m2 of its 75 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof),
+- roof-1526 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 37 m2 of its 98 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof),
+- roof-61651-1 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 9 m2 of its 31 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof), 
+- roof-61651-2 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 16 m2 of its 37 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof),
+- roof-61655 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 9 m2 of its 90 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof), 
+- roof-61656 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 17 m2 of its 38 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof),
+- roof-61657 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 9 m2 of its 45 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof), 
+- roof-61658-1 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 9 m2 of its 42 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof), 
+- roof-61658-2 (open-roof): open, in progress: is a pitched sheet whose underside is open to the side over about 9 m2 of its 42 m2 (a gable with no end wall: the solid view sees under the roof): close each end with a gable wall (an extruded triangle under the roof), 
+- rear-upper-body (source-skin): open, in progress: stands as a second skin 0.3 to 3.0 m outside 'front-upper-body' over about 20 m2 (a surveyed outline over the modelled wall or roof: the solid view shows both): mark it "reference": true (kept as evidence, drawn faint, l
+- contained-ground-closure (source-skin): open, in progress: stands as a second skin 0.3 to 3.0 m outside 'mass-footprint-01' over about 364 m2 (a surveyed outline over the modelled wall or roof: the solid view shows both): mark it "reference": true (kept as evidence, drawn faint,

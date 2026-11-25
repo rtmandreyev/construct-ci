@@ -1,0 +1,75 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "bd3-80712",
+ "title": "Dům U Tří kominíčků · Malé náměstí 9/5",
+ "author": "the Construct project",
+ "world": "prague-christmas-2023",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "status": "in progress",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Full-detail movable BD3-80712 sandbox building, all exterior faces",
+   "kind": "user_request"
+  },
+  {
+   "id": "ipr-shell",
+   "title": "IPR Praha Budovy3D · BD3-80712 records1266–1277",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/7e6316e95cfe4f36ae06bbfb687bf34b · datový podklad © IPR Praha · CC BY4.0 https://creativecommons.org/licenses/by/4.0/ · revision2020; raw update token200908, not 2023 survey. EPSG5514 to32633, Bpv. Assigned source-evidence/bd3-80712.json exact coordinates.",
+   "kind": "dataset"
+  },
+  {
+   "id": "ipr-terrain",
+   "title": "IPR Praha terrain perimeter TIN",
+   "url": "https://geoportalpraha.cz/data-a-sluzby/4e61cff9fad14031868f60e12d2a06ac · datový podklad © IPR Praha · CC BY4.0 · declared2023/export2024 · foundation perimeter, not identified pavement. No established selected-tile vertical bound.",
+   "kind": "dataset"
+  },
+  {
+   "id": "npu-description",
+   "title": "NPÚ Památkový katalog · dům U Tří kominíčků15555811",
+   "url": "https://pamatkovykatalog.cz/dum-u-tri-kominicku-15555811 · textual record retrieved2026-11-15: Třípatrový, řadový, dvouosý dům; jediná segmentová arkáda; sdružená okna s jednoduchými šambránami, společná nadokenní římsa absent in3rd floor; průběžná podokenní; štít s drobnými volutovými křídly a stupňovitým tympanonkem; dvorní průčelí novodobě upraveno. Identity linkage inferred same-foundation crosswalk, not shared-ID cadastral join.",
+   "kind": "document"
+  },
+  {
+   "id": "npu-renewal",
+   "title": "NPÚ Staroměstský radniční blok v nových barvách",
+   "url": "https://www.npu.cz/cs/uop-praha/zpravy/105550-staromestsky-radnicni-blok-v-novych-barvach · retrieved2026-11-15: facade restoration at cp9,8,7 followed in2023. Does not establish exact2023-12-09 colour or completion day.",
+   "kind": "document"
+  },
+  {
+   "id": "anaj7-five",
+   "title": "Five supplied Prague Christmas photos · Anaj7 ·2023-12-09",
+   "url": "CC BY-SA4.0 · dashboard_20261114_131909_2f0abd2b_prague-xmas-2023-02.jpg; dashboard_20261114_131909_4a039e71_prague-xmas-2023-06.jpg; dashboard_20261114_131909_68456f9e_prague-xmas-2023-03.jpg; dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg; dashboard_20261114_131910_96529e51_prague-xmas-2023-08.jpg. All inspected; no identifiable view of this facade. No appearance verification inferred from nonvisibility.",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

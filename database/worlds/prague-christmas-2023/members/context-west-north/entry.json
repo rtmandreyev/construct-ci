@@ -1,0 +1,75 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "context-west-north",
+ "title": "context-west-north",
+ "author": "the Construct project",
+ "world": "prague-christmas-2023",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "status": "in progress",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "standard",
+  "rounds": 2
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 1,
+  "depth": 1,
+  "composition": 1,
+  "assembly": 0,
+  "motion": 2,
+  "density": 1,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Delivery A bounded simple grouped context, 24 assigned buildings; no people, vehicles or core-hero duplication",
+   "kind": "user_request"
+  },
+  {
+   "id": "ipr",
+   "title": "IPR Praha Budovy3D, revision 2020, selected raw tag 200908; datový podklad © IPR Praha, CC BY4.0",
+   "url": "https://www.arcgis.com/sharing/rest/content/items/bd7430489e404729b49b1f549fc3a323/data ; https://creativecommons.org/licenses/by/4.0/ ; source packets: the square-fabric project's production/building-evidence/<numericid>.json",
+   "kind": "dataset"
+  },
+  {
+   "id": "terrain",
+   "title": "IPR Praha terrain revision2023 export2024, Bpv; datový podklad © IPR Praha, CC BY4.0",
+   "url": "https://www.arcgis.com/sharing/rest/content/items/77df0e8822714c49bc795ec7de569391/data ; https://creativecommons.org/licenses/by/4.0/ ; foundation-perimeter TIN interpolation is not independently identified pavement",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo06",
+   "title": "Anaj7, Prague Christmas 2023-12-09, photo06, CC BY-SA4.0",
+   "url": "the square-fabric project's references/dashboard_20261114_131909_4a039e71_prague-xmas-2023-06.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo01",
+   "title": "Anaj7, Prague Christmas 2023-12-09, photo01, CC BY-SA4.0",
+   "url": "the square-fabric project's references/dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "minuty-dossier",
+   "title": "Prague City Tourism U Minuty — Renaissance sgraffito and arcade; dossier source quotes",
+   "url": "https://prague.eu/cs/objevujte/dum-u-minuty/ ; local host production/research-gpt61/frontages/buildings/house-3.json",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

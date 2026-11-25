@@ -1,0 +1,9799 @@
+{
+  "format": "construct-scene",
+  "version": 2,
+  "id": "prague-christmas-2023-context-east-south",
+  "title": "Prague Christmas 2023 — context-east-south",
+  "subject": {
+    "category": "architecture",
+    "summary": "Bounded Delivery A: 22 source-footprint buildings, Kinský Palace, Stone Bell and houses before Týn. Simplified roofs and facade rhythms; no church, Town Hall, people or vehicles. Geospatial grouping, not a survey replica.",
+    "accuracy": "approximate",
+    "synthetic": false
+  },
+  "units": "m",
+  "seed": 23,
+  "sources": [
+    {
+      "id": "request",
+      "kind": "user_request",
+      "title": "Delivery A grouped context contract",
+      "rights": "user_private",
+      "ref": "production-brief.md CURRENT OWNER PRIORITY; 22 assigned BD3 IDs. Place group at [0,0,0], yaw0, scale1, without support lift."
+    },
+    {
+      "id": "ipr",
+      "kind": "dataset",
+      "title": "IPR Praha Budovy3D — datový podklad © IPR Praha — CC BY4.0",
+      "rights": "permitted",
+      "ref": "https://www.arcgis.com/sharing/rest/content/items/bd7430489e404729b49b1f549fc3a323/data ; https://creativecommons.org/licenses/by/4.0/ ; source packets production/building-evidence/<numericid>.json. EPSG5514 to EPSG32633, Bpv. Dataset revision2020; selected plates raw update200908, not proof of exact Christmas2023 state."
+    },
+    {
+      "id": "terrain",
+      "kind": "dataset",
+      "title": "IPR Praha terrain — datový podklad © IPR Praha — CC BY4.0",
+      "rights": "permitted",
+      "ref": "https://geoportalpraha.cz/data-a-sluzby/4e61cff9fad14031868f60e12d2a06ac ; https://www.arcgis.com/sharing/rest/content/items/77df0e8822714c49bc795ec7de569391/data ; revision2023/export2024. Source perimeter ground references retained; no selected-tile vertical accuracy bound."
+    },
+    {
+      "id": "dossiers",
+      "kind": "document",
+      "title": "Existing municipal identity and building dossiers",
+      "rights": "permitted",
+      "ref": "../prague-christmas-2023-square-fabric/production/delivery-a/context-east-south-source-evidence.json and its per-building dossier paths. https://prague.eu/cs/objevujte/staromestske-namesti/ ; https://pamatkovykatalog.cz/ . Stone Bell linkage inferred: representative point lies in courtyard, not strict material-area containment."
+    },
+    {
+      "id": "photo01",
+      "kind": "reference_image",
+      "title": "Anaj7, Prague Christmas, 2023-12-09, photo01, CC BY-SA4.0",
+      "rights": "permitted",
+      "ref": "../prague-christmas-2023-square-fabric/references/dashboard_20261114_131909_b395c422_prague-xmas-2023-01.jpg"
+    },
+    {
+      "id": "photo02",
+      "kind": "reference_image",
+      "title": "Anaj7, Prague Christmas, 2023-12-09, photo02, CC BY-SA4.0",
+      "rights": "permitted",
+      "ref": "../prague-christmas-2023-square-fabric/references/dashboard_20261114_131909_2f0abd2b_prague-xmas-2023-02.jpg"
+    },
+    {
+      "id": "photo03",
+      "kind": "reference_image",
+      "title": "Anaj7, Prague Christmas, 2023-12-09, photo03, CC BY-SA4.0",
+      "rights": "permitted",
+      "ref": "../prague-christmas-2023-square-fabric/references/dashboard_20261114_131909_68456f9e_prague-xmas-2023-03.jpg"
+    }
+  ],
+  "facts": [
+    {
+      "key": "frame.origin",
+      "value": "UTM33N E458600 N5548520; Bpv192",
+      "unit": "m",
+      "certainty": "user_supplied",
+      "source": "request",
+      "note": "UTM33N easting,northing; Bpv vertical. Scene x east,y up,z south. Source translations already include ground."
+    },
+    {
+      "key": "working.horizontal-band",
+      "value": 1.5,
+      "unit": "m",
+      "certainty": "inferred",
+      "source": "request",
+      "note": "Project working band, not IPR guarantee, confidence interval or coordinate-decimal accuracy. No selected-tile vertical bound."
+    },
+    {
+      "key": "footprints",
+      "value": 22,
+      "unit": "buildings",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Every supplied simple_footprint_faces_xz_m preserved as a separate mass extrude, including concavity/components/courtyard decomposition. Roof forms and constant eave abstractions inferred; exact coordinates and feature-to-part mapping in building-mapping.json."
+    },
+    {
+      "key": "height.78264",
+      "value": 29.421291,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr",
+      "note": "Source roof maximum above supplied terrain ground reference, not every subpart."
+    },
+    {
+      "key": "height.78469",
+      "value": 24.415796,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.78536",
+      "value": 26.995082,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.78651",
+      "value": 32.302164,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.78813",
+      "value": 24.405485,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.78900",
+      "value": 26.35246,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.79003",
+      "value": 25.690703,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.79642",
+      "value": 30.939005,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.79966",
+      "value": 15.409034,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.80254",
+      "value": 22.734366,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.80847",
+      "value": 27.768186,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.80848",
+      "value": 26.705929,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.80866",
+      "value": 27.393693,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.80892",
+      "value": 25.419562,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.80938",
+      "value": 22.945458,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.80997",
+      "value": 24.325721,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.81118",
+      "value": 21.710248,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.81191",
+      "value": 19.6801,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.81371",
+      "value": 22.780343,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.81515",
+      "value": 20.462726,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.81617",
+      "value": 21.12472,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "key": "height.81660",
+      "value": 21.931924,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "ipr"
+    },
+    {
+      "certainty": "inferred",
+      "key": "substructure.datum",
+      "note": "Source-footprint concealed substructure extends each mass to lowest group terrain reference solely for standalone support audit. Above-ground eave/top unchanged. NOT a surveyed basement. Actual source translations and negative local-y offsets in building-mapping.json; coordinator applies NO additional lift.",
+      "source": "request",
+      "unit": "m world y",
+      "value": -3.083105822297881
+    }
+  ],
+  "parts": [
+    {
+      "id": "b78264-m1",
+      "label": "BD3-78264 Dům čp.929 — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 22.395082657,
+        "profile": [
+          [
+            -7.985049,
+            4.550546
+          ],
+          [
+            -10.48108,
+            2.491215
+          ],
+          [
+            -2.30461,
+            -14.582978
+          ],
+          [
+            -0.026229,
+            -13.090186
+          ],
+          [
+            12.37743,
+            -5.885499
+          ],
+          [
+            2.304525,
+            14.582972
+          ],
+          [
+            -7.985049,
+            4.550546
+          ]
+        ]
+      },
+      "at": [
+        12.001573349640239,
+        -3.083105822297881,
+        -118.74671987444162
+      ],
+      "look": {
+        "color": "#dfd6bd",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78469-m1",
+      "label": "BD3-78469 U Zlatého slona — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 21.18308258,
+        "profile": [
+          [
+            -5.779065,
+            9.08127
+          ],
+          [
+            -12.006894,
+            10.91641
+          ],
+          [
+            -13.264348,
+            4.30819
+          ],
+          [
+            -7.729205,
+            3.295789
+          ],
+          [
+            3.435314,
+            -17.484657
+          ],
+          [
+            4.355128,
+            -16.315639
+          ],
+          [
+            5.895176,
+            -14.243184
+          ],
+          [
+            7.267088,
+            -12.355577
+          ],
+          [
+            8.83805,
+            -10.114749
+          ],
+          [
+            4.035043,
+            -6.613589
+          ],
+          [
+            5.450184,
+            -5.402977
+          ],
+          [
+            6.551163,
+            -3.326994
+          ],
+          [
+            7.271399,
+            -0.463697
+          ],
+          [
+            6.264918,
+            4.825265
+          ],
+          [
+            5.084736,
+            5.130584
+          ],
+          [
+            -0.226901,
+            7.088814
+          ],
+          [
+            -5.096419,
+            8.872752
+          ],
+          [
+            -5.779065,
+            9.08127
+          ]
+        ]
+      },
+      "at": [
+        39.605470951180905,
+        -3.083105822297881,
+        -108.54623072966933
+      ],
+      "look": {
+        "color": "#e1d6ae",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78536-m1",
+      "label": "BD3-78536 klášter Paulánů — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 19.699082,
+        "profile": [
+          [
+            -1.120323,
+            -11.415026
+          ],
+          [
+            2.285522,
+            -6.336542
+          ],
+          [
+            7.922646,
+            -10.005384
+          ],
+          [
+            18.21222,
+            0.027041
+          ],
+          [
+            19.175218,
+            1.016057
+          ],
+          [
+            2.704859,
+            16.758844
+          ],
+          [
+            -9.232589,
+            2.62071
+          ],
+          [
+            -12.433211,
+            5.136576
+          ],
+          [
+            -13.667047,
+            3.58288
+          ],
+          [
+            -14.362146,
+            3.72648
+          ],
+          [
+            -17.368107,
+            -0.421999
+          ],
+          [
+            -13.761731,
+            -3.021941
+          ],
+          [
+            -15.283045,
+            -5.012147
+          ],
+          [
+            -9.783453,
+            -8.684318
+          ],
+          [
+            -8.279937,
+            -6.574865
+          ],
+          [
+            -9.02507,
+            -6.070935
+          ],
+          [
+            -1.120323,
+            -11.415026
+          ]
+        ]
+      },
+      "at": [
+        -3.906121311651077,
+        -3.083105822297881,
+        -104.19078955147415
+      ],
+      "look": {
+        "color": "#d6d0b6",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78651-m1",
+      "label": "BD3-78651 Městská pojišťovna — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 27.915082686,
+        "profile": [
+          [
+            22.206192,
+            2.05356
+          ],
+          [
+            -3.156943,
+            22.07503
+          ],
+          [
+            -11.9125,
+            10.657084
+          ],
+          [
+            -10.570601,
+            9.608994
+          ],
+          [
+            -12.550048,
+            6.962475
+          ],
+          [
+            -11.787685,
+            4.563116
+          ],
+          [
+            -3.560443,
+            -2.095019
+          ],
+          [
+            -4.409139,
+            -3.143219
+          ],
+          [
+            -4.053481,
+            -4.178293
+          ],
+          [
+            -3.338077,
+            -5.128982
+          ],
+          [
+            -2.327541,
+            -5.434563
+          ],
+          [
+            -4.064446,
+            -5.817033
+          ],
+          [
+            -5.023685,
+            -6.264184
+          ],
+          [
+            -5.876987,
+            -6.889397
+          ],
+          [
+            -6.592129,
+            -7.669632
+          ],
+          [
+            -7.141935,
+            -8.574141
+          ],
+          [
+            -7.504795,
+            -9.568427
+          ],
+          [
+            -7.665648,
+            -10.61412
+          ],
+          [
+            -7.620342,
+            -11.671435
+          ],
+          [
+            -7.322415,
+            -12.801845
+          ],
+          [
+            -6.92253,
+            -13.659184
+          ],
+          [
+            -6.297318,
+            -14.512486
+          ],
+          [
+            -5.517082,
+            -15.227627
+          ],
+          [
+            -4.612574,
+            -15.777434
+          ],
+          [
+            -3.618288,
+            -16.140293
+          ],
+          [
+            -2.572595,
+            -16.301147
+          ],
+          [
+            -1.515279,
+            -16.255841
+          ],
+          [
+            -0.48677,
+            -16.00518
+          ],
+          [
+            0.472469,
+            -15.558029
+          ],
+          [
+            1.325771,
+            -14.932817
+          ],
+          [
+            2.040913,
+            -14.152581
+          ],
+          [
+            2.59072,
+            -13.248073
+          ],
+          [
+            2.953579,
+            -12.253787
+          ],
+          [
+            3.114432,
+            -11.208094
+          ],
+          [
+            3.00571,
+            -9.483269
+          ],
+          [
+            3.531203,
+            -10.326651
+          ],
+          [
+            4.625826,
+            -10.871885
+          ],
+          [
+            5.834287,
+            -11.122404
+          ],
+          [
+            7.068122,
+            -9.568708
+          ],
+          [
+            10.269033,
+            -12.084801
+          ],
+          [
+            22.206192,
+            2.05356
+          ]
+        ]
+      },
+      "at": [
+        -23.407454626751132,
+        -3.083105822297881,
+        -89.48550571408123
+      ],
+      "look": {
+        "color": "#cad0c0",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78813-m1",
+      "label": "BD3-78813 Zlatý kříž — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 22.713082123,
+        "profile": [
+          [
+            -8.802427,
+            10.112423
+          ],
+          [
+            -10.610037,
+            -4.171602
+          ],
+          [
+            -4.382208,
+            -6.006742
+          ],
+          [
+            -3.699562,
+            -6.21526
+          ],
+          [
+            1.169956,
+            -7.999198
+          ],
+          [
+            6.481593,
+            -9.957428
+          ],
+          [
+            7.562226,
+            -2.147813
+          ],
+          [
+            10.342275,
+            -3.331052
+          ],
+          [
+            10.80825,
+            -2.241269
+          ],
+          [
+            13.159256,
+            2.764369
+          ],
+          [
+            6.804108,
+            5.459796
+          ],
+          [
+            4.475753,
+            6.153986
+          ],
+          [
+            4.22006,
+            5.379675
+          ],
+          [
+            0.082849,
+            5.340749
+          ],
+          [
+            0.307302,
+            7.397371
+          ],
+          [
+            -8.802427,
+            10.112423
+          ]
+        ]
+      },
+      "at": [
+        38.20861398696434,
+        -3.083105822297881,
+        -93.45821838546544
+      ],
+      "look": {
+        "color": "#d4c8ad",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78900-m1",
+      "label": "BD3-78900 Kinský — source face1, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 22.615082322,
+        "profile": [
+          [
+            -23.625301,
+            37.272973
+          ],
+          [
+            -24.794422,
+            36.676633
+          ],
+          [
+            -30.494327,
+            16.59495
+          ],
+          [
+            -34.518332,
+            -2.892625
+          ],
+          [
+            -33.531175,
+            -3.90881
+          ],
+          [
+            -19.852832,
+            -6.90401
+          ],
+          [
+            -22.465523,
+            -18.535146
+          ],
+          [
+            -18.483968,
+            -19.722051
+          ],
+          [
+            -18.483968,
+            32.09031
+          ],
+          [
+            -23.184725,
+            34.499017
+          ],
+          [
+            -18.483968,
+            32.090382
+          ],
+          [
+            -18.483968,
+            34.734157
+          ],
+          [
+            -23.625301,
+            37.272973
+          ]
+        ]
+      },
+      "at": [
+        50.83414580783574,
+        -3.083105822297881,
+        -64.50165367219597
+      ],
+      "look": {
+        "color": "#e8dfcf",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78900-m2",
+      "label": "BD3-78900 Kinský — source face2, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.763082294,
+        "profile": [
+          [
+            -18.483968,
+            -19.722051
+          ],
+          [
+            -5.821423,
+            -23.496768
+          ],
+          [
+            -4.321714,
+            -24.132844
+          ],
+          [
+            -4.321714,
+            1.297032
+          ],
+          [
+            -5.133183,
+            -1.506858
+          ],
+          [
+            -12.990623,
+            0.596134
+          ],
+          [
+            -11.453337,
+            5.755719
+          ],
+          [
+            -9.256464,
+            5.159233
+          ],
+          [
+            -8.225908,
+            5.50338
+          ],
+          [
+            -5.724091,
+            14.943197
+          ],
+          [
+            -6.40038,
+            15.985589
+          ],
+          [
+            -8.527937,
+            16.875511
+          ],
+          [
+            -7.732154,
+            20.305635
+          ],
+          [
+            -4.321714,
+            18.9231
+          ],
+          [
+            -4.321714,
+            24.276802
+          ],
+          [
+            -6.535552,
+            25.426752
+          ],
+          [
+            -5.669932,
+            27.234872
+          ],
+          [
+            -12.855046,
+            30.697257
+          ],
+          [
+            -13.355918,
+            29.462804
+          ],
+          [
+            -7.800658,
+            26.616093
+          ],
+          [
+            -13.78335,
+            29.681675
+          ],
+          [
+            -18.483968,
+            32.09031
+          ],
+          [
+            -18.483968,
+            -19.722051
+          ]
+        ]
+      },
+      "at": [
+        50.83414580783574,
+        -3.083105822297881,
+        -64.50165367219597
+      ],
+      "look": {
+        "color": "#e8dfcf",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78900-m3",
+      "label": "BD3-78900 Kinský — source face3, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.763082294,
+        "profile": [
+          [
+            -4.321714,
+            -24.132844
+          ],
+          [
+            0.533724,
+            -26.192196
+          ],
+          [
+            5.973775,
+            -28.668105
+          ],
+          [
+            9.712491,
+            -30.620884
+          ],
+          [
+            12.141872,
+            -31.482269
+          ],
+          [
+            12.141872,
+            -21.58556
+          ],
+          [
+            5.044585,
+            -18.64913
+          ],
+          [
+            3.46002,
+            -22.455773
+          ],
+          [
+            -0.789091,
+            -20.691831
+          ],
+          [
+            1.425577,
+            -11.297428
+          ],
+          [
+            3.493601,
+            -12.110068
+          ],
+          [
+            7.484608,
+            5.133745
+          ],
+          [
+            12.141872,
+            3.706368
+          ],
+          [
+            12.141872,
+            11.476429
+          ],
+          [
+            7.305014,
+            13.074583
+          ],
+          [
+            3.637559,
+            14.512056
+          ],
+          [
+            5.023479,
+            18.186198
+          ],
+          [
+            7.095139,
+            22.343979
+          ],
+          [
+            0.046724,
+            25.337007
+          ],
+          [
+            -0.243058,
+            24.619585
+          ],
+          [
+            -1.955509,
+            25.444523
+          ],
+          [
+            -2.751141,
+            23.460988
+          ],
+          [
+            -4.321714,
+            24.276802
+          ],
+          [
+            -4.321714,
+            18.9231
+          ],
+          [
+            0.243785,
+            17.072323
+          ],
+          [
+            -4.321714,
+            1.297032
+          ],
+          [
+            -4.321714,
+            -24.132844
+          ]
+        ]
+      },
+      "at": [
+        50.83414580783574,
+        -3.083105822297881,
+        -64.50165367219597
+      ],
+      "look": {
+        "color": "#e8dfcf",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78900-m4",
+      "label": "BD3-78900 Kinský — source face4, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.763082294,
+        "profile": [
+          [
+            12.141872,
+            -31.482269
+          ],
+          [
+            14.415645,
+            -32.28848
+          ],
+          [
+            17.259806,
+            -33.257249
+          ],
+          [
+            24.744872,
+            -36.800884
+          ],
+          [
+            40.368514,
+            1.629034
+          ],
+          [
+            32.415867,
+            4.77767
+          ],
+          [
+            12.141872,
+            11.476429
+          ],
+          [
+            12.141872,
+            3.706368
+          ],
+          [
+            21.537162,
+            0.826863
+          ],
+          [
+            12.789397,
+            -21.853467
+          ],
+          [
+            12.141872,
+            -21.58556
+          ],
+          [
+            12.141872,
+            -31.482269
+          ]
+        ]
+      },
+      "at": [
+        50.83414580783574,
+        -3.083105822297881,
+        -64.50165367219597
+      ],
+      "look": {
+        "color": "#e8dfcf",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b78900-m5",
+      "label": "BD3-78900 Kinský — source face5",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 22.615082322,
+        "profile": [
+          [
+            -13.355918,
+            29.462804
+          ],
+          [
+            -12.430805,
+            31.745074
+          ],
+          [
+            -18.483968,
+            34.734157
+          ],
+          [
+            -18.483968,
+            32.090382
+          ],
+          [
+            -13.355918,
+            29.462804
+          ]
+        ]
+      },
+      "at": [
+        50.83414580783574,
+        -3.083105822297881,
+        -64.50165367219597
+      ],
+      "look": {
+        "color": "#e8dfcf",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b79003-m1",
+      "label": "BD3-79003 Schierův dům — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 25.111082617,
+        "profile": [
+          [
+            17.209905,
+            -0.943169
+          ],
+          [
+            -6.591346,
+            17.84542
+          ],
+          [
+            -10.70096,
+            17.047855
+          ],
+          [
+            -20.337527,
+            -6.95875
+          ],
+          [
+            -6.686166,
+            -12.477732
+          ],
+          [
+            -4.124267,
+            -6.118368
+          ],
+          [
+            -4.470755,
+            -6.978685
+          ],
+          [
+            -3.29672,
+            -7.245907
+          ],
+          [
+            -2.093631,
+            -7.024951
+          ],
+          [
+            -0.862324,
+            -6.602004
+          ],
+          [
+            -0.078172,
+            -6.073773
+          ],
+          [
+            8.285678,
+            -12.581176
+          ],
+          [
+            17.209905,
+            -0.943169
+          ]
+        ]
+      },
+      "at": [
+        -43.774303473648615,
+        -3.083105822297881,
+        -66.46730640530586
+      ],
+      "look": {
+        "color": "#d5c5a6",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b79642-m1",
+      "label": "BD3-79642 Stone Bell — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 22.587082322,
+        "profile": [
+          [
+            -21.003776,
+            6.600387
+          ],
+          [
+            -13.818705,
+            3.138023
+          ],
+          [
+            -14.684282,
+            1.329881
+          ],
+          [
+            -10.89987,
+            -0.635882
+          ],
+          [
+            -10.103853,
+            1.347467
+          ],
+          [
+            -9.823996,
+            1.212651
+          ],
+          [
+            -9.823996,
+            2.04442
+          ],
+          [
+            -9.887353,
+            1.886896
+          ],
+          [
+            -9.823996,
+            2.044755
+          ],
+          [
+            -9.823996,
+            14.94543
+          ],
+          [
+            -15.987992,
+            17.476225
+          ],
+          [
+            -20.579535,
+            7.648204
+          ],
+          [
+            -21.003776,
+            6.600387
+          ]
+        ]
+      },
+      "at": [
+        58.98287557717413,
+        -3.083105822297881,
+        -40.4047836009413
+      ],
+      "look": {
+        "color": "#c6bea1",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b79642-m2",
+      "label": "BD3-79642 Stone Bell — source face2, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 22.587082322,
+        "profile": [
+          [
+            -9.823996,
+            1.212651
+          ],
+          [
+            -8.391658,
+            0.522652
+          ],
+          [
+            -8.102006,
+            1.240137
+          ],
+          [
+            -1.053591,
+            -1.752891
+          ],
+          [
+            -3.12525,
+            -5.910672
+          ],
+          [
+            -4.511171,
+            -9.584814
+          ],
+          [
+            -0.843716,
+            -11.022287
+          ],
+          [
+            5.580108,
+            -13.144901
+          ],
+          [
+            5.580108,
+            -6.038134
+          ],
+          [
+            0.31481,
+            -4.088726
+          ],
+          [
+            1.935119,
+            -0.301841
+          ],
+          [
+            5.580108,
+            -1.716202
+          ],
+          [
+            5.580108,
+            8.984196
+          ],
+          [
+            -3.601037,
+            12.390425
+          ],
+          [
+            -9.823996,
+            14.94543
+          ],
+          [
+            -9.823996,
+            2.044755
+          ],
+          [
+            -9.760679,
+            2.202517
+          ],
+          [
+            -9.760505,
+            2.202278
+          ],
+          [
+            -9.823996,
+            2.04442
+          ],
+          [
+            -9.823996,
+            1.212651
+          ]
+        ]
+      },
+      "at": [
+        58.98287557717413,
+        -3.083105822297881,
+        -40.4047836009413
+      ],
+      "look": {
+        "color": "#c6bea1",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b79642-m3",
+      "label": "BD3-79642 Stone Bell — source face3, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 16.967082821,
+        "profile": [
+          [
+            5.580108,
+            -13.144901
+          ],
+          [
+            17.042304,
+            -16.932335
+          ],
+          [
+            20.868888,
+            -5.183463
+          ],
+          [
+            23.431337,
+            2.361344
+          ],
+          [
+            5.580108,
+            8.984196
+          ],
+          [
+            5.580108,
+            -1.716202
+          ],
+          [
+            10.829384,
+            -3.753074
+          ],
+          [
+            9.57783,
+            -7.518237
+          ],
+          [
+            5.580108,
+            -6.038134
+          ],
+          [
+            5.580108,
+            -13.144901
+          ]
+        ]
+      },
+      "at": [
+        58.98287557717413,
+        -3.083105822297881,
+        -40.4047836009413
+      ],
+      "look": {
+        "color": "#c6bea1",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b79966-m1",
+      "label": "BD3-79966 Týnská škola — source component1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 14.328082471,
+        "profile": [
+          [
+            -1.549031,
+            -4.280261
+          ],
+          [
+            -0.49158,
+            -0.977834
+          ],
+          [
+            5.575433,
+            -2.863688
+          ],
+          [
+            5.936356,
+            -1.565715
+          ],
+          [
+            7.679062,
+            3.529922
+          ],
+          [
+            9.171521,
+            8.569311
+          ],
+          [
+            -11.139795,
+            14.752647
+          ],
+          [
+            -16.665708,
+            -4.337467
+          ],
+          [
+            -3.186118,
+            -9.222258
+          ],
+          [
+            -1.549031,
+            -4.280261
+          ]
+        ]
+      },
+      "at": [
+        61.720164991682395,
+        -3.083105822297881,
+        -15.886416444554925
+      ],
+      "look": {
+        "color": "#d6c9a9",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b79966-m2",
+      "label": "BD3-79966 Týnská škola — source component2, no gap bridge",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 14.328082471,
+        "profile": [
+          [
+            14.064293,
+            -5.204844
+          ],
+          [
+            13.647878,
+            -4.809083
+          ],
+          [
+            13.621277,
+            -3.996136
+          ],
+          [
+            13.754618,
+            -3.854155
+          ],
+          [
+            5.936356,
+            -1.565715
+          ],
+          [
+            3.068458,
+            -11.892542
+          ],
+          [
+            11.092421,
+            -14.771188
+          ],
+          [
+            11.305039,
+            -14.220126
+          ],
+          [
+            11.012926,
+            -13.946339
+          ],
+          [
+            10.986325,
+            -13.133392
+          ],
+          [
+            11.542254,
+            -12.539162
+          ],
+          [
+            11.808781,
+            -12.528372
+          ],
+          [
+            14.064293,
+            -5.204844
+          ]
+        ]
+      },
+      "at": [
+        61.720164991682395,
+        -3.083105822297881,
+        -15.886416444554925
+      ],
+      "look": {
+        "color": "#d6c9a9",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80254-m1",
+      "label": "BD3-80254 Bílý jednorožec — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 20.829082354,
+        "profile": [
+          [
+            10.341123,
+            -17.274544
+          ],
+          [
+            11.125449,
+            -14.655455
+          ],
+          [
+            12.563421,
+            -9.973926
+          ],
+          [
+            9.365735,
+            -9.111519
+          ],
+          [
+            10.088498,
+            -9.306087
+          ],
+          [
+            11.293624,
+            -3.924981
+          ],
+          [
+            11.951783,
+            -1.105044
+          ],
+          [
+            6.907113,
+            -0.011107
+          ],
+          [
+            7.043441,
+            0.542799
+          ],
+          [
+            4.642173,
+            0.97023
+          ],
+          [
+            7.041159,
+            12.189561
+          ],
+          [
+            4.596647,
+            12.581244
+          ],
+          [
+            4.596647,
+            -3.847673
+          ],
+          [
+            5.885984,
+            -4.159998
+          ],
+          [
+            5.568018,
+            -5.499834
+          ],
+          [
+            7.874327,
+            -6.161929
+          ],
+          [
+            7.063909,
+            -9.782626
+          ],
+          [
+            4.596647,
+            -9.162742
+          ],
+          [
+            4.596647,
+            -15.731826
+          ],
+          [
+            9.808047,
+            -17.327371
+          ],
+          [
+            10.341123,
+            -17.274544
+          ]
+        ]
+      },
+      "at": [
+        68.8596826576395,
+        -3.083105822297881,
+        7.629517973400652
+      ],
+      "look": {
+        "color": "#dcb39e",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80254-m2",
+      "label": "BD3-80254 Bílý jednorožec — source face2, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 20.829082354,
+        "profile": [
+          [
+            4.596647,
+            12.581244
+          ],
+          [
+            -5.912707,
+            14.265155
+          ],
+          [
+            -7.725903,
+            7.103004
+          ],
+          [
+            -12.628458,
+            8.79546
+          ],
+          [
+            -18.279313,
+            -8.763287
+          ],
+          [
+            2.032003,
+            -14.946623
+          ],
+          [
+            4.596647,
+            -15.731826
+          ],
+          [
+            4.596647,
+            -9.162742
+          ],
+          [
+            1.29902,
+            -8.334235
+          ],
+          [
+            2.508168,
+            -3.341765
+          ],
+          [
+            4.596647,
+            -3.847673
+          ],
+          [
+            4.596647,
+            12.581244
+          ]
+        ]
+      },
+      "at": [
+        68.8596826576395,
+        -3.083105822297881,
+        7.629517973400652
+      ],
+      "look": {
+        "color": "#dcb39e",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80847-m1",
+      "label": "BD3-80847 Sixtův dům — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 21.49808198,
+        "profile": [
+          [
+            3.538142,
+            14.106676
+          ],
+          [
+            1.163046,
+            14.829108
+          ],
+          [
+            -1.814537,
+            15.771837
+          ],
+          [
+            -2.842016,
+            14.169194
+          ],
+          [
+            -8.237864,
+            0.705496
+          ],
+          [
+            -9.854682,
+            -3.6373
+          ],
+          [
+            -13.534954,
+            -15.120872
+          ],
+          [
+            -9.723762,
+            -15.566885
+          ],
+          [
+            -8.839792,
+            -15.653331
+          ],
+          [
+            -8.711847,
+            -15.68505
+          ],
+          [
+            8.628261,
+            -17.713701
+          ],
+          [
+            11.746918,
+            3.15647
+          ],
+          [
+            1.84741,
+            7.297696
+          ],
+          [
+            4.795787,
+            13.04633
+          ],
+          [
+            5.572076,
+            16.310632
+          ],
+          [
+            4.128101,
+            16.393108
+          ],
+          [
+            3.538142,
+            14.106676
+          ]
+        ]
+      },
+      "at": [
+        73.09673724655295,
+        -3.083105822297881,
+        46.41055839136243
+      ],
+      "look": {
+        "color": "#d9c9b0",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80866-m1",
+      "label": "BD3-80866 Kamenný beránek — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 26.200082771,
+        "profile": [
+          [
+            8.49079,
+            17.622238
+          ],
+          [
+            5.38969,
+            14.667583
+          ],
+          [
+            -2.468063,
+            0.884124
+          ],
+          [
+            -6.210727,
+            2.627733
+          ],
+          [
+            -6.441677,
+            2.774631
+          ],
+          [
+            -15.619105,
+            -13.636095
+          ],
+          [
+            -1.61785,
+            -17.188321
+          ],
+          [
+            -0.42523,
+            -13.030422
+          ],
+          [
+            0.382978,
+            -10.848917
+          ],
+          [
+            5.143843,
+            -0.741442
+          ],
+          [
+            5.918362,
+            0.861756
+          ],
+          [
+            7.604348,
+            4.292331
+          ],
+          [
+            8.257676,
+            5.699552
+          ],
+          [
+            11.11592,
+            11.281543
+          ],
+          [
+            12.365884,
+            10.542765
+          ],
+          [
+            14.410835,
+            13.756406
+          ],
+          [
+            8.49079,
+            17.622238
+          ]
+        ]
+      },
+      "at": [
+        51.50511203741189,
+        -3.083105822297881,
+        50.82579242438078
+      ],
+      "look": {
+        "color": "#d2c6a7",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80892-m1",
+      "label": "BD3-80892 Kamenný stůl — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 23.012082356,
+        "profile": [
+          [
+            10.011078,
+            2.530518
+          ],
+          [
+            13.594903,
+            8.817799
+          ],
+          [
+            18.505374,
+            13.496454
+          ],
+          [
+            14.861611,
+            17.603302
+          ],
+          [
+            10.131894,
+            13.742954
+          ],
+          [
+            6.76639,
+            10.514124
+          ],
+          [
+            5.167847,
+            12.396939
+          ],
+          [
+            -2.945826,
+            3.525834
+          ],
+          [
+            -4.05066,
+            3.634882
+          ],
+          [
+            -13.939584,
+            -7.489864
+          ],
+          [
+            -18.813658,
+            -14.475719
+          ],
+          [
+            -7.413892,
+            -19.48588
+          ],
+          [
+            1.763536,
+            -3.075154
+          ],
+          [
+            1.994486,
+            -3.222052
+          ],
+          [
+            3.898904,
+            -0.897462
+          ],
+          [
+            1.864072,
+            0.093337
+          ],
+          [
+            -1.900879,
+            2.644293
+          ],
+          [
+            -0.163398,
+            1.467263
+          ],
+          [
+            6.720178,
+            7.134951
+          ],
+          [
+            10.011078,
+            2.530518
+          ]
+        ]
+      },
+      "at": [
+        43.299898873257916,
+        -3.083105822297881,
+        56.67557712458074
+      ],
+      "look": {
+        "color": "#d5c491",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80938-m1",
+      "label": "BD3-80938 U Lazara — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 21.473082217,
+        "profile": [
+          [
+            8.513749,
+            14.374071
+          ],
+          [
+            7.7264,
+            13.612275
+          ],
+          [
+            11.544339,
+            8.509017
+          ],
+          [
+            7.440295,
+            2.827541
+          ],
+          [
+            2.06087,
+            8.902533
+          ],
+          [
+            1.405825,
+            8.779842
+          ],
+          [
+            -4.537067,
+            2.848992
+          ],
+          [
+            -10.195035,
+            -2.874862
+          ],
+          [
+            -16.429124,
+            -10.949444
+          ],
+          [
+            -9.253972,
+            -16.314821
+          ],
+          [
+            -7.779821,
+            -17.268169
+          ],
+          [
+            -2.905746,
+            -10.282314
+          ],
+          [
+            6.983178,
+            0.842433
+          ],
+          [
+            8.088012,
+            0.733384
+          ],
+          [
+            16.201684,
+            9.604489
+          ],
+          [
+            10.78722,
+            15.984438
+          ],
+          [
+            8.513749,
+            14.374071
+          ]
+        ]
+      },
+      "at": [
+        32.26606122922385,
+        -3.083105822297881,
+        59.468026923015714
+      ],
+      "look": {
+        "color": "#c7bd9d",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80997-m1",
+      "label": "BD3-80997 Zlatý jednorožec — source face1, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 20.841361699,
+        "profile": [
+          [
+            -3.294165,
+            1.044337
+          ],
+          [
+            -1.25513,
+            -1.149659
+          ],
+          [
+            0.454132,
+            0.059089
+          ],
+          [
+            0.58166,
+            -0.115725
+          ],
+          [
+            1.135661,
+            0.277138
+          ],
+          [
+            8.148668,
+            -7.985626
+          ],
+          [
+            11.514172,
+            -4.756796
+          ],
+          [
+            16.243889,
+            -0.896448
+          ],
+          [
+            17.729623,
+            0.485572
+          ],
+          [
+            17.729623,
+            7.488011
+          ],
+          [
+            12.925873,
+            3.716544
+          ],
+          [
+            8.135865,
+            10.387471
+          ],
+          [
+            17.729623,
+            17.154287
+          ],
+          [
+            17.729623,
+            34.398293
+          ],
+          [
+            -9.622682,
+            8.988462
+          ],
+          [
+            -10.270306,
+            8.305892
+          ],
+          [
+            -10.270306,
+            -4.360338
+          ],
+          [
+            -9.923935,
+            -4.10006
+          ],
+          [
+            -9.23093,
+            -3.579306
+          ],
+          [
+            -9.242059,
+            -3.588452
+          ],
+          [
+            -10.270306,
+            -4.360536
+          ],
+          [
+            -10.270306,
+            -8.947825
+          ],
+          [
+            -8.454154,
+            -7.135307
+          ],
+          [
+            -8.596189,
+            -6.986838
+          ],
+          [
+            -8.363054,
+            -6.743888
+          ],
+          [
+            -7.708009,
+            -6.621197
+          ],
+          [
+            -6.686143,
+            -5.745667
+          ],
+          [
+            -8.184759,
+            -2.719535
+          ],
+          [
+            -3.294165,
+            1.044337
+          ]
+        ]
+      },
+      "at": [
+        41.917620827502105,
+        -3.083105822297881,
+        75.17532703839242
+      ],
+      "look": {
+        "color": "#bfb99b",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80997-m2",
+      "label": "BD3-80997 Zlatý jednorožec — source face2, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 17.577082699,
+        "profile": [
+          [
+            17.729623,
+            0.485572
+          ],
+          [
+            25.214686,
+            7.448133
+          ],
+          [
+            31.922898,
+            13.776691
+          ],
+          [
+            32.340132,
+            13.317314
+          ],
+          [
+            35.466288,
+            15.019694
+          ],
+          [
+            32.465168,
+            19.728677
+          ],
+          [
+            30.666088,
+            22.4591
+          ],
+          [
+            27.821066,
+            26.630683
+          ],
+          [
+            24.318699,
+            31.011535
+          ],
+          [
+            23.757366,
+            31.73558
+          ],
+          [
+            20.251329,
+            36.740916
+          ],
+          [
+            17.729623,
+            34.398293
+          ],
+          [
+            17.729623,
+            17.154287
+          ],
+          [
+            22.370058,
+            20.42735
+          ],
+          [
+            27.007556,
+            14.7722
+          ],
+          [
+            17.729623,
+            7.488011
+          ],
+          [
+            17.729623,
+            0.485572
+          ]
+        ]
+      },
+      "at": [
+        41.917620827502105,
+        -3.083105822297881,
+        75.17532703839242
+      ],
+      "look": {
+        "color": "#bfb99b",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b80997-m3",
+      "label": "BD3-80997 Zlatý jednorožec — source face3",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 20.841361699,
+        "profile": [
+          [
+            -10.270306,
+            8.305892
+          ],
+          [
+            -28.859016,
+            -11.285864
+          ],
+          [
+            -29.567348,
+            -10.894574
+          ],
+          [
+            -36.386375,
+            -19.375143
+          ],
+          [
+            -26.97675,
+            -27.331854
+          ],
+          [
+            -26.080684,
+            -26.656744
+          ],
+          [
+            -19.846594,
+            -18.582162
+          ],
+          [
+            -14.188626,
+            -12.858308
+          ],
+          [
+            -10.270306,
+            -8.947825
+          ],
+          [
+            -10.270306,
+            -4.360536
+          ],
+          [
+            -10.61694,
+            -4.620814
+          ],
+          [
+            -10.270306,
+            -4.360338
+          ],
+          [
+            -10.270306,
+            8.305892
+          ]
+        ]
+      },
+      "at": [
+        41.917620827502105,
+        -3.083105822297881,
+        75.17532703839242
+      ],
+      "look": {
+        "color": "#bfb99b",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81118-m1",
+      "label": "BD3-81118 Zlatý velbloud — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 20.687081918,
+        "profile": [
+          [
+            -2.853178,
+            3.379057
+          ],
+          [
+            -8.744671,
+            -2.831653
+          ],
+          [
+            -1.873955,
+            -8.97409
+          ],
+          [
+            8.745267,
+            2.830133
+          ],
+          [
+            1.931887,
+            8.95606
+          ],
+          [
+            1.230079,
+            8.029938
+          ],
+          [
+            -2.853178,
+            3.379057
+          ]
+        ]
+      },
+      "at": [
+        1.6616612723446451,
+        -3.083105822297881,
+        68.99826715700328
+      ],
+      "look": {
+        "color": "#c8baa0",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81191-m1",
+      "label": "BD3-81191 U Čápů — source face1, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.34608233,
+        "profile": [
+          [
+            14.563508,
+            12.785658
+          ],
+          [
+            18.167536,
+            17.550119
+          ],
+          [
+            15.581458,
+            22.715355
+          ],
+          [
+            1.664453,
+            13.954927
+          ],
+          [
+            3.301708,
+            11.383605
+          ],
+          [
+            2.161377,
+            10.418601
+          ],
+          [
+            -2.954562,
+            5.873457
+          ],
+          [
+            -5.131691,
+            8.930147
+          ],
+          [
+            -6.158043,
+            8.2635
+          ],
+          [
+            -6.158043,
+            0.770876
+          ],
+          [
+            -5.257932,
+            1.592505
+          ],
+          [
+            -2.752435,
+            -1.007777
+          ],
+          [
+            -6.158043,
+            -4.918507
+          ],
+          [
+            -6.158043,
+            -15.929634
+          ],
+          [
+            -2.975712,
+            -12.574876
+          ],
+          [
+            1.107545,
+            -7.923995
+          ],
+          [
+            -2.686746,
+            -3.60205
+          ],
+          [
+            4.406995,
+            4.462832
+          ],
+          [
+            5.57016,
+            6.365422
+          ],
+          [
+            5.408849,
+            6.528488
+          ],
+          [
+            9.264357,
+            9.213902
+          ],
+          [
+            14.563508,
+            12.785658
+          ]
+        ]
+      },
+      "at": [
+        1.7841955330222845,
+        -3.083105822297881,
+        84.95220051333308
+      ],
+      "look": {
+        "color": "#d8c6ad",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81191-m2",
+      "label": "BD3-81191 U Čápů — source face2, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.34608233,
+        "profile": [
+          [
+            -6.158043,
+            8.2635
+          ],
+          [
+            -27.193771,
+            -5.399849
+          ],
+          [
+            -24.71829,
+            -8.961988
+          ],
+          [
+            -22.184611,
+            -12.355261
+          ],
+          [
+            -16.049982,
+            -18.234868
+          ],
+          [
+            -13.1471,
+            -14.974251
+          ],
+          [
+            -11.249276,
+            -16.655964
+          ],
+          [
+            -8.867205,
+            -18.785586
+          ],
+          [
+            -6.158043,
+            -15.929634
+          ],
+          [
+            -6.158043,
+            -4.918507
+          ],
+          [
+            -6.470724,
+            -5.277565
+          ],
+          [
+            -9.73014,
+            -2.489761
+          ],
+          [
+            -6.158043,
+            0.770876
+          ],
+          [
+            -6.158043,
+            8.2635
+          ]
+        ]
+      },
+      "at": [
+        1.7841955330222845,
+        -3.083105822297881,
+        84.95220051333308
+      ],
+      "look": {
+        "color": "#d8c6ad",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81371-m1",
+      "label": "BD3-81371 Červená liška — source face1, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.663082129,
+        "profile": [
+          [
+            25.82496,
+            5.777251
+          ],
+          [
+            17.059437,
+            22.172803
+          ],
+          [
+            12.887694,
+            19.987093
+          ],
+          [
+            13.182105,
+            18.953916
+          ],
+          [
+            9.697915,
+            16.99609
+          ],
+          [
+            9.697915,
+            12.590635
+          ],
+          [
+            11.447232,
+            8.447848
+          ],
+          [
+            9.697915,
+            7.677867
+          ],
+          [
+            9.697915,
+            4.90946
+          ],
+          [
+            15.943774,
+            8.241566
+          ],
+          [
+            15.134615,
+            10.070367
+          ],
+          [
+            17.62395,
+            4.446902
+          ],
+          [
+            9.697915,
+            -0.794696
+          ],
+          [
+            9.697915,
+            -4.617187
+          ],
+          [
+            11.907954,
+            -2.983177
+          ],
+          [
+            25.82496,
+            5.777251
+          ]
+        ]
+      },
+      "at": [
+        -8.459305929311085,
+        -3.083105822297881,
+        101.89030498825014
+      ],
+      "look": {
+        "color": "#c9b799",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81371-m2",
+      "label": "BD3-81371 Červená liška — source face2",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.663082129,
+        "profile": [
+          [
+            9.697915,
+            16.99609
+          ],
+          [
+            8.194422,
+            16.151252
+          ],
+          [
+            9.697915,
+            12.590635
+          ],
+          [
+            9.697915,
+            16.99609
+          ]
+        ]
+      },
+      "at": [
+        -8.459305929311085,
+        -3.083105822297881,
+        101.89030498825014
+      ],
+      "look": {
+        "color": "#c9b799",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81371-m3",
+      "label": "BD3-81371 Červená liška — source face3, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.663082129,
+        "profile": [
+          [
+            9.697915,
+            7.677867
+          ],
+          [
+            4.734118,
+            5.492996
+          ],
+          [
+            -0.641119,
+            2.86561
+          ],
+          [
+            -2.331497,
+            1.584854
+          ],
+          [
+            -16.970556,
+            -7.612746
+          ],
+          [
+            -16.970556,
+            -13.153213
+          ],
+          [
+            -14.894124,
+            -16.209359
+          ],
+          [
+            -15.986084,
+            -14.602279
+          ],
+          [
+            -16.970556,
+            -13.153393
+          ],
+          [
+            -16.970556,
+            -22.305362
+          ],
+          [
+            -16.95027,
+            -22.337954
+          ],
+          [
+            5.11181,
+            -8.007957
+          ],
+          [
+            9.697915,
+            -4.617187
+          ],
+          [
+            9.697915,
+            -0.794696
+          ],
+          [
+            2.96592,
+            -5.246658
+          ],
+          [
+            6.437199,
+            -2.950927
+          ],
+          [
+            5.514689,
+            -1.312063
+          ],
+          [
+            5.817514,
+            0.29184
+          ],
+          [
+            6.789411,
+            2.608365
+          ],
+          [
+            8.472937,
+            4.255947
+          ],
+          [
+            9.697915,
+            4.90946
+          ],
+          [
+            9.697915,
+            7.677867
+          ]
+        ]
+      },
+      "at": [
+        -8.459305929311085,
+        -3.083105822297881,
+        101.89030498825014
+      ],
+      "look": {
+        "color": "#c9b799",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81371-m4",
+      "label": "BD3-81371 Červená liška — source face4",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.663082129,
+        "profile": [
+          [
+            -16.970556,
+            -7.612746
+          ],
+          [
+            -23.544848,
+            -11.743319
+          ],
+          [
+            -16.970556,
+            -22.305362
+          ],
+          [
+            -16.970556,
+            -13.153393
+          ],
+          [
+            -18.170004,
+            -11.388118
+          ],
+          [
+            -17.954969,
+            -11.704327
+          ],
+          [
+            -16.970556,
+            -13.153213
+          ],
+          [
+            -16.970556,
+            -7.612746
+          ]
+        ]
+      },
+      "at": [
+        -8.459305929311085,
+        -3.083105822297881,
+        101.89030498825014
+      ],
+      "look": {
+        "color": "#c9b799",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81515-m1",
+      "label": "BD3-81515 U Človíčků — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 19.855082583,
+        "profile": [
+          [
+            10.748329,
+            8.27647
+          ],
+          [
+            13.394346,
+            2.267751
+          ],
+          [
+            20.10746,
+            5.222603
+          ],
+          [
+            16.525204,
+            13.704649
+          ],
+          [
+            3.049521,
+            7.266064
+          ],
+          [
+            2.767348,
+            7.810746
+          ],
+          [
+            -1.02643,
+            5.787704
+          ],
+          [
+            -0.451875,
+            4.893593
+          ],
+          [
+            -20.221157,
+            -7.296272
+          ],
+          [
+            -14.88462,
+            -14.968565
+          ],
+          [
+            6.328731,
+            -1.640392
+          ],
+          [
+            8.019109,
+            -0.359635
+          ],
+          [
+            5.295653,
+            5.875869
+          ],
+          [
+            10.748329,
+            8.27647
+          ]
+        ]
+      },
+      "at": [
+        -17.119533993012737,
+        -3.083105822297881,
+        105.1155504565686
+      ],
+      "look": {
+        "color": "#c7b0a1",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81617-m1",
+      "label": "BD3-81617 Na kamenci — source face1, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.057082346,
+        "profile": [
+          [
+            23.650158,
+            4.701366
+          ],
+          [
+            23.355747,
+            5.734543
+          ],
+          [
+            19.525362,
+            16.803279
+          ],
+          [
+            10.793115,
+            11.680859
+          ],
+          [
+            1.334484,
+            7.307926
+          ],
+          [
+            1.118644,
+            7.85106
+          ],
+          [
+            -5.174028,
+            4.797542
+          ],
+          [
+            -5.174028,
+            -0.164446
+          ],
+          [
+            -4.822023,
+            -0.810995
+          ],
+          [
+            -4.249484,
+            -1.863115
+          ],
+          [
+            -5.174028,
+            -0.164584
+          ],
+          [
+            -5.174028,
+            -8.416079
+          ],
+          [
+            4.575173,
+            -3.216558
+          ],
+          [
+            1.924868,
+            1.896525
+          ],
+          [
+            15.42572,
+            8.707863
+          ],
+          [
+            18.333029,
+            2.677345
+          ],
+          [
+            18.662475,
+            1.898702
+          ],
+          [
+            23.650158,
+            4.701366
+          ]
+        ]
+      },
+      "at": [
+        -18.927359106193762,
+        -3.083105822297881,
+        116.14285438507795
+      ],
+      "look": {
+        "color": "#c0ad95",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81617-m2",
+      "label": "BD3-81617 Na kamenci — source face2, courtyard retained",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.057082346,
+        "profile": [
+          [
+            -5.174028,
+            4.797542
+          ],
+          [
+            -7.310336,
+            3.760899
+          ],
+          [
+            -11.751834,
+            1.803736
+          ],
+          [
+            -18.083211,
+            -1.697626
+          ],
+          [
+            -22.500983,
+            -3.992553
+          ],
+          [
+            -23.646446,
+            -8.035599
+          ],
+          [
+            -22.598817,
+            -11.087907
+          ],
+          [
+            -21.926904,
+            -12.40494
+          ],
+          [
+            -18.413332,
+            -18.323575
+          ],
+          [
+            -5.174028,
+            -10.160015
+          ],
+          [
+            -5.174028,
+            -8.428063
+          ],
+          [
+            -5.179583,
+            -8.419042
+          ],
+          [
+            -5.174028,
+            -8.416079
+          ],
+          [
+            -5.174028,
+            -0.164584
+          ],
+          [
+            -5.525957,
+            0.481965
+          ],
+          [
+            -5.174028,
+            -0.164446
+          ],
+          [
+            -5.174028,
+            4.797542
+          ]
+        ]
+      },
+      "at": [
+        -18.927359106193762,
+        -3.083105822297881,
+        116.14285438507795
+      ],
+      "look": {
+        "color": "#c0ad95",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81617-m3",
+      "label": "BD3-81617 Na kamenci — source face3",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.057082346,
+        "profile": [
+          [
+            -5.174028,
+            -10.160015
+          ],
+          [
+            -4.401033,
+            -9.683374
+          ],
+          [
+            -5.174028,
+            -8.428063
+          ],
+          [
+            -5.174028,
+            -10.160015
+          ]
+        ]
+      },
+      "at": [
+        -18.927359106193762,
+        -3.083105822297881,
+        116.14285438507795
+      ],
+      "look": {
+        "color": "#c0ad95",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "id": "b81660-m1",
+      "label": "BD3-81660 U Vola — source face1",
+      "role": "mass",
+      "certainty": {
+        "size": "verified",
+        "shape": "inferred"
+      },
+      "source": "ipr",
+      "basis": [
+        "footprints"
+      ],
+      "stage": 0,
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "height": 18.556082802,
+        "profile": [
+          [
+            3.69385,
+            23.395381
+          ],
+          [
+            -1.372031,
+            23.323697
+          ],
+          [
+            -1.847642,
+            14.932557
+          ],
+          [
+            -1.678009,
+            12.852031
+          ],
+          [
+            -4.933891,
+            12.558652
+          ],
+          [
+            -4.682415,
+            4.87664
+          ],
+          [
+            -1.473102,
+            5.261747
+          ],
+          [
+            -1.209738,
+            2.30338
+          ],
+          [
+            -4.761356,
+            2.752753
+          ],
+          [
+            -6.344045,
+            -4.17115
+          ],
+          [
+            -10.281311,
+            -19.376523
+          ],
+          [
+            1.844529,
+            -24.322603
+          ],
+          [
+            5.63091,
+            -8.391994
+          ],
+          [
+            6.272545,
+            1.356676
+          ],
+          [
+            1.749324,
+            1.928982
+          ],
+          [
+            5.228208,
+            1.489127
+          ],
+          [
+            3.69385,
+            23.395381
+          ]
+        ]
+      },
+      "at": [
+        -48.97647124843206,
+        -3.083105822297881,
+        126.10767316259444
+      ],
+      "look": {
+        "color": "#d2bea0",
+        "fill": "dark",
+        "weight": 0.55
+      }
+    },
+    {
+      "at": [
+        12,
+        19.311976835,
+        -119
+      ],
+      "basis": [
+        "height.78264"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b78264-roof-main",
+      "label": "Čp929 steep red hip, inferred wings",
+      "look": {
+        "color": "#925547",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -28,
+        0
+      ],
+      "shape": {
+        "courses": 3,
+        "height": 8.114999665,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          10.5,
+          16.5
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        40.0,
+        18.099977,
+        -111.0
+      ],
+      "basis": [
+        "height.78469"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b78469-roof-main",
+      "label": "Zlatý slon narrow neo-Baroque roof",
+      "look": {
+        "color": "#786b60",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        -28.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.623999742,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          6,
+          9
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -1,
+        16.615976178,
+        -102
+      ],
+      "basis": [
+        "height.78536"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b78536-roof-main",
+      "label": "Paulánů red convent hip",
+      "look": {
+        "color": "#955346",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -44,
+        0
+      ],
+      "shape": {
+        "courses": 3,
+        "height": 7.296000322,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          14.5,
+          16
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -16.4,
+        24.831977,
+        -81.5
+      ],
+      "basis": [
+        "height.78651"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b78651-roof-main",
+      "label": "Insurance palace broad slate mansard abstraction",
+      "look": {
+        "color": "#626b63",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.415999636,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          24,
+          9
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        36,
+        19.629976301,
+        -94
+      ],
+      "basis": [
+        "height.78813"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b78813-roof-main",
+      "label": "Zlatý kříž low slate hip",
+      "look": {
+        "color": "#707469",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 3.459000199,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          14,
+          11
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        29.834146,
+        19.531976,
+        -52.501654
+      ],
+      "basis": [
+        "height.78900"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b78900-roof-main",
+      "label": "Kinský main red hip, ridge from source west wing",
+      "look": {
+        "color": "#a75549",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        15,
+        0
+      ],
+      "shape": {
+        "courses": 3,
+        "height": 5.892999999,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          11,
+          30
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        77.8,
+        15.679976472,
+        -81
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-roof-east",
+      "label": "Kinský rear east roof wing, courtyard not bridged",
+      "look": {
+        "color": "#a75549",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        22,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 5.7,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          7,
+          37
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        39.0,
+        15.679976,
+        -84.5
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-roof-north",
+      "label": "Kinský rear north crosswing",
+      "look": {
+        "color": "#a75549",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0.0,
+        16.6,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.2,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          18,
+          5
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        49.2,
+        15.679976472,
+        -65
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-roof-middle",
+      "label": "Kinský central narrow roof wing",
+      "look": {
+        "color": "#a75549",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        15,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.4,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          5,
+          31
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -44.0,
+        22.027977,
+        -63.0
+      ],
+      "basis": [
+        "height.79003"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b79003-roof-main",
+      "label": "Schierův dům shallow slate hip",
+      "look": {
+        "color": "#657267",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 2.454999705,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          22,
+          10
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        45.678,
+        19.503977,
+        -31.834
+      ],
+      "basis": [
+        "height.79642"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b79642-roof-main",
+      "label": "Stone Bell slate hip, short ridge parallel to square-facing cornice",
+      "look": {
+        "color": "#4c5354",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -66,
+        0
+      ],
+      "shape": {
+        "round": 0,
+        "sections": [
+          [
+            -5.75,
+            5,
+            0,
+            0.01,
+            5
+          ],
+          [
+            -0.01,
+            5,
+            0,
+            11.182,
+            1.7
+          ],
+          [
+            0.01,
+            5,
+            0,
+            11.182,
+            1.7
+          ],
+          [
+            5.75,
+            5,
+            0,
+            0.01,
+            5
+          ]
+        ],
+        "type": "loft"
+      },
+      "source": "photo03",
+      "stage": 1
+    },
+    {
+      "at": [
+        76.5,
+        13.883976999,
+        -47
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79642-roof-rear",
+      "label": "Stone Bell lower eastern courtyard wing roof",
+      "look": {
+        "color": "#65615a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        19,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.533,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          6,
+          16
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        59,
+        11.244976649,
+        -10
+      ],
+      "basis": [
+        "height.79966"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b79966-roof-main",
+      "label": "Týn school first separate component red gable roof",
+      "look": {
+        "color": "#9f624b",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        17.5,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.300999851,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          18,
+          9
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        70,
+        11.244976649,
+        -24
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79966-roof-component2",
+      "label": "Týn school second point-touching component roof",
+      "look": {
+        "color": "#9f624b",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -16,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 3.8,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          5.5,
+          7.5
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        57.8,
+        17.745977,
+        6.3
+      ],
+      "basis": [
+        "height.80254"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b80254-roof-main",
+      "label": "Bílý jednorožec peach frontage red hip",
+      "look": {
+        "color": "#a7624d",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        18.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 5.566999968,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          8,
+          15
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "photo02",
+      "stage": 1
+    },
+    {
+      "at": [
+        68,
+        17.745976532,
+        15
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80254-roof-south",
+      "label": "Bílý jednorožec southern roof wing",
+      "look": {
+        "color": "#a7624d",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        10,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 3.6,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          9,
+          9
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        73,
+        18.414976158,
+        40
+      ],
+      "basis": [
+        "height.80847"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b80847-roof-main",
+      "label": "Sixtův dům tall steep red hip",
+      "look": {
+        "color": "#9d564a",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        16.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 3,
+        "height": 10.200000342,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          12,
+          19
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        44.8,
+        23.116976949,
+        42.5
+      ],
+      "basis": [
+        "height.80866"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b80866-roof-main",
+      "label": "Kamenný beránek red ridge roof",
+      "look": {
+        "color": "#a95e4b",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        23.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.771999551,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          8,
+          15
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        34.0,
+        19.928977,
+        46.5
+      ],
+      "basis": [
+        "height.80892"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b80892-roof-main",
+      "label": "Kamenný stůl deep Baroque roof",
+      "look": {
+        "color": "#9e5b47",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        35.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 6.032999966,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          8.5,
+          14
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        26,
+        18.389976395,
+        55
+      ],
+      "basis": [
+        "height.80938"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b80938-roof-main",
+      "label": "U Lazara narrow ridge and lower rear extension",
+      "look": {
+        "color": "#895d49",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        42.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 5.004000105,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          7.2,
+          20
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        17,
+        17.758255877,
+        61.5
+      ],
+      "basis": [
+        "height.80997"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b80997-roof-main",
+      "label": "Zlatý jednorožec front deep Baroque wing",
+      "look": {
+        "color": "#9c5d4a",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        43.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 6.825720623,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          9,
+          24
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        48,
+        14.493976877,
+        95
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80997-roof-rear",
+      "label": "Zlatý jednorožec long rear wing, no court bridge",
+      "look": {
+        "color": "#9c5d4a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0.0,
+        -43.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 5.2,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          34,
+          4.5
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        1.7,
+        17.603976096,
+        68.8
+      ],
+      "basis": [
+        "height.81118"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b81118-roof-main",
+      "label": "Zlatý velbloud compact red hip",
+      "look": {
+        "color": "#a06550",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        42,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.361000404,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          8.1,
+          13
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -13.0,
+        15.262977,
+        74.0
+      ],
+      "basis": [
+        "height.81191"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b81191-roof-main",
+      "label": "U Čápů first non-unified frontage roof",
+      "look": {
+        "color": "#955a48",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        43.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.681999992,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          6,
+          10
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        10,
+        15.262976508,
+        100
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81191-roof-east",
+      "label": "U Čápů second narrow roof wing",
+      "look": {
+        "color": "#955a48",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -33,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 2.4,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          14,
+          3.2
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -13.48,
+        15.579976,
+        93.63
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81371-roof-main",
+      "label": "Červená liška long red ridge",
+      "look": {
+        "color": "#a56950",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -33,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 5.3,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          16,
+          6.3
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -13.48,
+        20.879976,
+        93.63
+      ],
+      "basis": [
+        "height.81371"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b81371-roof-belvedere",
+      "label": "Červená liška rooftop belvedere cap",
+      "look": {
+        "color": "#a56950",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -33,
+        0
+      ],
+      "shape": {
+        "courses": 1,
+        "height": 2.207000193,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          4.3,
+          4.3
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -22.5,
+        16.771976761,
+        100
+      ],
+      "basis": [
+        "height.81515"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b81515-roof-main",
+      "label": "U Človíčků long red Baroque hip",
+      "look": {
+        "color": "#98604c",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -33,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 4.100999739,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          19,
+          6.5
+        ],
+        "style": "hip",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -32,
+        14.973976524,
+        110
+      ],
+      "basis": [
+        "height.81617"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b81617-roof-main",
+      "label": "Na kamenci west source wing roof",
+      "look": {
+        "color": "#a3654f",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -29,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 6.515999976,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          18,
+          7
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -8,
+        14.973976524,
+        127
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81617-roof-east",
+      "label": "Na kamenci rear east wing roof",
+      "look": {
+        "color": "#a3654f",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "role": "structure",
+      "rotate": [
+        0,
+        -27,
+        0
+      ],
+      "shape": {
+        "courses": 2,
+        "height": 2.3,
+        "overhang": 0,
+        "ridge": "x",
+        "size": [
+          12,
+          2.8
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        -51,
+        15.47297698,
+        116
+      ],
+      "basis": [
+        "height.81660"
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "verified"
+      },
+      "id": "b81660-roof-main",
+      "label": "U Vola corner Baroque roof",
+      "look": {
+        "color": "#9f634d",
+        "fill": "dark",
+        "weight": 0.65
+      },
+      "role": "identity",
+      "rotate": [
+        0.0,
+        13.0,
+        0.0
+      ],
+      "shape": {
+        "courses": 3,
+        "height": 6.54099952,
+        "overhang": 0,
+        "ridge": "z",
+        "size": [
+          9,
+          21
+        ],
+        "style": "gable",
+        "type": "roof"
+      },
+      "source": "ipr",
+      "stage": 1
+    },
+    {
+      "at": [
+        12.804791,
+        5,
+        -105.627271
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78264-w1",
+      "label": "Čp929 window rhythm, inferred",
+      "look": {
+        "color": "#364346",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            -2.429194,
+            0,
+            -2.368486
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -44.275,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.3,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        12.804791,
+        10,
+        -105.627271
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78264-w2",
+      "label": "Čp929 second window storey, inferred",
+      "look": {
+        "color": "#364346",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            -2.429194,
+            0,
+            -2.368486
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -44.275,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.3,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        12.804791,
+        15,
+        -105.627271
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78264-w3",
+      "label": "Čp929 third window storey, inferred",
+      "look": {
+        "color": "#364346",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            -2.429194,
+            0,
+            -2.368486
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -44.275,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.3,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        32.53215,
+        5,
+        -99.083339
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78469-w1",
+      "label": "Zlatý slon narrow three-bay windows",
+      "look": {
+        "color": "#354244",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            -1.82015,
+            0,
+            0.536339
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        16.419,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.9,
+          2.25,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        32.53215,
+        9.4,
+        -99.083339
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78469-w2",
+      "label": "Zlatý slon middle storey",
+      "look": {
+        "color": "#354244",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            -1.82015,
+            0,
+            0.536339
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        16.419,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.9,
+          2.25,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        32.53215,
+        13.8,
+        -99.083339
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78469-w3",
+      "label": "Zlatý slon upper storey",
+      "look": {
+        "color": "#354244",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            -1.82015,
+            0,
+            0.536339
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        16.419,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.9,
+          2.05,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        13.844876,
+        3.5,
+        -101.813008
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78536-w1",
+      "label": "Paulánů convent seven bays, lower",
+      "look": {
+        "color": "#3c4645",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 7,
+        "step": {
+          "at": [
+            -2.270292,
+            0,
+            2.170003
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        43.706,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          2.3,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        13.844876,
+        8,
+        -101.813008
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78536-w2",
+      "label": "Paulánů convent middle storey",
+      "look": {
+        "color": "#3c4645",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 7,
+        "step": {
+          "at": [
+            -2.270292,
+            0,
+            2.170003
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        43.706,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        13.844876,
+        12.5,
+        -101.813008
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78536-w3",
+      "label": "Paulánů convent top storey",
+      "look": {
+        "color": "#3c4645",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 7,
+        "step": {
+          "at": [
+            -2.270292,
+            0,
+            2.170003
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        43.706,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          2.25,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -2.889576,
+        5.2,
+        -86.099127
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78651-w1",
+      "label": "Insurance palace broad nine-bay windows",
+      "look": {
+        "color": "#384649",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 9,
+        "step": {
+          "at": [
+            -2.748356,
+            0,
+            2.169532
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.65,
+          2.9,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -2.889576,
+        11,
+        -86.099127
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78651-w2",
+      "label": "Insurance palace upper windows",
+      "look": {
+        "color": "#384649",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 9,
+        "step": {
+          "at": [
+            -2.748356,
+            0,
+            2.169532
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.65,
+          2.9,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -2.889576,
+        17,
+        -86.099127
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78651-w3",
+      "label": "Insurance palace attic windows",
+      "look": {
+        "color": "#384649",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 9,
+        "step": {
+          "at": [
+            -2.748356,
+            0,
+            2.169532
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.65,
+          2.7,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        29.184869,
+        5,
+        -85.091858
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78813-w1",
+      "label": "Zlatý kříž five-bay west windows",
+      "look": {
+        "color": "#384447",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            -0.341435,
+            0,
+            -2.698071
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -82.788,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.1,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        29.184869,
+        10,
+        -85.091858
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78813-w2",
+      "label": "Zlatý kříž middle storey",
+      "look": {
+        "color": "#384447",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            -0.341435,
+            0,
+            -2.698071
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -82.788,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.1,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        29.184869,
+        15,
+        -85.091858
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78813-w3",
+      "label": "Zlatý kříž top storey",
+      "look": {
+        "color": "#384447",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            -0.341435,
+            0,
+            -2.698071
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -82.788,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.1,
+          2.3,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        25.473944,
+        6,
+        -29.819299
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-w1",
+      "label": "Kinský southern six-bay piano nobile windows",
+      "look": {
+        "color": "#39484b",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.913577,
+            0,
+            -3.218681
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -74.154,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          3.8,
+          0.16
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        25.473944,
+        13,
+        -29.819299
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-w2",
+      "label": "Kinský southern upper windows",
+      "look": {
+        "color": "#39484b",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.913577,
+            0,
+            -3.218681
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -74.154,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          3.8,
+          0.16
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        -28.326672,
+        5.5,
+        -66.019145
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79003-w1",
+      "label": "Schierův eight-bay lower windows",
+      "look": {
+        "color": "#364548",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 8,
+        "step": {
+          "at": [
+            -2.896665,
+            0,
+            2.286613
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.5,
+          2.7,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -28.326672,
+        11,
+        -66.019145
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79003-w2",
+      "label": "Schierův middle storey",
+      "look": {
+        "color": "#364548",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 8,
+        "step": {
+          "at": [
+            -2.896665,
+            0,
+            2.286613
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.5,
+          2.7,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -28.326672,
+        16.5,
+        -66.019145
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79003-w3",
+      "label": "Schierův upper storey",
+      "look": {
+        "color": "#364548",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 8,
+        "step": {
+          "at": [
+            -2.896665,
+            0,
+            2.286613
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.5,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        42.293846,
+        5.8,
+        -24.429293
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79642-w1",
+      "label": "Stone Bell four Gothic pointed windows, lower hall",
+      "look": {
+        "color": "#354246",
+        "fill": "dark",
+        "weight": 1.0
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            -1.063231,
+            0,
+            -2.275805
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -64.959,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.14,
+        "profile": [
+          [
+            -0.65,
+            0
+          ],
+          [
+            0.65,
+            0
+          ],
+          [
+            0.65,
+            2.8
+          ],
+          [
+            0,
+            3.8
+          ],
+          [
+            -0.65,
+            2.8
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        42.293846,
+        12.2,
+        -24.429293
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79642-w2",
+      "label": "Stone Bell four Gothic pointed windows, upper hall",
+      "look": {
+        "color": "#354246",
+        "fill": "dark",
+        "weight": 1.0
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            -1.063231,
+            0,
+            -2.275805
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -64.959,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.14,
+        "profile": [
+          [
+            -0.65,
+            0
+          ],
+          [
+            0.65,
+            0
+          ],
+          [
+            0.65,
+            2.8
+          ],
+          [
+            0,
+            3.8
+          ],
+          [
+            -0.65,
+            2.8
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        49.938389,
+        5,
+        -3.350336
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79966-w1",
+      "label": "Týn school five small upper bays",
+      "look": {
+        "color": "#43504e",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            -1.060695,
+            0,
+            -3.664332
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -73.856,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.25,
+          1.7,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        49.938389,
+        9,
+        -3.350336
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79966-w2",
+      "label": "Týn school attic bays beneath scallops",
+      "look": {
+        "color": "#43504e",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            -1.060695,
+            0,
+            -3.664332
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -73.856,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.15,
+          1.4,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        55.658406,
+        5,
+        14.644838
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80254-w1",
+      "label": "Bílý jednorožec six-bay lower frontage",
+      "look": {
+        "color": "#3e4a49",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.900962,
+            0,
+            -2.799535
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.16,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.25,
+          2.6,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        55.658406,
+        9.8,
+        14.644838
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80254-w2",
+      "label": "Bílý jednorožec middle frontage",
+      "look": {
+        "color": "#3e4a49",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.900962,
+            0,
+            -2.799535
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.16,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.25,
+          2.6,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        55.658406,
+        14.6,
+        14.644838
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80254-w3",
+      "label": "Bílý jednorožec upper frontage",
+      "look": {
+        "color": "#3e4a49",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.900962,
+            0,
+            -2.799535
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.16,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.25,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        66.436789,
+        5.5,
+        30.485277
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80847-w1",
+      "label": "Sixtův five-bay Baroque frontage lower",
+      "look": {
+        "color": "#3b4545",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            3.309105,
+            0,
+            -0.387138
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.327,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        66.436789,
+        10,
+        30.485277
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80847-w2",
+      "label": "Sixtův middle storey",
+      "look": {
+        "color": "#3b4545",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            3.309105,
+            0,
+            -0.387138
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.327,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        66.436789,
+        14.5,
+        30.485277
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80847-w3",
+      "label": "Sixtův top storey",
+      "look": {
+        "color": "#3b4545",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            3.309105,
+            0,
+            -0.387138
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.327,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        37.927317,
+        6,
+        36.67231
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80866-w1",
+      "label": "Kamenný beránek four-bay lower windows",
+      "look": {
+        "color": "#3d4848",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            3.306456,
+            0,
+            -0.838873
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -165.764,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.5,
+          2.7,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        37.927317,
+        12,
+        36.67231
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80866-w2",
+      "label": "Kamenný beránek middle windows",
+      "look": {
+        "color": "#3d4848",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            3.306456,
+            0,
+            -0.838873
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -165.764,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.5,
+          2.7,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        37.927317,
+        18,
+        36.67231
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80866-w3",
+      "label": "Kamenný beránek upper windows",
+      "look": {
+        "color": "#3d4848",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            3.306456,
+            0,
+            -0.838873
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -165.764,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.5,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        26.185733,
+        5.5,
+        41.453105
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80892-w1",
+      "label": "Kamenný stůl four-bay lower windows",
+      "look": {
+        "color": "#3d4747",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.666845,
+            0,
+            -1.17207
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -156.275,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.25,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        26.185733,
+        10.5,
+        41.453105
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80892-w2",
+      "label": "Kamenný stůl middle windows",
+      "look": {
+        "color": "#3d4747",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.666845,
+            0,
+            -1.17207
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -156.275,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.25,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        26.185733,
+        15.5,
+        41.453105
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80892-w3",
+      "label": "Kamenný stůl upper windows",
+      "look": {
+        "color": "#3d4747",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.666845,
+            0,
+            -1.17207
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -156.275,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.25,
+          2.3,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        17.246844,
+        5,
+        47.464764
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80938-w1",
+      "label": "U Lazara three-bay lower windows",
+      "look": {
+        "color": "#3c4547",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            2.178156,
+            0,
+            -1.628764
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -143.212,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.15,
+          2.4,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        17.246844,
+        9.5,
+        47.464764
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80938-w2",
+      "label": "U Lazara middle windows",
+      "look": {
+        "color": "#3c4547",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            2.178156,
+            0,
+            -1.628764
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -143.212,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.15,
+          2.4,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        17.246844,
+        14,
+        47.464764
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80938-w3",
+      "label": "U Lazara upper windows",
+      "look": {
+        "color": "#3c4547",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            2.178156,
+            0,
+            -1.628764
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -143.212,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.15,
+          2.1,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        6.93647,
+        5,
+        54.612059
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80997-w1",
+      "label": "Zlatý jednorožec four-bay lower windows",
+      "look": {
+        "color": "#3c4846",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.199687,
+            0,
+            -1.860039
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -139.782,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.3,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        6.93647,
+        9.4,
+        54.612059
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80997-w2",
+      "label": "Zlatý jednorožec middle windows",
+      "look": {
+        "color": "#3c4846",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.199687,
+            0,
+            -1.860039
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -139.782,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.3,
+          2.5,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        6.93647,
+        13.8,
+        54.612059
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80997-w3",
+      "label": "Zlatý jednorožec upper windows",
+      "look": {
+        "color": "#3c4846",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.199687,
+            0,
+            -1.860039
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -139.782,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.3,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -5.739435,
+        5,
+        64.964748
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81118-w1",
+      "label": "Zlatý velbloud classical three bays",
+      "look": {
+        "color": "#3d4648",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            2.091435,
+            0,
+            -1.869748
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -138.203,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -5.739435,
+        9.4,
+        64.964748
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81118-w2",
+      "label": "Zlatý velbloud middle windows",
+      "look": {
+        "color": "#3d4648",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            2.091435,
+            0,
+            -1.869748
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -138.203,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -5.739435,
+        13.8,
+        64.964748
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81118-w3",
+      "label": "Zlatý velbloud upper windows",
+      "look": {
+        "color": "#3d4648",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            2.091435,
+            0,
+            -1.869748
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -138.203,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.0,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -19.185355,
+        4.6,
+        71.432351
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81191-w1",
+      "label": "U Čápů non-unified west frontage lower",
+      "look": {
+        "color": "#3c4748",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            1.852355,
+            0,
+            -1.775351
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -136.216,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.1,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -19.185355,
+        8.5,
+        71.432351
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81191-w2",
+      "label": "U Čápů middle windows",
+      "look": {
+        "color": "#3c4748",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            1.852355,
+            0,
+            -1.775351
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -136.216,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.1,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -19.185355,
+        12.4,
+        71.432351
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81191-w3",
+      "label": "U Čápů upper windows",
+      "look": {
+        "color": "#3c4748",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            1.852355,
+            0,
+            -1.775351
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -136.216,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.1,
+          1.8,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -31.021435,
+        5,
+        88.568297
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81371-w1",
+      "label": "Červená liška four-bay early Baroque windows",
+      "look": {
+        "color": "#3c4748",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            1.542957,
+            0,
+            -2.478864
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -121.9,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.7,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -31.021435,
+        10.8,
+        88.568297
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81371-w2",
+      "label": "Červená liška upper windows",
+      "look": {
+        "color": "#3c4748",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            1.542957,
+            0,
+            -2.478864
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -121.9,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.7,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -36.298575,
+        5,
+        96.321513
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81515-w1",
+      "label": "U Človíčků narrow Baroque lower windows",
+      "look": {
+        "color": "#41484a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            1.626575,
+            0,
+            -2.338513
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -124.821,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.4,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -36.298575,
+        9.2,
+        96.321513
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81515-w2",
+      "label": "U Človíčků middle windows",
+      "look": {
+        "color": "#41484a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            1.626575,
+            0,
+            -2.338513
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -124.821,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.4,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -36.298575,
+        13.4,
+        96.321513
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81515-w3",
+      "label": "U Človíčků upper windows",
+      "look": {
+        "color": "#41484a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            1.626575,
+            0,
+            -2.338513
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -124.821,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.0,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -40.132065,
+        4.8,
+        102.522573
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81617-w1",
+      "label": "Na kamenci narrow Renaissance lower bays",
+      "look": {
+        "color": "#424c4a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            1.035065,
+            0,
+            -1.743573
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -120.695,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.85,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -40.132065,
+        9.8,
+        102.522573
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81617-w2",
+      "label": "Na kamenci upper bays",
+      "look": {
+        "color": "#424c4a",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 3,
+        "step": {
+          "at": [
+            1.035065,
+            0,
+            -1.743573
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -120.695,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.85,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -57.46441,
+        4.7,
+        105.999475
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81660-w1",
+      "label": "U Vola corner four-bay Baroque windows",
+      "look": {
+        "color": "#414b4b",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.846273,
+            0,
+            -1.160983
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -157.81,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -57.46441,
+        8.8,
+        105.999475
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81660-w2",
+      "label": "U Vola middle bays",
+      "look": {
+        "color": "#414b4b",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.846273,
+            0,
+            -1.160983
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -157.81,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          2.2,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -57.46441,
+        12.7,
+        105.999475
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81660-w3",
+      "label": "U Vola top bays",
+      "look": {
+        "color": "#414b4b",
+        "fill": "dark",
+        "weight": 0.6
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            2.846273,
+            0,
+            -1.160983
+          ]
+        }
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -157.81,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.2,
+          1.8,
+          0.14
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        9.161,
+        19.2,
+        -109.18
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78264-cornice",
+      "label": "Čp929 modest cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -44.275,
+        0
+      ],
+      "shape": {
+        "size": [
+          13.87,
+          0.35,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        30.712,
+        18,
+        -98.547
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78469-cornice",
+      "label": "Zlatý slon neo-Baroque cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        16.419,
+        0
+      ],
+      "shape": {
+        "size": [
+          5.99,
+          0.45,
+          0.55
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        7.034,
+        16.5,
+        -95.303
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78536-cornice",
+      "label": "Paulánů convent cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        43.706,
+        0
+      ],
+      "shape": {
+        "size": [
+          22.28,
+          0.4,
+          0.6
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -13.883,
+        24.6,
+        -77.421
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78651-cornice",
+      "label": "Insurance palace broad principal cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "size": [
+          31.81,
+          0.6,
+          0.65
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        28.502,
+        19.5,
+        -90.488
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78813-cornice",
+      "label": "Zlatý kříž cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -82.788,
+        0
+      ],
+      "shape": {
+        "size": [
+          13.9,
+          0.4,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        23.19,
+        19.35,
+        -37.866
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-cornice-south",
+      "label": "Kinský white southern eave cornice",
+      "look": {
+        "color": "#eee5d6",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -74.154,
+        0
+      ],
+      "shape": {
+        "size": [
+          20.37,
+          0.55,
+          0.7
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        18.328,
+        19.35,
+        -57.65
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-cornice-north",
+      "label": "Kinský white northern eave cornice",
+      "look": {
+        "color": "#eee5d6",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -78.333,
+        0
+      ],
+      "shape": {
+        "size": [
+          19.4,
+          0.55,
+          0.7
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        -38.465,
+        21.9,
+        -58.016
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79003-cornice",
+      "label": "Schierův dům cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        38.287,
+        0
+      ],
+      "shape": {
+        "size": [
+          29.82,
+          0.45,
+          0.6
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        40.699,
+        19.5,
+        -27.843
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79642-cornice",
+      "label": "Stone Bell deep carved stone parapet cornice",
+      "look": {
+        "color": "#d5cdb4",
+        "fill": "dark",
+        "weight": 1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -64.959,
+        0
+      ],
+      "shape": {
+        "size": [
+          10.35,
+          1.1,
+          0.6
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        40.699,
+        11,
+        -27.843
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79642-stringcourse",
+      "label": "Stone Bell Gothic hall stringcourse",
+      "look": {
+        "color": "#d5cdb4",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -64.959,
+        0
+      ],
+      "shape": {
+        "size": [
+          10.35,
+          0.26,
+          0.35
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        47.817,
+        11.2,
+        -10.679
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79966-cornice",
+      "label": "Týn school pale gable baseline",
+      "look": {
+        "color": "#eee5d6",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -73.856,
+        0
+      ],
+      "shape": {
+        "size": [
+          19.37,
+          0.25,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        53.406,
+        17.6,
+        7.646
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80254-cornice",
+      "label": "Bílý jednorožec white eave cornice",
+      "look": {
+        "color": "#eee5d6",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.16,
+        0
+      ],
+      "shape": {
+        "size": [
+          17.95,
+          0.4,
+          0.55
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        73.055,
+        18.3,
+        29.711
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80847-cornice",
+      "label": "Sixtův dům Baroque cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -173.327,
+        0
+      ],
+      "shape": {
+        "size": [
+          16.96,
+          0.4,
+          0.55
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        42.887,
+        23,
+        35.414
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80866-cornice",
+      "label": "Kamenný beránek cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -165.764,
+        0
+      ],
+      "shape": {
+        "size": [
+          13.95,
+          0.4,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        30.186,
+        19.8,
+        39.695
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80892-cornice",
+      "label": "Kamenný stůl Baroque cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -156.275,
+        0
+      ],
+      "shape": {
+        "size": [
+          11.95,
+          0.4,
+          0.55
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        19.425,
+        18.25,
+        45.836
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80938-cornice",
+      "label": "U Lazara restrained cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -143.212,
+        0
+      ],
+      "shape": {
+        "size": [
+          8.46,
+          0.35,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        10.236,
+        17.6,
+        51.822
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80997-cornice",
+      "label": "Zlatý jednorožec Baroque cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -139.782,
+        0
+      ],
+      "shape": {
+        "size": [
+          11.82,
+          0.4,
+          0.55
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -3.648,
+        17.45,
+        63.095
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81118-cornice",
+      "label": "Zlatý velbloud classical cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -138.203,
+        0
+      ],
+      "shape": {
+        "size": [
+          8.72,
+          0.35,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -17.333,
+        15.1,
+        69.657
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81191-cornice",
+      "label": "U Čápů west cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -136.216,
+        0
+      ],
+      "shape": {
+        "size": [
+          8,
+          0.35,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -28.707,
+        15.45,
+        84.85
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81371-cornice",
+      "label": "Červená liška cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -121.9,
+        0
+      ],
+      "shape": {
+        "size": [
+          11.98,
+          0.4,
+          0.55
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -34.672,
+        16.65,
+        93.983
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81515-cornice",
+      "label": "U Človíčků Baroque cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -124.821,
+        0
+      ],
+      "shape": {
+        "size": [
+          8.85,
+          0.35,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -39.097,
+        14.85,
+        100.779
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81617-cornice",
+      "label": "Na kamenci Renaissance cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -120.695,
+        0
+      ],
+      "shape": {
+        "size": [
+          6.38,
+          0.35,
+          0.5
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -53.195,
+        15.3,
+        104.258
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81660-cornice",
+      "label": "U Vola Baroque cornice",
+      "look": {
+        "color": "#e8e0cf",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "role": "detail",
+      "rotate": [
+        0,
+        -157.81,
+        0
+      ],
+      "shape": {
+        "size": [
+          12.6,
+          0.4,
+          0.55
+        ],
+        "type": "box"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        19.937276,
+        6,
+        -49.856498
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-w-north1",
+      "label": "Kinský northern piano nobile windows",
+      "look": {
+        "color": "#39484b",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.64371,
+            0,
+            -3.117401
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -78.333,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          3.8,
+          0.16
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        19.937276,
+        13,
+        -49.856498
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-w-north2",
+      "label": "Kinský northern upper windows",
+      "look": {
+        "color": "#39484b",
+        "fill": "dark",
+        "weight": 0.75
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.64371,
+            0,
+            -3.117401
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -78.333,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.35,
+          3.8,
+          0.16
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        25.9,
+        10,
+        -28.3
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-pilasters-south",
+      "label": "Kinský southern white Rococo pilaster rhythm",
+      "look": {
+        "color": "#f4eee3",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 7,
+        "step": {
+          "at": [
+            -0.913577,
+            0,
+            -3.218681
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -74.154,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.55,
+          14.5,
+          0.3
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        20.2,
+        10,
+        -48.35
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-pilasters-north",
+      "label": "Kinský northern white Rococo pilaster rhythm",
+      "look": {
+        "color": "#f4eee3",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 7,
+        "step": {
+          "at": [
+            -0.64371,
+            0,
+            -3.117401
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -78.333,
+        0
+      ],
+      "shape": {
+        "size": [
+          0.55,
+          14.5,
+          0.3
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        25.43,
+        8.1,
+        -29.8
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-window-pediments",
+      "label": "Kinský simplified curved white window crowns",
+      "look": {
+        "color": "#d19d9a",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.913577,
+            0,
+            -3.218681
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -74.154,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.22,
+        "profile": [
+          [
+            -1,
+            0
+          ],
+          [
+            -1,
+            0.24
+          ],
+          [
+            -0.83,
+            0.4
+          ],
+          [
+            -0.58,
+            0.42
+          ],
+          [
+            -0.36,
+            0.65
+          ],
+          [
+            -0.18,
+            0.8
+          ],
+          [
+            0,
+            0.85
+          ],
+          [
+            0.18,
+            0.8
+          ],
+          [
+            0.36,
+            0.65
+          ],
+          [
+            0.58,
+            0.42
+          ],
+          [
+            0.83,
+            0.4
+          ],
+          [
+            1,
+            0.24
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo03",
+      "stage": 3
+    },
+    {
+      "at": [
+        25.7,
+        20.1,
+        -39
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-dormers",
+      "label": "Kinský simplified south-facing dormers",
+      "look": {
+        "color": "#d6aaa7",
+        "fill": "dark",
+        "weight": 0.85
+      },
+      "repeat": {
+        "count": 4,
+        "step": {
+          "at": [
+            -1.12,
+            0,
+            -4.1
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -74.154,
+        0
+      ],
+      "shape": {
+        "depth": 1.7,
+        "height": 1.5,
+        "roof_height": 0.7,
+        "type": "dormer",
+        "width": 1.45
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        47.817,
+        11.244976649,
+        -10.679
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79966-gable",
+      "label": "Týn school Venetian scalloped ascending gable, photo interpreted",
+      "look": {
+        "color": "#d6c9a9",
+        "fill": "dark",
+        "weight": 1.1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -73.856,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.35,
+        "profile": [
+          [
+            -9.6,
+            0
+          ],
+          [
+            -9.6,
+            0.6
+          ],
+          [
+            -9.4,
+            1.2
+          ],
+          [
+            -8.8,
+            1.55
+          ],
+          [
+            -8.2,
+            1.2
+          ],
+          [
+            -8,
+            0.6
+          ],
+          [
+            -7.5,
+            0.6
+          ],
+          [
+            -7.5,
+            1.5
+          ],
+          [
+            -7.2,
+            2.25
+          ],
+          [
+            -6.4,
+            2.65
+          ],
+          [
+            -5.6,
+            2.25
+          ],
+          [
+            -5.3,
+            1.5
+          ],
+          [
+            -4.6,
+            1.5
+          ],
+          [
+            -4.6,
+            2.4
+          ],
+          [
+            -4.3,
+            3.1
+          ],
+          [
+            -3.5,
+            3.45
+          ],
+          [
+            -2.7,
+            3.1
+          ],
+          [
+            -2.4,
+            2.4
+          ],
+          [
+            -1.6,
+            2.4
+          ],
+          [
+            -1.6,
+            3.1
+          ],
+          [
+            -1.2,
+            3.85
+          ],
+          [
+            0,
+            4.3
+          ],
+          [
+            1.2,
+            3.85
+          ],
+          [
+            1.6,
+            3.1
+          ],
+          [
+            1.6,
+            2.4
+          ],
+          [
+            2.4,
+            2.4
+          ],
+          [
+            2.4,
+            3.1
+          ],
+          [
+            3.5,
+            3.45
+          ],
+          [
+            4.3,
+            3.1
+          ],
+          [
+            4.6,
+            2.4
+          ],
+          [
+            4.6,
+            1.5
+          ],
+          [
+            5.3,
+            1.5
+          ],
+          [
+            5.6,
+            2.25
+          ],
+          [
+            6.4,
+            2.65
+          ],
+          [
+            7.2,
+            2.25
+          ],
+          [
+            7.5,
+            1.5
+          ],
+          [
+            7.5,
+            0.6
+          ],
+          [
+            8,
+            0.6
+          ],
+          [
+            8.2,
+            1.2
+          ],
+          [
+            8.8,
+            1.55
+          ],
+          [
+            9.4,
+            1.2
+          ],
+          [
+            9.6,
+            0.6
+          ],
+          [
+            9.6,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo03",
+      "stage": 2
+    },
+    {
+      "at": [
+        49.938389,
+        0.35,
+        -3.350336
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b79966-arcades",
+      "label": "Týn school five Gothic arcade recesses, not modeled interiors",
+      "look": {
+        "color": "#5b5c50",
+        "fill": "dark",
+        "weight": 0.8
+      },
+      "repeat": {
+        "count": 5,
+        "step": {
+          "at": [
+            -1.060695,
+            0,
+            -3.664332
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -73.856,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.12,
+        "profile": [
+          [
+            -1.2,
+            0
+          ],
+          [
+            1.2,
+            0
+          ],
+          [
+            1.2,
+            2.1
+          ],
+          [
+            0.8,
+            2.9
+          ],
+          [
+            0,
+            3.5
+          ],
+          [
+            -0.8,
+            2.9
+          ],
+          [
+            -1.2,
+            2.1
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        53.406,
+        17.745976532,
+        7.646
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80254-gable",
+      "label": "Bílý jednorožec shallow central Baroque pediment",
+      "look": {
+        "color": "#dcb39e",
+        "fill": "dark",
+        "weight": 1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -72.16,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.3,
+        "profile": [
+          [
+            -3.6,
+            0
+          ],
+          [
+            -3.6,
+            0.6
+          ],
+          [
+            -2.6,
+            0.8
+          ],
+          [
+            -1.9,
+            1.8
+          ],
+          [
+            0,
+            3.3
+          ],
+          [
+            1.9,
+            1.8
+          ],
+          [
+            2.6,
+            0.8
+          ],
+          [
+            3.6,
+            0.6
+          ],
+          [
+            3.6,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "photo02",
+      "stage": 2
+    },
+    {
+      "at": [
+        73.055,
+        18.414976158,
+        29.711
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80847-gable",
+      "label": "Sixtův simplified high Baroque attic, sculptural details deferred",
+      "look": {
+        "color": "#d9c9b0",
+        "fill": "dark",
+        "weight": 1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -173.327,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.4,
+        "profile": [
+          [
+            -7,
+            0
+          ],
+          [
+            -7,
+            1
+          ],
+          [
+            -4,
+            1
+          ],
+          [
+            -4,
+            2.2
+          ],
+          [
+            -2.5,
+            2.6
+          ],
+          [
+            -1.6,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1.6,
+            4
+          ],
+          [
+            2.5,
+            2.6
+          ],
+          [
+            4,
+            2.2
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        30.186,
+        19.928976534,
+        39.695
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80892-gable",
+      "label": "Kamenný stůl curved Baroque gable silhouette",
+      "look": {
+        "color": "#d5c491",
+        "fill": "dark",
+        "weight": 1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -156.275,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.4,
+        "profile": [
+          [
+            -5.5,
+            0
+          ],
+          [
+            -5.5,
+            0.8
+          ],
+          [
+            -4.6,
+            0.9
+          ],
+          [
+            -4.1,
+            1.4
+          ],
+          [
+            -3.6,
+            2.5
+          ],
+          [
+            -2.8,
+            2.8
+          ],
+          [
+            -2.2,
+            3.8
+          ],
+          [
+            -1.3,
+            4.5
+          ],
+          [
+            0,
+            4.9
+          ],
+          [
+            1.3,
+            4.5
+          ],
+          [
+            2.2,
+            3.8
+          ],
+          [
+            2.8,
+            2.8
+          ],
+          [
+            3.6,
+            2.5
+          ],
+          [
+            4.1,
+            1.4
+          ],
+          [
+            4.6,
+            0.9
+          ],
+          [
+            5.5,
+            0.8
+          ],
+          [
+            5.5,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        19.425,
+        18.389976395,
+        45.836
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b80938-gable",
+      "label": "U Lazara narrower early Baroque gable",
+      "look": {
+        "color": "#c7bd9d",
+        "fill": "dark",
+        "weight": 1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -143.212,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.35,
+        "profile": [
+          [
+            -4,
+            0
+          ],
+          [
+            -4,
+            0.8
+          ],
+          [
+            -3,
+            1
+          ],
+          [
+            -2.4,
+            2
+          ],
+          [
+            -1.5,
+            2.4
+          ],
+          [
+            -1,
+            3.4
+          ],
+          [
+            0,
+            4.3
+          ],
+          [
+            1,
+            3.4
+          ],
+          [
+            1.5,
+            2.4
+          ],
+          [
+            2.4,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            0.8
+          ],
+          [
+            4,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -17.333,
+        15.262976508,
+        69.657
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81191-gable",
+      "label": "U Čápů two-level Baroque gable",
+      "look": {
+        "color": "#d8c6ad",
+        "fill": "dark",
+        "weight": 1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -136.216,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.35,
+        "profile": [
+          [
+            -3.8,
+            0
+          ],
+          [
+            -3.8,
+            0.7
+          ],
+          [
+            -2.8,
+            1
+          ],
+          [
+            -2.5,
+            2.2
+          ],
+          [
+            -1.5,
+            2.2
+          ],
+          [
+            -1.2,
+            3.5
+          ],
+          [
+            0,
+            4.5
+          ],
+          [
+            1.2,
+            3.5
+          ],
+          [
+            1.5,
+            2.2
+          ],
+          [
+            2.5,
+            2.2
+          ],
+          [
+            2.8,
+            1
+          ],
+          [
+            3.8,
+            0.7
+          ],
+          [
+            3.8,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -39.097,
+        14.973976524,
+        100.779
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81617-gable",
+      "label": "Na kamenci Renaissance pointed gable",
+      "look": {
+        "color": "#c0ad95",
+        "fill": "dark",
+        "weight": 1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -120.695,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.35,
+        "profile": [
+          [
+            -3.1,
+            0
+          ],
+          [
+            -3.1,
+            1
+          ],
+          [
+            -2.4,
+            1.1
+          ],
+          [
+            -2.4,
+            2
+          ],
+          [
+            0,
+            5.8
+          ],
+          [
+            2.4,
+            2
+          ],
+          [
+            2.4,
+            1.1
+          ],
+          [
+            3.1,
+            1
+          ],
+          [
+            3.1,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        -53.195,
+        15.47297698,
+        104.258
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b81660-gable",
+      "label": "U Vola broad Baroque curved gable",
+      "look": {
+        "color": "#d2bea0",
+        "fill": "dark",
+        "weight": 1
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -157.81,
+        0
+      ],
+      "shape": {
+        "axis": "z",
+        "height": 0.4,
+        "profile": [
+          [
+            -5.8,
+            0
+          ],
+          [
+            -5.8,
+            1
+          ],
+          [
+            -4.5,
+            1.2
+          ],
+          [
+            -3.6,
+            2
+          ],
+          [
+            -3.1,
+            3.4
+          ],
+          [
+            -2,
+            3.8
+          ],
+          [
+            -1.4,
+            5
+          ],
+          [
+            0,
+            6.1
+          ],
+          [
+            1.4,
+            5
+          ],
+          [
+            2,
+            3.8
+          ],
+          [
+            3.1,
+            3.4
+          ],
+          [
+            3.6,
+            2
+          ],
+          [
+            4.5,
+            1.2
+          ],
+          [
+            5.8,
+            1
+          ],
+          [
+            5.8,
+            0
+          ]
+        ],
+        "type": "extrude"
+      },
+      "source": "dossiers",
+      "stage": 2
+    },
+    {
+      "at": [
+        25.4,
+        10,
+        -29.8
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-pink-aprons-south",
+      "label": "Kinský pink Rococo window apron fields, inferred",
+      "look": {
+        "color": "#d19d9a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.913577,
+            0,
+            -3.218681
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -74.154,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.8,
+          0.65,
+          0.16
+        ],
+        "type": "box"
+      },
+      "source": "photo03",
+      "stage": 3
+    },
+    {
+      "at": [
+        19.88,
+        10,
+        -49.84
+      ],
+      "certainty": {
+        "shape": "inferred",
+        "size": "inferred"
+      },
+      "id": "b78900-pink-aprons-north",
+      "label": "Kinský northern pink Rococo window apron fields",
+      "look": {
+        "color": "#d19d9a",
+        "fill": "dark",
+        "weight": 0.7
+      },
+      "repeat": {
+        "count": 6,
+        "step": {
+          "at": [
+            -0.64371,
+            0,
+            -3.117401
+          ]
+        }
+      },
+      "role": "identity",
+      "rotate": [
+        0,
+        -78.333,
+        0
+      ],
+      "shape": {
+        "size": [
+          1.8,
+          0.65,
+          0.16
+        ],
+        "type": "box"
+      },
+      "source": "photo02",
+      "stage": 3
+    }
+  ],
+  "presentation": {
+    "framing": {
+      "yaw": -55,
+      "pitch": 35,
+      "fit": 1.03
+    },
+    "views": [
+      {
+        "id": "east-frontages",
+        "label": "Kinský / Stone Bell / Týn school",
+        "yaw": -72,
+        "pitch": 16,
+        "target": "b79642-m1",
+        "distance": 5
+      },
+      {
+        "id": "south-frontages",
+        "label": "South frontages",
+        "yaw": -165,
+        "pitch": 20,
+        "target": "b80892-m1",
+        "distance": 3.2
+      },
+      {
+        "id": "courtyards",
+        "label": "Source courtyards / components",
+        "yaw": -35,
+        "pitch": 70,
+        "distance": 1.0
+      }
+    ],
+    "atmosphere": {
+      "haze": 0.2,
+      "grid": false,
+      "projector": false,
+      "motes": 0,
+      "scanlines": false
+    },
+    "occlusion": "none",
+    "certainty_style": "subtle",
+    "float": 0
+  },
+  "animation": {
+    "assembly": {
+      "style": "build",
+      "seconds": 6,
+      "interference": false
+    },
+    "idle": {
+      "life": "off",
+      "events": []
+    },
+    "camera": {
+      "drift": 0,
+      "breathe": 0
+    },
+    "reduced_motion": "still"
+  },
+  "authoring": {
+    "tier": "standard",
+    "research": "done",
+    "approach": {
+      "mode": "researched",
+      "place": "Prague Old Town Square",
+      "date": "2023-12-09"
+    },
+    "review_rounds": 1,
+    "outcome": "limit",
+    "sources": [
+      "ipr",
+      "terrain",
+      "dossiers",
+      "photo01",
+      "photo02",
+      "photo03",
+      "request"
+    ],
+    "identity": [
+      {
+        "feature": "All 22 assigned source outlines, 38 source-face masses / real courtyards",
+        "parts": [
+          "b78900-m1",
+          "b78900-m2",
+          "b78900-m3",
+          "b78900-m4",
+          "b78900-m5",
+          "b79966-m1",
+          "b79966-m2"
+        ]
+      },
+      {
+        "feature": "Stone Bell pointed windows and steep slate hip",
+        "parts": [
+          "b79642-roof-main",
+          "b79642-w1",
+          "b79642-w2",
+          "b79642-cornice"
+        ]
+      },
+      {
+        "feature": "Kinský pink-white Rococo frontage / red roof",
+        "parts": [
+          "b78900-m1",
+          "b78900-roof-main",
+          "b78900-pilasters-south",
+          "b78900-pilasters-north",
+          "b78900-window-pediments",
+          "b78900-dormers"
+        ]
+      },
+      {
+        "feature": "Týn school ascending scalloped Venetian gables / Gothic arcade",
+        "parts": [
+          "b79966-gable",
+          "b79966-arcades"
+        ]
+      },
+      {
+        "feature": "Individualized southern house fronts and varied gables",
+        "parts": [
+          "b80892-gable",
+          "b80938-gable",
+          "b81191-gable",
+          "b81617-gable",
+          "b81660-gable"
+        ]
+      }
+    ],
+    "next": [
+      "Bounded first pass: independent verdict improve on pre-repair packet; main roof, palace material balance and assembly capture repaired afterward, not independently rescored.",
+      "Fine Stone Bell tracery/niches and Rococo dormer cresting remain deferred. Simplified source-footprint eave masses and low roof-edge shelves are inferred; no exact Christmas snapshot claimed.",
+      "Coordinator: place at origin yaw0 scale1 without any automatic support lift. No world assembly performed by this builder."
+    ],
+    "critic": {
+      "scene_sha256": "b098d43cf241c400106161ff5392faca7cfc52bc3141f8ee4a8c262be4ebde25",
+      "verdict": "improve",
+      "scores": {
+        "silhouette": 2,
+        "proportions": 3,
+        "identity": 2,
+        "depth": 2,
+        "composition": 3,
+        "assembly": 0,
+        "motion": 3,
+        "density": 2,
+        "honesty": 3
+      },
+      "round": 1,
+      "defects": 5
+    }
+  },
+  "reading": {
+    "how": [
+      "One geospatial group: place at origin without automatic support lift.",
+      "Source outline dimensions supported; simplified mass heights, roofs and facade finish interpretations are not a 2023 measured survey.",
+      "Stone Bell identity association remains inferred; its source courtyard is retained.",
+      "Coordinate precision is not accuracy. No selected-tile vertical error bound.",
+      "St Nicholas is not among these assigned source features; it belongs to the other context builder."
+    ]
+  }
+}
