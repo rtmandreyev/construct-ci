@@ -1,0 +1,68 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "long-yellow-range",
+ "title": "The long yellow range (left)",
+ "author": "the Construct project",
+ "world": "stortorget-at-christmas",
+ "licence": "CC BY-SA 4.0",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 1,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Human request to reconstruct the photo-left yellow range; no surveyed dimensions supplied",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo",
+   "title": "Ximonic (Simo Räsänen), Stortorget Christmas Market, December 2022; derived visual reconstruction; CC BY-SA 4.0",
+   "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "production-estimate",
+   "title": "Agent/supervisor inferred envelope, hidden returns and occluded street level; not user measurements",
+   "url": "provenance-audit/before/constructs/photo-left-yellow-range/scene.json",
+   "kind": "generated"
+  },
+  {
+   "id": "operator-audit",
+   "title": "Stortorgskällaren operator: south side of Stortorget, address 7; does not identify every parcel of the long yellow range",
+   "url": "https://stortorgskallaren.com/om-oss",
+   "kind": "document"
+  },
+  {
+   "id": "ceres-research",
+   "title": "Ceres secondary history; Ceres9/11 association and 1937 drawing pointer, not inspected measured geometry",
+   "url": "https://sv.wikipedia.org/wiki/Kvarteret_Ceres",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

@@ -1,0 +1,98 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "schantzska-huset-no-20",
+ "title": "Schantzska huset, Stortorget 20",
+ "author": "the Construct project",
+ "world": "stortorget-at-christmas",
+ "licence": "CC BY-SA 4.0",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 10
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 1,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Stortorget red house reconstruction",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo",
+   "title": "Ximonic (Simo Räsänen), Stortorget Christmas Market December 2022, CC BY-SA 4.0; derived reconstruction",
+   "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "sv",
+   "title": "Schantzska huset, Swedish Wikipedia; states 94 stones",
+   "url": "https://sv.wikipedia.org/wiki/Schantzska_huset",
+   "kind": "document"
+  },
+  {
+   "id": "en",
+   "title": "Stortorget, English Wikipedia; states 82 stones",
+   "url": "https://en.wikipedia.org/wiki/Stortorget",
+   "kind": "document"
+  },
+  {
+   "id": "portal",
+   "title": "Limestone portal by Johan Wendelstam, reclining Roman warriors, dated 1650; sculpture inferred from textual description",
+   "url": "https://sv.wikipedia.org/wiki/Schantzska_huset",
+   "kind": "document"
+  },
+  {
+   "id": "museum",
+   "title": "Stockholmskällan cultural plaque: 1650 German-Dutch house, Wendelstam portal, shared stair 1905, renovated 1992",
+   "url": "https://stockholmskallan.stockholm.se/post/7565",
+   "kind": "document"
+  },
+  {
+   "id": "cafe",
+   "title": "Café Kaffekoppen official history, reread audit: red facade, stepped gable, Wendelstam limestone portal, 1648 and 94-stone claims; not a measured elevation",
+   "url": "https://www.cafekaffekoppen.se/",
+   "kind": "document"
+  },
+  {
+   "id": "audit-model",
+   "title": "Agent-authored inferred envelope and hidden continuation; not human measurements",
+   "url": "provenance-audit/before/constructs/schantzska-huset-stortorget-20/scene.json",
+   "kind": "generated"
+  },
+  {
+   "id": "stadsholmen2013",
+   "title": "Stadsholmen / Stadsmuseum Echo 1 fact sheet, Stockholm 2013; f.d. Echo 2 = Schantzska No20",
+   "url": "https://www.stadsholmen.se/app/uploads/2018/09/Echo1-FAKTABLAD.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "plaque-audit",
+   "title": "Stockholmskällan / Samfundet S:t Erik: Stortorget 18–20 Echo 1 plaque",
+   "url": "https://stockholmskallan.stockholm.se/post/27664",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

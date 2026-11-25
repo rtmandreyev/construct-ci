@@ -1,0 +1,141 @@
+{
+ "format": "construct-database-world",
+ "version": 1,
+ "id": "stortorget-at-christmas",
+ "title": "Stortorget at Christmas",
+ "author": "the Construct project",
+ "licence": "CC BY-SA 4.0",
+ "training": false,
+ "status": "finished",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 1,
+  "depth": 2,
+  "composition": 1,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [],
+ "photos": [
+  {
+   "file": "refs/stortorget-2022-december-5.jpg",
+   "author": "Ximonic (Simo Räsänen)",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Stortorget_in_Gamla_Stan,_Stockholm,_Sweden,_2022_December_-_5.jpg",
+   "date": "2022-12",
+   "note": "the photograph the world was made to match, unchanged"
+  }
+ ],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/worlds/stortorget",
+ "added": "2026-11-24",
+ "notes": "Made to match one photograph (in refs/), so the world and its members are under CC BY-SA 4.0, as the photograph is.",
+ "members": [
+  {
+   "id": "square",
+   "title": "Stortorget: the square, its setts and kerbs",
+   "entry": "members/square",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "schantzska-huset-no-20",
+   "title": "Schantzska huset, Stortorget 20",
+   "entry": "members/schantzska-huset-no-20",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "seyfridtzska-huset-no-18",
+   "title": "Seyfridtzska huset, Stortorget 18",
+   "entry": "members/seyfridtzska-huset-no-18",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "russet-mansard-house",
+   "title": "The russet mansard house (behind, left)",
+   "entry": "members/russet-mansard-house",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "long-yellow-range",
+   "title": "The long yellow range (left)",
+   "entry": "members/long-yellow-range",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "borshuset",
+   "title": "Börshuset, the Nobel Prize Museum",
+   "entry": "members/borshuset",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "sage-gabled-house",
+   "title": "The sage curved-gable house (No. 22 uncertain)",
+   "entry": "members/sage-gabled-house",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "yellow-mansard-house",
+   "title": "The yellow mansard house (address uncertain)",
+   "entry": "members/yellow-mansard-house",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "narrow-ochre-house",
+   "title": "The narrow ochre house (right)",
+   "entry": "members/narrow-ochre-house",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "christmas-spruce",
+   "title": "The Christmas spruce",
+   "entry": "members/christmas-spruce",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "post-lamp",
+   "title": "Gas-style post lamp",
+   "entry": "members/post-lamp",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "granite-block",
+   "title": "The granite block",
+   "entry": "members/granite-block",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "market-stall",
+   "title": "Stortorgets Julbod, a Christmas market stall",
+   "entry": "members/market-stall",
+   "status": "finished",
+   "placements": 41
+  }
+ ]
+}

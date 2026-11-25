@@ -1,0 +1,44 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "sign-night-market",
+ "title": "NIGHT MARKET / 夜市",
+ "author": "the Construct project",
+ "world": "rain-harbour",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "standard",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Rain Harbour sign brief; assigned dimensions and wording are original designer choices, not measured user evidence",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

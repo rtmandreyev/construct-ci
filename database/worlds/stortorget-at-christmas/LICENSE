@@ -1,0 +1,22 @@
+This world (database/worlds/stortorget-at-christmas/) and its members are licensed differently from the rest of
+the database.
+
+Stortorget at Christmas was made from one photograph:
+
+  "Stortorget in Gamla Stan, Stockholm, Sweden, 2022 December - 5" by Ximonic (Simo Räsänen)
+  https://commons.wikimedia.org/wiki/File:Stortorget_in_Gamla_Stan,_Stockholm,_Sweden,_2022_December_-_5.jpg
+  licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+
+The photograph is included unchanged in refs/. The world was made to match it (its camera, its layout and
+the critics' judgements follow the photograph), so everything in this folder is treated as an adaptation of it and
+distributed under the same license: the world (world.json), its constructs (members/), its pictures and its entry.
+They are not offered for training models (entry.json says training: false).
+
+  Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Legal code: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Credit when reusing it: "Stortorget at Christmas, made with Construct by GPT-6.1 Sol, after a photograph by Ximonic
+(Simo Räsänen), CC BY-SA 4.0." The buildings are real places; their names belong to them, and no endorsement is
+implied. The rest of the database is under CC BY 4.0 (database/LICENSE), and Construct's code under the Apache License
+2.0 (the LICENSE file at the root of the repository).

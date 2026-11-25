@@ -1,0 +1,101 @@
+{
+ "format": "construct-world",
+ "version": 1,
+ "id": "the-shed",
+ "title": "The shed and the things around it",
+ "summary": "A garden shed with its planned deck and log store, a 1960s VW T1 Samba parked by the log store, a Vespa GS 150 on its stand by the door, State Bench set up inside on the floor, and Rietveld's Red-Blue Chair inside by the door. Five constructs, each whole, at real size.",
+ "placements": [
+  {
+   "id": "shed",
+   "construct": "../../garden-shed-planned/scene.json",
+   "note": "What holds the rest: its site ground is the yard's."
+  },
+  {
+   "id": "samba",
+   "construct": "../../volkswagen-t1-samba/scene.json",
+   "at": [
+    5.55,
+    0,
+    0.6
+   ],
+   "yaw": 0,
+   "note": "Parked along the log store, clear of its roof."
+  },
+  {
+   "id": "vespa",
+   "construct": "../../vespa-gs150/scene.json",
+   "at": [
+    1.2,
+    0,
+    2.55
+   ],
+   "yaw": 60,
+   "note": "On its stand in front of the shed."
+  },
+  {
+   "id": "bench",
+   "construct": "../../state-bench/scene.json",
+   "on": "shed/floor-deck",
+   "at": [
+    0.9,
+    0,
+    0.0
+   ],
+   "yaw": 0,
+   "note": "Set up inside, with room behind it for its service drawer."
+  },
+  {
+   "id": "chair",
+   "construct": "../../rietveld-red-blue-chair/scene.json",
+   "on": "shed/floor-deck",
+   "at": [
+    -2.35,
+    0,
+    0.45
+   ],
+   "yaw": -10,
+   "note": "Inside by the door: seen through it when it opens."
+  }
+ ],
+ "presentation": {
+  "framing": {
+   "yaw": -28,
+   "pitch": 13,
+   "fit": 1.0
+  },
+  "views": [
+   {
+    "id": "deck",
+    "label": "Through the door",
+    "target": "chair",
+    "yaw": 12,
+    "pitch": 10,
+    "distance": 2.6
+   },
+   {
+    "id": "door",
+    "label": "By the door",
+    "target": "vespa",
+    "yaw": -20,
+    "pitch": 10,
+    "distance": 1.6
+   },
+   {
+    "id": "bench",
+    "label": "The bench inside",
+    "target": "bench",
+    "yaw": 20,
+    "pitch": 22,
+    "distance": 1.8
+   },
+   {
+    "id": "yard",
+    "label": "The yard",
+    "target": "samba",
+    "yaw": 50,
+    "pitch": 18,
+    "distance": 1.3
+   }
+  ]
+ }
+}

@@ -1,0 +1,102 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "terrain-dgm1"
+      ],
+      "name": "DGM1 Sub-base Earth",
+      "finish": "paint",
+      "color": "#2a2723",
+      "metallic": 0.0,
+      "roughness": 0.95
+    },
+    {
+      "parts": [
+        "plaza-*",
+        "paving-*"
+      ],
+      "name": "Dresden Plaza Granite Cobbles",
+      "finish": "paint",
+      "color": "#736e66",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "street-*"
+      ],
+      "name": "Dresden Carriageway Porphyry Cobbles",
+      "finish": "paint",
+      "color": "#454340",
+      "metallic": 0.0,
+      "roughness": 0.9
+    },
+    {
+      "parts": [
+        "sidewalk-*",
+        "kerbs-*",
+        "gewandhaus-tree-bed-*",
+        "pedestrian-*",
+        "frauenkirche-terrace-*"
+      ],
+      "name": "Warm Dressed Granite & Sandstone Kerbs",
+      "finish": "paint",
+      "color": "#d8d0c2",
+      "metallic": 0.0,
+      "roughness": 0.76
+    },
+    {
+      "parts": [
+        "gewandhaus-tree-pit-soil-*"
+      ],
+      "name": "Tree-Pit Loam Soil",
+      "finish": "paint",
+      "color": "#543a24",
+      "metallic": 0.0,
+      "roughness": 0.95
+    },
+    {
+      "parts": [
+        "gewandhaus-plane-tree-crowns-*"
+      ],
+      "name": "Plane-Tree Winter Canopy",
+      "finish": "paint",
+      "color": "#7b8c66",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "gewandhaus-plane-tree-*"
+      ],
+      "name": "Plane-Tree Bark",
+      "finish": "wood",
+      "color": "#7b6955",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "tram-rail-*",
+        "tram-trackbed-*"
+      ],
+      "name": "Brushed Steel Tram Rails",
+      "finish": "brushed",
+      "color": "#24282e",
+      "metallic": 0.82,
+      "roughness": 0.35
+    },
+    {
+      "parts": [
+        "tram-catenary-*",
+        "streetlamps-*",
+        "street-furniture-*"
+      ],
+      "name": "Cast Iron Street Furniture",
+      "finish": "brushed",
+      "color": "#2b3036",
+      "metallic": 0.65,
+      "roughness": 0.45
+    }
+  ]
+}

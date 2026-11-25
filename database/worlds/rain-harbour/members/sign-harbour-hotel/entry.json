@@ -1,0 +1,59 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "sign-harbour-hotel",
+ "title": "HARBOUR HOTEL / 港湾旅馆",
+ "author": "the Construct project",
+ "world": "rain-harbour",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "showcase",
+  "rounds": 11
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Rain Harbour sign contract",
+   "kind": "user_request"
+  },
+  {
+   "id": "concept",
+   "title": "Rain-soaked neon street concept; magenta right-foreground vertical sign composition",
+   "kind": "reference_image"
+  },
+  {
+   "id": "original-art",
+   "title": "Original Pillow-rendered 港湾旅馆 / HARBOUR HOTEL typographic artwork generated for this project; no downloaded imagery",
+   "kind": "user_request"
+  },
+  {
+   "id": "r9-original-art",
+   "title": "Original generated-decorative Pillow typography: Arial Unicode CJK and Lato English; no downloaded imagery",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

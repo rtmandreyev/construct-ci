@@ -1,0 +1,45 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "far-signal-tower",
+ "title": "Far Signal Tower",
+ "author": "the Construct project",
+ "world": "rain-harbour",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "RainHarbour skyline tower contract: nominal 10 by 10 metres, 100 metres tall, front +Z, bottom zero, no ground or labels; reused five times at scale one.",
+   "kind": "user_request"
+  },
+  {
+   "id": "concept",
+   "title": "User supplied RainHarbour street concept: distant skyline mood only; original invented geometry, no real-building claim.",
+   "kind": "user_request"
+  },
+  {
+   "id": "world6-design",
+   "title": "Generated WORLD6 repair brief: replacement 48m stepped signal tower with open lower passage; source history retained in r6-source-scene.json. Not human-supplied measurements.",
+   "url": "../../world-completion-run/r6-skyline-brief.md",
+   "kind": "generated"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

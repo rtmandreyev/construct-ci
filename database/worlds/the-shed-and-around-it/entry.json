@@ -1,0 +1,65 @@
+{
+ "format": "construct-database-world",
+ "version": 1,
+ "id": "the-shed-and-around-it",
+ "title": "The shed and the things around it",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "status": "finished",
+ "made_with": {
+  "model": null,
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/worlds/the-shed",
+ "added": "2026-11-24",
+ "notes": "Gallery constructs placed together; each is a single entry of its own.",
+ "members": [
+  {
+   "id": "garden-shed-planned",
+   "title": "Garden shed with the planned log store and deck (inferred from one photograph)",
+   "entry": "../../garden-shed-planned",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "volkswagen-t1-samba",
+   "title": "Volkswagen Type 2 T1 Samba (23-window, 1963)",
+   "entry": "../../volkswagen-t1-samba",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "vespa-gs150",
+   "title": "1960, Piaggio Vespa GS 150 — the owner's scooter",
+   "entry": "../../vespa-gs150",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "state-bench",
+   "title": "State Bench",
+   "entry": "../../state-bench",
+   "status": "finished",
+   "placements": 1
+  },
+  {
+   "id": "rietveld-red-blue-chair",
+   "title": "Rietveld Red-Blue Chair",
+   "entry": "../../rietveld-red-blue-chair",
+   "status": "finished",
+   "placements": 1
+  }
+ ]
+}

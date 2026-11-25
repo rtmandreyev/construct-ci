@@ -1,0 +1,62 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "russet-mansard-house",
+ "title": "The russet mansard house (behind, left)",
+ "author": "the Construct project",
+ "world": "stortorget-at-christmas",
+ "licence": "CC BY-SA 4.0",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 9
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 1,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Human request to reconstruct the photo-relative building; no surveyed dimensions supplied",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo",
+   "title": "Ximonic (Simo Räsänen), Stortorget Christmas Market, December 2022; CC BY-SA 4.0",
+   "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "production-estimate",
+   "title": "Agent/supervisor production estimates, not user measurements",
+   "url": "provenance-audit/before/constructs/stortorget-back-left-russet-mansard-neighbor/scene.json",
+   "kind": "generated"
+  },
+  {
+   "id": "atlas-research",
+   "title": "Schück p267: 1939 measured ground-floor plan caption Atlas 2/3; candidate only, target identity unconfirmed",
+   "url": "https://runeberg.org/stock14/0269.html",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}
