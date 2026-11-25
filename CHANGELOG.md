@@ -49,13 +49,13 @@ pull request's check (`.github/workflows/database.yml`, `scripts/database.py che
 each photograph, and runs `construct check` and the solid-view gate (each warning fixed or given a reason in
 `defects.md`). Entries are under CC BY 4.0 and may be used to train models; the NetLogo-derived ones keep CC BY-NC-SA
 3.0 and are marked not for training. Every commit carries a `Signed-off-by:` line (the Developer Certificate of
-Origin). Worlds stay worlds (`database/worlds/<id>/`, their own constructs as members, the single entries they place
-named rather than copied); work still being made goes in marked `in progress`, its open warnings recorded in
-`defects.md`. `scripts/database.py site` writes a browsable copy: constructs as cards, worlds as toggles, each opening
-its built page. Seeded with every construct we have: the 1.4 gallery's 50 constructs and six worlds (featured, with
-the gallery's curation verdicts), Sounion and the Stari Most, VIGIL (without its fins), CANTICLE and the skull cyborg,
-six constructs back from the repository's history, and, in progress, the Kagerō and the Prague and Dresden worlds.
-The gallery itself is unchanged.
+Origin). It holds finished, original constructs, each once (the check refuses the same scene twice). Worlds made as
+worlds stay worlds (`database/worlds/<id>/`, the constructs built for them as members); a world that only arranges
+constructs already there is not an entry. `scripts/database.py site` writes a browsable copy: constructs as cards,
+worlds as toggles, each opening its built page. Seeded with the 1.4 gallery's 50 constructs (featured, with the
+gallery's curation verdicts) and its two worlds made as worlds (Stortorget at Christmas, Rain Harbour), Sounion and
+the Stari Most, VIGIL (without its fins), CANTICLE and the skull cyborg, and six constructs back from the repository's
+history. The gallery itself is unchanged.
 [docs/DATABASE.md](docs/DATABASE.md)
 
 **The flagship path by default.** A historical construct or a world of a real place is made to the standard of the

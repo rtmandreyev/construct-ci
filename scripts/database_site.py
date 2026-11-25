@@ -38,7 +38,7 @@ def _card(e, folder, kind, page, still_dir, out, world=None):
         "id": e["id"], "kind": kind, "title": e.get("title") or e["id"], "author": author, "model": model,
         "tier": (e.get("made_with") or {}).get("tier"), "rounds": (e.get("made_with") or {}).get("rounds"),
         "verdict": e.get("verdict"), "scores": e.get("scores"), "licence": e.get("licence"),
-        "training": e.get("training"), "status": e.get("status") or "finished", "category": e.get("category"),
+        "training": e.get("training"), "category": e.get("category"), "curation": e.get("curation"),
         "period": (e.get("period") or {}).get("label"), "from": (e.get("period") or {}).get("from"),
         "to": (e.get("period") or {}).get("to"),
         "place": [place["latitude"], place["longitude"]] if place else None,
@@ -79,11 +79,9 @@ def collect(db, out):
                 c["placements"] = r.get("placements")
                 jobs.append((mf / "scene.json", out / "pages" / "worlds" / w.name / ref))
             else:
-                c = {"id": r["id"], "title": r["title"], "kind": "member", "status": r.get("status"), "page": None,
-                     "still": None, "world": w.name, "placements": 0}
+                continue
             if r.get("note"):
                 c["member_note"] = r["note"]
-            c["member_status"] = r.get("status")
             members.append(c)
         wc["members"] = members
         wc["summary"] = e.get("notes")
@@ -130,7 +128,12 @@ def write_index(out, singles, worlds, built=True):
 
 def main(db, out, pages=True, jobs=4):
     out.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(out / "stills", ignore_errors=True)   # copied again below: none left from a removed entry
     singles, worlds, page_jobs = collect(db, out)
+    keep = {str(dest) for _, dest in page_jobs}
+    for page in sorted((out / "pages").rglob("construct.html"), reverse=True) if (out / "pages").is_dir() else []:
+        if str(page.parent) not in keep:   # an entry no longer in the database: its page goes
+            shutil.rmtree(page.parent, ignore_errors=True)
     failed = build_pages(page_jobs, jobs) if pages else {}
     if failed:
         for c in singles + [m for w in worlds for m in w["members"]] + worlds:
@@ -199,7 +202,7 @@ h2 span { color: var(--c-ink-3); }
 .badges { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 .badge { font-family: var(--f-mono); font-size: 0.625rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 6px; border: 1px solid currentColor; background: rgba(7, 6, 10, 0.78); border-radius: var(--radius); }
 .v-outstanding { color: var(--p-supplied); } .v-good { color: var(--p-size-verified); } .v-improve { color: var(--p-inferred); } .v-none { color: var(--c-ink-3); }
-.s-progress { color: var(--p-inferred); } .s-shared { color: var(--p-traced); } .s-featured { color: var(--c-violet-ink); } .s-nc { color: var(--c-ink-2); }
+.s-progress { color: var(--p-inferred); } .s-curation { color: var(--c-ink-2); } .s-shared { color: var(--p-traced); } .s-featured { color: var(--c-violet-ink); } .s-nc { color: var(--c-ink-2); }
 .card .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .card h3 { margin: 0; font-weight: 500; font-size: 1rem; line-height: 1.3; }
 .meta { font-family: var(--f-mono); font-size: var(--fs-micro); color: var(--c-ink-3); letter-spacing: 0.04em; line-height: 1.55; }
@@ -245,7 +248,6 @@ footer { color: var(--c-ink-3); font-size: var(--fs-micro); font-family: var(--f
   <div class="seg" role="group" aria-label="Show">
     <button data-kind="all" aria-pressed="true">All</button><button data-kind="construct" aria-pressed="false">Constructs</button><button data-kind="world" aria-pressed="false">Worlds</button>
   </div>
-  <select id="status" aria-label="Status"><option value="">Any status</option><option value="finished">Finished</option><option value="in progress">In progress</option></select>
   <select id="verdict" aria-label="Verdict"></select>
   <select id="licence" aria-label="Licence"></select>
   <select id="category" aria-label="Category"></select>
@@ -281,14 +283,13 @@ footer { color: var(--c-ink-3); font-size: var(--fs-micro); font-family: var(--f
     document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
     render();
   }));
-  ['q', 'status', 'verdict', 'licence', 'category', 'sort'].forEach((id) => $(id).addEventListener('input', render));
+  ['q', 'verdict', 'licence', 'category', 'sort'].forEach((id) => $(id).addEventListener('input', render));
   function year(y) { return y == null ? '' : y < 0 ? (-y) + ' BC' : String(y); }
   function place(p) { return p ? (Math.abs(p[0]).toFixed(3) + (p[0] >= 0 ? ' N' : ' S') + ', ' + Math.abs(p[1]).toFixed(3) + (p[1] >= 0 ? ' E' : ' W')) : ''; }
   function badges(c) {
     const b = [];
     b.push('<span class="badge v-' + (c.verdict || 'none') + '">' + esc(c.verdict || 'no verdict') + '</span>');
-    if (c.status === 'in progress' || c.member_status === 'in progress') b.push('<span class="badge s-progress">in progress</span>');
-    if (c.member_status === 'not started') b.push('<span class="badge s-progress">not started</span>');
+    if (c.curation) b.push('<span class="badge s-curation" title="' + esc(c.curation.note || '') + '">curated ' + esc(c.curation.verdict) + '</span>');
     if (c.shared) b.push('<span class="badge s-shared">also single</span>');
     if (c.featured) b.push('<span class="badge s-featured">in the gallery</span>');
     if (c.training === false) b.push('<span class="badge s-nc">not for training</span>');
@@ -319,7 +320,6 @@ footer { color: var(--c-ink-3); font-size: var(--fs-micro); font-family: var(--f
   function keep(c) {
     const q = $('q').value.trim().toLowerCase();
     if (q && !q.split(/\s+/).every((t) => text(c).includes(t))) return false;
-    if ($('status').value && (c.member_status || c.status) !== $('status').value) return false;
     const v = $('verdict').value;
     if (v && (v === 'no verdict' ? c.verdict : c.verdict !== v)) return false;
     if ($('licence').value && c.licence !== $('licence').value) return false;
@@ -353,7 +353,7 @@ footer { color: var(--c-ink-3); font-size: var(--fs-micro); font-family: var(--f
       const open = openWorlds.has(w.id) || (q && x.members.length) ? ' open' : '';
       return '<details class="world" data-world="' + esc(w.id) + '"' + open + '><summary>' + img +
         '<div><h3>' + esc(w.title) + '</h3><div class="meta">' + meta(w) + '<br><span class="k">members</span>' + w.members.length +
-        (w.status === 'in progress' ? ' · <span class="s-progress">in progress</span>' : '') + ' · <span class="v-' + (w.verdict || 'none') + '">' + esc(w.verdict || 'no world verdict') + '</span></div></div>' +
+        ' · <span class="v-' + (w.verdict || 'none') + '">' + esc(w.verdict || 'no world verdict') + '</span></div></div>' +
         '<span class="toggle">' + w.members.length + ' members</span></summary><div class="world-body">' +
         (w.summary ? '<p class="meta">' + esc(w.summary) + '</p>' : '') +
         '<div class="world-actions"><button class="btn" data-open="' + esc(key(w)) + '">Examine the whole world</button></div>' +

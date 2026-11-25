@@ -2,28 +2,27 @@
 """The construct database (docs/DATABASE.md): add a frozen construct or a world to database/, and check its entries.
 
     python3 scripts/database.py add PROJECT-OR-SCENE --author "Your Name" [--model ...] [--id ...]
-    python3 scripts/database.py add WORLD-PROJECT-OR-WORLD.JSON --author "Your Name" [--status "in progress"]
+    python3 scripts/database.py add WORLD-PROJECT-OR-WORLD.JSON --author "Your Name"
     python3 scripts/database.py check [ID ... | worlds/ID ...]     # the named entries (default: every entry)
     python3 scripts/database.py check --changed-since origin/main  # the entries a pull request adds or changes
     python3 scripts/database.py signoff origin/main                # every commit since has a Signed-off-by line
     python3 scripts/database.py site --out FOLDER                  # a browsable copy: every entry, its page built
 
-A single construct is database/<id>/; a world is database/worlds/<id>/, its own constructs in members/<id>/ (each an
-entry of its own) and the single entries it places named, not copied (../../<id>), so a construct is in the database
-once.
+The database holds finished, original constructs, each once. A single construct is database/<id>/; a world (made as
+a world: its constructs built for it) is database/worlds/<id>/, its own constructs in members/<id>/, each an entry of
+its own.
 
 `add` copies a construct's scene, finish map, defects.md, one or two stills and its licensed reference photographs into
 database/<id>/ and writes a draft entry.json from what the scene records (title, tier, rounds, the critic's verdict and
-scores, sources, periods). Given a world, it adds the world and its members. A construct still being made is added with
-`--status "in progress"`: its open solid-view warnings are written into its defects.md as `open, in progress`. Read the
-draft and fill in what it could not know before you open a pull request.
+scores, sources, periods). Given a world, it adds the world and its members. Read the draft and fill in what it could
+not know before you open a pull request.
 
 `check` is the pull request's check: entry.json against construct_hologram/database-entry.schema.json (a world's against
 database-world.schema.json), a licence (and LICENSE plus training: false for anything but CC BY 4.0), the id matching
 its folder and unique, only the files an entry holds and within their sizes, a licence for every photograph in refs/,
 `construct check` with no errors, and the solid-view gate passed: every solid-view warning fixed or given a reason in
-the entry's defects.md (`- <part id> (<code>): <reason>`); a finished entry gives no `open, in progress` reason. A world
-passes when it compiles and every member passes. Every entry gets the quick checks; the named or changed ones also the
+the entry's defects.md (`- <part id> (<code>): <reason>`); and no construct twice (the same scene bytes in two entries).
+A world passes when it compiles and every member passes. Every entry gets the quick checks; the named or changed ones also the
 audit and the gate (a few seconds each). Standard library only.
 """
 
@@ -48,8 +47,6 @@ WORLD_SCHEMA = ROOT / "construct_hologram" / "database-world.schema.json"
 WORLDS = "worlds"
 MEMBERS = "members"
 LICENCE = "CC BY 4.0"
-FINISHED, IN_PROGRESS, NOT_STARTED = "finished", "in progress", "not started"
-OPEN = "open, in progress"
 # a photograph republished in refs/ must be free to share and reuse: public domain, CC0, CC BY or CC BY-SA. Any other
 # (NC, ND, all rights reserved) stays a cited URL in entry.json, with no file.
 OPEN_PHOTO = re.compile(r"^(public domain|pd|cc0( 1\.0)?|cc by(-sa)? ?(1\.0|2\.0|2\.5|3\.0|4\.0)?( [a-z]{2,3})?)$", re.I)
@@ -267,15 +264,8 @@ def _photos(folder, refs_dir, dest):
     return rows, notes
 
 
-def open_warnings_text(scene_path, reasons=None):
-    """The solid-view warnings a scene leaves open (no reason in `reasons`), as defects.md lines marked open."""
-    rows = audit.open_solid_view(studio.load(str(scene_path)), reasons or {})
-    return ["- %s (%s): %s: %s" % (w.get("part"), w["code"], OPEN, re.sub(r"\s+", " ", w.get("message") or "")[:220])
-            for w in rows]
-
-
 def _record(doc, a, title, entry_id, author, licence, training, model, tier, rounds, period, place, featured,
-            gallery, construct_version, notes, added, status, fmt):
+            gallery, construct_version, notes, added, fmt):
     critic = a.get("critic") or {}
     n_rounds = rounds if rounds is not None else (len(a["rounds"]) if isinstance(a.get("rounds"), list) and a["rounds"]
                                                   else a.get("review_rounds"))
@@ -288,8 +278,6 @@ def _record(doc, a, title, entry_id, author, licence, training, model, tier, rou
             entry["category"] = str(subject["category"])[:60]
         if subject.get("accuracy"):
             entry["accuracy"] = str(subject["accuracy"])[:60]
-    if status != FINISHED or fmt != "construct-database-entry":
-        entry["status"] = status
     made = {"model": model, "tier": tier or a.get("tier"), "rounds": n_rounds if isinstance(n_rounds, int) else None}
     if construct_version:
         made["construct"] = construct_version
@@ -314,7 +302,7 @@ def _record(doc, a, title, entry_id, author, licence, training, model, tier, rou
 
 def add(src, db=None, entry_id=None, author=None, licence=LICENCE, training=None, model=None, tier=None,
         rounds=None, period=None, place=None, featured=False, gallery=None, stills=None, refs=None, title=None,
-        construct_version=None, notes=None, added=None, force=False, status=FINISHED, world=None, render_still=False,
+        construct_version=None, notes=None, added=None, force=False, world=None, render_still=False,
         scene_doc=None):
     """Copy a frozen construct into the database as <db>/<id>/ with a draft entry.json (a world: add_world). Returns
     (folder, entry, what is left to fill in or look at). `scene_doc` replaces the scene's text (an edited copy)."""
@@ -324,14 +312,12 @@ def add(src, db=None, entry_id=None, author=None, licence=LICENCE, training=None
         if world:
             raise DatabaseError("%s is a world: a world's member is a construct" % scene_path)
         return add_world(scene_path, db, entry_id, author, licence, training, model, tier, rounds, period, place,
-                         featured, gallery, stills, refs, title, notes, added, force, status, render_still)
+                         featured, gallery, stills, refs, title, notes, added, force, render_still)
     scene = scene_doc if scene_doc is not None else json.loads(scene_path.read_text(encoding="utf-8"))
     folder = scene_path.parent
     entry_id = entry_id or slug(folder.name if Path(src).is_dir() else (scene.get("id") or scene.get("title")))
     if not ID.match(entry_id) or (entry_id == WORLDS and not world):
         raise DatabaseError("id %r: lowercase letters, digits and hyphens, 3 to 80 characters (not %r)" % (entry_id, WORLDS))
-    if status not in (FINISHED, IN_PROGRESS):
-        raise DatabaseError("status %r: finished or in progress" % status)
     dest = db / entry_id
     if dest.exists():
         if not force:
@@ -348,12 +334,6 @@ def add(src, db=None, entry_id=None, author=None, licence=LICENCE, training=None
         if finish:
             shutil.copyfile(finish, dest / "scene.materials.json")
         defects = (folder / "defects.md").read_text(encoding="utf-8") if (folder / "defects.md").is_file() else ""
-        if status == IN_PROGRESS:
-            lines = open_warnings_text(dest / "scene.json", audit.read_reasons(folder / "defects.md"))
-            if lines:
-                defects = (defects.rstrip() + "\n\n" if defects.strip() else "") + (
-                    "## Open while in progress\n\nThe solid-view warnings this construct still has, recorded as it is "
-                    "now; a finished entry fixes each or gives its reason.\n\n" + "\n".join(lines) + "\n")
         if defects.strip():
             (dest / "defects.md").write_text(defects, encoding="utf-8")
         if licence != LICENCE and not world:
@@ -368,7 +348,7 @@ def add(src, db=None, entry_id=None, author=None, licence=LICENCE, training=None
         shutil.rmtree(dest, ignore_errors=True)
         raise
     entry = _record(scene, scene.get("authoring") or {}, title, entry_id, author, licence, training, model, tier,
-                    rounds, period, place, featured, gallery, construct_version, notes, added, status,
+                    rounds, period, place, featured, gallery, construct_version, notes, added,
                     "construct-database-entry")
     if world:
         entry = {**{k: entry[k] for k in list(entry)[:5]}, "world": world, **{k: entry[k] for k in list(entry)[5:]}}
@@ -395,12 +375,13 @@ def single_index(db):
 
 def add_world(src, db=None, world_id=None, author=None, licence=LICENCE, training=None, model=None, tier=None,
               rounds=None, period=None, place=None, featured=False, gallery=None, stills=None, refs=None, title=None,
-              notes=None, added=None, force=False, status=FINISHED, render_still=False, members=None, member_status=None,
-              member_models=None, extra_members=(), member_titles=None, member_notes=None, resolver=None):
-    """A world into <db>/worlds/<id>/: world.json with its placements pointing at members/<m>/scene.json (each of
-    its own constructs, added as an entry) or ../../<id>/scene.json (a single entry already in the database, the same
-    bytes), its finish map, stills, photographs and entry.json listing every member. `extra_members` adds members it
-    does not place yet: (id, scene or project path or None, status, note). Returns (folder, entry, todo)."""
+              notes=None, added=None, force=False, render_still=False, members=None, member_models=None,
+              member_titles=None, member_notes=None, resolver=None):
+    """A world made as a world into <db>/worlds/<id>/: world.json with its placements pointing at
+    members/<m>/scene.json (each construct built for it, added as an entry) or ../../<id>/scene.json (a single entry
+    already in the database, the same bytes: named, never copied), its finish map, stills, photographs and entry.json
+    listing every member. A world that only places constructs already in the database is refused: it is an
+    arrangement, not a world of its own. `members` renames members ({default id: id}). Returns (folder, entry, todo)."""
     db = Path(db or DB)
     src = _scene_in(src)
     if not _is_world(src):
@@ -410,68 +391,51 @@ def add_world(src, db=None, world_id=None, author=None, licence=LICENCE, trainin
     world_id = world_id or slug(folder.name if src.name == "world.json" else doc.get("id") or doc.get("title"))
     if not ID.match(world_id):
         raise DatabaseError("id %r: lowercase letters, digits and hyphens, 3 to 80 characters" % world_id)
-    if status not in (FINISHED, IN_PROGRESS):
-        raise DatabaseError("status %r: finished or in progress" % status)
+    singles = single_index(db)
+    resolve = resolver or world_mod.default_resolver
+    paths = []
+    for p in doc.get("placements") or []:
+        if p.get("kind") == "world":
+            raise DatabaseError("placement %s is a world: a world in a world is not an entry" % p.get("id"))
+        paths.append(Path(resolve(p["construct"], str(folder))).resolve())
+    if paths and all(_sha(x) in singles for x in paths):
+        raise DatabaseError("%s only places constructs already in the database: an arrangement of them, not a world "
+                            "made as a world" % src)
     dest = db / WORLDS / world_id
     if dest.exists():
         if not force:
             raise DatabaseError("%s is already there (--force replaces it)" % dest)
         shutil.rmtree(dest)
     (dest / MEMBERS).mkdir(parents=True)
-    member_status, member_models = member_status or {}, member_models or {}
-    member_titles, member_notes = member_titles or {}, member_notes or {}
-    singles = single_index(db)
-    resolve = resolver or world_mod.default_resolver
+    member_models, member_titles, member_notes = member_models or {}, member_titles or {}, member_notes or {}
     todo, rows, by_path = [], {}, {}
     try:
-        for p in doc.get("placements") or []:
-            if p.get("kind") == "world":
-                raise DatabaseError("placement %s is a world: a world in a world is not an entry yet" % p.get("id"))
-            path = Path(resolve(p["construct"], str(folder))).resolve()
+        for p, path in zip(doc.get("placements") or [], paths):
             if path not in by_path:
                 sha = _sha(path)
                 if sha in singles:
                     mid, ref = singles[sha], "../../%s" % singles[sha]
-                    mdoc = json.loads(path.read_text(encoding="utf-8"))
-                    mstat = FINISHED
                 else:
                     name = p["construct"]
                     mid = slug(Path(name).parent.name if name.endswith(".json") else name)
                     mid = (members or {}).get(mid, mid)
                     while any(r["id"] == mid for r in rows.values()):
                         mid += "-2"
-                    mstat = member_status.get(mid, status)
                     _, mentry, mtodo = add(path.parent if path.name == "scene.json" else path, dest / MEMBERS, mid,
                                            author, licence, training, member_models.get(mid, model), None, None, None,
                                            None, False, None, None, None, member_titles.get(mid), None, None, added,
-                                           False, mstat, world_id, render_still)
+                                           False, world_id, render_still)
                     todo += ["%s: %s" % (mid, t) for t in mtodo if not t.startswith(("fill in author", "made_with.model"))]
-                    ref, mdoc = "%s/%s" % (MEMBERS, mid), json.loads(path.read_text(encoding="utf-8"))
+                    ref = "%s/%s" % (MEMBERS, mid)
+                mdoc = json.loads(path.read_text(encoding="utf-8"))
                 by_path[path] = mid
                 rows[mid] = {"id": mid, "title": (member_titles.get(mid) or mdoc.get("title") or mid)[:200],
-                             "entry": ref, "status": mstat, "placements": 0}
+                             "entry": ref, "placements": 0}
                 if member_notes.get(mid):
                     rows[mid]["note"] = member_notes[mid][:400]
             mid = by_path[path]
             rows[mid]["placements"] += 1
             p["construct"] = "%s/scene.json" % rows[mid]["entry"]
-        for mid, mpath, mstat, mnote in extra_members:
-            if mid in rows:
-                continue
-            row = {"id": mid, "title": (member_titles.get(mid) or mid)[:200], "entry": None, "status": mstat,
-                   "placements": 0}
-            if mpath:
-                _, mentry, mtodo = add(mpath, dest / MEMBERS, mid, author, licence, training,
-                                       member_models.get(mid, model), None, None, None, None, False, None, None, None,
-                                       member_titles.get(mid), None, None, added, False,
-                                       FINISHED if mstat == FINISHED else IN_PROGRESS, world_id, render_still)
-                todo += ["%s: %s" % (mid, t) for t in mtodo if not t.startswith(("fill in author", "made_with.model"))]
-                row.update(title=mentry["title"], entry="%s/%s" % (MEMBERS, mid))
-                if mstat == NOT_STARTED:
-                    row["status"] = IN_PROGRESS
-            if mnote:
-                row["note"] = mnote[:400]
-            rows[mid] = row
         (dest / "world.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         if (folder / "world.materials.json").is_file():
             shutil.copyfile(folder / "world.materials.json", dest / "world.materials.json")
@@ -494,12 +458,9 @@ def add_world(src, db=None, world_id=None, author=None, licence=LICENCE, trainin
         if isinstance(o.get("alt_m"), (int, float)):
             place = {"latitude": o["lat"], "longitude": o["lon"], "height": o["alt_m"], "source": "the world's own origin"}
     entry = _record(doc, doc.get("authoring") or {}, title, world_id, author, licence, training, model, tier, rounds,
-                    period, place, featured, gallery, None, notes, added, status, "construct-database-world")
+                    period, place, featured, gallery, None, notes, added, "construct-database-world")
     entry["photos"], entry["stills"] = photos, names
     entry["members"] = list(rows.values())
-    if status == FINISHED and any(r["status"] != FINISHED for r in rows.values()):
-        todo.append("a member is still in progress: the world is marked in progress")
-        entry["status"] = IN_PROGRESS
     write_entry(dest, entry)
     if not author:
         todo.insert(0, "fill in author: who made it, as they want to be credited")
@@ -609,15 +570,6 @@ def _local_paths(folder, skip_dirs=()):
     return p
 
 
-def _open_reasons(folder, entry):
-    """A finished entry gives every warning a reason: no `open, in progress` line stays in its defects.md."""
-    if (entry.get("status") or FINISHED) != FINISHED:
-        return []
-    still_open = [k for k, why in audit.read_reasons(Path(folder) / "defects.md").items() if why.startswith(OPEN)]
-    return ["defects.md: %d warning%s still marked %r (%s): a finished entry fixes each or gives its reason" % (
-        len(still_open), "" if len(still_open) == 1 else "s", OPEN, ", ".join(still_open[:4]))] if still_open else []
-
-
 def quick(folder, schema=None, world=None, inherited=None):
     """The checks that need no audit: the entry against the schema, its id, licence, files, sizes and photographs.
     `world`: the world a member belongs to; `inherited`: (licence, where) a member may take its LICENSE from.
@@ -651,7 +603,6 @@ def quick(folder, schema=None, world=None, inherited=None):
                 p.append("scene.materials.json: a finish map is an object with a materials list")
         except (ValueError, UnicodeDecodeError):
             p.append("scene.materials.json is not JSON")
-    p += _open_reasons(folder, entry)
     p += _local_paths(folder)
     return p, entry
 
@@ -690,25 +641,17 @@ def quick_world(folder, schemas=None, singles=None):
             p.append("%s: a member folder the entry does not list" % rel)
         mp, me = quick(d, eschema, world=entry.get("id"), inherited=(lic, folder))
         p += ["%s: %s" % (rel, x) for x in mp]
-        if me and by_entry.get(rel) and (me.get("status") or FINISHED) != by_entry[rel].get("status"):
-            p.append("%s: its status %r is not the world's %r for it" % (rel, me.get("status") or FINISHED,
-                                                                        by_entry[rel].get("status")))
-        if (d / "scene.json").is_file() and _sha(d / "scene.json") in singles:
-            p.append("%s: the same construct as the single entry %s: place that one (../../%s/scene.json), do not "
-                     "copy it" % (rel, singles[_sha(d / "scene.json")], singles[_sha(d / "scene.json")]))
         total += sum(f.stat().st_size for f in d.rglob("*") if f.is_file())
     for r in rows:
-        e = r.get("entry")
-        if e is None:
-            if r.get("status") == FINISHED:
-                p.append("members: %s is finished but has no scene" % r.get("id"))
-        elif e.startswith("../../"):
+        e = r.get("entry") or ""
+        if e.startswith("../../"):
             if not (folder / e / "scene.json").is_file():
                 p.append("members: %s places %s, which is not a single entry" % (r.get("id"), e[6:]))
         elif not (folder / e).is_dir():
             p.append("members: %s is not in the folder" % e)
-    if (entry.get("status") or FINISHED) == FINISHED and any(r.get("status") != FINISHED for r in rows):
-        p.append("status finished, but a member is not: a world is finished when every member is")
+    if rows and all((r.get("entry") or "").startswith("../../") for r in rows):
+        p.append("members: every one is a single entry: an arrangement of constructs already here, not a world made "
+                 "as a world")
     try:
         doc = json.loads((folder / "world.json").read_text(encoding="utf-8"))
         counts = {}
@@ -840,7 +783,34 @@ def check(ids=None, db=None, gate=True, out=None):
             out.flush()
         if problems:
             found[key] = problems
+    for key, problem in duplicates(db).items():
+        found.setdefault(key, []).extend(problem)
     return found
+
+
+def duplicates(db=None):
+    """One entry per construct: every scene.json in the database (single entries and worlds' members) by its bytes.
+    Returns {entry key: [problems]} for each copy after the first, in the order entries are listed."""
+    db = Path(db or DB)
+    where = []
+    for f in entries(db):
+        if (f / "scene.json").is_file():
+            where.append((f.name, f.name, f / "scene.json"))
+    for w in worlds(db):
+        for m in sorted((w / MEMBERS).iterdir()) if (w / MEMBERS).is_dir() else []:
+            if (m / "scene.json").is_file():
+                where.append(("%s/%s" % (WORLDS, w.name), "%s/%s/%s/%s" % (WORLDS, w.name, MEMBERS, m.name),
+                              m / "scene.json"))
+    first, out = {}, {}
+    for key, label, path in where:
+        sha = _sha(path)
+        if sha in first:
+            out.setdefault(key, []).append("%s: the same construct as %s (one entry per construct: %s)" % (
+                label, first[sha], "a world places a single entry as ../../<id>/scene.json, never a copy"
+                if label.startswith(WORLDS + "/") and "/" not in first[sha] else "keep one of them"))
+        else:
+            first[sha] = label
+    return out
 
 
 # --- signoff ------------------------------------------------------------------------------------------------------------
@@ -876,8 +846,6 @@ def main(argv=None):
     a.add_argument("--author", help="who made it, as they want to be credited")
     a.add_argument("--licence", default=LICENCE, help="default: CC BY 4.0 (any other needs a LICENSE beside the scene)")
     a.add_argument("--not-for-training", action="store_true", help="training: false (implied by any licence but CC BY 4.0)")
-    a.add_argument("--status", choices=(FINISHED, IN_PROGRESS), default=FINISHED,
-                   help="in progress: its open solid-view warnings are recorded in defects.md as open")
     a.add_argument("--model", help="the AI model or models that wrote the scene")
     a.add_argument("--tier", help="default: the scene's authoring tier")
     a.add_argument("--rounds", type=int, help="default: the rounds the scene's authoring block records")
@@ -938,7 +906,7 @@ def main(argv=None):
                                     False if args.not_for_training else None, args.model, args.tier, args.rounds,
                                     period, place, args.featured, args.gallery, args.still[:2] or None, args.refs,
                                     args.title, args.construct_version, args.notes, force=args.force,
-                                    status=args.status, render_still=args.render_still)
+                                    render_still=args.render_still)
         except (DatabaseError, OSError, ValueError, world_mod.WorldError) as exc:
             sys.stderr.write("add: %s\n" % exc)
             return 1

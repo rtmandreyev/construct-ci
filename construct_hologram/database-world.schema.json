@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "construct/database/world.schema.json",
  "title": "A world in the construct database (database/worlds/<id>/entry.json)",
- "description": "The record beside a world: constructs placed together. Its members are listed here; a member is a construct entry of its own in members/<id>/, a single entry the world places (../<id>), or, in a world still being made, a member with no scene yet. docs/DATABASE.md says what each field means.",
+ "description": "The record beside a world made as a world: constructs built for it, placed together. Its members are listed here; a member is a construct entry of its own in members/<id>/, or a single entry the world places (../../<id>), never a copy. docs/DATABASE.md says what each field means.",
  "type": "object",
  "required": [
   "format",
@@ -12,7 +12,6 @@
   "author",
   "licence",
   "training",
-  "status",
   "made_with",
   "verdict",
   "scores",
@@ -293,13 +292,6 @@
    "type": "string",
    "maxLength": 2000
   },
-  "status": {
-   "enum": [
-    "finished",
-    "in progress"
-   ],
-   "description": "finished (the default): every solid-view warning fixed or given a reason; in progress: open warnings are recorded in defects.md as `open, in progress`"
-  },
   "members": {
    "type": "array",
    "minItems": 1,
@@ -310,7 +302,7 @@
      "id",
      "title",
      "entry",
-     "status"
+     "placements"
     ],
     "additionalProperties": false,
     "properties": {
@@ -324,25 +316,15 @@
       "maxLength": 200
      },
      "entry": {
-      "type": [
-       "string",
-       "null"
-      ],
+      "type": "string",
       "pattern": "^(members/[a-z0-9-]+|\\.\\./\\.\\./[a-z0-9-]+)$",
-      "description": "members/<id> (the world's own), ../../<id> (a single entry it places), or null (no scene yet)"
-     },
-     "status": {
-      "enum": [
-       "finished",
-       "in progress",
-       "not started"
-      ]
+      "description": "members/<id> (the world's own construct) or ../../<id> (a single entry it places)"
      },
      "placements": {
       "type": "integer",
-      "minimum": 0,
+      "minimum": 1,
       "maximum": 10000,
-      "description": "how many times the world places it (0: not placed yet)"
+      "description": "how many times the world places it"
      },
      "note": {
       "type": "string",

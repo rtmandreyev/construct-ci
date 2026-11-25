@@ -6,7 +6,6 @@
  "author": "the Construct project",
  "licence": "CC BY 4.0",
  "training": true,
- "status": "finished",
  "made_with": {
   "model": "GPT-6.1 Sol",
   "tier": "masterpiece",
@@ -48,147 +47,126 @@
    "id": "street",
    "title": "Rain Harbour Road: the wet street",
    "entry": "members/street",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "service-tower",
    "title": "Service Tower",
    "entry": "members/service-tower",
-   "status": "finished",
    "placements": 5
   },
   {
    "id": "balcony-hotel",
    "title": "Offset Balcony Hotel",
    "entry": "members/balcony-hotel",
-   "status": "finished",
    "placements": 5
   },
   {
    "id": "far-signal-tower",
    "title": "Far Signal Tower",
    "entry": "members/far-signal-tower",
-   "status": "finished",
    "placements": 2
   },
   {
    "id": "auric",
    "title": "AURIC, the hero car",
    "entry": "members/auric",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "sign-rain-harbour",
    "title": "RAIN HARBOUR / 雨港, the district fascia",
    "entry": "members/sign-rain-harbour",
-   "status": "finished",
    "placements": 2
   },
   {
    "id": "sign-noodles",
    "title": "NIGHT VOYAGE NOODLES / 夜航面馆",
    "entry": "members/sign-noodles",
-   "status": "finished",
    "placements": 2
   },
   {
    "id": "sign-harbour-hotel",
    "title": "HARBOUR HOTEL / 港湾旅馆",
    "entry": "members/sign-harbour-hotel",
-   "status": "finished",
    "placements": 3
   },
   {
    "id": "sign-blue-line-electronics",
    "title": "BLUE LINE ELECTRONICS / 蓝线电器",
    "entry": "members/sign-blue-line-electronics",
-   "status": "finished",
    "placements": 3
   },
   {
    "id": "sign-pharmacy",
    "title": "PEACE OF MIND PHARMACY / 安心药房",
    "entry": "members/sign-pharmacy",
-   "status": "finished",
    "placements": 3
   },
   {
    "id": "cable-span",
    "title": "Suspended cable span",
    "entry": "members/cable-span",
-   "status": "finished",
    "placements": 3
   },
   {
    "id": "bollard",
    "title": "Bollard",
    "entry": "members/bollard",
-   "status": "finished",
    "placements": 6
   },
   {
    "id": "street-lamp",
    "title": "Street lamp",
    "entry": "members/street-lamp",
-   "status": "finished",
    "placements": 2
   },
   {
    "id": "sign-night-market",
    "title": "NIGHT MARKET / 夜市",
    "entry": "members/sign-night-market",
-   "status": "finished",
    "placements": 3
   },
   {
    "id": "sign-convenience-store",
    "title": "Convenience store fascia",
    "entry": "members/sign-convenience-store",
-   "status": "finished",
    "placements": 2
   },
   {
    "id": "sign-road-08",
    "title": "RAIN HARBOUR ROAD 08 / 雨港路 08",
    "entry": "members/sign-road-08",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "street-bin",
    "title": "Street bin",
    "entry": "members/street-bin",
-   "status": "finished",
    "placements": 2
   },
   {
    "id": "water-vending",
    "title": "Water vending machine",
    "entry": "members/water-vending",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "tide-relay-tower",
    "title": "Tide Relay Tower",
    "entry": "members/tide-relay-tower",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "terrace-exchange",
    "title": "Terrace Exchange",
    "entry": "members/terrace-exchange",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "service-loft",
    "title": "Service Loft",
    "entry": "members/service-loft",
-   "status": "finished",
    "placements": 1
   }
  ]

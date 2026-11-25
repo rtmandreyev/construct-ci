@@ -6,7 +6,6 @@
  "author": "the Construct project",
  "licence": "CC BY-SA 4.0",
  "training": false,
- "status": "finished",
  "made_with": {
   "model": "GPT-6.1 Sol",
   "tier": "masterpiece",
@@ -50,91 +49,78 @@
    "id": "square",
    "title": "Stortorget: the square, its setts and kerbs",
    "entry": "members/square",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "schantzska-huset-no-20",
    "title": "Schantzska huset, Stortorget 20",
    "entry": "members/schantzska-huset-no-20",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "seyfridtzska-huset-no-18",
    "title": "Seyfridtzska huset, Stortorget 18",
    "entry": "members/seyfridtzska-huset-no-18",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "russet-mansard-house",
    "title": "The russet mansard house (behind, left)",
    "entry": "members/russet-mansard-house",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "long-yellow-range",
    "title": "The long yellow range (left)",
    "entry": "members/long-yellow-range",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "borshuset",
    "title": "Börshuset, the Nobel Prize Museum",
    "entry": "members/borshuset",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "sage-gabled-house",
    "title": "The sage curved-gable house (No. 22 uncertain)",
    "entry": "members/sage-gabled-house",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "yellow-mansard-house",
    "title": "The yellow mansard house (address uncertain)",
    "entry": "members/yellow-mansard-house",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "narrow-ochre-house",
    "title": "The narrow ochre house (right)",
    "entry": "members/narrow-ochre-house",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "christmas-spruce",
    "title": "The Christmas spruce",
    "entry": "members/christmas-spruce",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "post-lamp",
    "title": "Gas-style post lamp",
    "entry": "members/post-lamp",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "granite-block",
    "title": "The granite block",
    "entry": "members/granite-block",
-   "status": "finished",
    "placements": 1
   },
   {
    "id": "market-stall",
    "title": "Stortorgets Julbod, a Christmas market stall",
    "entry": "members/market-stall",
-   "status": "finished",
    "placements": 41
   }
  ]

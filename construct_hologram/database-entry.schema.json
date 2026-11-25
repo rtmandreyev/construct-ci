@@ -301,13 +301,6 @@
    "type": "string",
    "maxLength": 2000
   },
-  "status": {
-   "enum": [
-    "finished",
-    "in progress"
-   ],
-   "description": "finished (the default): every solid-view warning fixed or given a reason; in progress: open warnings are recorded in defects.md as `open, in progress`"
-  },
   "world": {
    "type": "string",
    "pattern": "^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$",
