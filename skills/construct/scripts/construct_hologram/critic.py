@@ -284,7 +284,7 @@ def face_notes(scene, base_dir):
     authoring.approach.faces, or for a world from each construct it places."""
     from . import audit as audit_mod, world as world_mod
     if scene.get("format") != "construct-world":
-        faces = audit_mod.inferred_faces(scene)
+        faces = audit_mod.inferred_faces(scene, base_dir)
         return [{"construct": scene.get("title") or scene.get("id") or "this construct", "faces": faces}] if faces else []
     out, seen = [], set()
     for r in scene.get("placements") or []:
@@ -293,10 +293,11 @@ def face_notes(scene, base_dir):
             continue
         seen.add(name)
         try:
-            child = world_mod.load(world_mod.default_resolver(name, base_dir))
+            where = world_mod.default_resolver(name, base_dir)
+            child = world_mod.load(where)
         except (OSError, ValueError, world_mod.WorldError):
             continue
-        faces = audit_mod.inferred_faces(child) if isinstance(child, dict) and child.get("subject") else []
+        faces = audit_mod.inferred_faces(child, Path(where).parent) if isinstance(child, dict) and child.get("subject") else []
         if faces:
             out.append({"construct": child.get("title") or name, "faces": faces})
     return out

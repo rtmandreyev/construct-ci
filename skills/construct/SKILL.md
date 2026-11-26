@@ -135,6 +135,8 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    when known; the user's attached pictures anchor the scene, they do not limit it. In a world,
    each construct lists its modelled faces in `authoring.approach.faces`, each with the photo
    that shows it or `"inferred"`; `check` lists the inferred ones, and a gap means search harder.
+   A face counts only when its photo is saved in `dossier/photos/` and its `credits.json` entry
+   lists the face in `"faces"`; never record a photo, file or face that was not found.
    **Draft early.** Research takes at most 40% of the time; by then a complete scene that
    passes `check` is saved in your folder. Improve that file in place, checking and saving
    after every round. At the run budget's wrap-up notice (80%), stop adding: make the saved

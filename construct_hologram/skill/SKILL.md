@@ -408,7 +408,10 @@ The historical layer records:
   an older or newer one serves for unchanged fabric, with a note saying so. Each construct in a world lists its
   modelled faces in `authoring.approach.faces` (front, rear, left, right, roof, court), each with the source that
   shows it or `"inferred"`: `check` lists every inferred face for the round to answer, and the critic is told which
-  faces are guesses. A gap means search harder; ask the user only for a main front where nothing turns up.
+  faces are guesses. A face counts as photographed only when its photograph is saved in `dossier/photos/` and its
+  `credits.json` entry lists that face in `"faces"`; never record a photograph, a file or a face that was not
+  found: an honest `"inferred"` is right where none exists. A gap means search harder; ask the user only for a
+  main front where nothing turns up.
 Write numbers, not hedges; a neutral tone for war damage and sacred sites. Details: `references/historical.md`.
 
 ## Rules that keep it honest and safe

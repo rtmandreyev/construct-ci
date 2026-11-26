@@ -164,6 +164,13 @@ class InferredFaces(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=TMP) as directory:
             d = Path(directory)
             (d / "house.json").write_text(json.dumps(doc), encoding="utf-8")
+            # a cited front whose photograph was never saved is a guess too
+            self.assertEqual(critic.face_notes(doc, d), [{"construct": "Storch house", "faces": ["front", "rear", "left"]}])
+            photos = d / "dossier" / "photos"
+            photos.mkdir(parents=True)
+            (photos / "front.jpg").write_bytes(b"\xff\xd8\xff\xe0" + bytes(64))
+            (photos / "credits.json").write_text(json.dumps([{"id": "photo-front", "file": "front.jpg", "faces": ["front"],
+                                                              "page": "https://example.org/front"}]), encoding="utf-8")
             with patch("construct_hologram.render.review", return_value=[]), \
                     patch("construct_hologram.render.stills", return_value=[]):
                 pk = critic.packet(d / "house.json", d / "packet", summary=False)

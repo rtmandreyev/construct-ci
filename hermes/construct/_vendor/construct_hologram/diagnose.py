@@ -22,6 +22,9 @@ AUDIT_HINTS = {
     "face-inferred": "Find a photograph of that face (street-level images, postcards, archive and heritage photographs, "
                      "another date where the fabric is unchanged), save it with its source URL, date and licence, add it "
                      "as a source and cite it in authoring.approach.faces; or give the reason in defects.md.",
+    "face-unshown": "Save the photograph in dossier/photos/ (an image file, its page and the faces it shows in "
+                    "credits.json) and cite it; or, when no photograph of that face exists, mark it \"inferred\". Never "
+                    "write a credits entry, a file or a face for a picture that was not found.",
     "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "
                       "modelled face, each the source that shows it or \"inferred\".",
     "see-through-by-name": "Rename the part for what it is (a frame, a mullion, a facade), or name it in the finish map: "
@@ -182,8 +185,8 @@ def parse_text(text):
     return obj, diags
 
 
-def diagnose(scene, prior=()):
-    """The report for a parsed draft."""
+def diagnose(scene, prior=(), base=None):
+    """The report for a parsed draft; `base`, the scene's folder, lets the face check see the saved photographs."""
     diags = list(prior)
     if isinstance(scene, dict) and scene.get("format") == scene_mod.FORMATS[1]:
         diags.append(_diag("warning", "legacy-format", "$.format", "%r is the format's old id" % scene_mod.FORMATS[1],
@@ -206,7 +209,7 @@ def diagnose(scene, prior=()):
             diags.append(_diag("error", "budget", "$.parts", str(exc), BUDGET_HINT))
     report = None
     if geometry is not None:
-        report = audit_mod.audit(scene, geometry)
+        report = audit_mod.audit(scene, geometry, base=base)
         index = {p.get("id"): i for i, p in enumerate(scene.get("parts", []))}
         for sev, rows in (("error", report["errors"]), ("warning", report["warnings"])):
             for r in rows:
@@ -231,7 +234,7 @@ def diagnose(scene, prior=()):
     return out
 
 
-def diagnose_text(text):
+def diagnose_text(text, base=None):
     scene, diags = parse_text(text)
     if params_mod.is_params(scene):
         return diagnose_params(scene, diags)
@@ -252,7 +255,7 @@ def diagnose_text(text):
                "diagnostics": diags, "stats": None}
         out["repair_text"] = repair_text(out)
         return out
-    return diagnose(scene, diags)
+    return diagnose(scene, diags, base=base)
 
 
 # warnings a viewer would see at once: the repair loop goes on until they are gone

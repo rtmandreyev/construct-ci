@@ -937,6 +937,43 @@ class Approach(unittest.TestCase):
         self.assertIn("approach.faces", errs(dict(s, authoring=dict(s["authoring"], approach=bad))))
         bad = dict(s["authoring"]["approach"], faces={"front": ["inferred", "photo-front"]})
         self.assertIn("approach.faces.front", errs(dict(s, authoring=dict(s["authoring"], approach=bad))))
+        # with the scene's folder a cited face needs a photograph that exists: saved, an image, its page recorded,
+        # and naming that face (Hōryū-ji, 25 Nov: every face of every building cited one or two unsaved photos)
+        s["sources"].append({"id": "photo-court", "kind": "reference_image", "title": "The court", "rights": "reference_only",
+                             "ref": "https://example.org/court"})
+        s["authoring"]["approach"]["faces"] = {"front": "photo-front", "rear": "photo-front", "court": "photo-court",
+                                               "left": "inferred"}
+        unshown = lambda s, base: [w["message"].split(":")[0] for w in audit_mod.audit(
+            s, scene.compile_scene(s), base=base)["warnings"] if w["code"] == "face-unshown"]
+        self.assertEqual(unshown(s, None), [])   # the scene alone cannot say what was saved
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t)
+            self.assertEqual(unshown(s, base), ["face front", "face rear", "face court"])
+            photos = base / "dossier" / "photos"
+            photos.mkdir(parents=True)
+            (photos / "front.jpg").write_bytes(b"\xff\xd8\xff\xe0" + bytes(64))
+            (photos / "court.png").write_bytes(b"not an image at all")
+            (photos / "credits.json").write_text(json.dumps([
+                {"id": "photo-front", "file": "front.jpg", "page": "https://example.org/front", "faces": ["front"]},
+                {"file": "court.png", "page": "https://example.org/court", "faces": ["court"]},
+                {"id": "photo-front", "file": "missing.jpg", "page": "https://example.org/x", "faces": ["rear"]}]))
+            # the front photo names only the front; the court photo is no image; the rear one was never saved
+            self.assertEqual(unshown(s, base), ["face rear", "face court"])
+            self.assertEqual(audit_mod.inferred_faces(s, base), ["rear", "left", "court"])
+            (photos / "court.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(64))
+            self.assertEqual(unshown(s, base), ["face rear"])   # matched by its page, as the source's ref
+            # a member one or two folders under the world finds the world's dossier
+            member = base / "members" / "house"
+            member.mkdir(parents=True)
+            self.assertEqual(unshown(s, member), ["face rear"])
+            # check (the command) sees the folder; the hint says never to invent a photograph
+            (base / "scene.json").write_text(json.dumps(s))
+            rep = __import__("construct_hologram.diagnose", fromlist=["x"]).diagnose_text(
+                (base / "scene.json").read_text(), base=base)
+            hit = [d for d in rep["diagnostics"] if d["code"] == "face-unshown"]
+            self.assertEqual(len(hit), 1)
+            self.assertIn("Never", hit[0]["hint"])
+            self.assertIn("face-unshown", audit_mod.FACE_CODES)
         # an invented place, a generic or a construct outside a world is not asked
         s["subject"]["category"] = "fictional"
         self.assertEqual(codes(s), [])

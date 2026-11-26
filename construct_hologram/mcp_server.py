@@ -68,7 +68,9 @@ INSTRUCTIONS = (
     "is published, and a construct never contains a photograph's pixels. Pictures the user attached anchor the date "
     "and the views; research adds the rest unless the request says to use only those. Each construct in a world lists "
     "its modelled faces in authoring.approach.faces, each with the source that shows it or \"inferred\"; check lists "
-    "every inferred face, and a gap means search harder."
+    "every inferred face, and a gap means search harder. A face counts as photographed only when its photograph is "
+    "saved and its credits.json entry lists the face in \"faces\"; never record a photograph, a file or a face that "
+    "was not found: \"inferred\" is the honest answer where none exists."
     "\n\n" + prompts.HISTORICAL)
 
 TOOLS = [

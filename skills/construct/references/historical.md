@@ -670,7 +670,10 @@ serves for unchanged fabric, with a note. Each construct lists its modelled face
 (`front`, `rear`, `left`, `right`, `roof`, `court`), each the source that shows it or `"inferred"`. `check` warns
 `face-inferred` for each guessed face (an `answer` item in `check --summary`, answered by a photograph or a reason
 in defects.md) and `faces-unlisted` when none are listed; the critic's packet names the inferred faces, so a
-guessed front is never judged as researched. A gap means search harder; the user is asked only for a main front
+guessed front is never judged as researched. A cited face counts only when its photograph is saved in
+`dossier/photos/` and its `credits.json` entry lists the face in `"faces"` (`face-unshown` otherwise); a
+photograph, file or face that was not found is never recorded, and `"inferred"` is the honest answer where none
+exists. A gap means search harder; the user is asked only for a main front
 where nothing turns up. Licences are enforced only on what is published: the database, a public pack, the
 repository's examples (only a picture anyone may share ships as a file; any other stays a cited link).
 

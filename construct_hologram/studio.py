@@ -167,7 +167,7 @@ def build(scene_path, out_dir, asset_root=None, v1=False, force=True, frame="y-u
     if palette or identity:  # the person's choice, never the model's
         geometry["presentation"]["style_hint"].update(
             {k: v for k, v in (("palette", palette), ("identity", identity)) if v}, note="chosen by the person (host option)")
-    report = audit_mod.audit(scene, geometry)
+    report = audit_mod.audit(scene, geometry, base=Path(scene_path).resolve().parent)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     root = asset_root or str(Path(scene_path).resolve().parent)
@@ -1359,7 +1359,7 @@ def run(args):
             if other:
                 sys.stderr.write("check: %s is not a scene, it is %s\n" % (args.scene, other))
                 return 1
-            report = diagnose_mod.diagnose_text(text)
+            report = diagnose_mod.diagnose_text(text, base=None if args.scene == "-" else Path(args.scene).resolve().parent)
             if getattr(args, "fit", False) and report.get("stats") is not None:
                 from . import fit as fit_mod
                 fitted = fit_mod.check(diagnose_mod.parse_text(text)[0] if not params_mod.is_params(
@@ -1377,7 +1377,8 @@ def run(args):
                 scene, _ = diagnose_mod.parse_text(text)
                 if params_mod.is_params(scene):
                     scene = params_mod.expand(scene)
-                sys.stdout.write(audit_mod.format_report(audit_mod.audit(scene, scene_mod.compile_scene(scene))) + "\n")
+                sys.stdout.write(audit_mod.format_report(audit_mod.audit(
+                    scene, scene_mod.compile_scene(scene), base=Path(args.scene).resolve().parent)) + "\n")
                 if not report["ok"]:
                     sys.stdout.write("\nhow to fix:\n" + report["repair_text"] + "\n")
                 if report.get("fit") is not None:

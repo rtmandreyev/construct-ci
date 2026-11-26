@@ -84,7 +84,7 @@ def _box_neighbours(boxes, tol):
     return near
 
 
-def audit(scene, geometry):
+def audit(scene, geometry, base=None):
     errors, warnings, info = [], [], {}
 
     def add(target, code, part, message, measured=None, fix=None):
@@ -314,7 +314,7 @@ def audit(scene, geometry):
             "every part is inferred or by analogy, but the scene holds measured evidence (%s): put it on the parts it sizes or shapes "
             "(a size from a measured dimension is verified, an outline fitted to a measured drawing traced, split as "
             "{\"size\": .., \"shape\": ..} where they differ)" % ", ".join((measured + drawn)[:5]))
-    for code, face, message in face_gaps(scene):   # the coverage gate: a guessed front is never taken for a researched one
+    for code, face, message in face_gaps(scene, base):   # the coverage gate: a guessed front is never taken for a researched one
         add(warnings, code, None, message)
     if approach == "measured" and not history.is_historical(scene):   # a measured world grades each building
         m = history.measure_scene(scene, geometry)
@@ -745,9 +745,11 @@ def _near(samples, target, geo, grid, cell, gap2):
 
 
 # ---------------------------------------------------------------------------- the photographs' coverage (Prague)
-def face_gaps(scene):
+def face_gaps(scene, base=None):
     """A world member's faces no photograph shows: [(code, face, message)]. Each modelled face names the source that
-    shows it in `authoring.approach.faces`, or "inferred"; a member of a real place that lists none is asked to."""
+    shows it in `authoring.approach.faces`, or "inferred"; a member of a real place that lists none is asked to. With
+    the scene's folder (`base`), a face counts as photographed only when a photograph saved for it exists
+    (saved_photos) and names that face: a citation with nothing behind it is a guess too."""
     from . import tiers
     a = (scene.get("authoring") or {}).get("approach")
     if not isinstance(a, dict) or scene["subject"].get("category") == "fictional" or \
@@ -758,22 +760,92 @@ def face_gaps(scene):
         return [("faces-unlisted", None, "faces: the construct lists none of its modelled faces: record "
                  "authoring.approach.faces, each face it models (%s) with the source that shows it, or \"inferred\" where "
                  "no photograph does" % ", ".join(tiers.FACES))]
-    return [("face-inferred", f, "face %s: not photographed, inferred. Search harder (street-level images, postcards, "
-             "archive and heritage photographs, other dates) and cite the one that shows it; only for a main front where "
-             "nothing turns up ask the user, or give the reason in defects.md (`- face %s (face-inferred): ...`)" % (f, f))
-            for f in tiers.FACES if faces.get(f) in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED])]
+    out = [("face-inferred", f, "face %s: not photographed, inferred. Search harder (street-level images, postcards, "
+            "archive and heritage photographs, other dates) and cite the one that shows it; only for a main front where "
+            "nothing turns up ask the user, or give the reason in defects.md (`- face %s (face-inferred): ...`)" % (f, f))
+           for f in tiers.FACES if faces.get(f) in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED])]
+    for f in unshown_faces(scene, base):
+        cited = faces[f] if isinstance(faces[f], list) else [faces[f]]
+        out.append(("face-unshown", f, "face %s: it cites %s, but no photograph saved for this construct (an image file "
+                    "in dossier/photos/ with its page in credits.json) is that source and names the %s among the faces it "
+                    "shows. Save the photograph and list the face in its credits entry (\"faces\": [...]) only if the "
+                    "picture shows it; otherwise mark the face \"inferred\". Never record a photograph, a file or a "
+                    "viewpoint that does not exist" % (f, ", ".join(map(str, cited)), f)))
+    return out
 
 
-def inferred_faces(scene):
-    """The faces a construct says no photograph shows ("inferred"), in FACES order."""
+PHOTO_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"GIF8")
+
+
+def saved_photos(base):
+    """The photographs saved for a construct: credits.json entries in dossier/photos/ beside the scene, or one or two
+    folders up (a world's member), whose file is an image on disk and which name the page it came from. None without
+    a folder: the scene alone cannot say what was saved."""
+    if base is None:
+        return None
+    base, out = Path(base), []
+    for d in (base, base.parent, base.parent.parent):
+        f = d / "dossier" / "photos" / "credits.json"
+        try:
+            credits = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else []
+        except (OSError, ValueError):
+            continue
+        for c in credits if isinstance(credits, list) else []:
+            if not isinstance(c, dict) or not c.get("file") or not c.get("page"):
+                continue
+            name = str(c["file"])
+            path = (f.parent.parent / name) if name.startswith("photos/") else (f.parent / name)
+            try:
+                head = path.read_bytes()[:12] if path.resolve().is_relative_to(f.parent.parent.resolve()) else b""
+            except OSError:
+                continue
+            if head.startswith(PHOTO_MAGIC) or (head[:4] == b"RIFF" and head[8:12] == b"WEBP"):
+                out.append(c)
+    return out
+
+
+def _photo_shows(credit, sid, face, sources):
+    """A saved photograph is the source `sid` and names `face` among the faces it shows."""
+    src = next((x for x in sources if x.get("id") == sid), {})
+    same = sid in (credit.get("id"), credit.get("source")) or \
+        (src.get("ref") and src.get("ref") == credit.get("page")) or \
+        (src.get("file") and Path(str(src["file"])).name == Path(str(credit["file"])).name)
+    return bool(same) and face in [str(x).lower() for x in credit.get("faces") or []]
+
+
+def unshown_faces(scene, base):
+    """The faces that cite a photograph no saved photograph backs (saved_photos), in FACES order; [] without a folder."""
+    from . import tiers
+    photos = saved_photos(base)
+    a = (scene.get("authoring") or {}).get("approach")
+    faces = a.get("faces") if isinstance(a, dict) else None
+    if photos is None or not isinstance(faces, dict):
+        return []
+    sources = scene.get("sources") or []
+    out = []
+    for f in tiers.FACES:
+        v = faces.get(f)
+        if v is None or v in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED]):
+            continue
+        cited = [x for x in (v if isinstance(v, list) else [v]) if x != tiers.FACE_INFERRED]
+        if not any(_photo_shows(c, sid, f, sources) for sid in cited for c in photos):
+            out.append(f)
+    return out
+
+
+def inferred_faces(scene, base=None):
+    """The faces a construct says no photograph shows ("inferred"), and with its folder those whose cited photograph
+    was never saved or does not show them, in FACES order."""
     from . import tiers
     a = (scene.get("authoring") or {}).get("approach")
     faces = a.get("faces") if isinstance(a, dict) else None
-    return [f for f in tiers.FACES if isinstance(faces, dict) and faces.get(f) in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED])]
+    said = [f for f in tiers.FACES if isinstance(faces, dict) and faces.get(f) in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED])]
+    unshown = unshown_faces(scene, base)
+    return [f for f in tiers.FACES if f in said or f in unshown]
 
 
 # the warnings `check --summary` lists in full for a round to answer: the solid view's, and the photographs' coverage
-FACE_CODES = ("face-inferred", "faces-unlisted")
+FACE_CODES = ("face-inferred", "face-unshown", "faces-unlisted")
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)
