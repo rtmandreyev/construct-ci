@@ -10,7 +10,8 @@ You write data, never code.
    Appearance words in a request ("glowing", "mossy", "red") become facts or roles, not
    colours: a fact `{"key": "lantern", "value": "glowing", ...}`, a light as role `data`.
 3. Every fact has a certainty:
-   - "verified": a cited source says so (give its "source" id);
+   - "verified": a cited source says so (give its "source" id and its "quote": the exact sentence or table
+     row of the saved page that states it; never a quote the page does not hold);
    - "user_supplied": the user said or gave it;
    - "inferred": your reasoned estimate (add a short "note" with the reason);
    - "decorative": chosen only for the picture.

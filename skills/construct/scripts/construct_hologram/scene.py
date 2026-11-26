@@ -832,7 +832,7 @@ def _validate_into(c, scene):
             c.text(f["unit"], w + ".unit", 24)
         if "note" in f:
             c.text(f["note"], w + ".note", 600)
-        for k, n in (("label", 120), ("about", 80)):
+        for k, n in (("label", 120), ("about", 80), ("quote", 2000), ("as_written", 120)):
             if k in f:
                 c.text(f[k], "%s.%s" % (w, k), n)
         if "tolerance" in f:   # the error band of a measured value, in its unit: half the spread, or the stated precision
@@ -1070,7 +1070,10 @@ FACT_KEYS = {"key", "value", "unit", "certainty", "source", "note", "requirement
              "readings",
              # the research step's plain words for the evidence board: what is measured ("Stylobate length"), the
              # same for every publication of it, and what it is about (a part or group: "platform")
-             "label", "about"}
+             "label", "about",
+             # the exact sentence or table row of its source that gives it (a verified fact's evidence, checked
+             # against the snapshot construct fetch saved), and the figure as that text writes it ("25.5 in")
+             "quote", "as_written"}
 
 
 def _dossier_fact_check(c, f, w):

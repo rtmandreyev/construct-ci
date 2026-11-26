@@ -44,10 +44,14 @@ to every position, axis, pivot, quad, anchor and box, for apps with a Z-up world
 
 `provenance.sources[]`: `{id, kind, title, rights, ref?}`; kinds `user_request | user_supplied |
 document | drawing | measurement | observation | dataset | reference_image | generated`; rights `synthetic | user_private |
-permitted | public_domain | reference_only`. `ref` is citation text, never fetched.
+permitted | public_domain | reference_only`. `ref` is citation text; the compiler never fetches it (`construct
+fetch`, a separate command, saves a snapshot of the page it names for the check below).
 
 `provenance.facts[]`: `{key, value, unit?, certainty, source?, note?}` with certainty
-**`verified | user_supplied | inferred | decorative`**. `verified` must cite a source id.
+**`verified | user_supplied | inferred | decorative`**. `verified` must cite a source id. A fact may carry
+`quote` (a minor addition: the exact sentence or table row of its source that states it) and `as_written` (the
+figure as that text writes it); `check` warns, never errs, when a verified fact has no quote, when the quote is not
+in the source's saved snapshot, or when the value is not in the quote.
 **An unknown fact is absent**: `value` is a string, number or boolean, never null; the compiler
 refuses null, and an author deletes the fact instead of guessing. (An app's "unknown" facts simply do not reach the construct.) `subject.accuracy` is `generic |
 approximate | documented | original | recorded` (`original`, a minor addition: a new design, which a host captions

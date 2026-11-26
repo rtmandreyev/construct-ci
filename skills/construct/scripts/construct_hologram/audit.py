@@ -318,6 +318,12 @@ def audit(scene, geometry, base=None):
         add(warnings, code, None, message)
     for code, name, message in evidence.credit_problems(base):   # evidence is acquired by tools, never typed
         add(warnings, code, None, message)
+    sources_by_id = {s["id"]: s for s in scene.get("sources", [])}
+    recorded = scene["subject"].get("accuracy") == "recorded"   # a run drawn from its data: the data is locked
+    for i, f in enumerate(scene.get("facts", [])):   # a verified fact quotes the saved text it comes from
+        for code, message in evidence.quote_findings(f, sources_by_id.get(f.get("source")), base, recorded):
+            add(warnings, code, None, message)
+            warnings[-1]["path"] = "$.facts[%d]" % i
     if approach == "measured" and not history.is_historical(scene):   # a measured world grades each building
         m = history.measure_scene(scene, geometry)
         if m:
@@ -850,8 +856,9 @@ def inferred_faces(scene, base=None):
 FACE_CODES = ("face-inferred", "face-unshown", "faces-unlisted")
 # a reason in defects.md never answers these: a citation with no saved photograph behind it is fixed by saving the
 # photograph or by marking the face "inferred" (whose face-inferred warning a reason may then answer); an entry the
-# fetch tool did not write, or a saved file changed since, by fetching it with construct fetch
-NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered")
+# fetch tool did not write, or a saved file changed since, by fetching it with construct fetch; a verified fact
+# without its quote, by fetching the page and quoting it, or by grading the fact inferred
+NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evidence.QUOTE_CODES
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)

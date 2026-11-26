@@ -133,7 +133,8 @@ show what each step makes, and wait for the user between steps.
    `construct_check` is saved. Improve that file in place and check it after every change; a valid scene is
    always on disk. At 80% (or the run budget's wrap-up notice) stop adding: make it valid, build it, deliver.
 1. **Facts first.** Write what is known and where it came from: the user's words, measurements they gave,
-   documents, your sources. Each fact gets a certainty: `verified` (cites a source), `user_supplied`, `inferred`
+   documents, your sources. Each fact gets a certainty: `verified` (cites a source and quotes it: `"quote"`, the
+   sentence or table row of the page saved with `fetch`; never a quote the page does not hold), `user_supplied`, `inferred`
    (your estimate, with a short note) or `decorative`. Without a cited source nothing is `verified`. Leave
    unknown facts out entirely: never `null`, "unknown" or a guess. A generic reconstruction says so
    (`subject.accuracy: "generic"`). For a named subject, list the **identity features** that make it itself in
@@ -535,8 +536,9 @@ instead of searching again, write each file as soon as it has content, and conti
   rights public_domain, permitted (an open licence) or reference_only (copyrighted: cite its numbers, never copy).
   Give each source its `date`: which state of the thing it describes is what the split rests on.
 - `dossier/facts.json`: `{key, value, unit, tolerance, certainty, source, note}`, plain keys (`arch-span`). **A
-  number you read in a cited source is `"certainty": "verified"`** (the import re-grades it by the source's kind:
-  you never pick the final grade yourself); `inferred` only for what you worked out (say how in the note). Where
+  number you read in a cited source is `"certainty": "verified"`**, with its `quote` (the sentence or table row
+  of the page saved with `fetch`) (the import re-grades it by the source's kind: you never pick the final grade
+  yourself); `inferred` only for what you worked out (say how in the note). Where
   sources disagree, one fact per source under the same key: the import appends each source's id
   (`stylobate-length-table`, `stylobate-length-survey`), so the scene's keys stay unique.
 - **Conflicting figures never stop the work.** Sources that disagree (a tower given as 69.5, 59 and 56.6 m, none

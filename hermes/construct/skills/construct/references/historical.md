@@ -45,7 +45,8 @@ presentation of the same checked reconstruction, not an exemption from this proc
    Research every photograph, drawing and postcard of the subject you can find, without asking and without a
    licence filter, saved with `construct fetch <url> --into <project>`, which puts each in `dossier/photos/` and
    writes its `credits.json` entry (the source URL, when, its hash); add the date and licence when the page states
-   them, never an entry of your own. Prefer the one dated nearest THEN. Licences are enforced only where something is published. Inspect every build source's citations for the held-out publication, including
+   them, never an entry of your own. Prefer the one dated nearest THEN. Save every page a figure is read from the
+   same way (a text snapshot in `dossier/pages/`) and quote the sentence or table row that prints it. Licences are enforced only where something is published. Inspect every build source's citations for the held-out publication, including
    tables, notes, quoted figures and a common earlier plan. Audit contamination per key, not just per publication.
 3. **Pre-register and seal the extraction.** Choose the held-out source by identity before the builder sees its
    values. Save `ground-truth/preregistration.md`: source pair and lineage, check keys, endpoints, measurement
@@ -380,7 +381,12 @@ dossier is never passed through; `construct dossier import` re-grades every fact
   default. Older dossiers retain source-kind/note inference, but every note-driven change is listed in
   `import-report.json`'s `note_driven_grades` and printed as a warning: set an explicit grade to resolve it.
   Imported facts keep `dossier_certainty` and `dossier_tolerance`, plus `grade`, `grade_reason`, `quantity`, `band`
-  and `band_basis`.
+  and `band_basis`, and `quote` and `as_written` as the dossier wrote them.
+- **A figure read in a source quotes it.** A dossier fact the dossier calls verified (read in the publication)
+  carries `quote`, the exact sentence or table row that prints it, from the page or text saved with `construct
+  fetch` in `dossier/pages/` (the source's `ref` or `url` its address); `import-report.json`'s `quotes` lists
+  every one with no quote, a quote not in the saved text, or a value not in its quote, and the scene's `check`
+  warns the same for its verified facts ([Quoted facts](PROVENANCE.md#facts-not-only-parts)).
 - **Bands** use the build-source spread (half the range), never narrower than the stated `reading_tolerance`
   (or `tolerance`) and any survey precision in the note. Tolerances use the fact's unit; `band_m` uses metres.
   Assumed grade bands (0.5%, 1%, 3% or 5%, more for rounded readings) are only a fallback when precision is absent.

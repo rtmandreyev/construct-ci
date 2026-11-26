@@ -83,7 +83,8 @@ if no browser is available, say so and deliver the HTML without captures.
    scissor doors), in `authoring.identity`, each later listed with the parts that build it.
    Write down what is actually known and where it came from: the user's
    words, supplied measurements, documents they gave you, the sources you read. Every fact gets a certainty:
-   `verified` (cites a source), `user_supplied`, `inferred` (your reasoning: typical sizes,
+   `verified` (cites a source and quotes it: `"quote"`, the sentence or table row of the page you
+   saved with `python3 TOOLS fetch <url> --into <project>`), `user_supplied`, `inferred` (your reasoning: typical sizes,
    proportions) or `decorative` (chosen for presentation). Do not invent precision; a
    generic reconstruction says so (`subject.accuracy: "generic"`), and a new design, with
    nothing real to reconstruct, is `"original"`. What the user asked for, or a document says
@@ -93,7 +94,8 @@ if no browser is available, say so and deliver the HTML without captures.
    drawing; from a perspective photo `inferred`) or invented (`inferred` with a note, or
    `decorative`). A part whose size and shape are known differently says each:
    `{"size": "verified", "shape": "traced"}`, its verified dimension facts in `basis`. Without a
-   cited source nothing is `verified`. See [provenance](references/provenance.md).
+   cited source nothing is `verified`, and a verified fact without its quote is warned
+   (`fact-unquoted`): never write a quote the page does not hold. See [provenance](references/provenance.md).
 2. **Recognition before geometry.** Name the silhouette, the primary masses and the **two
    or three identity features** that make the thing itself (a lighthouse: tapering banded
    tower, gallery, glazed lantern; a record player: platter with record, S-shaped tonearm).

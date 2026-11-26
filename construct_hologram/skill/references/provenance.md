@@ -6,7 +6,7 @@ The construct's look tells the truth about what is known; the scene records why.
 
 | certainty | means | needs | looks |
 |---|---|---|---|
-| `verified` | checked against a cited source | a `source` id, or a verified basis fact | crisp light |
+| `verified` | checked against a cited source | a `source` id, or a verified basis fact; a fact also its `quote` | crisp light |
 | `user_supplied` | the user said or gave it | ideally a `user_request`/`user_supplied` source | crisp |
 | `traced` | fitted to an orthographic drawing, plan or elevation that a verified size scales | that reference as `source` (`drawing` or `reference_image`) | as inferred; blue in the provenance view |
 | `inferred` | your reasoning: typical sizes, proportions, designed from a description | a `note` saying why helps | a step back |
@@ -14,6 +14,16 @@ The construct's look tells the truth about what is known; the scene records why.
 
 - Facts carry certainty; parts carry certainty and cite the facts they rest on (`basis`).
   A part never claims more than its basis (the audit flags overclaims).
+- **A verified fact quotes its source.** Save the page with `python3 TOOLS fetch <url> --into
+  <project>` (a text snapshot in `dossier/pages/`, the source's `ref` its URL; a document saved
+  in `dossier/` may be named by its path instead), then give the fact `"quote"`: the exact
+  sentence or table row that states it, and `"as_written"` when the figure is written otherwise
+  ("25.5 in" for 0.648 m). `check` warns `fact-unquoted` (no quote), `quote-missing` (not in
+  the saved text, compared ignoring case and spacing) and `number-not-in-quote` (the value, as
+  written or converted between in, ft, mm, cm and m within 0.5%, is not in it). A reason in
+  defects.md answers none of these: fetch and quote, or grade the fact `inferred`. Never write
+  a quote the page does not hold. Facts from the user, and figures computed from a dataset
+  (an elevation model, a recorded run), need none.
 - `subject.accuracy`: `generic` unless you are modelling *this particular* thing from
   evidence; `documented` only when its key parts are evidence-backed (audit-enforced).
 - `subject.synthetic: true` for examples and demonstrations only; a real request is
@@ -49,8 +59,9 @@ The construct's look tells the truth about what is known; the scene records why.
 ## Sources
 
 `{"id", "kind", "title", "rights", "ref"}`. Cite what you actually used: the request, a
-measurement the user gave, a document they supplied, a page you read. `ref` is citation
-text; the tools never fetch it. Rights: `synthetic`, `user_private`, `permitted`,
+measurement the user gave, a document they supplied, a page you read. `ref` is the
+citation (a page's URL); the compiler never fetches it, and `fetch` saves the page you read
+as the snapshot a fact's quote is checked against. Rights: `synthetic`, `user_private`, `permitted`,
 `public_domain`, `reference_only` (you may describe it, not reproduce it).
 
 ## Artwork

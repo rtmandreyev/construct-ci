@@ -31,6 +31,16 @@ AUDIT_HINTS = {
                         "attached: its path), which writes the entry itself; then add only what you saw (faces, shows, "
                         "viewpoint, and the author, date and licence the page states). Never write fetched_at or a "
                         "hash by hand.",
+    "fact-unquoted": "Fetch the page the fact comes from (construct fetch <url> --into <project>) and copy the sentence or "
+                     "table row that gives it, exactly as the snapshot in dossier/pages/ has it, into \"quote\" (with "
+                     "\"as_written\" when the figure is written otherwise, \"25.5 in\"); or grade the fact \"inferred\". "
+                     "Never write a quote that is not in the page.",
+    "quote-missing": "Fetch the source's page with construct fetch (the snapshot must be of the source's ref) and quote "
+                     "it exactly as the snapshot has it; or grade the fact \"inferred\". Never write a quote that is "
+                     "not in the page, and never edit a snapshot.",
+    "number-not-in-quote": "Quote the sentence or row that gives this figure (with \"as_written\" as the page writes "
+                           "it), or correct the value to what the page says; if no page gives it, grade the fact "
+                           "\"inferred\". Never change the quote to fit the value.",
     "credit-altered": "Fetch the original again with construct fetch (under a new --name if the changed file must stay); "
                       "a saved picture or snapshot is never edited, cropped or resized in place.",
     "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "
@@ -221,7 +231,7 @@ def diagnose(scene, prior=(), base=None):
         index = {p.get("id"): i for i, p in enumerate(scene.get("parts", []))}
         for sev, rows in (("error", report["errors"]), ("warning", report["warnings"])):
             for r in rows:
-                path = "$.parts[%d]" % index[r["part"]] if r.get("part") in index else "$"
+                path = r.get("path") or ("$.parts[%d]" % index[r["part"]] if r.get("part") in index else "$")
                 d = _diag(sev, r["code"], path, (("%s: " % r["part"]) if r.get("part") else "") + r["message"],
                           AUDIT_HINTS.get(r["code"]))
                 for k in ("measured", "fix"):   # what was measured, and the change that answers it (finding 51)

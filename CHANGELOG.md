@@ -77,6 +77,11 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   (`credits.json`, `pages/index.json`); the agent adds only what it saw. `check` warns `credit-unfetched` for an
   entry the tool did not write and `credit-altered` for a file changed since. Without a network it says the host
   must fetch, and how; the User-Agent is generic.
+- **Quoted facts.** A verified fact carries `quote` (the exact sentence or table row of its source) and, when the
+  page writes the figure otherwise, `as_written`; `check` warns `fact-unquoted`, `quote-missing` (not in the saved
+  snapshot of the source's page) and `number-not-in-quote` (the value, as written or converted between in, ft, mm,
+  cm and m within 0.5%, is not in the quote). No reason in defects.md answers them. `dossier import` keeps quotes
+  and lists the read figures no saved page backs (`import-report.json`, `quotes`).
 
 **The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
 dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its

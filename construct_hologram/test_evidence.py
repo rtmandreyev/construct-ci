@@ -202,5 +202,105 @@ class Credits(unittest.TestCase):
             self.assertIn("never write an entry yourself", out.getvalue())
 
 
+def guitar():
+    s = lamp()
+    s["sources"] = [{"id": "maker", "kind": "document", "title": "Maker's page", "rights": "reference_only",
+                     "ref": "https://maker.example/specs/guitar"},
+                    {"id": "request", "kind": "user_request", "title": "The request", "rights": "user_private"}]
+    s["facts"] = [{"key": "scale", "value": 0.648, "unit": "m", "certainty": "verified", "source": "maker",
+                   "quote": "Scale length 25.5 in"},
+                  {"key": "body-width", "value": 406, "unit": "mm", "certainty": "verified", "source": "maker",
+                   "quote": "The body is 40.6 cm wide at the lower bout."},
+                  {"key": "weight", "value": 3.6, "unit": "kg", "certainty": "verified", "source": "maker"},
+                  {"key": "frets", "value": 22, "certainty": "verified", "source": "request"},
+                  {"key": "height", "value": 0.5, "unit": "m", "certainty": "inferred"}]
+    return s
+
+
+class QuotedFacts(unittest.TestCase):
+    def test_a_verified_fact_carries_the_quote_its_saved_page_holds(self):
+        s = guitar()
+        # the scene alone: a quote's figure is checked; what was saved is not (as for the faces)
+        self.assertEqual(codes(s, None, "fact-unquoted"), [])
+        self.assertEqual(codes(s, None, "number-not-in-quote"), [])         # 25.5 in is 0.6477 m; 40.6 cm is 406 mm
+        self.assertEqual(codes(s, None, "quote-missing"), [])
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t)
+            self.assertEqual(codes(s, base, "fact-unquoted"), ["fact weight"])   # the user's word needs no quote
+            # no snapshot saved: the quote cannot be found
+            self.assertEqual(codes(s, base, "quote-missing"), ["fact scale", "fact body-width"])
+            fetch.fetch(["https://maker.example/specs/guitar"], t,
+                        opener=web({"https://maker.example/specs/guitar": (PAGE, "text/html")}))
+            self.assertEqual(codes(s, base, "quote-missing"), [])   # table cells and line breaks do not matter
+            s["facts"][0]["quote"] = "Scale length: 24.75 in (629 mm)"
+            self.assertEqual(codes(s, base, "quote-missing"), ["fact scale"])
+            self.assertEqual(codes(s, base, "number-not-in-quote"), ["fact scale"])
+            # as_written: the figure as the page writes it, which must be in the quote and agree with the value
+            s["facts"][0].update(quote="Scale length 25.5 in", as_written="25.5 in")
+            self.assertEqual(codes(s, base, "number-not-in-quote") + codes(s, base, "quote-missing"), [])
+            s["facts"][0]["as_written"] = "26 in"
+            self.assertEqual(codes(s, base, "number-not-in-quote"), ["fact scale"])
+            # a quote typed into the snapshot is no quote: the snapshot no longer matches its hash
+            snap = base / "dossier" / "pages" / "maker.example-specs-guitar.txt"
+            snap.write_text(snap.read_text() + "\nWeight 3.6 kg\n")
+            self.assertIn("maker.example-specs-guitar.txt", codes(s, base, "credit-altered"))
+            # the hint says fetch or downgrade, never write a quote the page does not hold; no reason answers it
+            rep = diagnose.diagnose_text(json.dumps(s), base=base)
+            hit = [d for d in rep["diagnostics"] if d["code"] == "fact-unquoted"]
+            self.assertEqual(hit[0]["path"], "$.facts[2]")
+            self.assertIn("inferred", hit[0]["hint"])
+            self.assertIn("never", hit[0]["hint"].lower())
+            for code in ("fact-unquoted", "quote-missing", "number-not-in-quote"):
+                self.assertIn(code, audit_mod.NO_REASON_CODES)
+        # a recorded run (its facts are its data, locked) is not asked
+        s["sources"][0]["kind"] = "dataset"   # figures computed from data a tool reads: no sentence states them
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(codes(s, Path(t), "fact-unquoted"), [])
+        s["sources"][0]["kind"] = "document"
+        s["subject"]["accuracy"] = "recorded"
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(codes(s, Path(t), "fact-unquoted"), [])
+
+    def test_figures_are_read_in_any_length_unit(self):
+        from . import evidence
+        self.assertTrue(evidence.figure_in(0.648, "m", "a 25.5\" scale"))
+        self.assertTrue(evidence.figure_in(648, "mm", "scale 64.8 cm"))
+        self.assertTrue(evidence.figure_in(1200, "m", "1,200 metres long"))
+        self.assertTrue(evidence.figure_in(40.6, "cm", "40,6 cm"))
+        self.assertFalse(evidence.figure_in(0.66, "m", "a 25.5 in scale"))
+        self.assertTrue(evidence.figure_in(3.6, "kg", "Weight | 3.6 kg"))
+
+    def test_a_document_saved_in_the_dossier_holds_quotes_too(self):
+        s = guitar()
+        s["sources"][0]["ref"] = "dossier/documents/spec.txt"
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t)
+            (base / "dossier" / "documents").mkdir(parents=True)
+            (base / "dossier" / "documents" / "spec.txt").write_text("Scale length 25.5 in. The body is 40.6 cm wide\nat the lower bout.")
+            self.assertEqual(codes(s, base, "quote-missing"), [])
+
+    def test_the_dossier_import_keeps_quotes_and_checks_them(self):
+        from . import dossier
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "dossier"
+            d.mkdir()
+            (d / "sources.json").write_text(json.dumps([{"id": "maker", "kind": "measurement", "title": "Survey",
+                                                          "url": "https://maker.example/specs/guitar"}]))
+            (d / "facts.json").write_text(json.dumps([
+                {"key": "body-width", "value": 0.406, "unit": "m", "certainty": "verified", "source": "maker",
+                 "quote": "The body is 40.6 cm wide at the lower bout."},
+                {"key": "scale", "value": 0.648, "unit": "m", "certainty": "verified", "source": "maker"}]))
+            res = dossier.import_dossier(d, no_holdout="a test")
+            self.assertEqual(res["facts"][0]["quote"], "The body is 40.6 cm wide at the lower bout.")
+            warn = " ".join(res["report"]["quotes"])
+            self.assertIn("fact-unquoted", warn)
+            self.assertIn("scale", warn)
+            self.assertIn("quote-missing", warn)   # nothing saved in dossier/pages yet
+            fetch.fetch(["https://maker.example/specs/guitar"], Path(t),
+                        opener=web({"https://maker.example/specs/guitar": (PAGE, "text/html")}))
+            warn = " ".join(dossier.import_dossier(d, no_holdout="a test")["report"]["quotes"])
+            self.assertNotIn("quote-missing", warn)
+
+
 if __name__ == "__main__":
     unittest.main()

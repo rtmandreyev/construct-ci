@@ -143,7 +143,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    after every round. At the run budget's wrap-up notice (80%), stop adding: make the saved
    scene valid, build it and deliver.
 2. **Facts.** Write down what the user said or gave you and what your sources say. Each fact
-   gets a certainty: `verified` (cites a source), `user_supplied`, `inferred` (your estimate
+   gets a certainty: `verified` (cites a source and quotes the saved page: `"quote"`), `user_supplied`, `inferred` (your estimate
    or a traced measurement, with a short note) or `decorative`. Without a cited source
    nothing is `verified`. Leave unknown facts out entirely — never `null`, "unknown" or a
    guess. A generic reconstruction is `subject.accuracy: "generic"`; a new design, with nothing

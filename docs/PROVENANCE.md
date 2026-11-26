@@ -21,7 +21,8 @@ Every part, and every fact a construct states, carries one of five marks.
 | **decorative** | Added for presentation, not a claim about the real thing. Drawn dotted. | An ornament added only for the look of the page. |
 
 **Verified never means that Construct measured anything.** It means the number comes from a source the scene
-names. Construct never fetches a source; the agent reads it, and the scene records which one.
+names. The agent saves the page with `construct fetch` (a text snapshot, with its URL, time and hash) and quotes
+the sentence that gives the number; `check` looks for the quote in that snapshot.
 
 ## Size and shape, answered apart
 
@@ -69,7 +70,19 @@ A construct also lists facts (a height, a date, a count, a material), each with 
 *verified* only when it names its source. Some sources state things that are true but are not measurements:
 "four storeys and two attic levels", "three window bays". A construct may mark such a fact verified and say in
 its note that it is a documented statement, not a measurement; [Stortorget](../examples/worlds/stortorget/#provenance-revisited)
-does this for 36 of its facts. A fact nobody knows is not written at all: Construct refuses an empty value, and the agent is told never to
+does this for 36 of its facts.
+
+**Quoted facts.** A verified fact carries `quote`, the exact sentence or table row of its source, and `as_written`
+when the page writes the figure otherwise ("25.5 in" for 0.648 m). The quote is looked for in the snapshot `construct
+fetch` saved of the source's page (or a document saved in the dossier and named by its path), ignoring case and
+spacing, and the value in the quote, as written or converted between inches, feet, millimetres, centimetres and
+metres within 0.5%. `check` warns `fact-unquoted`, `quote-missing` and `number-not-in-quote`; no reason in
+defects.md answers them: the page is fetched and quoted, or the fact is graded inferred. Facts from the user and
+figures computed from a dataset (an elevation model, a recorded run) are not asked for a quote. Like the faces,
+these are checked with the scene's project folder, where the snapshots are. A research dossier's facts keep their `quote` through `dossier
+import`, which lists every figure read in a source that no saved page backs.
+
+A fact nobody knows is not written at all: Construct refuses an empty value, and the agent is told never to
 write a placeholder or a plausible guess in its place.
 
 ## The caption under every construct

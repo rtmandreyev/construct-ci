@@ -7,6 +7,8 @@ and only with the scene's folder (`base`): the scene alone cannot say what was s
 
 import hashlib
 import json
+import re
+import unicodedata
 from pathlib import Path
 
 
@@ -79,4 +81,152 @@ def credit_problems(base):
                     out.append(("credit-altered", name,
                                 "%s: the file no longer matches the sha256 construct fetch recorded in %s: it was "
                                 "changed after it was fetched" % (name, where)))
+    return out
+
+
+# ---------------------------------------------------------------------------- quoted facts
+
+# the kinds of source a quote is never asked of: what the user said (the request is the record), and data a tool
+# reads (an elevation model, coastlines, a recorded run), whose values are computed from the file, not stated in a
+# sentence
+UNQUOTED_KINDS = ("user_request", "user_supplied", "dataset")
+QUOTE_CODES = ("fact-unquoted", "quote-missing", "number-not-in-quote")
+LENGTHS = {"mm": 0.001, "cm": 0.01, "m": 1.0, "km": 1000.0, "in": 0.0254, "ft": 0.3048}
+UNIT_WORDS = {"mm": "mm", "millimetre": "mm", "millimetres": "mm", "millimeter": "mm", "millimeters": "mm",
+              "cm": "cm", "centimetre": "cm", "centimetres": "cm", "centimeter": "cm", "centimeters": "cm",
+              "m": "m", "metre": "m", "metres": "m", "meter": "m", "meters": "m", "km": "km",
+              "in": "in", "inch": "in", "inches": "in", '"': "in", "″": "in", "ft": "ft", "foot": "ft",
+              "feet": "ft", "'": "ft", "′": "ft"}
+_NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*(millimet(?:re|er)s?|centimet(?:re|er)s?|"
+                  r"met(?:re|er)s?|inch(?:es)?|feet|foot|mm|cm|km|in|ft|m|\"|'|″|′)?(?![a-z])", re.I)
+TOLERANCE = 0.005   # a quoted figure agrees with the fact within 0.5% (a converted unit rounds)
+
+
+def norm(text):
+    """Text compared as a quote: Unicode-normalised, case-folded, typographic quotes and dashes made plain, table cell
+    separators dropped, whitespace collapsed."""
+    t = unicodedata.normalize("NFKC", str(text)).casefold()
+    t = t.translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"', 0x2013: "-", 0x2014: "-", 0x2212: "-",
+                     ord("|"): " "})
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def numbers(text):
+    """[(value, unit or None)] for every figure in a text: thousands separators read, a decimal comma read as a
+    point, units in words or symbols."""
+    out = []
+    for m in _NUM.finditer(unicodedata.normalize("NFKC", str(text))):
+        raw, unit = m.group(1), m.group(2)
+        if "," in raw and re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", raw):
+            raw = raw.replace(",", "")
+        else:
+            raw = raw.replace(",", ".")
+        try:
+            out.append((float(raw), UNIT_WORDS.get(unit.lower()) if unit else None))
+        except ValueError:
+            continue
+    return out
+
+
+def _agrees(a, b):
+    return abs(a - b) <= TOLERANCE * max(abs(a), abs(b), 1e-12)
+
+
+def figure_in(value, unit, text):
+    """Whether a numeric value appears in a text: the same figure (any unit, or none), or a length in another of
+    in/ft/mm/cm/m/km converted, within 0.5%."""
+    for n, u in numbers(text):
+        if _agrees(n, value):
+            return True
+        if unit in LENGTHS and u in LENGTHS and _agrees(n * LENGTHS[u] / LENGTHS[unit], value):
+            return True
+    return False
+
+
+def _url(u):
+    u = str(u or "").strip()
+    u = u.split("#", 1)[0]
+    return u[:-1] if u.endswith("/") else u
+
+
+def source_texts(source, base):
+    """The saved texts of a source: the snapshots `construct fetch` saved of its `ref` (or `url`), and a document
+    saved in the project that its ref names by path. [(file, text)]; [] when nothing is saved."""
+    if not isinstance(source, dict):
+        return []
+    refs = [source.get(k) for k in ("ref", "url") if source.get(k)]
+    want = {_url(r) for r in refs}
+    out = []
+    for d in dossiers(base):
+        listing = d / "pages" / "index.json"
+        for e in _entries(listing):
+            if _url(e.get("page")) in want:
+                path = _file_of(listing, e)
+                # only a snapshot as the tool saved it: one typed or changed since holds no quote
+                if path is not None and path.is_file() and e.get("snapshot_sha256") and _sha(path) == e["snapshot_sha256"]:
+                    out.append((str(e.get("file")), _text(path)))
+    roots = [Path(base)] + [d.parent for d in dossiers(base)] if base is not None else []
+    for r in refs:
+        if "://" in str(r):
+            continue
+        for root in roots:
+            p = root / str(r)
+            try:
+                inside = p.resolve().is_relative_to((root / "dossier").resolve())
+            except OSError:
+                inside = False
+            if inside and p.is_file():
+                out.append((str(r), _text(p)))
+                break
+    return out
+
+
+def _text(path):
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    if path.suffix == ".txt" and text.startswith("url: "):   # a snapshot: its header is not the page
+        text = text.split("\n\n", 1)[1] if "\n\n" in text else ""
+    return text
+
+
+def quote_findings(fact, source, base, recorded=False):
+    """(code, message) for a fact graded verified: no quote (`fact-unquoted`) and a quote not found in any saved
+    text of its source (`quote-missing`), both only with the scene's folder (`base`: the scene alone cannot say what
+    was saved, as for the faces); a numeric value not in its quote (`number-not-in-quote`). Facts from the user, from
+    a dataset and the facts of a recorded run are not asked."""
+    if not isinstance(fact, dict) or fact.get("certainty") != "verified" or recorded:
+        return []
+    kind = source.get("kind") if isinstance(source, dict) else None
+    if kind in UNQUOTED_KINDS:
+        return []
+    key = fact.get("key")
+    quote = fact.get("quote")
+    if not isinstance(quote, str) or not quote.strip():
+        if base is None:
+            return []
+        return [("fact-unquoted", "fact %s: verified, but it carries no \"quote\": the exact sentence or table row of "
+                 "its source that gives it" % key)]
+    out = []
+    if base is not None:
+        texts = source_texts(source, base)
+        if not texts:
+            out.append(("quote-missing", "fact %s: its source %s has no saved snapshot or document (construct fetch "
+                        "saves one in dossier/pages/), so its quote cannot be found" % (key, fact.get("source"))))
+        elif not any(norm(quote) in norm(t) for _, t in texts):
+            out.append(("quote-missing", "fact %s: its quote is not in the saved text of %s (%s)" % (
+                key, fact.get("source"), ", ".join(f for f, _ in texts[:3]))))
+    v = fact.get("value")
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        written = fact.get("as_written")
+        if isinstance(written, str) and written.strip():
+            if norm(written) not in norm(quote):
+                out.append(("number-not-in-quote", "fact %s: as_written %r is not in its quote" % (key, written)))
+            elif numbers(written) and not figure_in(v, fact.get("unit"), written) and \
+                    any(u in LENGTHS for _, u in numbers(written)) and fact.get("unit") in LENGTHS:
+                out.append(("number-not-in-quote", "fact %s: as_written %r is not %g %s" % (key, written, v, fact.get("unit"))))
+        elif not figure_in(v, fact.get("unit"), quote):
+            out.append(("number-not-in-quote", "fact %s: %g%s is not in its quote (as written, or converted between "
+                        "in, ft, mm, cm and m within 0.5%%)" % (key, v, " " + fact["unit"] if fact.get("unit") else "")))
     return out
