@@ -846,6 +846,9 @@ def inferred_faces(scene, base=None):
 
 # the warnings `check --summary` lists in full for a round to answer: the solid view's, and the photographs' coverage
 FACE_CODES = ("face-inferred", "face-unshown", "faces-unlisted")
+# a reason in defects.md never answers these: a citation with no saved photograph behind it is fixed by saving the
+# photograph or by marking the face "inferred" (whose face-inferred warning a reason may then answer)
+NO_REASON_CODES = ("face-unshown",)
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)

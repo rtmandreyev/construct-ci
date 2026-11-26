@@ -349,14 +349,16 @@ def _rounds(args):
 
 def check_summary(report, examples=3, reasons=None):
     """check, summarised for a round's builder (finding 52): the errors, the solid view's warnings and the faces no
-    photograph shows (which a round answers by a fix or a line in defects.md) whole, each other warning counted by code with a few examples, one
+    photograph shows (which a round answers by a fix or a line in defects.md, except face-unshown: only a saved
+    photograph or "inferred" answers it) whole, each other warning counted by code with a few examples, one
     hint a code."""
     must = set(audit_mod.SOLID_VIEW_CODES) | set(audit_mod.FACE_CODES)
     out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}, "answered": {}}
     for d in report.get("diagnostics") or []:
         code = d.get("code")
         part = (d.get("message") or "").split(":", 1)[0].strip()
-        if reasons and d.get("severity") != "error" and (part in reasons or "%s (%s)" % (part, code) in reasons):
+        if reasons and d.get("severity") != "error" and code not in audit_mod.NO_REASON_CODES and \
+                (part in reasons or "%s (%s)" % (part, code) in reasons):
             out["answered"][code] = out["answered"].get(code, 0) + 1   # a reason stands in defects.md
             continue
         if d.get("hint"):

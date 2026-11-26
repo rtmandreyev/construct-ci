@@ -974,6 +974,12 @@ class Approach(unittest.TestCase):
             self.assertEqual(len(hit), 1)
             self.assertIn("Never", hit[0]["hint"])
             self.assertIn("face-unshown", audit_mod.FACE_CODES)
+            # a reason in defects.md never answers it: only the saved photograph, or "inferred"
+            from construct_hologram import studio
+            said = {"face rear": "no photograph found", "face rear (face-unshown)": "no photograph found"}
+            summary = studio.check_summary(rep, reasons=said)
+            self.assertEqual([a["code"] for a in summary["answer"] if a["code"] == "face-unshown"], ["face-unshown"])
+            self.assertNotIn("face-unshown", summary["answered"])
         # an invented place, a generic or a construct outside a world is not asked
         s["subject"]["category"] = "fictional"
         self.assertEqual(codes(s), [])
