@@ -88,6 +88,12 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   the mask to check by eye. Standard library only: PNG decoded here, JPEG, GIF and WebP through the review's
   browser. The trace records its photo (`photo`: file and sha256) and how it was read (`tracer`); it is the first
   choice in `references/tracing.md` for a clean background, a model's trace the fallback for a busy one.
+- **Shapes held to their traces.** A part's `basis` may name the trace its outline was read into (`{"kind":
+  "trace", "file": "traces/body.json"}`; `construct trace` writes it into the part stub). `check` warns
+  `traced-no-trace` for a traced shape whose basis names no trace file in the project, `trace-unbacked` for a trace
+  whose photo matches no saved picture, and with `--verify-traces` `trace-edited` for a `trace-photo` trace that its
+  tool, re-run with the recorded parameters, no longer gives. `trace-image` records the saved photo it traced. No
+  reason in defects.md answers them.
 
 **The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
 dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its

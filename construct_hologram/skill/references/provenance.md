@@ -8,7 +8,7 @@ The construct's look tells the truth about what is known; the scene records why.
 |---|---|---|---|
 | `verified` | checked against a cited source | a `source` id, or a verified basis fact; a fact also its `quote` | crisp light |
 | `user_supplied` | the user said or gave it | ideally a `user_request`/`user_supplied` source | crisp |
-| `traced` | fitted to an orthographic drawing, plan or elevation that a verified size scales | that reference as `source` (`drawing` or `reference_image`) | as inferred; blue in the provenance view |
+| `traced` | fitted to an orthographic drawing, plan or elevation that a verified size scales | that reference as `source` (`drawing` or `reference_image`); a traced shape also its trace file in `basis` (`{"kind": "trace", "file": ...}`) | as inferred; blue in the provenance view |
 | `inferred` | your reasoning: typical sizes, proportions, designed from a description | a `note` saying why helps | a step back |
 | `decorative` | chosen for presentation, not evidence | nothing | dotted, faint |
 

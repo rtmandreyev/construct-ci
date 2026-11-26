@@ -132,11 +132,12 @@ def _resample(poly, n):
     return out
 
 
-def fit(doc, fit_spec, origin="bottom-center", points=96):
+def fit(doc, fit_spec, origin="bottom-center", points=96, trace_file=None):
     """Scale a validated trace so a documented dimension holds.
 
     fit_spec: "a:b=0.648" (metres between features a and b), "height=0.98" or "width=0.33"
     (of the outline). origin: "bottom-center", "center", or "feature:<name>" (that feature at 0, 0).
+    trace_file: the trace's path in the project; the part stub then names it in its basis.
     """
     items = validate_items(doc)
     if items:
@@ -199,8 +200,9 @@ def fit(doc, fit_spec, origin="bottom-center", points=96):
         "fitted": {"to": what, "metres": metres},
         "source": {"id": ref["id"], "kind": "reference_image", "title": ref["title"],
                    "rights": ref.get("rights", "reference_only"), **({"ref": ref["ref"]} if ref.get("ref") else {})},
-        "part": {"certainty": "inferred", "source": ref["id"],
-                 "note": "outline traced from %s and scaled so %s = %g m" % (ref["title"], what, metres)},
+        "part": dict({"certainty": "inferred", "source": ref["id"],
+                      "note": "outline traced from %s and scaled so %s = %g m" % (ref["title"], what, metres)},
+                     **({"basis": [{"kind": "trace", "file": trace_file}]} if trace_file else {})),
     }
 
 

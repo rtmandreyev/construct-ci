@@ -48,10 +48,17 @@ picture instead of inventing it — and never copy the picture.
 4. **Use it.** `body.json` holds an `extrude` profile in metres (front elevation, axis `z`), the
    features in metres (place pickups, the bridge, horns from them), a `source` of kind
    `reference_image` to add to the scene's sources, and a `part` stub: certainty `inferred`,
-   cited to the image, with a note. The dimension facts stay `verified`. When the image is
+   cited to the image, with a note, its `basis` naming the trace file (`{"kind": "trace", "file":
+   "traces/body.json"}`): keep that entry on every part built from the trace. The dimension facts stay `verified`. When the image is
    orthographic (a blueprint, a plan, an elevation) and `--fit` used a verified dimension, make the
    part `{"size": "verified", "shape": "traced"}` with that fact in `basis`; from a perspective
-   photograph it stays `inferred` (the audit's `shape-overclaim` keeps it honest).
+   photograph it stays `inferred` (the audit's `shape-overclaim` keeps it honest). A part whose
+   shape is `traced` names its trace in `basis`, and the trace names its saved photo: `check`
+   warns `traced-no-trace` (no trace file in the project), `trace-unbacked` (the trace's photo
+   matches no picture saved in `dossier/photos/`) and, with `check --verify-traces`,
+   `trace-edited` (a `trace-photo` trace whose outline its own tool, re-run with the recorded
+   parameters, does not give again). A reason in defects.md answers none of them: trace it, or
+   grade the shape `inferred`. An outline placed by eye is never `traced`.
 5. **Look again.** Review the construct against the reference.
 
 ## Bodies from three views (cars, hulls, fuselages)

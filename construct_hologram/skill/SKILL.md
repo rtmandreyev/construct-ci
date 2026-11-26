@@ -91,7 +91,8 @@ if no browser is available, say so and deliver the HTML without captures.
    the thing must do, is a fact with `"requirement": true` and its source; name its key in the
    `basis` of each part that realises it (the part stays `inferred`). Each value is
    documented (`verified`, citing its source), traced (`traced`, citing the orthographic
-   drawing; from a perspective photo `inferred`) or invented (`inferred` with a note, or
+   drawing and naming its trace file in `basis`, `{"kind": "trace", "file": ...}`; from a
+   perspective photo `inferred`) or invented (`inferred` with a note, or
    `decorative`). A part whose size and shape are known differently says each:
    `{"size": "verified", "shape": "traced"}`, its verified dimension facts in `basis`. Without a
    cited source nothing is `verified`, and a verified fact without its quote is warned

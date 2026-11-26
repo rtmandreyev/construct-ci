@@ -84,7 +84,7 @@ def _box_neighbours(boxes, tol):
     return near
 
 
-def audit(scene, geometry, base=None):
+def audit(scene, geometry, base=None, verify_traces=False):
     errors, warnings, info = [], [], {}
 
     def add(target, code, part, message, measured=None, fix=None):
@@ -162,7 +162,7 @@ def audit(scene, geometry, base=None):
                     % (size, [k for k, v in rank.items() if v == best][0]))
         if shape == "verified" and _freeform_points(sp["shape"]) >= 6:
             kinds = {source_kind.get(sp.get("source"))} | {source_kind.get(facts_by_key.get(b, {}).get("source"))
-                                                           for b in sp.get("basis", [])}
+                                                           for b in scene_mod.basis_keys(sp)}
             if not kinds & set(scene_mod.SHAPE_EVIDENCE):
                 add(warnings, "shape-overclaim", p["id"],
                     "has a verified shape, but no cited source gives it (a spec page verifies dimensions, not an "
@@ -181,7 +181,7 @@ def audit(scene, geometry, base=None):
     to_req = [p for p in designed if scene_mod.requirements(p, wants)]
     info["designed_parts"] = {"to_a_requirement": len(to_req), "free": len(designed) - len(to_req)}
     info["requirements_met"] = sorted({k for p in to_req for k in scene_mod.requirements(p, wants)})
-    unmet = sorted(wants - {b for p in parts for b in p.get("basis", [])})
+    unmet = sorted(wants - {b for p in parts for b in p.get("basis", [])})   # compiled: fact keys only
     if unmet:
         add(warnings, "requirement-unmet", None,
             "no part names the requirement%s %s in its basis: say which parts realise %s." % (
@@ -324,6 +324,12 @@ def audit(scene, geometry, base=None):
         for code, message in evidence.quote_findings(f, sources_by_id.get(f.get("source")), base, recorded):
             add(warnings, code, None, message)
             warnings[-1]["path"] = "$.facts[%d]" % i
+    # a shape said to be traced names its trace, the trace its saved photo; asked, a pixel trace is read again
+    unread = []
+    for code, pid, message in evidence.trace_findings(scene, base, verify=verify_traces, notes=unread):
+        add(warnings, code, pid if pid in scene_parts else None, message)
+    if unread:
+        info["traces_not_verified"] = unread
     if approach == "measured" and not history.is_historical(scene):   # a measured world grades each building
         m = history.measure_scene(scene, geometry)
         if m:
@@ -857,8 +863,9 @@ FACE_CODES = ("face-inferred", "face-unshown", "faces-unlisted")
 # a reason in defects.md never answers these: a citation with no saved photograph behind it is fixed by saving the
 # photograph or by marking the face "inferred" (whose face-inferred warning a reason may then answer); an entry the
 # fetch tool did not write, or a saved file changed since, by fetching it with construct fetch; a verified fact
-# without its quote, by fetching the page and quoting it, or by grading the fact inferred
-NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evidence.QUOTE_CODES
+# without its quote, by fetching the page and quoting it, or by grading the fact inferred; a traced shape without
+# the trace that backs it, by tracing the saved photo, or by grading the shape inferred
+NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evidence.QUOTE_CODES + evidence.TRACE_CODES
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)

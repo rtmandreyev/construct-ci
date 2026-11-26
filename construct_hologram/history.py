@@ -398,7 +398,7 @@ def _photo_rule(c, p, pw, source_kind, scene):
         return
     facts = {f.get("key"): f for f in scene.get("facts", []) if isinstance(f, dict)}
     backing = [source_kind.get(p.get("source"))] + [source_kind.get(facts.get(b, {}).get("source"))
-                                                    for b in p.get("basis", []) if facts.get(b, {}).get("certainty") == "verified"]
+                                                    for b in _basis_keys(p) if facts.get(b, {}).get("certainty") == "verified"]
     backing = [k for k in backing if k]
     if backing and all(k in PHOTO for k in backing):
         c.err(pw, "a lost part is never verified by a photograph: a picture shows it, it does not measure it",
@@ -411,7 +411,7 @@ def sources_of(scene, part):
     """Every source a part rests on: its own, its basis facts', its further sources, its analogy's."""
     facts = {f["key"]: f for f in scene.get("facts", [])}
     out = []
-    for s in [part.get("source")] + [facts.get(b, {}).get("source") for b in part.get("basis", [])] + \
+    for s in [part.get("source")] + [facts.get(b, {}).get("source") for b in _basis_keys(part)] + \
             list((part.get("history") or {}).get("sources", [])):
         if s and s not in out:
             out.append(s)
@@ -422,6 +422,11 @@ def sources_of(scene, part):
     return out
 
 
+
+def _basis_keys(part):
+    """The fact keys a part's basis names (an entry may also be an object: scene.BASIS_KINDS)."""
+    return [b for b in part.get("basis") or [] if isinstance(b, str)]
+
 def basis_sources(scene, part):
     """The sources a part counts only through the facts in its `basis` ([{source, fact}]): they count toward its
     rank like its own (a measured basis is evidence), and are listed so the count is never hidden (found in a Corinth
@@ -429,7 +434,7 @@ def basis_sources(scene, part):
     facts = {f["key"]: f for f in scene.get("facts", [])}
     own = {part.get("source")} | set((part.get("history") or {}).get("sources", []))
     out = []
-    for b in part.get("basis", []):
+    for b in _basis_keys(part):
         s = facts.get(b, {}).get("source")
         if s and s not in own and s not in [x["source"] for x in out]:
             out.append({"source": s, "fact": b})
@@ -597,7 +602,7 @@ def audit(scene, geometry, add, errors, warnings, info):
                     " and ".join(weak), "are" if len(weak) > 1 else "is", sp.get("source"), kind,
                     "them" if len(weak) > 1 else "it", "them" if len(weak) > 1 else "it"))
         if size == "inferred" and any(facts.get(b, {}).get("certainty") == "verified" and
-                                      facts.get(b, {}).get("unit") in ("m", "mm", "cm") for b in sp.get("basis", [])):
+                                      facts.get(b, {}).get("unit") in ("m", "mm", "cm") for b in _basis_keys(sp)):
             add(warnings, "underclaim", sp["id"],
                 "its size is inferred, but a verified dimension is in its basis: if that dimension is this part's, "
                 "its size is verified")
@@ -608,7 +613,7 @@ def audit(scene, geometry, add, errors, warnings, info):
             add(warnings, "underclaim", sp["id"],
                 "is lost and inferred, while a surviving part of the same kind stands in the same construct: if it "
                 "was modelled on it, it is known by analogy (same building)")
-        graded = [facts[k].get("grade") for k in sp.get("basis", []) if facts.get(k, {}).get("grade")
+        graded = [facts[k].get("grade") for k in _basis_keys(sp) if facts.get(k, {}).get("grade")
                   and facts[k].get("unit") in LENGTH_UNITS]   # a count or a date says nothing of a part's size
         if graded and size in STRONGER:
             best = max(graded, key=lambda g: STRONGER.index(g) if g in STRONGER else -1)
@@ -1362,7 +1367,7 @@ def _part_calibration_band(part, facts):
         _calibration_number(value, "part[%r].history.band_m" % part["id"])
         return value, "the parts' band_m"
     bands = []
-    for key in part.get("basis", []):
+    for key in _basis_keys(part):
         fact = facts.get(key)
         if fact and fact.get("unit") in LENGTH_UNITS and ("band" in fact or "tolerance" in fact):
             _calibration_number(fact.get("band", fact.get("tolerance")), "fact[%r].band/tolerance" % key)

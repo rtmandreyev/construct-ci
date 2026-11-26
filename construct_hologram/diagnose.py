@@ -41,6 +41,14 @@ AUDIT_HINTS = {
     "number-not-in-quote": "Quote the sentence or row that gives this figure (with \"as_written\" as the page writes "
                            "it), or correct the value to what the page says; if no page gives it, grade the fact "
                            "\"inferred\". Never change the quote to fit the value.",
+    "traced-no-trace": "Trace the outline from the saved photo or drawing (construct trace-photo on a clean "
+                       "background; otherwise a model's trace naming the saved photo) and name the trace in the part's "
+                       "basis: {\"kind\": \"trace\", \"file\": \"traces/body.json\"}; or grade the shape \"inferred\". "
+                       "Never call an outline placed by eye traced.",
+    "trace-unbacked": "Save the photo the trace was read from with construct fetch and trace it again (trace-photo records "
+                      "its file and sha256; a model's trace names it in \"photo\": {\"file\": \"dossier/photos/...\"}).",
+    "trace-edited": "Run construct trace-photo again (with other parameters if its mask was wrong) instead of editing its "
+                    "outline: a hand-moved outline is not a trace. Or grade the shape \"inferred\".",
     "credit-altered": "Fetch the original again with construct fetch (under a new --name if the changed file must stay); "
                       "a saved picture or snapshot is never edited, cropped or resized in place.",
     "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "
@@ -203,8 +211,9 @@ def parse_text(text):
     return obj, diags
 
 
-def diagnose(scene, prior=(), base=None):
-    """The report for a parsed draft; `base`, the scene's folder, lets the face check see the saved photographs."""
+def diagnose(scene, prior=(), base=None, verify_traces=False):
+    """The report for a parsed draft; `base`, the scene's folder, lets the evidence checks see what was saved (the
+    photographs, the page snapshots, the traces); `verify_traces` reads each pixel trace again from its photo."""
     diags = list(prior)
     if isinstance(scene, dict) and scene.get("format") == scene_mod.FORMATS[1]:
         diags.append(_diag("warning", "legacy-format", "$.format", "%r is the format's old id" % scene_mod.FORMATS[1],
@@ -227,7 +236,7 @@ def diagnose(scene, prior=(), base=None):
             diags.append(_diag("error", "budget", "$.parts", str(exc), BUDGET_HINT))
     report = None
     if geometry is not None:
-        report = audit_mod.audit(scene, geometry, base=base)
+        report = audit_mod.audit(scene, geometry, base=base, verify_traces=verify_traces)
         index = {p.get("id"): i for i, p in enumerate(scene.get("parts", []))}
         for sev, rows in (("error", report["errors"]), ("warning", report["warnings"])):
             for r in rows:
@@ -252,7 +261,7 @@ def diagnose(scene, prior=(), base=None):
     return out
 
 
-def diagnose_text(text, base=None):
+def diagnose_text(text, base=None, verify_traces=False):
     scene, diags = parse_text(text)
     if params_mod.is_params(scene):
         return diagnose_params(scene, diags)
@@ -273,7 +282,7 @@ def diagnose_text(text, base=None):
                "diagnostics": diags, "stats": None}
         out["repair_text"] = repair_text(out)
         return out
-    return diagnose(scene, diags, base=base)
+    return diagnose(scene, diags, base=base, verify_traces=verify_traces)
 
 
 # warnings a viewer would see at once: the repair loop goes on until they are gone

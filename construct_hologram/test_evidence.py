@@ -389,5 +389,82 @@ class TracePhoto(unittest.TestCase):
         self.assertIsNone(tracephoto.decode_png(b"\xff\xd8\xff"))   # a JPEG goes to the browser
 
 
+def traced_lamp():
+    s = lamp()
+    s["sources"].append({"id": "photo", "kind": "drawing", "title": "Maker's elevation", "rights": "reference_only",
+                         "ref": "https://example.org/lamp.png"})
+    s["facts"] = [{"key": "height", "value": 0.5, "unit": "m", "certainty": "user_supplied", "source": "maker"}]
+    s["parts"][1].update(certainty={"size": "user_supplied", "shape": "traced"}, source="photo", basis=["height"])
+    return s
+
+
+class ShapeClaims(unittest.TestCase):
+    def test_a_traced_shape_names_its_trace_and_the_trace_its_saved_photo(self):
+        from . import tracephoto
+        s = traced_lamp()
+        self.assertEqual(diagnose.diagnose(s)["ok"], True)   # a warning, never an error
+        self.assertEqual(codes(s, None, "traced-no-trace"), ["its shape is traced, but its basis names no trace file in the project"])
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t)
+            o = web({"https://example.org/lamp.png": (body_png(), "image/png")})
+            fetch.fetch(["https://example.org/lamp.png"], t, opener=o)
+            (base / "traces").mkdir()
+            doc, _ = tracephoto.trace(base / "dossier" / "photos" / "lamp.png", photo_name="dossier/photos/lamp.png")
+            (base / "traces" / "stem.json").write_text(json.dumps(doc))
+            s["parts"][1]["basis"] = ["height", {"kind": "trace", "file": "traces/missing.json"}]
+            self.assertEqual(len(codes(s, base, "traced-no-trace")), 1)   # a file that is not there is no trace
+            s["parts"][1]["basis"][1]["file"] = "traces/stem.json"
+            self.assertEqual(codes(s, base, "traced-no-trace") + codes(s, base, "trace-unbacked"), [])
+            self.assertEqual(diagnose.diagnose(s)["errors"], 0)
+            # the compiled part keeps its fact keys only: the page, exports and worlds read basis as before
+            geo = scene_mod.compile_scene(s)
+            self.assertEqual(next(p for p in geo["parts"] if p["id"] == "stem")["basis"], ["height"])
+            # a trace whose photo was never saved, or another picture
+            doc2 = dict(doc, photo={"file": "elsewhere.png", "sha256": "0" * 64})
+            (base / "traces" / "other.json").write_text(json.dumps(doc2))
+            s["parts"][0]["basis"] = [{"kind": "trace", "file": "traces/other.json"}]
+            self.assertEqual(len(codes(s, base, "trace-unbacked")), 1)
+            model = {k: v for k, v in doc.items() if k not in ("photo", "tracer")}   # a model's trace naming nothing
+            (base / "traces" / "other.json").write_text(json.dumps(model))
+            self.assertIn("records no photo", " ".join(
+                w["message"] for w in audit_mod.audit(s, scene_mod.compile_scene(s), base=base)["warnings"]))
+            (base / "traces" / "other.json").write_text(json.dumps(dict(model, photo={"file": "dossier/photos/lamp.png"})))
+            self.assertEqual(codes(s, base, "trace-unbacked"), [])   # a model's trace names the saved photo it read
+            # --verify-traces: a trace-photo trace read again; a hand-moved outline is caught
+            self.assertEqual([w for w in audit_mod.audit(s, scene_mod.compile_scene(s), base=base, verify_traces=True)
+                              ["warnings"] if w["code"] == "trace-edited"], [])
+            edited = json.loads(json.dumps(doc))
+            edited["outline"][10] = [edited["outline"][10][0] + 40, edited["outline"][10][1]]
+            (base / "traces" / "stem.json").write_text(json.dumps(edited))
+            hit = [w for w in audit_mod.audit(s, scene_mod.compile_scene(s), base=base, verify_traces=True)["warnings"]
+                   if w["code"] == "trace-edited"]
+            self.assertEqual([w["part"] for w in hit], ["stem"])
+            self.assertEqual(codes(s, base, "trace-edited"), [])   # only when asked: it reads the photo again
+            rep = diagnose.diagnose_text(json.dumps(s), base=base, verify_traces=True)
+            self.assertIn("trace-photo", [d for d in rep["diagnostics"] if d["code"] == "trace-edited"][0]["hint"])
+            args = build_parser().parse_args(["check", str(base / "scene.json"), "--verify-traces"])
+            self.assertTrue(args.verify_traces)
+            for code in ("traced-no-trace", "trace-unbacked", "trace-edited"):
+                self.assertIn(code, audit_mod.NO_REASON_CODES)
+
+    def test_a_basis_entry_is_checked_as_the_scene_is(self):
+        s = traced_lamp()
+        s["parts"][1]["basis"] = ["height", {"kind": "trace"}]
+        self.assertFalse(diagnose.diagnose(s)["ok"])   # a malformed new entry is an error, like any malformed field
+        s["parts"][1]["basis"] = ["height", {"kind": "trace", "file": "/etc/passwd"}]
+        self.assertFalse(diagnose.diagnose(s)["ok"])   # inside the project only
+        s["parts"][1]["basis"] = ["height", {"kind": "trace", "file": "traces/stem.json"}]
+        self.assertTrue(diagnose.diagnose(s)["ok"])
+
+    def test_the_fit_names_the_trace_it_came_from(self):
+        from . import trace as trace_mod, tracephoto
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "b.png").write_bytes(body_png())
+            doc, _ = tracephoto.trace(Path(t) / "b.png")
+            out = trace_mod.fit(doc, "height=0.5", trace_file="traces/b.json")
+            self.assertEqual(out["part"]["basis"], [{"kind": "trace", "file": "traces/b.json"}])
+            self.assertNotIn("basis", trace_mod.fit(doc, "height=0.5")["part"])   # as before without a file
+
+
 if __name__ == "__main__":
     unittest.main()

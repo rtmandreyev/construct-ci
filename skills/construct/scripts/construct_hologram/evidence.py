@@ -230,3 +230,132 @@ def quote_findings(fact, source, base, recorded=False):
             out.append(("number-not-in-quote", "fact %s: %g%s is not in its quote (as written, or converted between "
                         "in, ft, mm, cm and m within 0.5%%)" % (key, v, " " + fact["unit"] if fact.get("unit") else "")))
     return out
+
+
+# ---------------------------------------------------------------------------- claims about shape: traces
+
+TRACE_CODES = ("traced-no-trace", "trace-unbacked", "trace-edited")
+PHOTO_EXT = (".jpg", ".jpeg", ".png", ".gif", ".webp")
+
+
+def trace_files(part):
+    """The trace files a part's basis names: [{"kind": "trace", "file": ...}, ...] -> [file]."""
+    return [str(b["file"]) for b in part.get("basis") or [] if isinstance(b, dict) and b.get("kind") == "trace"
+            and isinstance(b.get("file"), str)]
+
+
+def shape_traced(part):
+    """Whether a part's provenance says its shape is traced: certainty "traced", or {"shape": "traced"}."""
+    c = part.get("certainty")
+    return (c.get("shape") if isinstance(c, dict) else c) == "traced"
+
+
+def saved_photo_hashes(base):
+    """{sha256: path} of every picture saved in a dossier's photos/ (the dossiers the construct reads)."""
+    out = {}
+    for d in dossiers(base):
+        folder = d / "photos"
+        if not folder.is_dir():
+            continue
+        for p in sorted(folder.rglob("*")):
+            if p.is_file() and p.suffix.lower() in PHOTO_EXT:
+                h = _sha(p)
+                if h:
+                    out.setdefault(h, p)
+    return out
+
+
+def _load_trace(base, name):
+    """(path, document) of a trace file named relative to the scene's folder (or a project folder above it), inside
+    it; (None, None) when there is none."""
+    roots = [Path(base)] + [d.parent for d in dossiers(base)]
+    for root in roots:
+        p = root / name
+        try:
+            if not p.resolve().is_relative_to(root.resolve()) or not p.is_file():
+                continue
+            doc = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(doc, dict) and doc.get("format") != "construct-trace" and isinstance(doc.get("trace"), dict):
+            doc = doc["trace"]   # what trace-image writes: the fit, with the model's trace inside it
+        if isinstance(doc, dict) and doc.get("format") == "construct-trace":
+            return p, doc
+    return None, None
+
+
+def trace_photo(doc, trace_path, base, photos):
+    """The saved photo a trace was read from: by its recorded sha256 among the saved photos, or by its recorded file
+    when that file is one of them. None when no saved photo backs it."""
+    rec = doc.get("photo") if isinstance(doc.get("photo"), dict) else {}
+    if rec.get("sha256"):
+        return photos.get(rec["sha256"])
+    if rec.get("file"):
+        for root in [trace_path.parent, trace_path.parent.parent, Path(base)] + [d.parent for d in dossiers(base)]:
+            p = root / str(rec["file"])
+            if p.is_file():
+                h = _sha(p)
+                if h in photos:
+                    return photos[h]
+    return None
+
+
+def trace_findings(scene, base, verify=False, notes=None):
+    """(code, part id, message) for the claims a scene's parts make about shape:
+    `traced-no-trace`, a part whose shape is traced but whose basis names no trace file in the project (without
+    the folder: none at all); `trace-unbacked`, a trace it names whose photo matches no saved photo; with `verify`,
+    `trace-edited`, a trace-photo trace whose outline its own tool, re-run with the recorded parameters, does not
+    give again (a trace it cannot read again here is said in `notes`)."""
+    out, seen = [], {}
+    notes = [] if notes is None else notes
+    photos = saved_photo_hashes(base) if base is not None else {}
+    for p in scene.get("parts") or []:
+        if not isinstance(p, dict):
+            continue
+        pid, files = p.get("id"), trace_files(p)
+        found = []
+        for name in files:
+            if base is None:
+                found.append(name)
+                continue
+            if name not in seen:
+                seen[name] = _load_trace(base, name)
+            path, doc = seen[name]
+            if path is None:
+                continue
+            found.append(name)
+        if shape_traced(p) and not found:
+            out.append(("traced-no-trace", pid,
+                        "its shape is traced, but its basis names no trace file in the project%s: an outline placed "
+                        "by eye is inferred" % ((" (%s not found)" % ", ".join(files)) if files else "")))
+    if base is None:
+        return out
+    for name, (path, doc) in seen.items():
+        if path is None:
+            continue
+        users = [p.get("id") for p in scene.get("parts") or [] if isinstance(p, dict) and name in trace_files(p)]
+        photo = trace_photo(doc, path, base, photos)
+        if photo is None:
+            rec = doc.get("photo") if isinstance(doc.get("photo"), dict) else None
+            out.append(("trace-unbacked", users[0] if users else None,
+                        "the trace %s %s: no saved photo backs it" % (name, "records no photo" if not rec else
+                        "names a photo (%s) that matches no picture saved in dossier/photos/" % (
+                            rec.get("file") or rec.get("sha256", "")[:12]))))
+            continue
+        tracer = doc.get("tracer") if isinstance(doc.get("tracer"), dict) else {}
+        if verify and tracer.get("tool") == "trace-photo":
+            from . import tracephoto
+            try:
+                again = tracephoto.retrace(doc, photo)
+            except tracephoto.TraceError as exc:   # a photo this host cannot read (no browser): said, never guessed
+                notes.append("the trace %s was not read again: %s" % (name, exc))
+                continue
+            img = doc.get("image") or {}
+            tol = max(2.0, 0.005 * max(img.get("width") or 0, img.get("height") or 0))
+            gap = tracephoto.outline_gap([tuple(q) for q in doc.get("outline") or []], [tuple(q) for q in again])
+            if gap > tol:
+                out.append(("trace-edited", users[0] if users else None,
+                            "the trace %s is not what trace-photo reads from %s with its recorded parameters: its "
+                            "outline is up to %.0f px away (more than %.0f): it was edited by hand" % (
+                                name, photo.name, gap, tol)))
+    return out

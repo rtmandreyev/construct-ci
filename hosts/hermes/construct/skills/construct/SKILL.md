@@ -502,7 +502,8 @@ Read it first; the six steps here are the Hermes-specific guide.
    **NOW is the ruin as it stands:** the broken and missing stylobate blocks, exposed bedrock or foundations,
    displaced and fallen blocks, the standing columns' real heights and losses; never a flat full-size slab.
    **Grading must mean something**: a size from a survey or a measured dimension is `verified`; an outline fitted to
-   a measured drawing is `traced`; a part built on a scholar's proposal, or copied from a surviving part, is
+   a measured drawing is `traced`, its trace file named in the part's `basis` (`{"kind": "trace", "file": ...}`;
+   an outline placed by eye is not traced); a part built on a scholar's proposal, or copied from a surviving part, is
    `analogy` (naming it); `inferred` only for a real guess. **What survives and was surveyed is measured:** a
    standing column whose total height and lower diameter a survey gives has its **shaft** sized `verified` (`traced`
    if the figure is secondhand), with those facts in its `basis`: the diameter is measured, and the height is the

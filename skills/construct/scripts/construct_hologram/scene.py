@@ -94,13 +94,44 @@ PICTURE_SOURCES = ("reference_image", "drawing", "observation", "measurement", "
 WORD_SOURCES = ("document", "user_request", "user_supplied", "report", "reconstruction", "analogy")
 
 
+# a part's basis lists the facts it rests on by key; an entry may instead be an object saying what else it rests
+# on: {"kind": "trace", "file": "traces/body.json"}, the construct-trace its outline was read into
+BASIS_KINDS = {"trace": ({"kind", "file", "note"}, {"kind", "file"})}
+
+
+def basis_keys(part):
+    """The fact keys a part's basis names (its string entries), in order: what every reader of `basis` as fact keys
+    reads, so an object entry never reaches one."""
+    return [b for b in part.get("basis") or [] if isinstance(b, str)]
+
+
+def basis_entries(part, kind=None):
+    """The object entries of a part's basis (of one kind)."""
+    return [b for b in part.get("basis") or [] if isinstance(b, dict) and (kind is None or b.get("kind") == kind)]
+
+
+def _basis_entry(c, b, w, fact_cert, source_ids):
+    kind = b.get("kind")
+    if kind not in BASIS_KINDS:
+        c.err(w + ".kind", "a basis entry is a fact key, or an object whose kind is one of %s" % ", ".join(BASIS_KINDS),
+              "choice", "Write a fact key (\"height\"), or {\"kind\": \"trace\", \"file\": \"traces/body.json\"}.")
+        return
+    allowed, required = BASIS_KINDS[kind]
+    if not c.keys(b, allowed, required, w):
+        return
+    if "note" in b:
+        c.text(b["note"], w + ".note", 600)
+    if kind == "trace":
+        _asset_path(b["file"], w + ".file", c)
+
+
 def evidence_level(part, source_kind, fact_cert, checked, wants=()):
     """Inferred: 1 designed, 2 described, 3 seen (read from a picture of it), 4 seen and checked (and held by a
     verified fact or a passing comparison). Traced: 1, or 2 when checked. None for anything else. A requirement
     (`wants`: the keys of facts that say what the thing must have or do) describes no shape: a part designed to one
     stays designed."""
     cls, src = provenance_class(part), part.get("source")
-    basis = [b for b in part.get("basis", []) if b not in wants]
+    basis = [b for b in basis_keys(part) if b not in wants]
     held = any(fact_cert.get(b) in ("verified", "user_supplied") for b in basis)
     if cls == "traced":
         return 2 if src in checked else 1
@@ -113,7 +144,7 @@ def evidence_level(part, source_kind, fact_cert, checked, wants=()):
 
 def requirements(part, wants):
     """The requirement facts a part is designed to (its basis), in order."""
-    return [b for b in part.get("basis", []) if b in wants]
+    return [b for b in basis_keys(part) if b in wants]
 
 
 def provenance_class(part):
@@ -935,9 +966,12 @@ def _validate_into(c, scene):
         if not isinstance(basis, list) or len(basis) > 16:
             c.err(w + ".basis", "expected an array of at most 16 fact keys")
         else:
-            for b in basis:
-                if b not in fact_cert:
+            for j, b in enumerate(basis):
+                if isinstance(b, dict):   # what else the part rests on (BASIS_KINDS)
+                    _basis_entry(c, b, "%s.basis[%d]" % (w, j), fact_cert, source_ids)
+                elif b not in fact_cert:
                     c.err(w + ".basis", "unknown fact %r" % b)
+            basis = [b for b in basis if not isinstance(b, dict)]
         if p.get("source") is not None and p.get("source") not in source_ids:
             c.err(w + ".source", "unknown source %r" % p.get("source"))
         size, shape = certainty_axes(p)
@@ -1893,7 +1927,7 @@ def compile_scene(scene, solid=False):
         if "glow" in look:
             glow = 3.0 * look["glow"]
         pinfo = {"id": part["id"], "label": part.get("label", part["id"]), "role": part["role"],
-                 "certainty": overall_certainty(part), "basis": list(part.get("basis", [])),
+                 "certainty": overall_certainty(part), "basis": basis_keys(part),
                  "source": part.get("source"), "stage": part["stage"], "floating": part.get("floating", False),
                  "shape": part["shape"]["type"], "instances": [], "motion": None,
                  "joint": joint_of.get(part["id"], -1)}

@@ -608,6 +608,9 @@ def add_commands(sub):
                         "forgives)")
     p.add_argument("--cells", type=int, default=160,
                    help="--fit: voxels along the longest side (default 160; more finds thinner parts, slower)")
+    p.add_argument("--verify-traces", action="store_true",
+                   help="also read every trace-photo trace a part names again from its saved photo, with its recorded "
+                        "parameters, and warn trace-edited where the outline differs")
     p.add_argument("--summary", action="store_true",
                    help="a short JSON for a round's builder: the errors and the warnings a round must answer in full "
                         "(the solid view's), every other warning counted by code with a few examples")
@@ -976,6 +979,20 @@ COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-imag
             "pack", "resume", "budget", "fetch", "trace-photo")
 
 
+def _project_path(path, out=None):
+    """A file as the project names it: relative to the folder of `out` (or one or two above it) when it is inside,
+    else as given."""
+    try:
+        p = Path(path).resolve()
+        here = Path(out).resolve().parent if out else Path.cwd()
+        for root in (here, here.parent, here.parent.parent):
+            if p.is_relative_to(root):
+                return p.relative_to(root).as_posix()
+    except (OSError, ValueError):
+        pass
+    return str(path)
+
+
 def state(args):
     """The scene a command reads: a historical construct as the period (and hypothesis) asked for, else its default
     period; any other construct as it is."""
@@ -1326,7 +1343,7 @@ def run(args):
                 sys.stderr.write("trace: %s\n" % "; ".join(d["message"] for d in diags))
                 return 1
             try:
-                result = trace_mod.fit(doc, args.fit, args.origin, args.points)
+                result = trace_mod.fit(doc, args.fit, args.origin, args.points, trace_file=_project_path(args.trace, args.out))
             except trace_mod.TraceError as exc:
                 sys.stderr.write("trace: %s\n" % exc)
                 return 1
@@ -1398,7 +1415,8 @@ def run(args):
             if other:
                 sys.stderr.write("check: %s is not a scene, it is %s\n" % (args.scene, other))
                 return 1
-            report = diagnose_mod.diagnose_text(text, base=None if args.scene == "-" else Path(args.scene).resolve().parent)
+            report = diagnose_mod.diagnose_text(text, base=None if args.scene == "-" else Path(args.scene).resolve().parent,
+                                                verify_traces=getattr(args, "verify_traces", False))
             if getattr(args, "fit", False) and report.get("stats") is not None:
                 from . import fit as fit_mod
                 fitted = fit_mod.check(diagnose_mod.parse_text(text)[0] if not params_mod.is_params(
@@ -1417,7 +1435,8 @@ def run(args):
                 if params_mod.is_params(scene):
                     scene = params_mod.expand(scene)
                 sys.stdout.write(audit_mod.format_report(audit_mod.audit(
-                    scene, scene_mod.compile_scene(scene), base=Path(args.scene).resolve().parent)) + "\n")
+                    scene, scene_mod.compile_scene(scene), base=Path(args.scene).resolve().parent,
+                    verify_traces=getattr(args, "verify_traces", False))) + "\n")
                 if not report["ok"]:
                     sys.stdout.write("\nhow to fix:\n" + report["repair_text"] + "\n")
                 if report.get("fit") is not None:

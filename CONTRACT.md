@@ -307,6 +307,13 @@ part may answer for its size and its shape apart:
 - `traced`: fitted to an orthographic reference (a drawing, a plan, a patent elevation) that a verified
   size scales. It cites that reference as the part's `source`, of kind `drawing` or `reference_image`; a
   part read off a perspective photograph is `inferred`.
+- `basis` entries are fact keys; an entry may also be an object (a minor addition): `{"kind": "trace", "file":
+  "traces/body.json"}`, the `construct-trace` the part's outline was read into, a relative path in the project.
+  The geometry part's `basis` keeps the fact keys only. A trace may record `photo` (`{file, sha256}`, the saved
+  photo) and `tracer` (the tool and its parameters), both minor additions. `check` warns, never errs, when a traced
+  shape names no trace in the project (`traced-no-trace`), when a trace's photo matches no saved photo
+  (`trace-unbacked`), and with `--verify-traces` when a `trace-photo` trace no longer reads the same
+  (`trace-edited`).
 - A verified size cites a source or a verified basis fact; the audit's `overclaim` checks the size
   axis against the basis facts, and `shape-overclaim` the shape axis against shape evidence.
 - The geometry part keeps `certainty` as one word, the weaker axis (traced below user_supplied), so
