@@ -98,7 +98,7 @@ show what each step makes, and wait for the user between steps.
    - **masterpiece:** judged rounds ([rounds](references/rounds.md)): a defect ledger, at most 4 items a round,
      one independent critic a round who compares each version with the best so far; it stops after 2 rounds
      without a win (once every major axis is 3 and no major defect is open: the masterpiece floor), at every
-     criterion 3 (with nothing open in the solid view: each solid-view warning fixed or given a reason in defects.md), at 12 rounds or at 2 hours of active work. A named subject whose
+     criterion 3 (with nothing open in the solid view: each solid-view warning fixed or given a reason in defects.md; on a traced subject, the likeness mark met, [rounds](references/rounds.md)), at 12 rounds or at 2 hours of active work. A named subject whose
      likeness matters.
    - **timeboxed:** masterpiece in 2 hours in all, the critic's time included. Only when the user asks for it.
    - **unbounded:** the same rounds with only the stop rules. Only when the user asks for it by name.

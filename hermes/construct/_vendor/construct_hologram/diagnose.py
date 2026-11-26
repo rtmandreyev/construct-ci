@@ -52,6 +52,9 @@ AUDIT_HINTS = {
     "principle-unquoted": "Fetch the page the design rule comes from (construct fetch) and put the sentence that states it, "
                           "exactly as the snapshot has it, in the principle's \"quote\"; or, if it is the design's own "
                           "choice, make it {\"kind\": \"decision\", \"note\": ...}. Never write a quote the page does not hold.",
+    "outline-coarse": "Fit the trace again with construct trace (it keeps up to 128 points, thinned evenly with the "
+                      "extremes kept) and build the outline from that profile; never cut a traced outline to a few dozen "
+                      "points by hand.",
     "credit-altered": "Fetch the original again with construct fetch (under a new --name if the changed file must stay); "
                       "a saved picture or snapshot is never edited, cropped or resized in place.",
     "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "

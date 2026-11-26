@@ -58,6 +58,20 @@ step:
      so no file comparison tells them apart;
    - **part 3:** the ledger.
 
+   **The likeness gate.** When the scene's parts name traces in their `basis` (or the project
+   has `traces/`) and a trace's reference names its view, the packet runs `compare` for each
+   such view: its overlay (the reference amber, this version violet, both white) and the picture
+   traced go into part 1 (`step-1/likeness/`) and the critic is asked for silhouette defects
+   against them; the IoU and outline distance go into the round's `likeness.json`, the round in
+   `state.json` and `metrics.json`. Once a round meets the masterpiece mark, a later round whose
+   IoU falls by more than 0.01, or whose outline distance rises by more than 0.2 points, is not
+   accepted as best even when the critic prefers it (**the outline lock**): it is recorded, the
+   best stays, and the round's summary says why. Detail rounds must not undo the shape. Build and
+   keep outlines from the trace's own points, resampled smoothly (`construct trace` keeps up to
+   128), never cut to a few dozen: `check` warns `outline-coarse` when an outline has under half
+   its trace's points (corners the trace lacks are not checked: that cannot be told reliably
+   cheaply).
+
    The critic writes part 1 before it opens part 2. Its blind judgement never sees the history.
 
    Part 2 also comes as one picture, `step-2/sheet-AB.png`: one view a row, A always in the left
@@ -185,7 +199,9 @@ At the first of:
   `repeat-anchor`, `off-centre-opening`, `lopsided-gable`) is open on the judged version without a reason in
   `defects.md` beside the run (one line per warning: `- <part id> (<code>): <reason>`, or `- <part id>: <reason>`
   when the part has only the one), the round is not a quality stop: `rounds record`, `rounds status` and `rounds
-  report` say which, with each warning's fix, and the run goes on;
+  report` say which, with each warning's fix, and the run goes on; and, on a traced subject, **the likeness mark**
+  met on every traced view: IoU at least 0.92 and outline distance at most 1.0% (**provisional**: to be calibrated
+  from the redone guitars and the owner's judgements; `compare`'s own thresholds for `check` are unchanged);
 - **masterpiece only:** 12 rounds (a default cap: in the author's own blind comparisons, on two
   subjects, no visible gain showed after about 12 rounds);
 - **masterpiece only:** 2 hours of **active time**: the author's time from `start` or `record` to the

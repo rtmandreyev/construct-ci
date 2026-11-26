@@ -378,3 +378,97 @@ class LeanRoundOutputs(unittest.TestCase):
         self.assertIn('toolsets ["vision"]', text)
         self.assertIn("do not read the engine's source", text)
         self.assertIn("--summary`, then look", text)
+
+
+class LikenessGate(unittest.TestCase):
+    """Stage 2, part 2: compare each round for each traced view; the outline lock; the provisional masterpiece mark."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.path = self.folder / "scene.json"
+        self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+        self.path.write_text(json.dumps(self.doc), encoding="utf-8")
+        rounds.start(self.path, folder=self.folder, now=100)
+
+    def record(self, views, win=True, **kwargs):
+        st = rounds.state(self.folder)
+        _check_in(self.folder, self.doc)
+        rd = Path(self.folder, "checkpoints", "round-%02d" % st["round"])
+        rounds._save(rd, "likeness.json", {"views": views, "skipped": [], "mark": [0.92, 0.01], "provisional": True})
+        return rounds.record(self.folder, _round_answer(self.folder, st["round"], win=win, **kwargs), self.path,
+                             compact=False)
+
+    def test_a_round_that_undoes_the_shape_is_not_accepted_as_best(self):
+        side = lambda iou, edge, mark=True: [{"view": "side", "trace": "traces/side.json", "iou": iou, "edge": edge,
+                                              "edge_p95": edge * 2, "mark": mark}]
+        e = self.record(side(0.95, 0.008))
+        self.assertTrue(e["kept"])
+        st = rounds.state(self.folder)
+        self.assertEqual(st["likeness_lock"]["side"]["iou"], 0.95)
+        self.assertEqual(st["history"][-1]["likeness"][0]["iou"], 0.95)   # in state.json, each round
+        e = self.record(side(0.945, 0.009))   # within the lock: kept
+        self.assertTrue(e["kept"])
+        e = self.record(side(0.93, 0.008))    # 0.02 IoU lost: the critic's pick is recorded, the best stays
+        self.assertFalse(e["kept"])
+        self.assertIn("outline lock", e["outline_lock"])
+        self.assertEqual(rounds.state(self.folder)["best_round"], 2)
+        self.assertIn("Not accepted as best", rounds.summary(e))
+        self.assertIn("reverted by the outline lock", (self.folder / rounds.LOG).read_text())
+        e = self.record(side(0.95, 0.0105))   # outline distance up 0.25 points: also locked
+        self.assertFalse(e["kept"])
+        from . import metrics
+        self.assertEqual([r["round"] for r in metrics.measure(self.folder)["likeness"]], [1, 2, 3, 4])
+
+    def test_a_masterpiece_meets_the_mark_before_it_stops(self):
+        below = [{"view": "side", "trace": "t.json", "iou": 0.90, "edge": 0.012, "edge_p95": 0.02, "mark": False}]
+        self.record(below)
+        done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
+        e = self.record(below, scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
+        self.assertIsNone(e["stop"])
+        self.assertIn("likeness mark", e["likeness_gate"])
+        self.assertIn("provisional", e["likeness_gate"])
+
+    def test_compare_measures_each_traced_view(self):
+        from . import compare, tracephoto
+        from .test_evidence import body_png
+        with tempfile.TemporaryDirectory() as t:
+            proj = Path(t)
+            (proj / "dossier" / "photos").mkdir(parents=True)
+            (proj / "dossier" / "photos" / "body.png").write_bytes(body_png())
+            doc, _ = tracephoto.trace(proj / "dossier" / "photos" / "body.png", reference={"view": "front"},
+                                      photo_name="dossier/photos/body.png")
+            (proj / "traces").mkdir()
+            (proj / "traces" / "body.json").write_text(json.dumps(doc))
+            from . import trace as trace_mod
+            fitted = trace_mod.fit(doc, "height=0.5", trace_file="traces/body.json", points=120)
+            s = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+            s["parts"] = [dict(s["parts"][0], id="body", shape={"type": "extrude", "profile": fitted["profile"],
+                                                               "height": 0.05, "axis": "z"},
+                               basis=fitted["part"]["basis"])]
+            rows, skipped = compare.likeness(s, proj)
+            self.assertEqual(skipped, [])
+            self.assertEqual(rows[0]["view"], "front")
+            self.assertGreater(rows[0]["iou"], 0.92)
+            self.assertTrue(rows[0]["mark"])
+            self.assertTrue(rows[0]["overlay"].startswith(b"\x89PNG"))
+            self.assertEqual(rows[0]["photo"].name, "body.png")
+            one, rd = proj / "pk", proj / "rd"
+            one.mkdir(), rd.mkdir()
+            (one / "packet.md").write_text("# part 1\n")
+            out = rounds._likeness(s, proj, one, rd)
+            self.assertTrue((one / "likeness" / "front-overlay.png").is_file())
+            self.assertTrue((one / "likeness" / "front-reference.png").is_file())
+            text = (one / "packet.md").read_text()
+            self.assertIn("silhouette defect", text)
+            self.assertIn("provisional", text)
+            self.assertEqual(json.loads((rd / "likeness.json").read_text())["views"][0]["view"], out["views"][0]["view"])
+            # a coarse outline (a few dozen of the trace's points) is warned; the fit's 120 is not
+            from . import audit as audit_mod
+            warn = lambda sc: [w["code"] for w in audit_mod.audit(sc, scene.compile_scene(sc), base=proj)["warnings"]]
+            self.assertNotIn("outline-coarse", warn(s))
+            coarse = trace_mod.fit(doc, "height=0.5", points=24)["profile"]
+            s["parts"][0]["shape"]["profile"] = coarse
+            self.assertIn("outline-coarse", warn(s))
+            self.assertEqual(compare.THRESHOLDS["object"], (0.80, 0.025))   # check's own thresholds stay

@@ -235,6 +235,11 @@ def quote_findings(fact, source, base, recorded=False):
 # ---------------------------------------------------------------------------- claims about shape: traces
 
 TRACE_CODES = ("traced-no-trace", "trace-unbacked", "trace-edited")
+# an outline built from fewer than this share of its trace's points (counted as construct trace keeps them, at most
+# FIT_POINTS) was cut, not resampled: horns and cutaways come out with corners (the guitars: 240-point traces cut to
+# 60-80). Corners the trace lacks are not looked for: telling them from the trace's own turns is not reliable cheaply.
+COARSE_SHARE = 0.5
+FIT_POINTS = 128
 PHOTO_EXT = (".jpg", ".jpeg", ".png", ".gif", ".webp")
 
 
@@ -308,6 +313,26 @@ def _load_trace(base, name):
     return None, None
 
 
+def traces_of(scene, base):
+    """[(name, path, document)] of the traces a scene's parts name in their basis and of the construct-traces in the
+    project's traces/ folder, each once; [] without the folder."""
+    if base is None:
+        return []
+    names = []
+    for p in scene.get("parts") or []:
+        if isinstance(p, dict):
+            names += [n for n in trace_files(p) if n not in names]
+    folder = Path(base) / "traces"
+    if folder.is_dir():
+        names += [("traces/" + q.name) for q in sorted(folder.glob("*.json")) if ("traces/" + q.name) not in names]
+    out = []
+    for n in names:
+        path, doc = _load_trace(base, n)
+        if path is not None:
+            out.append((n, path, doc))
+    return out
+
+
 def trace_photo(doc, trace_path, base, photos):
     """The saved photo a trace was read from: by its recorded sha256 among the saved photos, or by its recorded file
     when that file is one of them. None when no saved photo backs it."""
@@ -349,6 +374,14 @@ def trace_findings(scene, base, verify=False, notes=None):
             if path is None:
                 continue
             found.append(name)
+        for name in found if base is not None else []:   # built from its trace: from its points, not a few of them
+            doc = seen[name][1]
+            have, want = outline_points(p.get("shape")), min(len(doc.get("outline") or []), FIT_POINTS)
+            if have and have < COARSE_SHARE * want:
+                out.append(("outline-coarse", pid,
+                            "its outline has %d points against the %d its trace %s gives: build it from the trace's own "
+                            "points, resampled smoothly (construct trace keeps up to %d), never cut to a few dozen" % (
+                                have, len(doc.get("outline") or []), name, FIT_POINTS)))
         if shape_traced(p) and outline_points(p.get("shape")) and not found:
             out.append(("traced-no-trace", pid,
                         "its outline is graded traced, but no trace file backs it%s: trace the saved drawing or photo "

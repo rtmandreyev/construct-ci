@@ -77,6 +77,13 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   every mode, fast included, up a ladder (measured drawings and templates, dimension tables, straight-on photos
   traced with `trace-photo`, other photos graded inferred), its gaps listed in research.md; nothing is cited that
   was not fetched or attached; a host that cannot fetch asks its host to.
+- **The likeness gate in rounds.** For a traced subject, each round's packet runs `compare` for every traced view:
+  the overlay and the picture traced go to the critic, who is asked for silhouette defects against them, and the
+  IoU and outline distance are recorded in the round, `state.json` and `metrics.json`. Once a round meets the
+  masterpiece mark, a later one that loses more than 0.01 IoU or gains more than 0.2 points of outline distance is
+  not accepted as best (the outline lock). A quality stop needs the mark on every traced view: IoU 0.92 and outline
+  1.0%, provisional until calibrated; `check`'s comparison thresholds are unchanged. `check` warns
+  `outline-coarse` for an outline built from under half its trace's points.
 - **Evidence is acquired by tools.** `construct fetch <url> ... --into <project>` saves an image (a real JPEG, PNG,
   GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/` and a page (HTML, text, a PDF's text) in
   `dossier/pages/` as a text snapshot headed by its URL, time and hash, and writes each entry itself

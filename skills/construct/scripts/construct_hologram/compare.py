@@ -25,6 +25,12 @@ VIEWS = {"front": (0.0, 0.0), "side": (90.0, 0.0), "back": (180.0, 0.0), "top": 
          "three-quarter": (38.0, 26.0)}
 # (minimum IoU, maximum mean edge distance as a fraction of the fitted dimension)
 THRESHOLDS = {"vehicle": (0.88, 0.012), "landmark": (0.82, 0.02), "object": (0.80, 0.025)}
+# PROVISIONAL (owner, 26 Nov 2026): the likeness mark a masterpiece round must meet on each traced view, higher than
+# THRESHOLDS (which `check` and the critic's "outstanding" keep). To be calibrated from the redone guitars and the
+# owner's judgements; not yet calibrated.
+MASTERPIECE_MARK = (0.92, 0.010)   # (minimum IoU, maximum mean outline distance as a fraction of the fitted dimension)
+# the outline lock: once a round meets the mark, a later round is not accepted as best if it loses more than this
+LOCK_IOU, LOCK_EDGE = 0.01, 0.002  # IoU, and outline distance (0.2 percentage points)
 GRID = 400
 FILL = 0.8  # the fitted dimension spans this share of the grid
 
@@ -334,3 +340,32 @@ def record(scene, result, trace_doc):
         a.setdefault("sources", []).append(ref["id"])
     scene["authoring"] = a
     return scene
+
+
+def likeness(scene, base):
+    """The round's likeness: each trace the scene names (or in the project's traces/) whose reference names a view,
+    compared with the construct from that view. ([{view, trace, iou, edge, edge_p95, mark, photo, overlay}], [why a
+    trace was skipped]); `overlay` is PNG bytes, `photo` the saved picture the trace was read from (or None)."""
+    from . import evidence
+    out, skipped = [], []
+    photos = evidence.saved_photo_hashes(base)
+    for name, path, doc in evidence.traces_of(scene, base):
+        view = (doc.get("reference") or {}).get("view")
+        if view not in VIEWS:
+            skipped.append("%s names no view (front, side, back, top or three-quarter): give its reference a view to "
+                           "compare it" % name)
+            continue
+        try:
+            result, png = compare(scene, doc, view=view)
+        except CompareError as exc:
+            skipped.append("%s: %s" % (name, exc))
+            continue
+        lo, hi = MASTERPIECE_MARK
+        out.append({"view": view, "trace": name, "iou": result["iou"], "edge": result["edge"],
+                    "edge_p95": result["edge_p95"], "mark": result["iou"] >= lo and result["edge"] <= hi,
+                    "photo": evidence.trace_photo(doc, path, base, photos), "overlay": png})
+    return out, skipped
+
+
+def mark_text():
+    return "IoU at least %.2f and outline distance at most %.1f%% (provisional)" % (MASTERPIECE_MARK[0], MASTERPIECE_MARK[1] * 100)

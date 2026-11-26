@@ -524,7 +524,9 @@ of the packet (it is sealed; a changed packet is refused).
 
 **Part 1, this version alone.** Open `step-1/packet.md` and judge as it asks: scores, the
 identity checklist and the ranked defects (a construct-critique). Every score below 3 cites a
-defect of its criterion. Write it down now and do not change it later.
+defect of its criterion. When it has a Likeness section, look at each overlay beside the picture
+traced and list every silhouette defect where the colours show. Write it down now and do not
+change it later.
 
 **Part 2, against the best so far** (when the packet has `step-2/`). The same views of two
 versions, A and B, unlabelled and in a random order, beside the same references. Which is
