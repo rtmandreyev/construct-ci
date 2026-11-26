@@ -244,6 +244,30 @@ def trace_files(part):
             and isinstance(b.get("file"), str)]
 
 
+def _vector(v):
+    return isinstance(v, list) and 2 <= len(v) <= 5 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
+                                                           for x in v)
+
+
+def outline_points(shape):
+    """How many outline points a shape is drawn from: the point lists its vocabulary takes (a lathe's or an
+    extrusion's profile, a tube's or a battlement's path, a curve's points, a set of paths, a loft's sections), read
+    from the form of its values, never from a list of types. 0 for a shape made from its dimensions alone (a box, a
+    cylinder, a tower, a facade...), whose shape is its dimensions, and for terrain, a sampled height grid from data
+    rather than an outline."""
+    if not isinstance(shape, dict) or shape.get("type") == "terrain":
+        return 0
+    n = 0
+    for v in shape.values():
+        if not isinstance(v, list) or not v:
+            continue
+        if all(_vector(x) for x in v):
+            n += len(v)
+        elif all(isinstance(x, list) and x and all(_vector(y) for y in x) for x in v):
+            n += sum(len(x) for x in v)
+    return n
+
+
 def shape_traced(part):
     """Whether a part's provenance says its shape is traced: certainty "traced", or {"shape": "traced"}."""
     c = part.get("certainty")
@@ -302,8 +326,9 @@ def trace_photo(doc, trace_path, base, photos):
 
 def trace_findings(scene, base, verify=False, notes=None):
     """(code, part id, message) for the claims a scene's parts make about shape:
-    `traced-no-trace`, a part whose shape is traced but whose basis names no trace file in the project (without
-    the folder: none at all); `trace-unbacked`, a trace it names whose photo matches no saved photo; with `verify`,
+    `traced-no-trace`, a part whose outline (a shape drawn from points: outline_points) is graded traced but whose
+    basis names no trace file in the project (without the folder: none at all; a box or a cylinder traced from a
+    drawing's dimensions has no outline to trace); `trace-unbacked`, a trace it names whose photo matches no saved photo; with `verify`,
     `trace-edited`, a trace-photo trace whose outline its own tool, re-run with the recorded parameters, does not
     give again (a trace it cannot read again here is said in `notes`)."""
     out, seen = [], {}
@@ -324,10 +349,11 @@ def trace_findings(scene, base, verify=False, notes=None):
             if path is None:
                 continue
             found.append(name)
-        if shape_traced(p) and not found:
+        if shape_traced(p) and outline_points(p.get("shape")) and not found:
             out.append(("traced-no-trace", pid,
-                        "its shape is traced, but its basis names no trace file in the project%s: an outline placed "
-                        "by eye is inferred" % ((" (%s not found)" % ", ".join(files)) if files else "")))
+                        "its outline is graded traced, but no trace file backs it%s: trace the saved drawing or photo "
+                        "and name the file in basis, or grade the shape inferred" % (
+                            (" (%s not found)" % ", ".join(files)) if files else "")))
     if base is None:
         return out
     for name, (path, doc) in seen.items():

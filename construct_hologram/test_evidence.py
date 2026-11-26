@@ -405,7 +405,11 @@ class ShapeClaims(unittest.TestCase):
         from . import tracephoto
         s = traced_lamp()
         self.assertEqual(diagnose.diagnose(s)["ok"], True)   # a warning, never an error
-        self.assertEqual(codes(s, None, "traced-no-trace"), ["its shape is traced, but its basis names no trace file in the project"])
+        # a box traced from a drawing's dimensions has no outline to trace: its shape is its dimensions
+        self.assertEqual(codes(s, None, "traced-no-trace"), [])
+        s["parts"][1]["shape"] = {"type": "extrude", "axis": "z", "height": 0.02,
+                                  "profile": [[-0.01, 0], [0.01, 0], [0.012, 0.45], [-0.012, 0.45]]}
+        self.assertEqual(codes(s, None, "traced-no-trace"), ["its outline is graded traced, but no trace file backs it"])
         with tempfile.TemporaryDirectory() as t:
             base = Path(t)
             o = web({"https://example.org/lamp.png": (body_png(), "image/png")})
@@ -448,6 +452,20 @@ class ShapeClaims(unittest.TestCase):
             self.assertTrue(args.verify_traces)
             for code in ("traced-no-trace", "trace-unbacked", "trace-edited"):
                 self.assertIn(code, audit_mod.NO_REASON_CODES)
+
+    def test_only_a_shape_drawn_from_points_has_an_outline_to_trace(self):
+        from . import evidence
+        drawn = [{"type": "extrude", "profile": [[0, 0], [1, 0], [0, 1]], "height": 1},
+                 {"type": "lathe", "profile": [[0.1, 0], [0.2, 1]]}, {"type": "tube", "path": [[0, 0, 0], [1, 0, 0]], "radius": 0.1},
+                 {"type": "curve", "points": [[0, 0, 0], [1, 1, 0]]}, {"type": "paths", "paths": [[[0, 0, 0], [1, 0, 0]]]},
+                 {"type": "loft", "sections": [[-1, 0.5, 0, 1], [1, 0.4, 0, 0.8]]},
+                 {"type": "battlements", "height": 1, "path": [[0, 0], [1, 0], [1, 1]]}]
+        sized = [{"type": "box", "size": [1, 2, 3]}, {"type": "cylinder", "radius": 1, "height": 2},
+                 {"type": "torus", "major": 1, "minor": 0.1}, {"type": "tower", "radius": 1, "height": 9, "profile": "parabolic"},
+                 {"type": "facade", "size": [4, 6], "rows": 2, "cols": 3}, {"type": "battlements", "height": 1, "radius": 4},
+                 {"type": "terrain", "size": [10, 10], "heights": [[0, 1], [1, 2]]}]
+        self.assertTrue(all(evidence.outline_points(sh) for sh in drawn))
+        self.assertEqual([evidence.outline_points(sh) for sh in sized], [0] * len(sized))
 
     def test_a_basis_entry_is_checked_as_the_scene_is(self):
         s = traced_lamp()

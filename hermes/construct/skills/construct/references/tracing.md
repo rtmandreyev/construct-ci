@@ -53,8 +53,9 @@ picture instead of inventing it — and never copy the picture.
    orthographic (a blueprint, a plan, an elevation) and `--fit` used a verified dimension, make the
    part `{"size": "verified", "shape": "traced"}` with that fact in `basis`; from a perspective
    photograph it stays `inferred` (the audit's `shape-overclaim` keeps it honest). A part whose
-   shape is `traced` names its trace in `basis`, and the trace names its saved photo: `check`
-   warns `traced-no-trace` (no trace file in the project), `trace-unbacked` (the trace's photo
+   outline is `traced` (a shape drawn from points (a profile, a path, a curve, a loft's sections)) names its trace in `basis`, and the trace names its saved photo:
+   `check` warns `traced-no-trace` (no trace file in the project; a box or a cylinder sized
+   from the drawing has no outline and needs none), `trace-unbacked` (the trace's photo
    matches no picture saved in `dossier/photos/`) and, with `check --verify-traces`,
    `trace-edited` (a `trace-photo` trace whose outline its own tool, re-run with the recorded
    parameters, does not give again). A reason in defects.md answers none of them: trace it, or

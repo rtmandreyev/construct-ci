@@ -93,7 +93,8 @@ if no browser is available, say so and deliver the HTML without captures.
    also say what it rests on: `{"kind": "measured" | "principle" | "decision", ...}` in its
    `basis` ([provenance](references/provenance.md)). Each value is
    documented (`verified`, citing its source), traced (`traced`, citing the orthographic
-   drawing and naming its trace file in `basis`, `{"kind": "trace", "file": ...}`; from a
+   drawing; an outline drawn from points also names its trace file in `basis`,
+   `{"kind": "trace", "file": ...}`; from a
    perspective photo `inferred`) or invented (`inferred` with a note, or
    `decorative`). A part whose size and shape are known differently says each:
    `{"size": "verified", "shape": "traced"}`, its verified dimension facts in `basis`. Without a

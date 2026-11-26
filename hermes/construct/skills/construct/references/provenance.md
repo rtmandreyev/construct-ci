@@ -8,7 +8,7 @@ The construct's look tells the truth about what is known; the scene records why.
 |---|---|---|---|
 | `verified` | checked against a cited source | a `source` id, or a verified basis fact; a fact also its `quote` | crisp light |
 | `user_supplied` | the user said or gave it | ideally a `user_request`/`user_supplied` source | crisp |
-| `traced` | fitted to an orthographic drawing, plan or elevation that a verified size scales | that reference as `source` (`drawing` or `reference_image`); a traced shape also its trace file in `basis` (`{"kind": "trace", "file": ...}`) | as inferred; blue in the provenance view |
+| `traced` | fitted to an orthographic drawing, plan or elevation that a verified size scales | that reference as `source` (`drawing` or `reference_image`); a traced outline (a shape drawn from points (a profile, a path, a curve, a loft's sections)) also its trace file in `basis` (`{"kind": "trace", "file": ...}`); a box or cylinder sized from the drawing needs none | as inferred; blue in the provenance view |
 | `inferred` | your reasoning: typical sizes, proportions, designed from a description | a `note` saying why helps | a step back |
 | `decorative` | chosen for presentation, not evidence | nothing | dotted, faint |
 
@@ -37,7 +37,9 @@ The construct's look tells the truth about what is known; the scene records why.
   computed from: a crater on a moon of known radius, a fret placed by the scale length.
 - A shape is `verified` only when a source of kind `drawing`, `measurement` or `dataset` gives its
   coordinates (the audit warns: `shape-overclaim`); `traced` when you fitted it to an orthographic
-  reference (a blueprint, a plan, a patent elevation, a square-on overhead); `inferred` when it was
+  reference (a blueprint, a plan, a patent elevation, a square-on overhead): a primitive (a box, a
+  cylinder) by its dimensions read from the drawing, an outline (a profile, a path, a curve, a
+  loft) recorded as a trace file named in its `basis` (`traced-no-trace` otherwise); `inferred` when it was
   read off a perspective photograph or designed. Looking for orthographic drawings is the fastest
   way to make a real object's construct more than a guess.
 - **Guesses come in shades.** The provenance view deepens an inferred part from designed (cites

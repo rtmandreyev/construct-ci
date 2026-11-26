@@ -315,7 +315,8 @@ part may answer for its size and its shape apart:
   "traces/body.json"}`, the `construct-trace` the part's outline was read into, a relative path in the project.
   The geometry part's `basis` keeps the fact keys only. A trace may record `photo` (`{file, sha256}`, the saved
   photo) and `tracer` (the tool and its parameters), both minor additions. `check` warns, never errs, when a traced
-  shape names no trace in the project (`traced-no-trace`), when a trace's photo matches no saved photo
+  outline (a shape drawn from points: a profile, a path, a curve, a loft; not a box or cylinder sized from the
+  drawing) names no trace in the project (`traced-no-trace`), when a trace's photo matches no saved photo
   (`trace-unbacked`), and with `--verify-traces` when a `trace-photo` trace no longer reads the same
   (`trace-edited`).
 - A verified size cites a source or a verified basis fact; the audit's `overclaim` checks the size

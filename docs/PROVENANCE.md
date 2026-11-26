@@ -16,7 +16,7 @@ Every part, and every fact a construct states, carries one of five marks.
 | --- | --- | --- |
 | **verified** | Taken from a source the construct cites by name: a maker's specification, a published measurement, a dataset. The source is listed; you can check it. | Saturn's rings, from published measurements of their radii. |
 | **user-supplied** | Something you told the agent yourself. It is yours to vouch for, so it is marked as yours. | The title on the spine of your own book. |
-| **traced** | Fitted to a drawing seen square-on (a blueprint, a plan, a patent elevation), drawn to a scale that a verified size sets. Closer than a guess, but a tracing, not a measurement. The trace itself is in the project, read from a saved picture; an outline placed by eye is not traced. | The Ferrari F40's body outline, traced on its patent drawings. |
+| **traced** | Fitted to a drawing seen square-on (a blueprint, a plan, a patent elevation), drawn to a scale that a verified size sets. Closer than a guess, but a tracing, not a measurement. For an outline (a profile, a path, a curve), the trace itself is in the project, read from a saved picture; an outline placed by eye is not traced. A box or cylinder sized from the drawing is traced by its dimensions. | The Ferrari F40's body outline, traced on its patent drawings. |
 | **inferred** | Worked out by the agent: designed from what it knows, or read off a photograph taken at an angle. Most parts of most constructs are inferred, and the construct says so. | A house's height estimated from a photograph. |
 | **decorative** | Added for presentation, not a claim about the real thing. Drawn dotted. | An ornament added only for the look of the page. |
 

@@ -402,8 +402,9 @@ dossier is never passed through; `construct dossier import` re-grades every fact
   are graded verified or traced and which claims less gets an under-claim warning, and a part claiming more than its
   basis dimensions' grade is an over-claim error. Only lengths count: a count or a date in the basis says nothing of
   a part's size. A part's size may be `traced` on a basis dimension graded traced, without a drawing of its own; a
-  traced shape still needs the drawing as its source, and its trace file in `basis` (`traced-no-trace`
-  otherwise; the skill's `references/tracing.md`).
+  traced shape still needs the drawing as its source, and a traced outline (a profile, a path, a curve, a loft)
+  its trace file in `basis` (`traced-no-trace` otherwise; the skill's `references/tracing.md`); a box or cylinder
+  sized from the drawing needs none.
 - **One fact per source.** Where several sources give one key, the import appends each source's id
   (`stylobate-length` from `table` becomes `stylobate-length-table`, keeping `dossier_key`), so the scene's keys stay
   unique and the quantity is unchanged. `build/sources.json` keeps every dossier source except those only the

@@ -231,8 +231,9 @@ reads the outline from the pixels; otherwise `trace.md` gives the measuring step
 fits the outline to a documented dimension. A spec page verifies dimensions (a scale length, a height), never a shape. When a part's size
 and shape are known differently, say so on two axes: `"certainty": {{"size": "verified",
 "shape": "traced"}}` (its length cited in `basis`, its outline fitted to the orthographic
-drawing or reference image cited in `source`, the trace file named in `basis` as
-`{{"kind": "trace", "file": "traces/body.json"}}`; an outline placed by eye is never traced). `traced` is for a fit to an orthographic
+drawing or reference image cited in `source`; an outline drawn from points (a profile, a path,
+a curve, a loft) also names its trace file in `basis` as `{{"kind": "trace", "file": "traces/body.json"}}`,
+while a box or cylinder sized from the drawing needs none; an outline placed by eye is never traced). `traced` is for a fit to an orthographic
 reference (a blueprint, a plan, a patent elevation) a verified size scales; a part read off a
 perspective photograph is `inferred`. A shape is `verified` only when a cited drawing,
 measurement or dataset gives its coordinates. The parts of a fictional design are `inferred`
