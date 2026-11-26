@@ -525,9 +525,11 @@ def add_commands(sub):
                                             "toward the project")
     p.add_argument("--critic-session-model", help="record: the model of that session, when its host does not record it "
                                                   "(Antigravity)")
-    p.add_argument("--keep-renders", action="store_true", help="record: keep every render full size (by default the "
-                                                                "recorded rounds' packets and the checkpoints that are "
-                                                                "not the best keep small previews: construct compact)")
+    p.add_argument("--keep-renders", action="store_true", help="record: keep every render full size (by default renders "
+                                                                "stay for at most three rounds: the best whole, the "
+                                                                "newest recorded as small previews, one not yet "
+                                                                "recorded; the others' regenerate from their scene: "
+                                                                "construct compact)")
     p.add_argument("--base-url", help="run the round's critic as direct model calls (default: $CONSTRUCT_CRITIC_BASE_URL)")
     p.add_argument("--model")
     p.add_argument("--key-env")
@@ -855,9 +857,10 @@ def add_commands(sub):
     p.add_argument("--host", action="append", default=[], choices=("hermes", "claude-code", "codex", "antigravity"),
                    help="the host --usage applies to (repeatable; default: every host)")
     p.add_argument("--estimate", action="store_true", help="also show an estimate at API list prices (never a bill)")
-    p = sub.add_parser("compact", help="shrink a long run's pictures: recorded packets' and non-best checkpoints' renders "
-                                       "become small previews; older builds and reviews drop what can be built again; "
-                                       "every scene, answer, ledger and reference stays")
+    p = sub.add_parser("compact", help="shrink a long run's pictures: renders stay for at most three rounds (the "
+                                       "best whole, the newest recorded as previews, one not yet recorded), the "
+                                       "others' images go (their scene draws them again); older builds and reviews "
+                                       "drop what can be built again; every scene, answer, ledger and reference stays")
     p.add_argument("folder", nargs="?", default=".", help="a project or run folder, or a folder of projects")
     p.add_argument("--dry-run", action="store_true", help="change nothing: say what would go and about how much is saved")
     p.add_argument("--keep-builds", type=int, default=3, help="the newest builds kept whole (default 3)")

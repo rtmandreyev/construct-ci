@@ -123,8 +123,11 @@ version and the best so far, then for the status of the earlier defects. `rounds
 The run lives in its folder: `state.json`, the defect list (`ledger.json`), `rounds.md` (one
 section per round), `metrics.json` (the run's time, rounds and builds, which a host may add its own numbers
 to: the Hermes plugin adds tokens and cost), `checkpoints/round-NN/` (the scene and its artwork) and `packets/round-NN/`.
-Once a round is recorded, its packet's renders and the checkpoints' renders (except the best round's) become small
-JPEG previews of the same base name, listed with their original size and hash in `compacted.json`
+Once a round is recorded, renders stay for at most three rounds: the best round's checkpoint full size, the newest
+recorded round's packet and checkpoint renders as small JPEG previews of the same base name, and a round not yet
+recorded untouched. Every other round's rendered images are removed; its scene, artwork, answer and packet text stay,
+and `construct review checkpoints/round-NN/scene.json --out <folder>` draws its pictures again. Each file is listed
+with its original size and hash in `compacted.json`, each removed round with its files and bytes
 (`rounds record --keep-renders` keeps them whole; `construct compact [--dry-run] <folder>` does an existing run, a
 project or a folder of projects, older builds and reviews too).
 References and the request given once are kept for every later packet. `rounds status` says where a run is after any

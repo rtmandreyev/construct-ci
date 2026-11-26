@@ -459,7 +459,9 @@ headless browser; every scene, answer, score, ledger, packet text and reference 
 each original's size and hash (`--keep-renders` turns it off). `construct compact [--dry-run] <folder>` does an
 existing run, a project or a folder of projects at once, and also keeps the newest builds and review whole while
 older ones keep previews and drop their page and geometry when a kept scene rebuilds them. On a copy of a Prague
-building run (12 rounds) it went from 482 MB to 199 MB.
+building run (12 rounds) it went from 482 MB to 199 MB. Renders now stay for at most three rounds (the best whole,
+the newest recorded as previews, one not yet recorded untouched); every other round's images go, listed in
+`compacted.json`, and its kept scene draws them again with `construct review`.
 
 **Link previews.** The gallery's pages carry Open Graph and Twitter tags, so a shared link shows its picture:
 each example's hero, each world's still, the index's 2:1 hero, by absolute address and with their sizes, and each

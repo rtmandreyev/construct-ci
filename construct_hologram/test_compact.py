@@ -1,5 +1,6 @@
-"""Compacting a long run's pictures: recorded packets and non-best checkpoints keep previews; a packet still being
-judged, the best round, every text file and every reference stay as they are; a dry run changes nothing."""
+"""Compacting a long run's pictures: renders for at most three rounds (the best whole, the newest recorded as
+previews, one not yet recorded untouched), every other round's images removed while its scene and answers stay;
+every text file and every reference stay as they are; a dry run changes nothing."""
 
 import hashlib
 import json
@@ -32,12 +33,13 @@ def tree_hashes(root):
             for p in sorted(Path(root).rglob("*")) if p.is_file()}
 
 
-def a_run(d):
-    """A run of three rounds: 1 and 2 recorded (2 the best), round 3's packet still waiting for its critic; four builds
-    and two reviews, the oldest build made from round 1's checkpoint scene."""
+def a_run(d, rounds=3, best=1):
+    """A run of three rounds: 1 and 2 recorded (1 the best, 2 the newest), round 3's packet still waiting for its
+    critic; four builds and two reviews, the oldest build made from round 1's checkpoint scene. `rounds` and `best`
+    make a longer run the same way: every round but the last recorded."""
     d = Path(d)
     scenes = {}
-    for n in (1, 2, 3):
+    for n in range(1, rounds + 1):
         cp = d / "checkpoints" / ("round-%02d" % n)
         cp.mkdir(parents=True)
         scenes[n] = {"format": "construct-scene", "version": 2, "id": "s", "title": "A house %d" % n,
@@ -64,11 +66,14 @@ def a_run(d):
             if f.is_file():
                 os.chmod(f, stat.S_IREAD)
     (d / "state.json").write_text(json.dumps({
-        "format": "construct-rounds", "version": 2, "round": 3, "best_round": 2, "status": "running", "step": "packet",
-        "packet": str(d / "packets" / "round-03"), "history": [{"round": 1}, {"round": 2}],
-        "active_seconds": 60, "critic_seconds": 30}))
-    (d / "scene.json").write_text(json.dumps(scenes[3]))
-    for i, made_from in enumerate((scenes[1], {"other": True}, scenes[2], scenes[3])):
+        "format": "construct-rounds", "version": 2, "round": rounds, "best_round": best, "status": "running",
+        "step": "packet", "packet": str(d / "packets" / ("round-%02d" % rounds)),
+        "history": [{"round": n} for n in range(1, rounds)], "active_seconds": 60, "critic_seconds": 30}))
+    refs = d / "checkpoints" / "references"
+    refs.mkdir()
+    (refs / "photo.png").write_bytes(BIG)   # the reference every packet reuses: never touched
+    (d / "scene.json").write_text(json.dumps(scenes[rounds]))
+    for i, made_from in enumerate((scenes[1], {"other": True}, scenes[2], scenes[rounds])):
         b = d / "builds" / ("20261115-0%d0000-abc%d" % (i, i))
         b.mkdir(parents=True)
         (b / "construct.html").write_text("<html>" + "x" * 5000)
@@ -118,12 +123,12 @@ class Compact(unittest.TestCase):
         # the round still being judged (packet and checkpoint), the best round's checkpoint, every reference, the
         # scene's artwork: untouched
         for rel, h in before.items():
-            if rel.startswith(("packets/round-03/", "checkpoints/round-02/", "checkpoints/round-03/")) or "/references/" in rel \
+            if rel.startswith(("packets/round-03/", "checkpoints/round-01/", "checkpoints/round-03/")) or "/references/" in rel \
                     or rel.endswith("hero-sign.png"):
                 self.assertEqual(after.get(rel), h, rel)
         # recorded packets and the other checkpoints: previews of the same base name, the originals gone
         for rel in ("packets/round-01/step-1/renders/hero", "packets/round-02/step-2/A-1a2b-hero",
-                    "checkpoints/round-01/view-street", "checkpoints/round-01/sheet-views"):
+                    "checkpoints/round-02/view-street", "checkpoints/round-02/sheet-views"):
             self.assertNotIn(rel + ".png", after, rel)
             self.assertIn(rel + ".jpg", after, rel)
         # a sealed packet stays read-only
@@ -200,10 +205,92 @@ class Compact(unittest.TestCase):
                 self.assertLess(len(data), src.stat().st_size, p.how)
 
 
+class ThreeRounds(unittest.TestCase):
+    """At most three rounds keep renders: the best (whole), the newest recorded (previews), one not yet recorded
+    (untouched); every other round's images go, its scene, answer and packet text stay."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = a_run(self.tmp.name, rounds=7, best=3)   # rounds 1-6 recorded, 3 the best, 7 with its critic
+
+    def tearDown(self):
+        for f in Path(self.tmp.name).rglob("*"):
+            if f.is_file():
+                os.chmod(f, stat.S_IREAD | stat.S_IWRITE)
+        self.tmp.cleanup()
+
+    def renders(self, n):
+        """A round's rendered images: every image in its checkpoint and packet but its artwork and references."""
+        return sorted(p.relative_to(self.d).as_posix() for sub in ("checkpoints", "packets")
+                      for p in (self.d / sub / ("round-%02d" % n)).rglob("*") if p.suffix in compact.IMAGES
+                      and "references" not in p.parts and p.name != "hero-sign.png")
+
+    def test_a_dry_run_changes_nothing_and_sizes_the_removed_rounds(self):
+        before = tree_hashes(self.d)
+        rep = compact.compact(self.d, dry_run=True, previews=FakePreviews(), keep_builds=-1, keep_reviews=-1)
+        self.assertEqual(tree_hashes(self.d), before)
+        gone = [rel for n in (1, 2, 4, 5) for rel in self.renders(n)]
+        size = sum((self.d / rel).stat().st_size for rel in gone)
+        self.assertEqual((rep["dropped"], rep["dropped_bytes"], rep["dropped_rounds"]), (len(gone), size, [1, 2, 4, 5]))
+        self.assertGreaterEqual(rep["saved"], size)
+        out = compact.format_report([rep], dry_run=True)
+        self.assertIn("rounds 1, 2, 4, 5 would be removed", out)
+        self.assertIn("construct review", out)
+
+    def test_the_best_the_newest_and_the_unrecorded_keep_their_renders(self):
+        before = tree_hashes(self.d)
+        rep = compact.compact(self.d, previews=FakePreviews(), keep_builds=-1, keep_reviews=-1)
+        after = tree_hashes(self.d)
+        for n in (1, 2, 4, 5):   # gone: every rendered image; the artwork and the packet's references stay
+            self.assertEqual(self.renders(n), [], n)
+            for rel in ("checkpoints/round-%02d/scene.json", "checkpoints/round-%02d/round.json",
+                        "checkpoints/round-%02d/hero-sign.png", "packets/round-%02d/packet.md",
+                        "packets/round-%02d/step-1/packet.json", "packets/round-%02d/step-3/ledger.json",
+                        "packets/round-%02d/step-1/references/photo.png"):
+                self.assertEqual(after.get(rel % n), before[rel % n], rel % n)
+        # round 3, the best: its checkpoint whole; round 6, the newest: previews; round 7, with its critic: untouched
+        self.assertIn("checkpoints/round-03/hero.png", after)
+        self.assertIn("checkpoints/round-06/hero.jpg", after)
+        self.assertNotIn("checkpoints/round-06/hero.png", after)
+        self.assertIn("packets/round-06/step-1/renders/hero.jpg", after)
+        for rel, h in before.items():
+            if rel.startswith(("checkpoints/round-03/", "checkpoints/round-07/", "packets/round-07/",
+                               "checkpoints/references/")):
+                self.assertEqual(after.get(rel), h, rel)
+        self.assertEqual(rep["dropped_rounds"], [1, 2, 4, 5])
+        self.assertIn("rounds 1, 2, 4, 5 removed", compact.format_report([rep]))
+        # compacted.json: which round, which files, how many bytes, and how to draw them again
+        log = json.loads((self.d / compact.LOG).read_text())
+        r1 = log["rounds"]["round-01"]
+        self.assertEqual(sorted(r1["files"]), sorted(
+            rel for rel in before if rel.startswith(("checkpoints/round-01/", "packets/round-01/"))
+            and rel.endswith(".png") and "/references/" not in rel and not rel.endswith("hero-sign.png")))
+        self.assertEqual(r1["bytes"], sum(log["files"][f]["bytes"] for f in r1["files"]))
+        self.assertIn("checkpoints/round-01/scene.json", r1["regenerate"])
+        self.assertEqual(log["files"]["checkpoints/round-01/hero.png"]["round"], 1)
+        # done once: a second pass finds nothing
+        self.assertEqual(compact.compact(self.d, previews=FakePreviews(), keep_builds=-1, keep_reviews=-1)["files"], 0)
+        self.assertEqual(tree_hashes(self.d), after)
+
+    def test_the_next_record_takes_the_old_newest_previews_too(self):
+        with mock.patch.object(compact, "Previews", lambda **k: FakePreviews()):
+            compact.after_record(self.d)
+            st = json.loads((self.d / "state.json").read_text())
+            st["history"].append({"round": 7})
+            (self.d / "state.json").write_text(json.dumps(st))
+            rep = compact.after_record(self.d)
+        self.assertEqual(rep["dropped_rounds"], [6])
+        self.assertEqual(self.renders(6), [])
+        self.assertTrue((self.d / "checkpoints" / "round-03" / "hero.png").exists())
+        self.assertTrue((self.d / "checkpoints" / "round-07" / "hero.jpg").exists())
+        log = json.loads((self.d / compact.LOG).read_text())
+        self.assertIn("preview_removed", log["files"]["checkpoints/round-06/hero.png"])
+
+
 class RecordCompacts(unittest.TestCase):
     """`rounds record` compacts what it can, and --keep-renders (compact=False) leaves every render."""
 
-    def test_a_superseded_best_keeps_a_preview_and_the_new_best_stays_whole(self):
+    def test_a_superseded_best_loses_its_images_and_the_new_best_stays_whole(self):
         from . import rounds
         from .test_scene import _check_in, _round_answer, base
         with tempfile.TemporaryDirectory() as t:
@@ -223,10 +310,14 @@ class RecordCompacts(unittest.TestCase):
                 (d / "checkpoints" / "round-02" / "hero.png").write_bytes(BIG)
                 e = rounds.record(d, _round_answer(d, 2, win=True), scene)
                 self.assertTrue(e["kept"])
-                self.assertFalse((d / "checkpoints" / "round-01" / "hero.png").exists())
-                self.assertTrue((d / "checkpoints" / "round-01" / "hero.jpg").exists())
+                # round 1 is now neither the best nor the newest: its images go, its scene and answer stay
+                self.assertEqual(sorted(p.name for p in (d / "checkpoints" / "round-01").iterdir()
+                                        if p.suffix in compact.IMAGES), [])
+                self.assertTrue((d / "checkpoints" / "round-01" / "scene.json").exists())
+                self.assertTrue((d / "checkpoints" / "round-01" / "round.json").exists())
                 self.assertTrue((d / "checkpoints" / "round-02" / "hero.png").exists())   # the new best, whole
                 self.assertTrue(e["compacted"]["saved_bytes"] > 0)
+                self.assertEqual(e["compacted"]["rounds_removed"], [1])
                 doc["parts"][0]["shape"]["size"] = [1, 0.7, 1]
                 scene.write_text(json.dumps(doc))
                 _check_in(d, doc, seed=1)

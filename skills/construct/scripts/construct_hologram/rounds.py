@@ -27,10 +27,11 @@ state), `record` refuses an answer when the packet changed, and a packet is answ
 be rewritten (a new answer needs a new packet).
 
 Files (the run's memory; every command saves them, so a usage limit loses at most one step):
-`state.json`, `ledger.json`, `rounds.md`, `metrics.json` (the run's time and rounds, for the project), `checkpoints/round-NN/` (the scene, its artwork, its renders (a preview once the round is recorded and is not the
-best: compact.py), the
+`state.json`, `ledger.json`, `rounds.md`, `metrics.json` (the run's time and rounds, for the project), `checkpoints/round-NN/` (the scene, its artwork, its renders, the
 critic's answer and the A/B key, which the critic never sees), `checkpoints/references/` (the reference pictures,
-kept for every later packet) and `packets/round-NN/` (each round's packet, kept).
+kept for every later packet) and `packets/round-NN/` (each round's packet, kept). Renders stay for at most three
+rounds (compact.py): the best whole, the newest recorded as previews, one not yet recorded untouched; every other
+round's images go, and its kept scene draws them again with `construct review`.
 """
 
 import hashlib
@@ -1038,9 +1039,10 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True, 
 
 
 def _record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
-    """Judge the round from the critic's answer; returns the round's summary dict. With `compact` (the default), the
-    recorded rounds' packets and the checkpoints that are not the best keep small previews of their renders
-    (compact.py: every text file, scene, answer and reference stays as it is)."""
+    """Judge the round from the critic's answer; returns the round's summary dict. With `compact` (the default),
+    renders stay for at most three rounds: the best whole, the newest recorded as small previews, one not yet recorded
+    untouched; every other round's images go (compact.py: every text file, scene, answer and reference stays as it
+    is, and a round's scene draws its pictures again)."""
     from . import critic
     st, n, rd, doc, led, key, sealed, slip = _checked(folder, answer)
     vote = vote_contradiction(answer)
@@ -1259,7 +1261,8 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         from . import compact as compact_mod
         done = compact_mod.after_record(folder)
         if done and done.get("saved"):
-            out["compacted"] = {"files": done["files"], "saved_bytes": done["saved"]}
+            out["compacted"] = {"files": done["files"], "saved_bytes": done["saved"],
+                                "rounds_removed": done.get("dropped_rounds") or []}
     return out
 
 

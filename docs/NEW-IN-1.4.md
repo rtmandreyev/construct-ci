@@ -83,6 +83,11 @@ Every export is one period (and one hypothesis), its provenance kept on each par
 (`cp -R examples/parthenon-then-and-now my-parthenon`). Its rounds, pack and budget work as for any project
 ([Portable work](PORTABLE.md)).
 
+**Long runs keep at most three rounds' renders.** The best round's whole, the newest recorded round's as previews,
+and a round still with its critic untouched; every other round's images go, its scene and answers stay, and
+`construct review checkpoints/round-NN/scene.json --out <folder>` draws them again (`construct compact` does the
+same to an older run).
+
 ## In Hermes
 
 **1. Open one.** Constructs page, then **Shipped constructs to start from**. The two then-and-nows carry a
