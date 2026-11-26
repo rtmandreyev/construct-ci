@@ -1077,7 +1077,7 @@ def to_gltf(g, wire="edges", pose="closed", materials=None, wire_radius=None, me
         if merge and keys and not moving:
             merged_parts.append(part["id"])
         extras = {"construct": {k: part[k] for k in ("id", "label", "role", "certainty", "certainty_axes", "basis",
-                                                     "source", "stage", "shape", "floating",
+                                                     "rests_on", "source", "stage", "shape", "floating",
                                                      "analogy", "history") if k in part}}   # history: historical constructs only
         extras["construct"]["instances"] = len(part["instances"])
         pnode = None

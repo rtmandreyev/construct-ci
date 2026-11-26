@@ -217,7 +217,9 @@ the usual choice), `approximate` (this particular thing, imprecisely) or `docume
 (its key parts cite evidence); `original` for a new design (nothing real to reconstruct). A
 fictional subject is category `fictional`. A fact the design must satisfy (what the user asked
 for, or what a document says it does) carries `"requirement": true` and its `source`; the
-designed parts that realise it name it in `basis` and stay `inferred`.
+designed parts that realise it name it in `basis` and stay `inferred`. A designed part may also
+say in `basis` what it rests on: `{{"kind": "measured", "fact": ..., "scale": ...}}`,
+`{{"kind": "principle", "source": ..., "note": ..., "quote": ...}}` or `{{"kind": "decision", "note": ...}}`.
 
 Parts: `{{"id", "role", "certainty", "stage" (0..7), "shape", "at" [x,y,z],
 "rotate" [deg x,y,z], "basis" [fact keys; or {{"kind": "trace", "file": ...}}], "repeat", "mirror", "floating", "artwork"}}`.

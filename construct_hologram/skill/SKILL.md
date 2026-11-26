@@ -89,7 +89,9 @@ if no browser is available, say so and deliver the HTML without captures.
    generic reconstruction says so (`subject.accuracy: "generic"`), and a new design, with
    nothing real to reconstruct, is `"original"`. What the user asked for, or a document says
    the thing must do, is a fact with `"requirement": true` and its source; name its key in the
-   `basis` of each part that realises it (the part stays `inferred`). Each value is
+   `basis` of each part that realises it (the part stays `inferred`). In a new design a part may
+   also say what it rests on: `{"kind": "measured" | "principle" | "decision", ...}` in its
+   `basis` ([provenance](references/provenance.md)). Each value is
    documented (`verified`, citing its source), traced (`traced`, citing the orthographic
    drawing and naming its trace file in `basis`, `{"kind": "trace", "file": ...}`; from a
    perspective photo `inferred`) or invented (`inferred` with a note, or

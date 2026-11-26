@@ -1986,6 +1986,13 @@ void main() {
       });
       if (ids.length > 3) legend.appendChild(el("div", "src more", "+" + (ids.length - 3) + " MORE"));
     });
+    // a design built from real things: how many parts rest on a measured fact, a sourced principle, their own decision
+    const restsOn = [["measured", "MEASURED FROM A SOURCE"], ["principle", "ON A SOURCED PRINCIPLE"], ["decision", "A DESIGN DECISION"]]
+      .map(([k, name]) => [name, geo.parts.filter((p) => (p.rests_on || []).some((b) => b.kind === k)).length]).filter(([, n]) => n);
+    if (restsOn.length) {
+      legend.appendChild(el("div", "row", "DESIGNED FROM"));
+      restsOn.forEach(([name, n]) => legend.appendChild(el("div", "src", name + " (" + n + ")")));
+    }
     overlay.appendChild(legend);
     const help = el("div", "help", "drag to orbit, wheel to zoom, arrows to fly, space and shift up and down, double-click to focus, F skip, P provenance" +
       (holo.solid ? ", S solid" : "") + (geo.world ? ", A arrange" : "") + ", ? every key");

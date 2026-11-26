@@ -21,7 +21,8 @@ Hermes it is `construct_inspect` with `board=true` (shown in the chat like a bui
   line type says how the part is known: continuous for measured (bright) or traced, dashed for by analogy, phantom
   (long dash, two dots) for a reconstruction (a competing hypothesis's part, or one inferred only from a scholar's
   reconstruction), dim for inferred, dotted for decoration. Hover a part for its certainty per axis, its state in
-  time and band, and its sources; click it for what sizes it (its basis facts) and what it rests on.
+  time and band, and its sources; click it for what sizes it (its basis facts), what a design's part was designed from (a
+  measured fact, a sourced principle, a decision) and what it rests on.
 - **Lettered balloons** are what the figures are about (A Platform, B Columns, C Walls and rooms, D Entablature,
   E Roof: a fact's `about`, else the first of these its key names), each on the largest part of that group;
   **numbered balloons** (on the Sources tab, or where there are no groups) are the sources, each on the largest part

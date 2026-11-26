@@ -53,6 +53,15 @@ The construct's look tells the truth about what is known; the scene records why.
   of each part that realises it. The part stays `inferred`, shaded designed (a requirement says
   what it must do, not what it looks like); the legend splits DESIGNED into "designed · to a
   requirement" and "designed", and names the requirements' sources.
+- **What a design rests on.** In a new design (`"original"`, or a fictional subject) a part may
+  say, in its `basis` beside its fact keys, what each choice rests on:
+  `{"kind": "measured", "fact": "<key>", "scale": 1.5}` (a fact from a source, with any scaling),
+  `{"kind": "principle", "source": "<id>", "note": "the rule", "quote": "..."}` (a sourced design
+  rule, quoted from the page saved with `fetch`) or `{"kind": "decision", "note": "why"}` (the
+  design's own choice). `check` warns `principle-unquoted` for a principle whose quote is missing or
+  not in its source's saved snapshot (no reason in defects.md answers it); a measured entry naming a
+  requirement meets it. The legend (P) counts each kind; the board lists them under the part.
+  Details: `docs/for/invent-from-what-exists.md`.
 - **Unknown stays unknown.** A fact you do not know is not written at all (never `null`, a
   placeholder or a plausible guess), and nothing is labelled with it.
 

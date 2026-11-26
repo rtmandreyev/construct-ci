@@ -62,7 +62,11 @@ recording, which a host captions RECORDED RUN); `subject.synthetic` marks exampl
 or do, from the user (a `user_request` or `user_supplied` source) or from its documentation (a
 `document`); it cites its source. A part that realises it names it in `basis`. A requirement describes
 no shape: it does not raise a part's evidence shade, so a designed part made to one stays designed
-(see Shades).
+(see Shades). A part of a design may also say what it rests on (a minor addition), as `basis` objects:
+`{"kind": "measured", "fact", "scale"?, "note"?}` (whose fact counts as a basis fact, so it may meet a
+requirement), `{"kind": "principle", "source", "note", "quote"?}` and `{"kind": "decision", "note"}`; the
+geometry part carries them as `rests_on`. `check` warns `principle-unquoted` for a principle without a quote found
+in its source's saved snapshot.
 
 ## 2. Parts
 

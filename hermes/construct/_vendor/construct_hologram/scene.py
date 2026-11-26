@@ -95,14 +95,26 @@ WORD_SOURCES = ("document", "user_request", "user_supplied", "report", "reconstr
 
 
 # a part's basis lists the facts it rests on by key; an entry may instead be an object saying what else it rests
-# on: {"kind": "trace", "file": "traces/body.json"}, the construct-trace its outline was read into
-BASIS_KINDS = {"trace": ({"kind", "file", "note"}, {"kind", "file"})}
+# on: {"kind": "trace", "file": "traces/body.json"}, the construct-trace its outline was read into; and, for a design
+# built from real things (an original or fictional subject, docs/for/invent-from-what-exists.md), what each choice
+# rests on: "measured" (a fact from a source, with any scaling recorded), "principle" (a sourced design rule, quoted
+# from a saved snapshot) or "decision" (the design's own choice)
+BASIS_KINDS = {"trace": ({"kind", "file", "note"}, {"kind", "file"}),
+               "measured": ({"kind", "fact", "scale", "note"}, {"kind", "fact"}),
+               "principle": ({"kind", "source", "quote", "note"}, {"kind", "source", "note"}),
+               "decision": ({"kind", "note"}, {"kind", "note"})}
+DESIGN_KINDS = ("measured", "principle", "decision")
 
 
 def basis_keys(part):
-    """The fact keys a part's basis names (its string entries), in order: what every reader of `basis` as fact keys
-    reads, so an object entry never reaches one."""
-    return [b for b in part.get("basis") or [] if isinstance(b, str)]
+    """The fact keys a part's basis names (its string entries, and the fact of a "measured" entry), in order: what
+    every reader of `basis` as fact keys reads, so an object entry never reaches one."""
+    out = []
+    for b in part.get("basis") or []:
+        k = b if isinstance(b, str) else b.get("fact") if isinstance(b, dict) and b.get("kind") == "measured" else None
+        if isinstance(k, str) and k not in out:
+            out.append(k)
+    return out
 
 
 def basis_entries(part, kind=None):
@@ -123,6 +135,16 @@ def _basis_entry(c, b, w, fact_cert, source_ids):
         c.text(b["note"], w + ".note", 600)
     if kind == "trace":
         _asset_path(b["file"], w + ".file", c)
+    elif kind == "measured":
+        if b["fact"] not in fact_cert:
+            c.err(w + ".fact", "unknown fact %r" % b["fact"])
+        if "scale" in b:   # the factor the design applies to the measured value (0.5: half its size)
+            c.num(b["scale"], w + ".scale", 1e-6, 1e6)
+    elif kind == "principle":
+        if b["source"] not in source_ids:
+            c.err(w + ".source", "unknown source %r" % b["source"])
+        if "quote" in b:
+            c.text(b["quote"], w + ".quote", 2000)
 
 
 def evidence_level(part, source_kind, fact_cert, checked, wants=()):
@@ -971,7 +993,7 @@ def _validate_into(c, scene):
                     _basis_entry(c, b, "%s.basis[%d]" % (w, j), fact_cert, source_ids)
                 elif b not in fact_cert:
                     c.err(w + ".basis", "unknown fact %r" % b)
-            basis = [b for b in basis if not isinstance(b, dict)]
+            basis = basis_keys(p)
         if p.get("source") is not None and p.get("source") not in source_ids:
             c.err(w + ".source", "unknown source %r" % p.get("source"))
         size, shape = certainty_axes(p)
@@ -1928,6 +1950,7 @@ def compile_scene(scene, solid=False):
             glow = 3.0 * look["glow"]
         pinfo = {"id": part["id"], "label": part.get("label", part["id"]), "role": part["role"],
                  "certainty": overall_certainty(part), "basis": basis_keys(part),
+                 **({"rests_on": basis_entries(part)} if any(b.get("kind") in DESIGN_KINDS for b in basis_entries(part)) else {}),
                  "source": part.get("source"), "stage": part["stage"], "floating": part.get("floating", False),
                  "shape": part["shape"]["type"], "instances": [], "motion": None,
                  "joint": joint_of.get(part["id"], -1)}

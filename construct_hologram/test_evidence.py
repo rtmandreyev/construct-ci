@@ -1,16 +1,18 @@
 """Evidence acquired by tools (fetch.py) and what `check` holds claims to (evidence.py): no network is used; the
 web is a stand-in opener."""
 
+import contextlib
 import io
 import json
 import math
+import os
 import socket
 import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
 
-from . import audit as audit_mod, diagnose, fetch, png, scene as scene_mod, studio
+from . import audit as audit_mod, diagnose, fetch, png, render, scene as scene_mod, studio
 from .__main__ import build_parser
 
 PNG = png.encode(20, 10, lambda x, y: (255, 255, 255) if x < 5 else (10, 20, 30))
@@ -464,6 +466,98 @@ class ShapeClaims(unittest.TestCase):
             out = trace_mod.fit(doc, "height=0.5", trace_file="traces/b.json")
             self.assertEqual(out["part"]["basis"], [{"kind": "trace", "file": "traces/b.json"}])
             self.assertNotIn("basis", trace_mod.fit(doc, "height=0.5")["part"])   # as before without a file
+
+
+def tug():
+    """A small original design built from real things: a requirement, a measured fact, a principle, a decision."""
+    s = lamp()
+    s["subject"].update(category="fictional", accuracy="original")
+    s["sources"] = [{"id": "request", "kind": "user_request", "title": "The brief", "rights": "user_private"},
+                    {"id": "radiators", "kind": "document", "title": "Radiator pointing", "rights": "public_domain",
+                     "ref": "https://ntrs.example/radiators"}]
+    s["facts"] = [{"key": "decks", "value": 2, "certainty": "user_supplied", "source": "request", "requirement": True},
+                  {"key": "panel-width", "value": 1.2, "unit": "m", "certainty": "user_supplied", "source": "request"}]
+    s["parts"][0]["basis"] = [{"kind": "measured", "fact": "panel-width", "scale": 0.5, "note": "half a panel"},
+                              {"kind": "decision", "note": "a square base reads as stable"}]
+    s["parts"][1]["basis"] = [{"kind": "principle", "source": "radiators", "note": "panels edge-on to the engines",
+                               "quote": "heat rejection is governed by which way the panels face"}]
+    return s
+
+
+class DesignedFrom(unittest.TestCase):
+    def test_a_design_says_what_each_part_rests_on(self):
+        s = tug()
+        rep = diagnose.diagnose(s)
+        self.assertTrue(rep["ok"], rep["repair_text"])
+        # the requirement is built only once a part names it, now also through a measured entry
+        self.assertEqual(codes(s, None, "requirement-unmet"), ["no part names the requirement decks in its basis"])
+        s["parts"][0]["basis"].append({"kind": "measured", "fact": "decks"})
+        self.assertEqual(codes(s, None, "requirement-unmet"), [])
+        geo = scene_mod.compile_scene(s)
+        base = next(p for p in geo["parts"] if p["id"] == "base")
+        self.assertEqual(base["basis"], ["panel-width", "decks"])   # the compiled basis stays fact keys
+        self.assertEqual([b["kind"] for b in base["rests_on"]], ["measured", "decision", "measured"])
+        self.assertNotIn("rests_on", next(p for p in scene_mod.compile_scene(lamp())["parts"] if p["id"] == "base"))
+        info = audit_mod.audit(s, geo)["info"]
+        self.assertEqual(info["designed_from"], {"measured": 1, "principle": 1, "decision": 1})
+        # the principle is held to its source's saved text, as a quoted fact is
+        self.assertEqual(codes(s, None, "principle-unquoted"), [])
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(len(codes(s, Path(t), "principle-unquoted")), 1)   # nothing saved yet
+            page = (b"<html><body><p>Heat rejection is governed by which way the panels face.</p></body></html>")
+            fetch.fetch(["https://ntrs.example/radiators"], t, opener=web({"https://ntrs.example/radiators": (page, "text/html")}))
+            self.assertEqual(codes(s, Path(t), "principle-unquoted"), [])
+        del s["parts"][1]["basis"][0]["quote"]
+        self.assertEqual(len(codes(s, None, "principle-unquoted")), 1)
+        self.assertIn("principle-unquoted", audit_mod.NO_REASON_CODES)
+
+    def test_each_kind_is_checked_as_the_scene_is(self):
+        for bad in ({"kind": "measured", "fact": "no-such-fact"}, {"kind": "principle", "source": "nowhere", "note": "x"},
+                    {"kind": "decision"}, {"kind": "measured", "fact": "panel-width", "scale": 0},
+                    {"kind": "wish", "note": "x"}):
+            s = tug()
+            s["parts"][0]["basis"] = [bad]
+            self.assertFalse(diagnose.diagnose(s)["ok"], bad)
+
+    def test_the_shipped_designs_still_pass(self):
+        root = Path(__file__).resolve().parent.parent / "examples"
+        for name in ("kestrel", "kestrel-v2"):
+            text = (root / name / "scene.json").read_text()
+            rep = diagnose.diagnose_text(text, base=root / name)
+            self.assertTrue(rep["ok"], name)
+            self.assertEqual([d["code"] for d in rep["diagnostics"] if d["code"] in ("principle-unquoted", "requirement-unmet")], [])
+
+
+@unittest.skipUnless(render.find_browser() and os.environ.get("HOLOGRAM_SKIP_CAPTURE") != "1", "needs a browser")
+class DesignedFromOnThePage(unittest.TestCase):
+    def test_the_legend_and_the_board_show_the_three_kinds(self):
+        import time
+        from .__main__ import main
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "scene.json").write_text(json.dumps(tug()))
+            studio.build(str(d / "scene.json"), str(d / "out"))
+            with contextlib.redirect_stdout(io.StringIO()):
+                main(["board", str(d), "--out", str(d / "board.html")])
+            b = render.Browser(1280, 800, 1.0)
+            try:
+                b.open((d / "out" / "construct.html").as_uri())
+                b.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', {key: 'p'})); 1")
+                time.sleep(0.5)
+                legend = b.evaluate("[...document.querySelectorAll('.legend')].map(e => e.innerText).join(' ')")
+                for words in ("DESIGNED FROM", "MEASURED FROM A SOURCE (1)", "ON A SOURCED PRINCIPLE (1)", "A DESIGN DECISION (1)"):
+                    self.assertIn(words, legend)
+                b.open((d / "board.html").as_uri())
+                t0 = time.time()
+                while time.time() - t0 < 60 and not b.evaluate("!!(window.BOARD_STATE && BOARD_STATE.ready)"):
+                    time.sleep(0.2)
+                self.assertTrue(b.evaluate("BOARD_API.part('base')"))
+                text = b.evaluate("document.body.innerText")
+                self.assertIn("Designed from", text)
+                self.assertIn("Measured: Panel width, scaled ×0.5", text)
+                self.assertIn("A design decision", text)
+            finally:
+                b.close()
 
 
 if __name__ == "__main__":

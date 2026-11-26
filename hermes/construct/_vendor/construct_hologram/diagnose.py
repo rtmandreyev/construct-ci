@@ -49,6 +49,9 @@ AUDIT_HINTS = {
                       "its file and sha256; a model's trace names it in \"photo\": {\"file\": \"dossier/photos/...\"}).",
     "trace-edited": "Run construct trace-photo again (with other parameters if its mask was wrong) instead of editing its "
                     "outline: a hand-moved outline is not a trace. Or grade the shape \"inferred\".",
+    "principle-unquoted": "Fetch the page the design rule comes from (construct fetch) and put the sentence that states it, "
+                          "exactly as the snapshot has it, in the principle's \"quote\"; or, if it is the design's own "
+                          "choice, make it {\"kind\": \"decision\", \"note\": ...}. Never write a quote the page does not hold.",
     "credit-altered": "Fetch the original again with construct fetch (under a new --name if the changed file must stay); "
                       "a saved picture or snapshot is never edited, cropped or resized in place.",
     "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "

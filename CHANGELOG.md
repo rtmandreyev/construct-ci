@@ -94,6 +94,11 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   whose photo matches no saved picture, and with `--verify-traces` `trace-edited` for a `trace-photo` trace that its
   tool, re-run with the recorded parameters, no longer gives. `trace-image` records the saved photo it traced. No
   reason in defects.md answers them.
+- **What a design rests on.** A part of an original or fictional design may say in its `basis` what each choice
+  rests on: `{"kind": "measured", "fact", "scale"}` (a fact from a source, scaled), `{"kind": "principle",
+  "source", "note", "quote"}` (a sourced rule, quoted from its saved page) or `{"kind": "decision", "note"}`. `check`
+  warns `principle-unquoted`; a measured entry naming a requirement meets it (`requirement-unmet`). The legend (P)
+  counts the parts designed from each kind and the evidence board lists them under the part. KESTREL passes as it was.
 
 **The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
 dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its
@@ -176,7 +181,7 @@ plans and open data with what each licence allows, the open questions, and the h
 each construct's own board on a click. It reads only Construct's own outputs; the research step now writes the plain
 words it shows (a fact's `label` and `about`, a source's `cite`, questions as `- [about] Question? Where it
 stands.`), and the scene accepts them. Nothing is fetched: a picture is on the page only when it is already on disk
-(downloaded after the user was asked), large ones shrunk in the headless browser; `--remove-images` deletes them and
+(saved at research with `construct fetch`), large ones shrunk in the headless browser; `--remove-images` deletes them and
 keeps every link and credit. The figures are grouped by part, lettered on the drawing as in a drawing's key
 (Platform, Columns, Walls and rooms, Entablature, Roof, with how many are disputed or not settled), every leader ends
 on its part, labels read as plain words, and the date bar carries the dated events (built, removals, restorations,

@@ -62,7 +62,10 @@ as designed, so the honest move for an agent is always to cite what it looked at
 **Designed to a requirement.** Some designed parts answer to something even with nothing real to copy: what
 you asked for ("two seats") or what a document says the thing must do ("a 64-slot modulation matrix"). The
 legend counts these apart, as *designed to a requirement*, and names the requirement's source. They stay
-the palest shade: a requirement says what a part must do, not what it looks like.
+the palest shade: a requirement says what a part must do, not what it looks like. A design may also say what
+each part rests on: a fact **measured** from a source (with any scaling), a sourced **principle** (quoted from the
+page it comes from) or its own **decision**; the legend counts them under *designed from*, and the evidence board
+lists them for each part ([New things from real ones](for/invent-from-what-exists.md#say-what-each-part-rests-on)).
 
 ## Facts, not only parts
 

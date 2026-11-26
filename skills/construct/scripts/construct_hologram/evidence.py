@@ -359,3 +359,29 @@ def trace_findings(scene, base, verify=False, notes=None):
                             "outline is up to %.0f px away (more than %.0f): it was edited by hand" % (
                                 name, photo.name, gap, tol)))
     return out
+
+
+# ---------------------------------------------------------------------------- designs built from real things
+
+def principle_findings(scene, base):
+    """(part id, message) for each "principle" basis entry with no quote, or (with the scene's folder) a quote not in
+    any saved snapshot or document of its source: a design rule is held to the text it comes from, as a fact is."""
+    sources = {s.get("id"): s for s in scene.get("sources") or [] if isinstance(s, dict)}
+    out = []
+    for p in scene.get("parts") or []:
+        if not isinstance(p, dict):
+            continue
+        for b in p.get("basis") or []:
+            if not isinstance(b, dict) or b.get("kind") != "principle":
+                continue
+            quote, sid = b.get("quote"), b.get("source")
+            if not isinstance(quote, str) or not quote.strip():
+                out.append((p.get("id"), "it rests on a principle from %s with no quote: quote the sentence of the saved "
+                                         "page that states the rule" % sid))
+            elif base is not None:
+                texts = source_texts(sources.get(sid), base)
+                if not any(norm(quote) in norm(t) for _, t in texts):
+                    out.append((p.get("id"), "its principle's quote is not in %s" % (
+                        "any saved text of %s" % sid if texts else "a saved snapshot: %s has none (construct fetch "
+                        "saves one)" % sid)))
+    return out

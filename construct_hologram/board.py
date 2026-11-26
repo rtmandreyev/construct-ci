@@ -12,7 +12,7 @@ dossier stands on, drawn as a drawing sheet.
 
 Everything is read from Construct's own outputs: the scene (or world), the export, the dossier's build input
 (`build/`), its photographs' credits, calibration.json and metrics.json. Nothing is fetched: a picture is on the
-page only when it is already on disk (downloaded after the user was asked). The board never opens the held-out
+page only when it is already on disk (saved at research by construct fetch). The board never opens the held-out
 truth (`heldout/`, `dossier/ground_truth.json`); it shows a check only as calibrate reported it.
 
 three.js (r180, MIT: WebGLRenderer, GLTFLoader, OrbitControls) is the bundle the Hermes plugin ships

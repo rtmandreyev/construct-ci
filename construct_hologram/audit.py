@@ -330,6 +330,15 @@ def audit(scene, geometry, base=None, verify_traces=False):
         add(warnings, code, pid if pid in scene_parts else None, message)
     if unread:
         info["traces_not_verified"] = unread
+    for pid, message in evidence.principle_findings(scene, base):   # a design rule quotes where it comes from
+        add(warnings, "principle-unquoted", pid, message)
+    kinds = {}   # what a design's parts rest on, counted: a fact measured, a sourced principle, its own decision
+    for sp in scene["parts"]:
+        for b in scene_mod.basis_entries(sp):
+            if b.get("kind") in scene_mod.DESIGN_KINDS:
+                kinds.setdefault(b["kind"], set()).add(sp["id"])
+    if kinds:
+        info["designed_from"] = {k: len(kinds[k]) for k in scene_mod.DESIGN_KINDS if k in kinds}
     if approach == "measured" and not history.is_historical(scene):   # a measured world grades each building
         m = history.measure_scene(scene, geometry)
         if m:
@@ -865,7 +874,8 @@ FACE_CODES = ("face-inferred", "face-unshown", "faces-unlisted")
 # fetch tool did not write, or a saved file changed since, by fetching it with construct fetch; a verified fact
 # without its quote, by fetching the page and quoting it, or by grading the fact inferred; a traced shape without
 # the trace that backs it, by tracing the saved photo, or by grading the shape inferred
-NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evidence.QUOTE_CODES + evidence.TRACE_CODES
+NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evidence.QUOTE_CODES + evidence.TRACE_CODES + \
+    ("principle-unquoted",)
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)

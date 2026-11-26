@@ -158,9 +158,10 @@ counted against the two-hour limit.
 ## Getting the likeness right
 
 Text gives dimensions, not shapes. For things whose identity is an outline, like a guitar body or
-a car's side, a model that can see traces a reference photo into an outline, and Construct fits
-that outline to a known dimension. The photo is only looked at; it is never embedded in the
-construct. Masterpiece mode also compares each version with the reference photos through the
+a car's side, the reference photo is saved in the project (`construct fetch`), traced into an
+outline (by its pixels with `construct trace-photo` when its background is clean, else by a model
+that can see), and Construct fits that outline to a known dimension. The photo stays in the
+project's dossier as evidence; it is never embedded in the construct. Masterpiece mode also compares each version with the reference photos through the
 critic. The commands are in [DEVELOPMENT.md](DEVELOPMENT.md#likeness-from-reference-outlines).
 
 ## How long it takes and what it costs

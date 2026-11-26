@@ -332,8 +332,8 @@ BOARD_TIMEOUT = 900
 
 def _board(args):
     """The evidence board (`construct board`): one page that shows what the construct, world or historical dossier
-    stands on, shown in the chat like a build. Its pictures are those already on disk (downloaded after the user
-    was asked); nothing is fetched."""
+    stands on, shown in the chat like a build. Its pictures are those already on disk (saved at research with
+    fetch); nothing is fetched."""
     slug, folder, scene = runtime.resolve(args)
     page = folder / "board.html"
     inputs = _plugin_api().board_inputs(scene)
