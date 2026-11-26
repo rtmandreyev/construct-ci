@@ -162,8 +162,9 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    something true in every region up close), and a critic round answered by a refine pass; the
    example scenes beside `assets/examples/castle.json` show all five.
    When the identity is a shape text cannot give (a guitar body, a car, an elevation) and you
-   can see images, trace it from a reference (`references/tracing.md`: the user's photo or a
-   web image viewed with `vision_analyze`), then `scripts/cli.py trace` fits it to a verified
+   can see images, trace it from a reference saved with `scripts/cli.py fetch`
+   (`references/tracing.md`: on a clean background `scripts/cli.py trace-photo` reads it from the
+   pixels; otherwise trace it with `vision_analyze`), then `scripts/cli.py trace` fits it to a verified
    dimension. Traced shapes are `inferred`, cited to the image. A real place or peak comes from
    elevation data the user supplies: `scripts/cli.py terrain`, and Earth from coastline data
    (GeoJSON): `scripts/cli.py globe` (`references/terrain.md`).

@@ -71,6 +71,7 @@ Every command is `python3 construct_hologram/cli.py <command>`:
 | `critique scene.json --reference view=photo.jpg` | a packet for an independent critic; `--record answer.json` records its answer |
 | `rounds start/change/packet/record/run/pause/status/report` | the masterpiece loop on disk |
 | `trace`, `trace-image`, `loft-from-traces`, `compare` | likeness from reference outlines |
+| `trace-photo photo --out trace.json [--threshold N] [--flood N --neutral N] [--mask m.png]` | a photo on a clean background traced by its pixels: a construct-trace recording the photo's sha256 and every parameter |
 | `fetch <url> ... --into <project> [--name f] [--page url]` | evidence saved by the tool: an image in `dossier/photos/`, a page as a text snapshot in `dossier/pages/`, each entry written by the tool (`credits.json`, `pages/index.json`) |
 | `terrain` | measured terrain from elevation data ([TERRAIN.md](TERRAIN.md)) |
 | `prompts --out dir` | regenerate the prompts |
@@ -138,6 +139,7 @@ interruption, and `rounds pause` marks a break. The full procedure is in
 ### Likeness from reference outlines
 
 ```sh
+python3 construct_hologram/cli.py trace-photo dossier/photos/body.png --out body-trace.json --mask body-mask.png
 python3 construct_hologram/cli.py trace body-trace.json --fit nut:bridge=0.648 --out body.json
 python3 construct_hologram/cli.py trace-image photo.jpg --what "the guitar body outline, front view" \
     --features nut,bridge --fit nut:bridge=0.648 --base-url ... --model <a vision model> --key-env ... --out body.json

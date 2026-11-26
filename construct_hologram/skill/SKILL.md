@@ -114,8 +114,9 @@ if no browser is available, say so and deliver the HTML without captures.
    hero scale, something true in every region up close), and a critic round answered by a
    refine pass; the shipped examples show all five.
    When the thing's identity is a shape you cannot know from text (a guitar body, a car,
-   a building's elevation), measure it from a reference image: see
-   [tracing](references/tracing.md). Never invent an outline and call it verified. A named
+   a building's elevation), measure it from a reference image saved with `fetch`: on a clean
+   background `python3 TOOLS trace-photo` reads it from the pixels, otherwise a model traces it;
+   see [tracing](references/tracing.md). Never invent an outline and call it verified or traced. A named
    car or hull: trace side, top and front and loft through them (`loft-from-traces`); a
    named car or landmark: measure the likeness with `compare` before calling it finished.
    Buildings: the architecture kit (`tower`, `roof`, `dormer`, `facade`, `battlements`,

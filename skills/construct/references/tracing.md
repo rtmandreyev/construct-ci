@@ -6,14 +6,35 @@ picture instead of inventing it — and never copy the picture.
 
 ## The steps
 
-1. **Find a reference.** Best: the user's own photo (rights-clean for their collection).
-   Otherwise an image you can view on the web (the maker's product photo, a straight-on view),
-   found during research ([effort](effort.md)) and counted against the tier's reference images.
-   You look at it; you never download it into the scene, embed it or reproduce it.
-2. **Trace it** (any model that can see images). Follow `references/trace-prompt.md`: answer a
-   `construct-trace` JSON with the image's pixel size, the silhouette as 40–120 points (pixels,
-   y down) and the named features you need (`nut`, `bridge`, `neck-joint`; `roof-ridge`;
-   `wheel-front`...). Check it: `check trace.json` reports a self-crossing or too-short outline.
+1. **Find a reference and save it.** Best: the user's own photo (rights-clean for their
+   collection). Otherwise a picture found during research ([effort](effort.md)) and counted
+   against the tier's reference images: the maker's product photo on a clean background, a
+   straight-on view. Save it with `python3 ${HERMES_SKILL_DIR}/scripts/cli.py fetch <url> --into <project>` (a file the
+   user gave: its path), which puts it in `dossier/photos/` and writes its credits entry. It
+   stays there as evidence; it never goes into the scene, the construct or anything published.
+2. **Trace it.**
+   - **On a clean background** (a cut-out with transparency, plain white, or a grey gradient
+     behind a coloured object), the pixel tracer is the first choice: deterministic, and the
+     outline is read from the pixels, not placed by eye:
+
+     ```bash
+     python3 ${HERMES_SKILL_DIR}/scripts/cli.py trace-photo dossier/photos/front.jpg --out traces/body.json --mask traces/body-mask.png
+     ```
+
+     Look at the mask (white is the object) before using the trace. Plain white: lower
+     `--threshold` (default 235) if pale edges are lost; a grey gradient: `--flood 8 --neutral 20`
+     (a flood from the border through near-grey pixels only, so a coloured object stays whole);
+     `--points` (default 120). The trace records the photo (`photo`: its file and sha256) and
+     how it was read (`tracer`: the tool, its version, every parameter), so `check
+     --verify-traces` can read it again; never edit its outline by hand.
+   - **On a busy background** (a street, a stage, other things in front), a model that can see
+     traces it: follow `references/trace-prompt.md` and answer a `construct-trace` JSON with the image's
+     pixel size, the silhouette as 40–120 points (pixels, y down), the named features you need
+     (`nut`, `bridge`, `neck-joint`; `roof-ridge`; `wheel-front`...) and `"photo": {"file":
+     "dossier/photos/<name>"}`, the saved photo it was traced on.
+
+   Name features the pixel tracer does not mark by adding them to `features`. Check a trace:
+   `check trace.json` reports a self-crossing or too-short outline.
 3. **Fit it to a documented dimension:**
 
    ```bash
@@ -21,7 +42,8 @@ picture instead of inventing it — and never copy the picture.
    ```
 
    `--fit` takes the distance between two traced features (best: a verified spec such as a scale
-   length), or `height=` / `width=` of the outline. `--origin bottom-center` (default), `center`
+   length), or `height=` / `width=` of the outline (no hand-placed point: the right fit for a
+   pixel trace without features). `--origin bottom-center` (default), `center`
    or `feature:<name>`.
 4. **Use it.** `body.json` holds an `extrude` profile in metres (front elevation, axis `z`), the
    features in metres (place pickups, the bridge, horns from them), a `source` of kind
@@ -75,10 +97,9 @@ Tracing works with any model that can see images: Claude, GPT, Gemini and DeepSe
 - **Hermes:** with the vision toolset enabled, attach the photo (`/paste`, or an image path)
   or let the agent call `vision_analyze` on the image, with the `trace.md` instructions as its
   question. DeepSeek V4.1 Flash and GPT-6.1 Sol both describe and trace images this way.
-- **Claude Code:** the agent reads image files directly; put the user's photo in the working
-  folder.
+- **Claude Code:** the agent reads image files directly: the photos saved in `dossier/photos/`.
 - **Any OpenAI-compatible vision model:** `construct trace-image photo.jpg --what "the guitar
   body outline, front view" --features nut,bridge --fit nut:bridge=0.648 --base-url ...
-  --model ... --key-env ... --out body.json` (local photos are sent as data; https images by URL,
-  viewed and not kept). `construct author --reference photo.jpg ...` attaches references to a
+  --model ... --key-env ... --out body.json` (local photos are sent as data; an https image is
+  shown by URL and not saved, so fetch it first and give the saved file). `construct author --reference photo.jpg ...` attaches references to a
   whole draft.

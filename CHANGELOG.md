@@ -82,6 +82,12 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   snapshot of the source's page) and `number-not-in-quote` (the value, as written or converted between in, ft, mm,
   cm and m within 0.5%, is not in the quote). No reason in defects.md answers them. `dossier import` keeps quotes
   and lists the read figures no saved page backs (`import-report.json`, `quotes`).
+- **The pixel tracer.** `construct trace-photo <photo> --out trace.json` reads an outline from a photo on a clean
+  background (a cut-out's alpha, a threshold on plain white, or a flood from the border through a grey gradient),
+  fills holes, keeps the largest piece, follows its boundary and resamples it denser at the turns; `--mask` writes
+  the mask to check by eye. Standard library only: PNG decoded here, JPEG, GIF and WebP through the review's
+  browser. The trace records its photo (`photo`: file and sha256) and how it was read (`tracer`); it is the first
+  choice in `references/tracing.md` for a clean background, a model's trace the fallback for a busy one.
 
 **The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
 dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its

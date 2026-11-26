@@ -957,13 +957,13 @@ COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "pr
             # portable work (docs/PORTABLE.md): a construct or world packed whole for another agent, resumed, budgeted
             "pack", "resume", "budget",
             # research's evidence, saved by the tool that writes its entries (pictures and page snapshots, into the
-            # project's dossier; nothing about the user is sent)
-            "fetch"}
+            # project's dossier; nothing about the user is sent), and a saved photo traced by its pixels
+            "fetch", "trace-photo"}
 NETWORK = {"author": "it drafts with a model over the network", "trace-image": "it sends images to a model over the network"}
 # what Construct's parser makes of a command line (whole option names only), by the argument it sets
 WRITES = {"out": "--out", "output": "--output", "overlay": "--overlay", "into": "--into", "glb": "--glb", "csv": "--csv",
           "materials_out": "--materials-out", "blend": "--blend", "dir": "--dir", "step": "--step",
-          "build": "--build", "holdout": "--holdout", "json": "--json"}
+          "build": "--build", "holdout": "--holdout", "json": "--json", "mask": "--mask"}
 NETWORK_ARGS = {"base_url": "--base-url", "critic_base_url": "--critic-base-url", "key_env": "--key-env",
                 "critic_key_env": "--critic-key-env", "critic_model": "--critic-model"}
 PROGRAM_ARGS = {"freecad": "--freecad", "blender": "--blender"}
@@ -1115,6 +1115,9 @@ def command(args):
             if isinstance(v, str) and v and not runtime.inside(where(v), roots):
                 raise ConstructError("%s reads %s, outside the project and the plugin's data folder; put it inside the "
                                      "project (a relative path)" % (sub, v))
+    if sub == "trace-photo" and not runtime.inside(where(values.get("photo") or "."), roots):
+        raise ConstructError("trace-photo reads %s, outside the project and the plugin's data folder; save the photo "
+                             "into the project with fetch first" % values.get("photo"))
     if sub == "fetch":   # a file the user attached is copied from inside the projects only; addresses are fetched
         for v in values.get("urls") or []:
             if isinstance(v, str) and "://" not in v and not runtime.inside(where(v), roots):

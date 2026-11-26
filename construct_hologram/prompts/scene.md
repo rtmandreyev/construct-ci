@@ -26,8 +26,9 @@ Parts: `{"id", "role", "certainty", "stage" (0..7), "shape", "at" [x,y,z],
 Stages build from what holds things up: legs and feet before the body that rests on them,
 walls before roofs, a base before an arm. Parts that hover (a halo, a beam) are `floating`.
 A part the user named but whose size you chose is `inferred` (cite the user's fact in
-`basis`). To take a shape from a picture, trace it: `trace.md` gives the measuring step and
-`construct trace` fits the outline to a documented dimension. A spec page verifies dimensions (a scale length, a height), never a shape. When a part's size
+`basis`). To take a shape from a picture, trace it: on a clean background `construct trace-photo`
+reads the outline from the pixels; otherwise `trace.md` gives the measuring step; `construct trace`
+fits the outline to a documented dimension. A spec page verifies dimensions (a scale length, a height), never a shape. When a part's size
 and shape are known differently, say so on two axes: `"certainty": {"size": "verified",
 "shape": "traced"}` (its length cited in `basis`, its outline fitted to the orthographic
 drawing or reference image cited in `source`). `traced` is for a fit to an orthographic

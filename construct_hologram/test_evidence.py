@@ -3,6 +3,7 @@ web is a stand-in opener."""
 
 import io
 import json
+import math
 import socket
 import tempfile
 import unittest
@@ -300,6 +301,92 @@ class QuotedFacts(unittest.TestCase):
                         opener=web({"https://maker.example/specs/guitar": (PAGE, "text/html")}))
             warn = " ".join(dossier.import_dossier(d, no_holdout="a test")["report"]["quotes"])
             self.assertNotIn("quote-missing", warn)
+
+
+def body_png(w=300, h=360, background=lambda x, y: (255, 255, 255), colour=(40, 30, 20)):
+    """A guitar-like body (two lobes, a waist) with a sound hole, on a background."""
+    def px(x, y):
+        inside = math.hypot(x - w / 2, y - 0.66 * h) < 0.3 * h or math.hypot(x - w / 2, y - 0.34 * h) < 0.22 * h
+        hole = math.hypot(x - w / 2, y - 0.5 * h) < 0.05 * h
+        return colour if inside and not hole else background(x, y)
+    return png.encode(w, h, px)
+
+
+class TracePhoto(unittest.TestCase):
+    def test_a_photo_on_white_is_traced_by_its_pixels_and_says_so(self):
+        from . import trace as trace_mod, tracephoto
+        with tempfile.TemporaryDirectory() as t:
+            photo = Path(t) / "body.png"
+            photo.write_bytes(body_png())
+            doc, said = tracephoto.trace(photo, mask_out=Path(t) / "mask.png")
+            self.assertIn("told by threshold", said)
+            self.assertEqual(trace_mod.validate_items(doc), [])   # the construct-trace format, with two more fields
+            self.assertEqual(len(doc["outline"]), 120)
+            self.assertEqual(doc["image"], {"width": 300, "height": 360})
+            self.assertEqual(doc["photo"]["sha256"], fetch.sha256(photo.read_bytes()))
+            self.assertEqual((doc["tracer"]["tool"], doc["tracer"]["threshold"], doc["tracer"]["decoder"]),
+                             ("trace-photo", 235, "png"))
+            xs, ys = [p[0] for p in doc["outline"]], [p[1] for p in doc["outline"]]
+            self.assertAlmostEqual(max(ys) - min(ys), (0.96 - 0.12) * 360, delta=3)
+            self.assertTrue((Path(t) / "mask.png").read_bytes().startswith(b"\x89PNG"))
+            # deterministic: the same photo and parameters give the same outline
+            self.assertEqual(tracephoto.retrace(doc, photo), doc["outline"])
+            # fitted like a model's trace
+            fitted = trace_mod.fit(doc, "height=0.5")
+            self.assertAlmostEqual(fitted["size_m"][1], 0.5, places=3)
+
+    def test_a_grey_gradient_needs_the_flood_and_a_cut_out_its_alpha(self):
+        from . import tracephoto
+        grey = lambda x, y: (150 + y // 4,) * 3
+        with tempfile.TemporaryDirectory() as t:
+            photo = Path(t) / "grey.png"
+            photo.write_bytes(body_png(background=grey, colour=(200, 40, 30)))
+            whole, _ = tracephoto.trace(photo)   # a threshold takes the light grey for the object
+            xs = [p[0] for p in whole["outline"]]
+            self.assertEqual(max(xs) - min(xs), 299)
+            doc, said = tracephoto.trace(photo, flood=8, neutral=20)
+            self.assertIn("told by flood", said)
+            xs = [p[0] for p in doc["outline"]]
+            self.assertAlmostEqual(max(xs) - min(xs), 0.6 * 360, delta=4)   # the body alone, not the grey
+            self.assertEqual((doc["tracer"]["flood"], doc["tracer"]["neutral"]), (8, 20))
+        # a cut-out: a palette PNG with transparency, decoded here
+        w, h, rgba = 4, 2, bytes([0, 0, 0, 0] * 4 + [9, 9, 9, 255] * 4)
+        m, how = tracephoto.mask(w, h, rgba)
+        self.assertEqual((how, list(m)), ("alpha", [0, 0, 0, 0, 1, 1, 1, 1]))
+
+    def test_the_command_writes_the_trace_beside_the_project(self):
+        from . import tracephoto
+        with tempfile.TemporaryDirectory() as t:
+            photos = Path(t) / "dossier" / "photos"
+            photos.mkdir(parents=True)
+            (photos / "body.png").write_bytes(body_png())
+            out = io.StringIO()
+            args = build_parser().parse_args(["trace-photo", str(photos / "body.png"), "--out", str(Path(t) / "traces" / "body.json"),
+                                              "--points", "80", "--view", "front"])
+            self.assertEqual(tracephoto.main(args, out), 0, out.getvalue())
+            doc = json.loads((Path(t) / "traces" / "body.json").read_text())
+            self.assertEqual(doc["photo"]["file"], "dossier/photos/body.png")   # as the project names it
+            self.assertEqual(len(doc["outline"]), 80)
+            self.assertEqual(doc["reference"]["view"], "front")
+            self.assertEqual(tracephoto.main(args, io.StringIO()), 1)   # never replaced without --force
+            self.assertIn("trace-photo", studio.COMMANDS)
+
+    def test_the_png_reader_takes_what_the_writer_and_other_tools_make(self):
+        import zlib, struct
+        from . import tracephoto
+        data = png.encode(5, 3, lambda x, y: (x * 50, y * 100, 7))
+        w, h, rgba = tracephoto.decode_png(data)
+        self.assertEqual((w, h, rgba[4 * 7:4 * 7 + 4]), (5, 3, bytes((100, 100, 7, 255))))
+
+        def chunk(k, d):
+            return struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d) & 0xFFFFFFFF)
+        rows = b"".join(b"\x02" + bytes([0, 255, 0, 128]) for _ in range(2))   # grey+alpha, the "up" filter
+        ga = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 4, 0, 0, 0)) + \
+            chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+        w, h, rgba = tracephoto.decode_png(ga)
+        self.assertEqual(rgba[:8], bytes([0, 0, 0, 255, 0, 0, 0, 128]))
+        self.assertEqual(rgba[8:16], bytes([0, 0, 0, 254, 0, 0, 0, 0]))   # up-filtered: 255+255 and 128+128 wrap
+        self.assertIsNone(tracephoto.decode_png(b"\xff\xd8\xff"))   # a JPEG goes to the browser
 
 
 if __name__ == "__main__":

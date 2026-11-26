@@ -447,8 +447,28 @@ def add_commands(sub):
     p.add_argument("--origin", default="bottom-center", help="bottom-center, center or feature:<name>")
     p.add_argument("--points", type=int, default=96)
     p.add_argument("--out")
+    p = sub.add_parser("trace-photo", help="trace a photo on a clean background by its pixels (a cut-out, plain white, "
+                                           "or a grey gradient behind a coloured object): a construct-trace that "
+                                           "records the photo and how it was read")
+    p.add_argument("photo", help="the saved photo (dossier/photos/...): PNG read here; JPEG, GIF and WebP through the "
+                                 "browser the review uses")
+    p.add_argument("--out", required=True, help="the construct-trace to write (traces/<name>.json in the project)")
+    p.add_argument("--points", type=int, default=120, help="outline points, 12 to 400 (default 120), denser at turns")
+    p.add_argument("--threshold", type=int, default=235, help="plain white: any channel darker than this is the object")
+    p.add_argument("--flood", type=int, help="a background that is not plain white: flood it from the border, "
+                                             "stepping between neighbours closer than this per channel (try 6 to 12)")
+    p.add_argument("--neutral", type=int, help="with --flood: enter only pixels whose channels differ by less than "
+                                               "this (try 15 to 25), so a coloured object stays whole")
+    p.add_argument("--max-side", type=int, default=1200, help="read at most this many pixels a side (points are given "
+                                                               "back in the photo's own pixels)")
+    p.add_argument("--mask", help="also write the mask as a PNG (white is the object), to check it by eye")
+    p.add_argument("--id", default="ref-photo", help="the reference's id (a source id for the scene)")
+    p.add_argument("--title", default="photo, traced by its pixels", help="how to cite the reference")
+    p.add_argument("--view", choices=("front", "back", "side", "top", "three-quarter"))
+    p.add_argument("--force", action="store_true", help="replace the trace if it exists")
     p = sub.add_parser("trace-image", help="have a vision model trace a reference image, then fit it (OpenAI-compatible)")
-    p.add_argument("image", nargs="+", help="local image files (the user's photos) or https URLs viewed, never kept")
+    p.add_argument("image", nargs="+", help="saved photos (dossier/photos/, saved with fetch) or local image files; "
+                                         "an https URL is shown to the model, not saved: fetch it first to keep it")
     p.add_argument("--what", required=True, help='what to trace, e.g. "the guitar body outline, front view"')
     p.add_argument("--features", help="comma-separated feature names to mark, e.g. nut,bridge,neck-joint")
     p.add_argument("--fit", required=True)
@@ -953,7 +973,7 @@ def printing_list(ids):
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
             "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics",
-            "pack", "resume", "budget", "fetch")
+            "pack", "resume", "budget", "fetch", "trace-photo")
 
 
 def state(args):
@@ -1140,6 +1160,9 @@ def run(args):
         if args.command == "board":
             from . import board
             return board.main(args, sys.stdout)
+        if args.command == "trace-photo":
+            from . import tracephoto
+            return tracephoto.main(args, sys.stdout)
         if args.command == "fetch":
             from . import fetch
             return fetch.main(args, sys.stdout)

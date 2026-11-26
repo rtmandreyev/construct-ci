@@ -1,23 +1,28 @@
 """Shapes traced from reference images: measured by a model that can see, fitted here.
 
-A vision-capable model looks at a reference image — the user's own photo, or an image it views
-on the web without keeping it — and returns a `construct-trace` document: the silhouette as
-points in the image's pixels and the positions of named features. `fit()` turns that into
+A reference photo saved in the project's dossier (`construct fetch`; the user's own photo the same
+way) is traced into a `construct-trace` document: the silhouette as points in the image's pixels
+and the positions of named features. On a clean background `construct trace-photo` reads it from
+the pixels (tracephoto.py, recording the photo and its parameters); on a busy one a model that can
+see traces it (prompts/trace.md). `fit()` turns that into
 geometry deterministically: it checks the outline, flips it to Y-up, resamples it, and scales
 it so a documented dimension holds (the distance between two features, or the outline's
 height or width). The result is ready for an `extrude` (axis "z": a front elevation) and
 cites the image as a `reference_image` source; the geometry it makes is `inferred`, never
-`verified`. The image itself is never embedded or stored.
+`verified`. The image itself is never embedded in the construct; it stays in the dossier.
 
     {"format": "construct-trace", "version": 1,
      "reference": {"id": "ref-front", "title": "Maker's product photo, front", "ref": "https://... or 'user photo'",
                    "rights": "reference_only", "view": "front"},
      "image": {"width": 1200, "height": 1600},
      "outline": [[x, y], ...],                      # pixels, y down, the silhouette edge, 24..400 points
-     "features": {"nut": [x, y], "bridge": [x, y]}} # pixels, optional
+     "features": {"nut": [x, y], "bridge": [x, y]},  # pixels, optional
+     "photo": {"file": "dossier/photos/front.jpg", "sha256": "..."},   # optional: the saved photo it was traced on
+     "tracer": {"tool": "trace-photo", "version": 1, ...}}            # optional: how a tool read it
 """
 
 import math
+import re
 
 FORMAT = "construct-trace"
 VERSION = 1
@@ -29,7 +34,7 @@ class TraceError(Exception):
 
 def _items(c, doc):
     """Problems in a trace document as {where, message, code, hint} (paths from `scene`)."""
-    if not c.keys(doc, {"format", "version", "reference", "image", "outline", "features", "notes"},
+    if not c.keys(doc, {"format", "version", "reference", "image", "outline", "features", "notes", "photo", "tracer"},
                   {"format", "version", "reference", "image", "outline"}, "scene"):
         return
     if doc.get("format") != FORMAT:
@@ -53,6 +58,19 @@ def _items(c, doc):
         return
     for i, p in enumerate(out):
         c.vec(p, "scene.outline[%d]" % i, 2, -1e5, 1e5)
+    if "photo" in doc:   # the saved photo it was traced on (trace-photo writes it; a model's trace names the file)
+        ph = doc["photo"]
+        if c.keys(ph, {"file", "sha256"}, set(), "scene.photo"):
+            if "file" in ph:
+                c.text(ph["file"], "scene.photo.file", 400)
+            if "sha256" in ph and not (isinstance(ph["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", ph["sha256"])):
+                c.err("scene.photo.sha256", "expected the photo's sha256 as 64 hexadecimal digits")
+            if not ph:
+                c.err("scene.photo", "name the saved photo: {\"file\": \"dossier/photos/...\"}")
+    if "tracer" in doc:   # how a tool read it (trace-photo: the tool, its version and every parameter)
+        tr = doc["tracer"]
+        if not isinstance(tr, dict) or not isinstance(tr.get("tool"), str):
+            c.err("scene.tracer", "expected {\"tool\": ..., \"version\": ..., its parameters}")
     feats = doc.get("features", {})
     if isinstance(feats, dict):
         for k, p in feats.items():

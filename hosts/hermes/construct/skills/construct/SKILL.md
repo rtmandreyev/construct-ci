@@ -53,7 +53,7 @@ make|world|measured|then-and-now <it>` sends the same phrase.
 | run a NetLogo model headless (the user's own, or their installed Models Library) and draw the run; N seeded runs compared | `construct_netlogo_run` |
 | draw recorded NetLogo runs (`run.jsonl`) or another view of a run's project; compare runs; no NetLogo needed | `construct_netlogo_draw` |
 | place whole constructs together in one world (a chair in a house, cars under it, a castle on a hill, a planet in the sky; worlds inside worlds), live in the chat; export it whole | `construct_world` |
-| every other subcommand (critique, rounds, trace, loft-from-traces, compare, terrain, globe, kit, audio, netlogo-plates, netlogo-film...); for then and now: dossier, period, calibrate, footprints | `construct_command` |
+| every other subcommand (critique, rounds, trace, trace-photo, fetch, loft-from-traces, compare, terrain, globe, kit, audio, netlogo-plates, netlogo-film...); for then and now: dossier, period, calibrate, footprints | `construct_command` |
 
 **Change the scene with `construct_edit`**, never with scripts in a terminal, and never import Construct's own Python from the plugin's folder: `construct_check` (`fit`, and `cells` up to 600 for a finer look) and `construct_inspect` answer fit and measurement questions, so no verification script is needed. `construct_edit` takes a list of operations by part id
 (`{"op": "move", "part": "lid", "by": [0, 0.004, 0]}`, `{"op": "set", "part": "door-*", "field": "look.weight",
@@ -147,8 +147,8 @@ show what each step makes, and wait for the user between steps.
    for each part (lathe for turned forms, extrude for plans and gables, tube for limbs, repeat for colonnades,
    mirror for symmetry). **Draw with craft** ([craft](references/craft.md)): a line-weight hierarchy, dark fills
    under a faint contour wire, a sub-volume per feature, density where the identity lives and true detail
-   everywhere. A shape text cannot give (a guitar body, a car, an elevation) is traced from a reference
-   ([tracing](references/tracing.md)); a car or hull is lofted through traced side, top and front views
+   everywhere. A shape text cannot give (a guitar body, a car, an elevation) is traced from a reference saved
+   with `fetch` (on a clean background `trace-photo` reads it from the pixels; [tracing](references/tracing.md)); a car or hull is lofted through traced side, top and front views
    (`loft-from-traces`) and its likeness measured with `compare`. Real terrain comes from elevation data the
    user supplies ([terrain](references/terrain.md)).
 3. **Animate with intent** ([animation](references/animation.md)): an assembly style, `articulations` for what
