@@ -1,0 +1,206 @@
+"""Evidence acquired by tools (fetch.py) and what `check` holds claims to (evidence.py): no network is used; the
+web is a stand-in opener."""
+
+import io
+import json
+import socket
+import tempfile
+import unittest
+import urllib.error
+from pathlib import Path
+
+from . import audit as audit_mod, diagnose, fetch, png, scene as scene_mod, studio
+from .__main__ import build_parser
+
+PNG = png.encode(20, 10, lambda x, y: (255, 255, 255) if x < 5 else (10, 20, 30))
+PAGE = (b"<!doctype html><html><head><title>Guitar body</title><style>p{}</style><script>var x=1</script></head>"
+        b"<body><h1>Specifications</h1><p>The body is   40.6 cm\n wide at the lower bout.</p>"
+        b"<table><tr><th>Scale length</th><td>25.5 in</td></tr><tr><td>Weight</td><td>3.6 kg</td></tr></table>"
+        b"</body></html>")
+
+
+class _Resp:
+    def __init__(self, data, ctype):
+        self.data, self.headers = data, {"Content-Type": ctype}
+
+    def read(self, n=-1):
+        return self.data if n < 0 else self.data[:n]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def web(pages):
+    """A stand-in for urlopen: {url: (bytes, content type)}; any other URL is a 404."""
+    seen = []
+
+    def opener(req, timeout=None):
+        seen.append(req)
+        if req.full_url not in pages:
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+        return _Resp(*pages[req.full_url])
+    opener.seen = seen
+    return opener
+
+
+def offline(req, timeout=None):
+    raise urllib.error.URLError(socket.gaierror(8, "nodename nor servname provided, or not known"))
+
+
+class Fetch(unittest.TestCase):
+    def test_an_image_is_saved_with_the_entry_the_tool_writes(self):
+        with tempfile.TemporaryDirectory() as t:
+            o = web({"https://example.org/img/Front_view.png": (PNG, "image/png"),
+                     "https://example.org/fake.jpg": (b"<html>not found</html>", "image/jpeg")})
+            r = fetch.fetch(["https://example.org/img/Front_view.png", "https://example.org/fake.jpg",
+                             "https://example.org/missing.png"], t, page="https://example.org/File:Front", opener=o)
+            self.assertEqual(r[0]["saved"], "dossier/photos/Front_view.png")
+            self.assertIn("not a JPEG, PNG, GIF or WebP", r[1]["error"])   # the bytes decide, never the header
+            self.assertIn("404", r[2]["error"])
+            self.assertEqual(sorted(p.name for p in (Path(t) / "dossier" / "photos").iterdir()),
+                             ["Front_view.png", "credits.json"])
+            e = json.loads((Path(t) / "dossier" / "photos" / "credits.json").read_text())[0]
+            self.assertEqual((e["file"], e["page"], e["url"], e["width"], e["height"], e["bytes"]),
+                             ("Front_view.png", "https://example.org/File:Front", "https://example.org/img/Front_view.png",
+                              20, 10, len(PNG)))
+            self.assertEqual(e["sha256"], fetch.sha256(PNG))
+            self.assertTrue(e["fetched_at"].endswith("Z"))
+            # the User-Agent is generic: it names the tool, nothing about who runs it
+            self.assertEqual(o.seen[0].get_header("User-agent"), fetch.USER_AGENT)
+            # what the agent saw is added to the entry; fetching again keeps it and replaces nothing
+            cj = Path(t) / "dossier" / "photos" / "credits.json"
+            cj.write_text(json.dumps([dict(e, faces=["front"], viewpoint="front")]))
+            again = fetch.fetch(["https://example.org/img/Front_view.png"], t, opener=o)
+            self.assertFalse(again[0]["new"])
+            self.assertEqual(json.loads(cj.read_text())[0]["faces"], ["front"])
+            # a different picture under the same name goes beside it, never over it
+            other = png.encode(8, 8, lambda x, y: (0, 0, 0))
+            o2 = web({"https://example.org/b/Front_view.png": (other, "image/png")})
+            self.assertEqual(fetch.fetch(["https://example.org/b/Front_view.png"], t, opener=o2)[0]["saved"],
+                             "dossier/photos/Front_view-2.png")
+            with self.assertRaises(fetch.FetchError):   # an explicit name is never replaced
+                fetch.save_image(Path(t), other, "https://example.org/c.png", None, name="Front_view.png")
+
+    def test_a_page_is_a_text_snapshot_headed_by_its_url_time_and_hash(self):
+        with tempfile.TemporaryDirectory() as t:
+            o = web({"https://maker.example/specs/guitar": (PAGE, "text/html; charset=utf-8")})
+            r = fetch.fetch(["https://maker.example/specs/guitar"], t, opener=o)[0]
+            self.assertEqual(r["saved"], "dossier/pages/maker.example-specs-guitar.txt")
+            text = (Path(t) / r["saved"]).read_text()
+            head, body = text.split("\n\n", 1)
+            self.assertIn("url: https://maker.example/specs/guitar", head)
+            self.assertIn("sha256: " + fetch.sha256(PAGE), head)
+            self.assertIn("title: Guitar body", head)
+            self.assertIn("The body is 40.6 cm wide at the lower bout.", body)
+            self.assertIn("Scale length | 25.5 in", body)   # a table row stays one line
+            self.assertNotIn("var x", body)
+            self.assertNotIn("<", body)                     # text only, no raw HTML kept
+            e = json.loads((Path(t) / "dossier" / "pages" / "index.json").read_text())[0]
+            self.assertEqual(e["page"], "https://maker.example/specs/guitar")
+            self.assertEqual(e["snapshot_sha256"], fetch.sha256((Path(t) / r["saved"]).read_bytes()))
+            self.assertFalse(fetch.fetch(["https://maker.example/specs/guitar"], t, opener=o)[0]["new"])
+
+    def test_a_pdf_gives_its_text_where_the_standard_library_can_read_it(self):
+        import zlib
+        content = zlib.compress(b"BT /F1 12 Tf 72 700 Td (Scale length: 648 mm) Tj T* [(Body ) -250 (width)] TJ ET")
+        pdf = b"%PDF-1.4\n1 0 obj << /Length " + str(len(content)).encode() + b" /Filter /FlateDecode >>\nstream\n" + \
+            content + b"\nendstream\nendobj\n%%EOF"
+        self.assertIn("Scale length: 648 mm", fetch.pdf_text(pdf))
+        self.assertIn("Body width", fetch.pdf_text(pdf))
+        self.assertEqual(fetch.pdf_text(b"%PDF-1.4\n%%EOF"), "")
+        with tempfile.TemporaryDirectory() as t:
+            r = fetch.fetch(["https://x.example/manual.pdf"], t, opener=web({"https://x.example/manual.pdf": (pdf, "application/pdf")}))[0]
+            self.assertIn("648 mm", (Path(t) / r["saved"]).read_text())
+
+    def test_a_file_the_user_attached_is_saved_from_its_path(self):
+        with tempfile.TemporaryDirectory() as t:
+            src = Path(t) / "mine.png"
+            src.write_bytes(PNG)
+            proj = Path(t) / "proj"
+            proj.mkdir()
+            r = fetch.fetch([str(src)], proj)[0]
+            e = r["entry"]
+            self.assertTrue(e["attached"])
+            self.assertEqual(e["page"], "user photo: mine.png")   # its name only: never the user's folders
+            self.assertNotIn(t, json.dumps(e))
+
+    def test_without_network_it_says_the_host_must_fetch_and_how(self):
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaises(fetch.NoNetwork):
+                fetch.fetch(["https://example.org/a.jpg"], t, opener=offline)
+            msg = fetch.no_network_message(["https://example.org/a.jpg"], t, "no route")
+            self.assertIn("construct fetch https://example.org/a.jpg --into", msg)
+            self.assertIn("bridge", msg)
+            self.assertIn("Never save the file or write its credits entry by hand", msg)
+            self.assertEqual(list(Path(t).iterdir()), [])
+            args = build_parser().parse_args(["fetch", "https://example.org/a.jpg", "--into", t])
+            self.assertIn("fetch", studio.COMMANDS)
+            self.assertEqual(args.urls, ["https://example.org/a.jpg"])
+
+
+def lamp():
+    return {"format": "construct-scene", "version": 2, "id": "lamp", "title": "Lamp", "units": "m", "seed": 1,
+            "subject": {"category": "object", "accuracy": "approximate", "synthetic": False},
+            "sources": [{"id": "maker", "kind": "document", "title": "Maker's page", "rights": "reference_only",
+                         "ref": "https://maker.example/specs/lamp"}],
+            "facts": [{"key": "height", "value": 0.5, "unit": "m", "certainty": "inferred"}],
+            "parts": [{"id": "base", "role": "mass", "shape": {"type": "box", "size": [0.2, 0.05, 0.2], "anchor": "base"},
+                       "certainty": "inferred", "stage": 0},
+                      {"id": "stem", "role": "identity", "shape": {"type": "box", "size": [0.02, 0.45, 0.02], "anchor": "base"},
+                       "at": [0, 0.05, 0], "certainty": "inferred", "stage": 1}]}
+
+
+def codes(scene, base, code):
+    rep = audit_mod.audit(scene, scene_mod.compile_scene(scene), base=base)
+    return [w["message"].split(":")[0] for w in rep["warnings"] if w["code"] == code]
+
+
+class Credits(unittest.TestCase):
+    def test_check_notices_an_entry_the_tool_did_not_write_or_a_file_changed_since(self):
+        s = lamp()
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t)
+            self.assertEqual(codes(s, base, "credit-unfetched"), [])   # no dossier: nothing to say
+            o = web({"https://example.org/lamp.png": (PNG, "image/png"),
+                     "https://maker.example/specs/lamp": (PAGE, "text/html")})
+            fetch.fetch(["https://example.org/lamp.png", "https://maker.example/specs/lamp"], t, opener=o)
+            self.assertEqual(codes(s, base, "credit-unfetched") + codes(s, base, "credit-altered"), [])
+            cj = base / "dossier" / "photos" / "credits.json"
+            entries = json.loads(cj.read_text())
+            (base / "dossier" / "photos" / "typed.jpg").write_bytes(b"\xff\xd8\xff\xe0" + bytes(64))
+            entries.append({"file": "typed.jpg", "page": "https://example.org/typed", "faces": ["front"]})
+            cj.write_text(json.dumps(entries))
+            self.assertEqual(codes(s, base, "credit-unfetched"), ["typed.jpg"])
+            # a picture edited after it was fetched no longer matches its hash; so does an edited snapshot
+            (base / "dossier" / "photos" / "lamp.png").write_bytes(PNG + b"\0")
+            snap = base / "dossier" / "pages" / "maker.example-specs-lamp.txt"
+            snap.write_text(snap.read_text() + "\nThe lamp is 50 cm tall.\n")
+            self.assertEqual(codes(s, base, "credit-altered"), ["lamp.png", "maker.example-specs-lamp.txt"])
+            self.assertEqual(codes(s, None, "credit-altered"), [])   # the scene alone cannot say
+            # the hint says to fetch; a reason in defects.md never answers it
+            (base / "scene.json").write_text(json.dumps(s))
+            rep = diagnose.diagnose_text(json.dumps(s), base=base)
+            hit = [d for d in rep["diagnostics"] if d["code"] == "credit-unfetched"]
+            self.assertIn("construct fetch", hit[0]["hint"])
+            summary = studio.check_summary(rep, reasons={"typed.jpg": "typed it", "typed.jpg (credit-unfetched)": "yes"})
+            self.assertNotIn("credit-unfetched", summary["answered"])
+            self.assertIn("credit-unfetched", audit_mod.NO_REASON_CODES)
+
+    def test_the_command_writes_what_it_saved(self):
+        with tempfile.TemporaryDirectory() as t:
+            src = Path(t) / "p.png"
+            src.write_bytes(PNG)
+            proj = Path(t) / "proj"
+            proj.mkdir()
+            out = io.StringIO()
+            args = build_parser().parse_args(["fetch", str(src), "--into", str(proj)])
+            self.assertEqual(fetch.main(args, out), 0)
+            self.assertIn("saved dossier/photos/p.png: an image, 20x10 px", out.getvalue())
+            self.assertIn("never write an entry yourself", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

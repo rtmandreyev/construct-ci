@@ -71,6 +71,7 @@ Every command is `python3 construct_hologram/cli.py <command>`:
 | `critique scene.json --reference view=photo.jpg` | a packet for an independent critic; `--record answer.json` records its answer |
 | `rounds start/change/packet/record/run/pause/status/report` | the masterpiece loop on disk |
 | `trace`, `trace-image`, `loft-from-traces`, `compare` | likeness from reference outlines |
+| `fetch <url> ... --into <project> [--name f] [--page url]` | evidence saved by the tool: an image in `dossier/photos/`, a page as a text snapshot in `dossier/pages/`, each entry written by the tool (`credits.json`, `pages/index.json`) |
 | `terrain` | measured terrain from elevation data ([TERRAIN.md](TERRAIN.md)) |
 | `prompts --out dir` | regenerate the prompts |
 

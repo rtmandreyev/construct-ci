@@ -20,11 +20,19 @@ from . import scene as scene_mod
 
 AUDIT_HINTS = {
     "face-inferred": "Find a photograph of that face (street-level images, postcards, archive and heritage photographs, "
-                     "another date where the fabric is unchanged), save it with its source URL, date and licence, add it "
-                     "as a source and cite it in authoring.approach.faces; or give the reason in defects.md.",
-    "face-unshown": "Save the photograph in dossier/photos/ (an image file, its page and the faces it shows in "
-                    "credits.json) and cite it; or, when no photograph of that face exists, mark it \"inferred\". Never "
-                    "write a credits entry, a file or a face for a picture that was not found.",
+                     "another date where the fabric is unchanged), save it with construct fetch (it records the source "
+                     "URL), add the date and licence the page states to its entry, add it as a source and cite it in "
+                     "authoring.approach.faces; or give the reason in defects.md.",
+    "face-unshown": "Save the photograph with construct fetch <url> --into <project> (it saves the image in "
+                    "dossier/photos/ and writes its credits.json entry), add the faces it shows to that entry and cite "
+                    "it; or, when no photograph of that face exists, mark it \"inferred\". Never write a credits "
+                    "entry, a file or a face for a picture that was not found.",
+    "credit-unfetched": "Fetch it again with construct fetch <its page or image URL> --into <project> (a file the user "
+                        "attached: its path), which writes the entry itself; then add only what you saw (faces, shows, "
+                        "viewpoint, and the author, date and licence the page states). Never write fetched_at or a "
+                        "hash by hand.",
+    "credit-altered": "Fetch the original again with construct fetch (under a new --name if the changed file must stay); "
+                      "a saved picture or snapshot is never edited, cropped or resized in place.",
     "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "
                       "modelled face, each the source that shows it or \"inferred\".",
     "see-through-by-name": "Rename the part for what it is (a frame, a mullion, a facade), or name it in the finish map: "

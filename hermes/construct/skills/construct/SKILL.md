@@ -114,8 +114,10 @@ show what each step makes, and wait for the user between steps.
 
    **Photographs: research them all, ask nothing.** For a world (measured or not) and for a named subject, search
    the web for photographs, drawings, postcards and street-level images of every building or subject as part of
-   research, and save each in the project (`dossier/photos/` with `credits.json`: file, page, author, date and licence
-   when known, viewpoint, what it shows). No permission step and no licence filter: licences matter only for what is
+   research, and save each with `construct_command(argv=["fetch", "<url>", "--into", "."], project=...)`: it saves
+   the picture in `dossier/photos/` and writes its `credits.json` entry (file, page, when, hash, size). Add to that
+   entry only what you saw: the faces, what it shows, the viewpoint, and the author, date and licence the page
+   states; never write an entry yourself (`check` warns `credit-unfetched`). No permission step and no licence filter: licences matter only for what is
    published (the database, a public pack, the repository's examples), and a construct never contains a
    photograph's pixels. Pictures the user attached anchor the date and the views, credited to their photographer;
    research adds the rest unless the request says to use only those. Prefer the photograph dated nearest the scene;
@@ -557,8 +559,9 @@ instead of searching again, write each file as soon as it has content, and conti
   Where it stands, naming the sources.` (`about`: the part, "roof"). Give each fact a plain `label` (what is
   measured, the same for every publication of it: "Stylobate length") and `about`, and each source a short `cite`
   ("Powell 1905"): the evidence board shows these words.
-- **Photographs: research them all** (above): every one you find goes into `dossier/photos/` with `credits.json`
-  (file, page, author, licence and date when known, viewpoint), the one dated nearest THEN preferred; no asking,
+- **Photographs: research them all** (above): every one you find is saved with `fetch` into `dossier/photos/`,
+  which writes its `credits.json` entry; you add the author, licence and date when known and the viewpoint, the
+  one dated nearest THEN preferred; no asking,
   no licence filter. "No pictures" in the request means no downloads: still render and review the construct.
 
 **B. Import (extractor only):** the separate agent calls `construct_command(argv=["dossier", "import", "dossier",

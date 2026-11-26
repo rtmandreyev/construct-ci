@@ -60,7 +60,8 @@ The Hermes plugin's tools, for building an agent workflow on:
 
 The plugin gives every program it starts a minimal environment (provider keys never reach them), refuses options
 that would call a model over the network, writes only inside its data and projects folders, and fetches nothing but a
-gallery construct a world names, from this release's tag, after the user approves it.
+gallery construct a world names, from this release's tag, after the user approves it, and the pictures and pages
+research gives `fetch`, into the project's dossier.
 
 ## Try it
 
@@ -94,7 +95,8 @@ PrusaSlicer (`CONSTRUCT_PRUSASLICER`) and NetLogo (`CONSTRUCT_NETLOGO`).
 - **Budgets** are part of the contract: a construct up to 1,024 parts and 8,192 copies, 48,000 lines and 64,000
   triangles on its page, 267,000 solid triangles for exports, 16 joints; a world up to 4,096 placements, 400,000 lines and triangles, 2,000,000
   solid triangles. `construct_limits` gives a mode's limits for a host to enforce.
-- **Construct never downloads or installs anything.** A browser (stills, films), ffmpeg, Blender, FreeCAD and NetLogo
+- **Construct never installs anything,** and downloads only what `construct fetch` is given, into a project's
+  dossier. A browser (stills, films), ffmpeg, Blender, FreeCAD and NetLogo
   are used when present.
 - **The contract grows by additions** within `construct/0.2`; what is planned and not yet in it is listed at the end
   of [CONTRACT.md](../../CONTRACT.md#planned-not-yet-in-the-contract).

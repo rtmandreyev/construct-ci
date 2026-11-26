@@ -826,6 +826,14 @@ def add_commands(sub):
     p.add_argument("--holdout", required=True, help="the held-out file: written by import, read by check")
     p.add_argument("--no-holdout", help="import: why there is no independent check (a dossier describing a later "
                                         "rebuild or survey is refused without held-out values or this reason)")
+    p = sub.add_parser("fetch", help="save evidence from the web into a project's dossier: an image (a real JPEG, PNG, "
+                                     "GIF or WebP) in dossier/photos/, a page (HTML, text, a PDF's text) as a text snapshot "
+                                     "in dossier/pages/; the tool writes each entry (credits.json, index.json) itself")
+    p.add_argument("urls", nargs="+", help="https addresses; a file the user attached by its path")
+    p.add_argument("--into", required=True, help="the project folder (its dossier/ is made if needed)")
+    p.add_argument("--name", help="the file name to save under (one URL only); a saved file is never replaced")
+    p.add_argument("--page", help="an image: the page it was found on, when the URL is the image file itself")
+    p.add_argument("--json", action="store_true", help="the results as JSON")
     p = sub.add_parser("explain", help="the final report in plain words: for a then-and-now construct, how sure each "
                                        "period is, what survives, the check's result, the open questions; for a world, "
                                        "how it was made, the world's and each building's measure, the check, licences")
@@ -945,7 +953,7 @@ def printing_list(ids):
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
             "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics",
-            "pack", "resume", "budget")
+            "pack", "resume", "budget", "fetch")
 
 
 def state(args):
@@ -1132,6 +1140,9 @@ def run(args):
         if args.command == "board":
             from . import board
             return board.main(args, sys.stdout)
+        if args.command == "fetch":
+            from . import fetch
+            return fetch.main(args, sys.stdout)
         if args.command == "footprints":
             from . import footprints
             try:

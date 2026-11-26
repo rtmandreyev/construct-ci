@@ -57,7 +57,7 @@ Follow all six steps in order and report which were done; a historical world is 
 2. Research a measured dossier: reports/plans/open data before photos; sources, dates, rights, dimensions,
    tolerances, endpoints and questions. Audit every build source's citations for held-out figures per key.
    Search the web for every photograph, drawing and postcard of the subject, without asking and without a licence
-   filter; save each in dossier/photos/ with credits.json. List each modelled face with the photo that shows it or
+   filter; save each with `construct fetch <url> --into <project>` (it writes the credits.json entry). List each modelled face with the photo that shows it or
    "inferred" (authoring.approach.faces); a gap means search harder. A face counts only when its photo is saved and
    its credits.json entry lists the face in "faces"; never record a photo, file or face that was not found.
 3. Pre-register and seal extraction: source pair, lineage, keys, endpoints, bands and exclusions, timestamp and

@@ -63,14 +63,20 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   sends the phrase as your message where Hermes allows a command to (in the gateway only with
   `plugins.entries.construct.allow_gateway_injection: true`), and otherwise prints it to send.
 - **Photographs are researched, not asked for.** A world, a measured world and a named subject research every
-  photograph of each building found online, with no question and no licence filter, saved with source URL, date
-  and licence when known; the one dated nearest the scene is preferred, and attached pictures anchor the scene
+  photograph of each building found online, with no question and no licence filter, saved with `construct fetch`
+  (which records the source URL) and the date and licence added when known; the one dated nearest the scene is preferred, and attached pictures anchor the scene
   without limiting it. Each construct lists its faces in `authoring.approach.faces` with the source that shows
   each or `"inferred"`: `check` warns `face-inferred` (an `answer` item in `check --summary`) and
   `faces-unlisted`, and the critic's packet names the inferred faces. A cited face counts only when its photograph
   is saved in `dossier/photos/` and its `credits.json` entry lists the face (`face-unshown` otherwise), so a
   citation with nothing behind it is a guess too, and nothing is ever recorded for a picture that was not found. Licences are enforced only where something
   is published; a test keeps the repository's examples to pictures anyone may share.
+- **Evidence is acquired by tools.** `construct fetch <url> ... --into <project>` saves an image (a real JPEG, PNG,
+  GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/` and a page (HTML, text, a PDF's text) in
+  `dossier/pages/` as a text snapshot headed by its URL, time and hash, and writes each entry itself
+  (`credits.json`, `pages/index.json`); the agent adds only what it saw. `check` warns `credit-unfetched` for an
+  entry the tool did not write and `credit-altered` for a file changed since. Without a network it says the host
+  must fetch, and how; the User-Agent is generic.
 
 **The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
 dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its

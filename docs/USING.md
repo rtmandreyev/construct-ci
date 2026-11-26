@@ -11,7 +11,8 @@ simplest. To see what the results look like first, open the
 You need Python 3.10 or newer, and nothing else to install. For review stills, Construct uses a
 Chromium-family browser you already have (Chrome, Chromium, Edge or Brave). If yours is
 somewhere unusual, point to it with `HOLOGRAM_CHROME=/path/to/browser`. Videos also need ffmpeg.
-Construct never downloads or installs anything.
+Construct never installs anything, and downloads only when asked: `construct fetch` saves the
+pictures and pages research names into a project's dossier.
 
 Get a copy and build the skills:
 

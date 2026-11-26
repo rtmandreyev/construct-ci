@@ -131,8 +131,9 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    shape or specs: the maker's or official pages, specs and reference photos, looked at with
    `vision_analyze` and measured. "research: on/off" in the request overrides this. Research
    every photograph of a named building or subject you can find, with no question and no licence
-   filter (licences matter only for what is published), saved with source URL, date and licence
-   when known; the user's attached pictures anchor the scene, they do not limit it. In a world,
+   filter (licences matter only for what is published), saved with `cli.py fetch <url> --into
+   <project>`, which writes its `credits.json` entry (source URL, when, hash); add the date and
+   licence when known, never an entry of your own; the user's attached pictures anchor the scene, they do not limit it. In a world,
    each construct lists its modelled faces in `authoring.approach.faces`, each with the photo
    that shows it or `"inferred"`; `check` lists the inferred ones, and a gap means search harder.
    A face counts only when its photo is saved in `dossier/photos/` and its `credits.json` entry

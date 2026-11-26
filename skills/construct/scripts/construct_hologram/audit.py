@@ -12,7 +12,7 @@ import math
 import re
 from pathlib import Path
 
-from . import export as export_mod, scene as scene_mod
+from . import evidence, export as export_mod, scene as scene_mod
 
 
 def _touch(a, b, tol):
@@ -315,6 +315,8 @@ def audit(scene, geometry, base=None):
             "(a size from a measured dimension is verified, an outline fitted to a measured drawing traced, split as "
             "{\"size\": .., \"shape\": ..} where they differ)" % ", ".join((measured + drawn)[:5]))
     for code, face, message in face_gaps(scene, base):   # the coverage gate: a guessed front is never taken for a researched one
+        add(warnings, code, None, message)
+    for code, name, message in evidence.credit_problems(base):   # evidence is acquired by tools, never typed
         add(warnings, code, None, message)
     if approach == "measured" and not history.is_historical(scene):   # a measured world grades each building
         m = history.measure_scene(scene, geometry)
@@ -768,7 +770,7 @@ def face_gaps(scene, base=None):
         cited = faces[f] if isinstance(faces[f], list) else [faces[f]]
         out.append(("face-unshown", f, "face %s: it cites %s, but no photograph saved for this construct (an image file "
                     "in dossier/photos/ with its page in credits.json) is that source and names the %s among the faces it "
-                    "shows. Save the photograph and list the face in its credits entry (\"faces\": [...]) only if the "
+                    "shows. Save the photograph with construct fetch and list the face in its credits entry (\"faces\": [...]) only if the "
                     "picture shows it; otherwise mark the face \"inferred\". Never record a photograph, a file or a "
                     "viewpoint that does not exist" % (f, ", ".join(map(str, cited)), f)))
     return out
@@ -847,8 +849,9 @@ def inferred_faces(scene, base=None):
 # the warnings `check --summary` lists in full for a round to answer: the solid view's, and the photographs' coverage
 FACE_CODES = ("face-inferred", "face-unshown", "faces-unlisted")
 # a reason in defects.md never answers these: a citation with no saved photograph behind it is fixed by saving the
-# photograph or by marking the face "inferred" (whose face-inferred warning a reason may then answer)
-NO_REASON_CODES = ("face-unshown",)
+# photograph or by marking the face "inferred" (whose face-inferred warning a reason may then answer); an entry the
+# fetch tool did not write, or a saved file changed since, by fetching it with construct fetch
+NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered")
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)

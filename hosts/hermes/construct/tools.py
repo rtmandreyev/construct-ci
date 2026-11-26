@@ -955,7 +955,10 @@ COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "pr
             # a long run's pictures shrunk to previews (every scene, answer and reference kept); its time and tokens
             "compact", "metrics",
             # portable work (docs/PORTABLE.md): a construct or world packed whole for another agent, resumed, budgeted
-            "pack", "resume", "budget"}
+            "pack", "resume", "budget",
+            # research's evidence, saved by the tool that writes its entries (pictures and page snapshots, into the
+            # project's dossier; nothing about the user is sent)
+            "fetch"}
 NETWORK = {"author": "it drafts with a model over the network", "trace-image": "it sends images to a model over the network"}
 # what Construct's parser makes of a command line (whole option names only), by the argument it sets
 WRITES = {"out": "--out", "output": "--output", "overlay": "--overlay", "into": "--into", "glb": "--glb", "csv": "--csv",
@@ -1112,6 +1115,11 @@ def command(args):
             if isinstance(v, str) and v and not runtime.inside(where(v), roots):
                 raise ConstructError("%s reads %s, outside the project and the plugin's data folder; put it inside the "
                                      "project (a relative path)" % (sub, v))
+    if sub == "fetch":   # a file the user attached is copied from inside the projects only; addresses are fetched
+        for v in values.get("urls") or []:
+            if isinstance(v, str) and "://" not in v and not runtime.inside(where(v), roots):
+                raise ConstructError("fetch reads %s, outside the project and the plugin's data folder; put the "
+                                     "attached file inside the project (a relative path)" % v)
     if sub == "board" and not runtime.inside(where(values.get("target") or "."), roots):
         raise ConstructError("board reads (and with --remove-images deletes pictures in) %s, outside the projects and "
                              "the plugin's data folder" % values.get("target"))

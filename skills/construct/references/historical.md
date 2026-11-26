@@ -43,8 +43,9 @@ presentation of the same checked reconstruction, not an exemption from this proc
 2. **Research the build dossier.** Prefer excavation/survey reports, measured plans, sections and open data before
    photographs; record sources, rights, dates, dimensions, reading tolerances, endpoints and open questions.
    Research every photograph, drawing and postcard of the subject you can find, without asking and without a
-   licence filter, into `dossier/photos/` with `credits.json` (source URL, date and licence when known); prefer the
-   one dated nearest THEN. Licences are enforced only where something is published. Inspect every build source's citations for the held-out publication, including
+   licence filter, saved with `construct fetch <url> --into <project>`, which puts each in `dossier/photos/` and
+   writes its `credits.json` entry (the source URL, when, its hash); add the date and licence when the page states
+   them, never an entry of your own. Prefer the one dated nearest THEN. Licences are enforced only where something is published. Inspect every build source's citations for the held-out publication, including
    tables, notes, quoted figures and a common earlier plan. Audit contamination per key, not just per publication.
 3. **Pre-register and seal the extraction.** Choose the held-out source by identity before the builder sees its
    values. Save `ground-truth/preregistration.md`: source pair and lineage, check keys, endpoints, measurement
@@ -663,8 +664,10 @@ always a measured world. Each measured construct's check prints its evidence mea
 grade, the check, what is unknown, the sources and licences. See [Worlds](WORLDS.md).
 
 **Photographs in either kind of world.** Research looks for photographs, drawings, postcards and street-level
-images of every building as an ordinary step, asks nothing and filters no licence; each is saved with its source
-URL, date and licence when known. Attached pictures anchor the date and the views; research adds the rest unless
+images of every building as an ordinary step, asks nothing and filters no licence; each is saved with
+`construct fetch`, which writes its `credits.json` entry (source URL, when, hash, size), and the agent adds the date
+and licence when known and what it saw (the faces, what it shows, the viewpoint); `check` warns `credit-unfetched`
+for an entry the tool did not write and `credit-altered` for a picture changed since. Attached pictures anchor the date and the views; research adds the rest unless
 the request says to use only those. The photograph dated nearest the scene is preferred; an older or newer one
 serves for unchanged fabric, with a note. Each construct lists its modelled faces in `authoring.approach.faces`
 (`front`, `rear`, `left`, `right`, `roof`, `court`), each the source that shows it or `"inferred"`. `check` warns
@@ -686,7 +689,7 @@ python3 construct_hologram/cli.py footprints neumarkt.json lod2.city.json \
   --band 0.3 --origin 411520 5656830 --out neumarkt.placed.json
 ```
 
-The agent fetches the data and gives Construct the file; Construct stays offline. From a GeoJSON
+The agent fetches the data and gives Construct the file; the importer stays offline. From a GeoJSON
 FeatureCollection (longitude/latitude, or projected metres) or a CityJSON file (its ground surfaces, or the outline
 of all its vertices), each matched placement gets:
 

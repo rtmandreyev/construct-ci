@@ -14,6 +14,7 @@ In the commands below, `construct` is short for `python3 construct_hologram/cli.
 - [In Hermes](#in-hermes)
 - [What is in an example's folder](#what-is-in-an-examples-folder)
 - [Photographs are researched](#photographs-are-researched)
+- [Evidence is saved by tools](#evidence-is-saved-by-tools)
 
 ## Then and now with the shipped examples
 
@@ -137,4 +138,10 @@ Not shipped: the dossier's own texts and publications, the raw held-out material
 
 ## Photographs are researched
 
-A world, a measured world and a named subject now research every photograph, drawing and postcard of each building the agent can find online, with no question first and no licence filter, each saved with its source URL, date and licence when known. Pictures you attach anchor the date and the views; say "only these photos" to keep it to yours. Each construct lists its faces (front, rear, left, right, roof, court) with the picture that shows each or `"inferred"`; `construct check` warns `face-inferred` for each guessed face, `check --summary` lists it for the round to answer, and the critic's packet names it, so a guessed front is never judged as researched. A cited face counts only when its photograph is saved in `dossier/photos/` and its `credits.json` entry lists that face; otherwise `check` warns `face-unshown`, and where no photograph exists `"inferred"` is the honest answer. Licences are enforced only on what is published: the database, a public pack and the repository's examples. [Historical mode](HISTORICAL.md#photographs-in-either-kind-of-world)
+A world, a measured world and a named subject now research every photograph, drawing and postcard of each building the agent can find online, with no question first and no licence filter, each saved with `construct fetch`, which records its source URL, and the date and licence added when known. Pictures you attach anchor the date and the views; say "only these photos" to keep it to yours. Each construct lists its faces (front, rear, left, right, roof, court) with the picture that shows each or `"inferred"`; `construct check` warns `face-inferred` for each guessed face, `check --summary` lists it for the round to answer, and the critic's packet names it, so a guessed front is never judged as researched. A cited face counts only when its photograph is saved in `dossier/photos/` and its `credits.json` entry lists that face; otherwise `check` warns `face-unshown`, and where no photograph exists `"inferred"` is the honest answer. Licences are enforced only on what is published: the database, a public pack and the repository's examples. [Historical mode](HISTORICAL.md#photographs-in-either-kind-of-world)
+
+## Evidence is saved by tools
+
+What a construct stands on is acquired by a tool; the agent only points at it, and `check` holds every claim to it.
+
+`construct fetch <url> [<url> ...] --into <project>` saves an image (kept only if its bytes are a real JPEG, PNG, GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/`, and a page (HTML, plain text, the text of a PDF where the standard library can read it) in `dossier/pages/` as a small text snapshot headed by its URL, the time and the sha256 of the response. It writes each entry itself, in `credits.json` or `pages/index.json`: the file, the page, when, the hashes, the size. The agent adds only what it saw (the faces, what it shows, the viewpoint, and the author, date and licence the page states). `check` warns `credit-unfetched` for an entry the tool did not write and `credit-altered` for a file changed since; a reason in defects.md answers neither. A file the user attached is saved the same way from its path. Without a network the command says the host must fetch, and how. [Historical mode](HISTORICAL.md#photographs-in-either-kind-of-world)
