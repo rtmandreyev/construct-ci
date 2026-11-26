@@ -33,6 +33,9 @@ Follow all six steps in order and report which were done; a historical world is 
    masterpiece rounds and cost. Wait for go unless given; fast is a labelled draft, with the check still required.
 2. Research a measured dossier: reports/plans/open data before photos; sources, dates, rights, dimensions,
    tolerances, endpoints and questions. Audit every build source's citations for held-out figures per key.
+   Search the web for every photograph, drawing and postcard of the subject, without asking and without a licence
+   filter; save each in dossier/photos/ with credits.json. List each modelled face with the photo that shows it or
+   "inferred" (authoring.approach.faces); a gap means search harder.
 3. Pre-register and seal extraction: source pair, lineage, keys, endpoints, bands and exclusions, timestamp and
    agent identities; preserve append-only dated addenda with reason, affected keys and pre/post-exposure status.
    A separate extraction agent reads the held-out source, keeps its raw files under heldout/ only (never in

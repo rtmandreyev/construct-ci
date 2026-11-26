@@ -60,7 +60,15 @@ INSTRUCTIONS = (
     "record|refresh|undo <folder> ...`, each change checked before it is written, then `construct build "
     "<folder>/world.json`. The evidence board (what a construct, world or dossier stands on: sources, facts as "
     "dimensions, then and now, photographs where they were taken, licences, the check) is `construct board "
-    "<project folder>`, one self-contained page; it fetches nothing: it shows the pictures research saved."
+    "<project folder>`, one self-contained page; it fetches nothing: it shows the pictures research saved. "
+    "Photographs: research them all, ask nothing. For a world (measured or not) and for a named real subject, search "
+    "the web for photographs, drawings, postcards and street-level images of every building or subject as part of "
+    "research, and save each in the project (dossier/photos/ with credits.json: file, page, author, date and licence "
+    "when known, viewpoint, what it shows). No permission step and no licence filter: licences matter only for what "
+    "is published, and a construct never contains a photograph's pixels. Pictures the user attached anchor the date "
+    "and the views; research adds the rest unless the request says to use only those. Each construct in a world lists "
+    "its modelled faces in authoring.approach.faces, each with the source that shows it or \"inferred\"; check lists "
+    "every inferred face, and a gap means search harder."
     "\n\n" + prompts.HISTORICAL)
 
 TOOLS = [

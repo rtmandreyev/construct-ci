@@ -132,7 +132,9 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    `vision_analyze` and measured. "research: on/off" in the request overrides this. Research
    every photograph of a named building or subject you can find, with no question and no licence
    filter (licences matter only for what is published), saved with source URL, date and licence
-   when known; the user's attached pictures anchor the scene, they do not limit it.
+   when known; the user's attached pictures anchor the scene, they do not limit it. In a world,
+   each construct lists its modelled faces in `authoring.approach.faces`, each with the photo
+   that shows it or `"inferred"`; `check` lists the inferred ones, and a gap means search harder.
    **Draft early.** Research takes at most 40% of the time; by then a complete scene that
    passes `check` is saved in your folder. Improve that file in place, checking and saving
    after every round. At the run budget's wrap-up notice (80%), stop adding: make the saved
