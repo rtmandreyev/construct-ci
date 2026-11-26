@@ -105,12 +105,30 @@ show what each step makes, and wait for the user between steps.
 
    If the user names no mode, choose one and announce it before any work: the mode, why, the rough time and
    cost, and how to switch ("say fast for a single 10-minute pass"). Fast for a generic subject or a quick ask;
-   masterpiece for a specific named subject (a car model, a landmark, a named building). A generic subject needs
-   no research; a named one is researched (the maker's or official pages, specs, plans, reference photos,
-   looked at with vision and measured) whenever you are unsure of its identity-defining shape or specs.
-   "research: on/off" in the request overrides this. **A frontier model is recommended for masterpiece runs on hard
+   masterpiece for a specific named subject (a car model, a landmark, a named building). **A frontier model is recommended for masterpiece runs on hard
    named subjects** (a specific car, a cathedral, a machine whose likeness matters): on a smaller model, say so
    before starting and offer fast here, or masterpiece with a frontier model.
+
+   <!-- research: generated from prompts.RESEARCH by scripts/sync_research.py; edit it there -->
+   **Research comes first, always.** For any named real subject (a brand and model, a named building
+   or place, a species), research before the first part, in every mode: fast mode models less, never
+   researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+   is the user's call. Climb the ladder, and stop when the shape is answered:
+   1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+      plan, a car blueprint);
+   2. dimension tables and spec sheets;
+   3. straight-on photographs on a clean background, traced with `trace-photo`;
+   4. other photographs, read by eye and graded `inferred`.
+   Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+   "drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+   page, and trace each outline from the saved drawing or photo. In research.md, list what you
+   searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+   finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+   scene only when its page or picture is in the dossier. A design built from real things (original
+   or fictional) researches the real things each part rests on and records each part as measured,
+   principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+   bridge does); never skip the step. Record `"research": "done"` with the sources used.
+   <!-- /research -->
 
    **Photographs: research them all, ask nothing.** For a world (measured or not) and for a named subject, search
    the web for photographs, drawings, postcards and street-level images of every building or subject as part of

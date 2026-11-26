@@ -125,11 +125,28 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    switch. Fast for generic subjects, simple mechanical objects and quick asks; masterpiece
    for a specific named subject whose likeness matters (a car model, a landmark, a named
    building); never unbounded. On a smaller or cheaper model with a hard named subject, say so
-   and recommend GPT-6.1 Sol or Claude Opus 5.5 (or a model of that class) for masterpiece, with fast as the option here. A
-   generic subject ("a desk lamp") needs no research. For a concrete, named one (a brand and
-   model, a named building or peak, a species) research first whenever you are unsure of its
-   shape or specs: the maker's or official pages, specs and reference photos, looked at with
-   `vision_analyze` and measured. "research: on/off" in the request overrides this. Research
+   and recommend GPT-6.1 Sol or Claude Opus 5.5 (or a model of that class) for masterpiece, with fast as the option here.
+   <!-- research: generated from prompts.RESEARCH by scripts/sync_research.py; edit it there -->
+   **Research comes first, always.** For any named real subject (a brand and model, a named building
+   or place, a species), research before the first part, in every mode: fast mode models less, never
+   researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+   is the user's call. Climb the ladder, and stop when the shape is answered:
+   1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+      plan, a car blueprint);
+   2. dimension tables and spec sheets;
+   3. straight-on photographs on a clean background, traced with `trace-photo`;
+   4. other photographs, read by eye and graded `inferred`.
+   Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+   "drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+   page, and trace each outline from the saved drawing or photo. In research.md, list what you
+   searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+   finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+   scene only when its page or picture is in the dossier. A design built from real things (original
+   or fictional) researches the real things each part rests on and records each part as measured,
+   principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+   bridge does); never skip the step. Record `"research": "done"` with the sources used.
+   <!-- /research -->
+   Look at the saved references with `vision_analyze`. Research
    every photograph of a named building or subject you can find, with no question and no licence
    filter (licences matter only for what is published), saved with `cli.py fetch <url> --into
    <project>`, which writes its `credits.json` entry (source URL, when, hash); add the date and

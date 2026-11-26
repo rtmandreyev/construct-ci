@@ -71,6 +71,12 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   is saved in `dossier/photos/` and its `credits.json` entry lists the face (`face-unshown` otherwise), so a
   citation with nothing behind it is a guess too, and nothing is ever recorded for a picture that was not found. Licences are enforced only where something
   is published; a test keeps the repository's examples to pictures anyone may share.
+- **One research text, first in every mode.** The research advice is one text (`prompts.RESEARCH`), written into
+  SKILL.md, `references/effort.md`, both Hermes skills, the prompts and the MCP instructions by
+  `scripts/sync_research.py`; a parity test fails when a copy drifts. A named real subject is researched first in
+  every mode, fast included, up a ladder (measured drawings and templates, dimension tables, straight-on photos
+  traced with `trace-photo`, other photos graded inferred), its gaps listed in research.md; nothing is cited that
+  was not fetched or attached; a host that cannot fetch asks its host to.
 - **Evidence is acquired by tools.** `construct fetch <url> ... --into <project>` saves an image (a real JPEG, PNG,
   GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/` and a page (HTML, text, a PDF's text) in
   `dossier/pages/` as a text snapshot headed by its URL, time and hash, and writes each entry itself

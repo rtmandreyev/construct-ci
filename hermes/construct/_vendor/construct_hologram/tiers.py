@@ -82,8 +82,9 @@ LIMIT_HELP = {"wall_clock_s": "wall clock, seconds", "review_rounds": "review/im
               "images": "reference images viewed"}
 
 RESEARCH = ("auto", "on", "off")  # the request: decide by the policy, or the user's override
-# what an author records: researched, not needed (a generic subject), skipped (confident without
-# looking: nothing verified from it), unavailable (no web tool in the host), off (the user said so)
+# what an author records: researched, not needed (a generic subject), unavailable (no way to fetch, even through the
+# host), off (the user said so); skipped (looked up nothing though it could) is still read in older scenes but no
+# longer a choice: a named real subject is always researched (prompts.RESEARCH)
 RESEARCH_RECORD = ("done", "not_needed", "skipped", "unavailable", "off")
 
 # Critics differ in leniency by model family: on the same Parthenon bundles, Gemini 4 Hydrogen critics gave a round

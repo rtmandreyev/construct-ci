@@ -2,30 +2,40 @@
 
 Aim for genuinely good, and always stop within the mode's limits. Both rules hold together.
 
-## Research: optional, decided by the request
+## Research: first, for every named subject
 
-| request | research | record |
-|---|---|---|
-| a generic subject: "a watch", "a desk lamp", "a fictional moss snail" | none: a typical, well-proportioned example from general knowledge; `subject.accuracy: generic`, facts `inferred` or `decorative` | `"research": "not_needed"` |
-| a concrete, named subject: a brand and model, a named place or building, a species, a specific artwork or vehicle | **preferred whenever you are unsure** of its identity-defining shape or specs (below) | `"done"`, with the sources used |
-| the same, and you are confident without looking | skip it; then nothing is `verified` (no cited source): facts `inferred`, accuracy `approximate` at most | `"skipped"` |
-| no web tool in the host | proceed without it; mark accuracy honestly; say in `next` what research would improve | `"unavailable"` |
-| the user says "research: on" or "research: off" | the user wins, either way | `"done"` / `"off"` |
+<!-- research: generated from prompts.RESEARCH by scripts/sync_research.py; edit it there -->
+**Research comes first, always.** For any named real subject (a brand and model, a named building
+or place, a species), research before the first part, in every mode: fast mode models less, never
+researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+is the user's call. Climb the ladder, and stop when the shape is answered:
+1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+   plan, a car blueprint);
+2. dimension tables and spec sheets;
+3. straight-on photographs on a clean background, traced with `trace-photo`;
+4. other photographs, read by eye and graded `inferred`.
+Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+"drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+page, and trace each outline from the saved drawing or photo. In research.md, list what you
+searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+scene only when its page or picture is in the dossier. A design built from real things (original
+or fictional) researches the real things each part rests on and records each part as measured,
+principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+bridge does); never skip the step. Record `"research": "done"` with the sources used.
+<!-- /research -->
 
-Research, when it applies, comes **before** any part is written:
+| subject | record |
+|---|---|
+| a named real subject, researched as above | `"research": "done"`, with the sources used |
+| a generic subject: "a watch", "a desk lamp", "a fictional moss snail": a typical, well-proportioned example from general knowledge, `subject.accuracy: generic`, facts `inferred` or `decorative` | `"not_needed"` |
+| the user says "research: off" | `"off"` |
+| no way to fetch, even through the host: mark accuracy honestly and say in `next` what research would improve | `"unavailable"` |
 
-1. **Look up the exact subject:** the official or maker's pages, manuals, specifications,
-   plans and drawings, and reference photos (front, side, three-quarter).
-2. **Look at the references** with vision (any model that can see images: Claude, GPT,
-   Gemini, DeepSeek; in Hermes through the vision toolset) and measure the silhouette and the
-   proportions. Trace the identity shape when text cannot give it ([tracing](tracing.md)).
-3. **Record what each value is:** documented (`verified`, citing the page), traced
-   (`inferred`, citing the reference image) or invented (`inferred` with a note, or
-   `decorative`).
-4. **Only then author.**
-
-Record it in the scene: `"authoring": {"tier": "standard", "research": "done", "sources":
-["maker-specs", "ref-front"]}`, every id also in the scene's `sources`.
+`"skipped"` (looked up nothing, though it could) is still read in older scenes; it is no longer a choice. Record it
+in the scene: `"authoring": {"tier": "standard", "research": "done", "sources": ["maker-specs", "ref-front"]}`,
+every id also in the scene's `sources`. Each value is documented (`verified`, quoted from the saved page), traced
+(from the saved drawing or photo, [tracing](tracing.md)) or invented (`inferred` with a note, or `decorative`).
 
 ## Modes: fast, masterpiece, timeboxed, unbounded
 

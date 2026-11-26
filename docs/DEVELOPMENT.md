@@ -218,6 +218,9 @@ The compiled geometry and its JSON Schema are described in [CONTRACT.md](../CONT
   `python3 scripts/sync_historical_reference.py`, `python3 -m construct_hologram.prompts`,
   `python3 scripts/hermes_submission.py --hub` and `python3 scripts/hermes_plugin.py`; the surface tests check
   the engine, film, adapters, MCP instructions and both shipped Hermes forms against that procedure.
+- The research advice is one text, `RESEARCH` in `construct_hologram/prompts.py`. After editing it, run
+  `python3 scripts/sync_research.py` (it writes the marked block in SKILL.md, `references/effort.md` and both Hermes
+  skills), then the prompts and the two Hermes builds as above; `test_research` fails when any copy differs.
 - `python3 scripts/build_site.py --out site` builds the examples gallery (see
   [PUBLISHING.md](../PUBLISHING.md)).
 - `python3 scripts/docs_media.py` renders some of the pictures in `docs/media/`.

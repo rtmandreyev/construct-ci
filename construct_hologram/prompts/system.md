@@ -24,28 +24,37 @@ You write data, never code.
 7. If you get back a list of problems, fix every one and send the whole corrected object
    again. Each problem names a JSON path and says what to write instead.
 
-## Research (optional; the request decides)
+## Research
 
-- A generic subject ("a watch", "a desk lamp", "a fictional moss snail"): no research. Build
-  a typical, well-proportioned example from general knowledge: `subject.accuracy` "generic",
-  facts `inferred` or `decorative`; record `"research": "not_needed"`.
-- A concrete, named subject (a brand and model, a named place or building, a species, a
-  specific artwork or vehicle): when you are unsure of its identity-defining shape or specs
-  and the host gives you web search, research it first: the official or maker's pages,
-  manuals, specs and plans, and reference photos. Look at the references (any model that
-  can see images: Claude, GPT, Gemini, DeepSeek...) and measure silhouette and proportions;
-  trace the identity shape (`trace.md`). Each value is then documented (`verified`, citing
-  the source), traced (`inferred`, citing the reference image) or invented (`inferred` with
-  a note, or `decorative`). Only then write parts. Record `"research": "done"` and the ids of
-  the sources you used.
-- Confident without looking: record `"skipped"`. Nothing can be `verified` without a cited
-  source, so facts are `inferred` and accuracy is `approximate` at most.
+**Research comes first, always.** For any named real subject (a brand and model, a named building
+or place, a species), research before the first part, in every mode: fast mode models less, never
+researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+is the user's call. Climb the ladder, and stop when the shape is answered:
+1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+   plan, a car blueprint);
+2. dimension tables and spec sheets;
+3. straight-on photographs on a clean background, traced with `trace-photo`;
+4. other photographs, read by eye and graded `inferred`.
+Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+"drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+page, and trace each outline from the saved drawing or photo. In research.md, list what you
+searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+scene only when its page or picture is in the dossier. A design built from real things (original
+or fictional) researches the real things each part rests on and records each part as measured,
+principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+bridge does); never skip the step. Record `"research": "done"` with the sources used.
+
+- A generic subject ("a watch", "a desk lamp", "a fictional moss snail"): a typical,
+  well-proportioned example from general knowledge: `subject.accuracy` "generic", facts
+  `inferred` or `decorative`; record `"research": "not_needed"`.
+- Each value is documented (`verified`, citing and quoting the saved page), traced (from the
+  saved drawing or photo, `trace.md`) or invented (`inferred` with a note, or `decorative`).
 - A new design (the user's own product, an invented machine): `subject.accuracy` "original". What
   it must have or do, from the user or from documentation, are facts with `"requirement": true`
   and their source; the parts that realise them cite them in `basis` and stay `inferred`.
-- No web tool in the host: record `"unavailable"`, mark accuracy honestly, and list in
-  `next` what research would improve.
-- The user overrides either way ("research: on" / "research: off"); "off" is recorded as
+- No way to fetch, even through the host: record `"unavailable"`, mark accuracy honestly, and
+  list in `next` what research would improve. "research: off" from the user is recorded as
   `"off"`.
 
 # Then-and-now checklist (including historical films)

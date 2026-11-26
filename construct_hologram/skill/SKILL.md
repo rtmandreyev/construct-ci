@@ -62,11 +62,8 @@ if no browser is available, say so and deliver the HTML without captures.
    subject whose likeness matters (a car model, a landmark, a named building); never
    timeboxed or unbounded. If you are a smaller or cheaper model and the subject is a hard named one, say
    so and recommend GPT-6.1 Sol or Claude Opus 5.5 (or a model of that class) for masterpiece, with fast as the option on
-   this model. The limits are ceilings, not targets. A
-   generic subject ("a desk lamp") needs no research; a concrete, named one (a brand and
-   model, a named building or peak, a species) is researched whenever you are unsure of its
-   identity-defining shape or specs; "research: on/off" in the request overrides both. See
-   [effort](references/effort.md).
+   this model. The limits are ceilings, not targets; research is the same in every mode (step
+   1, and [effort](references/effort.md)).
 
    **Watch the clock, and draft early.** Research takes at most 40% of the tier's time and
    ends in a first draft: by 40% a complete scene that passes `check` is saved in your
@@ -74,10 +71,29 @@ if no browser is available, say so and deliver the HTML without captures.
    improve the saved scene in place, `check` it and save it after every round, so a valid
    scene is always on disk. At 80% (in Hermes, the run budget's wrap-up notice) stop adding:
    make the saved scene valid, `build` it and deliver it with `authoring.next`.
-1. **Research, then facts.** For a researched subject, first look up the exact thing — the
-   official or maker's pages, manuals, specs, plans, reference photos — then look at the
-   references with vision (any model that can see: Claude, GPT, Gemini, DeepSeek) and
-   measure silhouette and proportions, within the tier's research counts. Only then author.
+1. **Research, then facts.**
+   <!-- research: generated from prompts.RESEARCH by scripts/sync_research.py; edit it there -->
+   **Research comes first, always.** For any named real subject (a brand and model, a named building
+   or place, a species), research before the first part, in every mode: fast mode models less, never
+   researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+   is the user's call. Climb the ladder, and stop when the shape is answered:
+   1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+      plan, a car blueprint);
+   2. dimension tables and spec sheets;
+   3. straight-on photographs on a clean background, traced with `trace-photo`;
+   4. other photographs, read by eye and graded `inferred`.
+   Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+   "drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+   page, and trace each outline from the saved drawing or photo. In research.md, list what you
+   searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+   finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+   scene only when its page or picture is in the dossier. A design built from real things (original
+   or fictional) researches the real things each part rests on and records each part as measured,
+   principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+   bridge does); never skip the step. Record `"research": "done"` with the sources used.
+   <!-- /research -->
+   Look at the saved references with vision (any model that can see: Claude, GPT, Gemini,
+   DeepSeek), within the tier's research counts. Only then author.
    For a named subject, write the **identity checklist** now: the features that make it
    itself (a Countach: low wedge, NACA ducts, periscope roof channel, trapezoid arches,
    scissor doors), in `authoring.identity`, each later listed with the parts that build it.

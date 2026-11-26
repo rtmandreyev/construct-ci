@@ -61,6 +61,7 @@ INSTRUCTIONS = (
     "<folder>/world.json`. The evidence board (what a construct, world or dossier stands on: sources, facts as "
     "dimensions, then and now, photographs where they were taken, licences, the check) is `construct board "
     "<project folder>`, one self-contained page; it fetches nothing: it shows the pictures research saved. "
+    "\n\n" + prompts.RESEARCH + "\n\n"
     "Photographs: research them all, ask nothing. For a world (measured or not) and for a named real subject, search "
     "the web for photographs, drawings, postcards and street-level images of every building or subject as part of "
     "research, and save each with `construct fetch <url> --into <project folder>` where the host has a shell and a "

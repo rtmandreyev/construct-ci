@@ -185,8 +185,10 @@ time, so it costs far more than a fast one.
   `construct_hologram/examples/v2/`.
 - **Fix the warnings a viewer notices first:** parts that don't quite touch (`detached`), lines
   too thin to read (`thin`), and main surfaces drawn without their faint outline (`bare-surface`).
-- **Research a named subject first:** the maker's pages and specifications, and reference photos
-  looked at closely. Then write the scene.
+- **Research a named subject first, in every mode:** measured drawings, blueprints and templates
+  before spec sheets, spec sheets before photographs, each saved with `construct fetch`, its facts
+  quoted and its outlines traced; what was searched for and not found goes in research.md. Then
+  write the scene.
 - **Look at the pictures.** Open `review/hero.png`, `sheet-views.png` and `sheet-assembly.png`, or
   have a model that can see do it. The check proves a construct is valid and honest, not that it
   is beautiful or a good likeness.
