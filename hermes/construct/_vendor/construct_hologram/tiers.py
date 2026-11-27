@@ -100,6 +100,32 @@ FAMILIES = (("anthropic", ("claude", "opus", "sonnet", "haiku", "fable", "mythos
             ("nvidia", ("nemotron",)), ("zhipu", ("glm",)))
 
 
+# Critics too small or free to hold a masterpiece verdict alone (stage 2; the guitars: a free model judged 12 rounds
+# with flat scores, and a strong critic found real defects at once). Matched case-insensitively against the words of a
+# model id ("gemini-2.5-flash", "gpt-4o-mini", "vendor/model:free"), never inside a word ("gemini" is not "mini"). A
+# host sets its own list with CONSTRUCT_WEAK_CRITICS (comma-separated words); this is the one place it is kept.
+WEAK_CRITICS = ("free", "flash", "mini", "nano", "lite", "haiku", "small")
+WEAK_CRITICS_ENV = "CONSTRUCT_WEAK_CRITICS"
+
+
+def weak_critic_words():
+    """The words that mark a weak critic: CONSTRUCT_WEAK_CRITICS when set, else WEAK_CRITICS."""
+    import os
+    env = os.environ.get(WEAK_CRITICS_ENV)
+    if env is not None and env.strip():
+        return tuple(w.strip().lower() for w in env.split(",") if w.strip())
+    return WEAK_CRITICS
+
+
+def critic_strength(model):
+    """"strong", "weak" (a word of its id is on the weak list) or "unknown" (no model recorded)."""
+    import re
+    if not isinstance(model, str) or not model.strip():
+        return "unknown"
+    words = set(re.split(r"[^a-z0-9]+", model.lower()))
+    return "weak" if words & set(weak_critic_words()) else "strong"
+
+
 def model_family(model):
     """The family a model id belongs to (anthropic, openai, google, ...), its first word when unknown, or None."""
     import re
@@ -430,6 +456,13 @@ def audit(scene, add, warnings):
     if critic:
         if critic["scene_sha256"] != critic_hash(scene):
             add(warnings, "critic-stale", None, "the critic judged another version of this scene: run the critic again")
+        strength = critic_strength(critic.get("model"))
+        if strength == "weak":
+            add(warnings, "critic-weak", None, "the recorded critic (%s) is a small or free model: its verdict alone "
+                "never makes a masterpiece; have a model not on the weak list judge too" % critic["model"])
+        elif strength == "unknown":
+            add(warnings, "critic-unknown", None, "no model is recorded for the critic: it is treated as weak for "
+                "masterpiece; record the model that judged")
         best = min(critic["scores"].values())
         if critic["verdict"] == "outstanding" and best < 3 or critic["verdict"] == "good" and best < 2:
             add(warnings, "critic-claim", None, "the critic's verdict %r does not match its scores (lowest %d)" % (

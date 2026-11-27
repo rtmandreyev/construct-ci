@@ -472,3 +472,58 @@ class LikenessGate(unittest.TestCase):
             s["parts"][0]["shape"]["profile"] = coarse
             self.assertIn("outline-coarse", warn(s))
             self.assertEqual(compare.THRESHOLDS["object"], (0.80, 0.025))   # check's own thresholds stay
+
+
+class CriticStrength(unittest.TestCase):
+    """Stage 2, part 3: a weak or unrecorded critic's all-3 never counts toward the stop; check names it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.path = self.folder / "scene.json"
+        self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+        self.path.write_text(json.dumps(self.doc), encoding="utf-8")
+        rounds.start(self.path, folder=self.folder, now=100)
+
+    def record(self, model, **kw):
+        n = rounds.state(self.folder)["round"]
+        _check_in(self.folder, self.doc)
+        return rounds.record(self.folder, _round_answer(self.folder, n, **kw), self.path, compact=False,
+                             critic_model=model)
+
+    def test_the_weak_list_is_one_configurable_list_of_words(self):
+        from unittest import mock
+        self.assertEqual([tiers.critic_strength(m) for m in ("gemini-2.5-flash", "GPT-4o-Mini", "vendor/m:free",
+                                                             "claude-haiku-4-5", "gemini-4-hydrogen", "claude-opus-5-5", "")],
+                         ["weak", "weak", "weak", "weak", "strong", "strong", "unknown"])
+        with mock.patch.dict("os.environ", {tiers.WEAK_CRITICS_ENV: "hydrogen"}):
+            self.assertEqual(tiers.critic_strength("gemini-4-hydrogen"), "weak")
+            self.assertEqual(tiers.critic_strength("gpt-4o-mini"), "strong")
+
+    def test_a_weak_critic_neither_starts_nor_confirms_the_stop(self):
+        self.record("claude-opus-5-5")
+        done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
+        all3 = dict(scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
+        e = self.record("gemini-2.5-flash", **all3)
+        self.assertIsNone(e["stop"])
+        self.assertIn("does not count toward the quality stop", e["critic_weak"])
+        self.assertNotIn("awaiting_confirmation", rounds.state(self.folder))
+        self.assertIn("Not stopped", rounds.summary(e))
+        e = self.record("gemini-4-hydrogen", **all3)   # stock 1.4: a strong critic's all-3 awaits another family
+        self.assertIn("awaiting a second critic", e["awaiting_confirmation"])
+        e = self.record("claude-haiku-4-5", **all3)    # another family, but weak: it does not confirm
+        self.assertIsNone(e["stop"])
+        self.assertIn("awaiting_confirmation", rounds.state(self.folder))
+        e = self.record("claude-opus-5-5", **all3)
+        self.assertTrue(e["stop"].startswith("every criterion at 3, confirmed"))
+        # the scene carries the model the round recorded; check names a weak or unrecorded one
+        from . import audit as audit_mod
+        sc = json.loads(self.path.read_text())
+        self.assertEqual(sc["authoring"]["critic"]["model"], "claude-opus-5-5")
+        codes = lambda s: [w["code"] for w in audit_mod.audit(s, scene.compile_scene(s))["warnings"]]
+        self.assertNotIn("critic-weak", codes(sc))
+        sc["authoring"]["critic"]["model"] = "gpt-4o-mini"
+        self.assertIn("critic-weak", codes(sc))
+        del sc["authoring"]["critic"]["model"]
+        self.assertIn("critic-unknown", codes(sc))

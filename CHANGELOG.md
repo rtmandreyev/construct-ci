@@ -84,6 +84,11 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   not accepted as best (the outline lock). A quality stop needs the mark on every traced view: IoU 0.92 and outline
   1.0%, provisional until calibrated; `check`'s comparison thresholds are unchanged. `check` warns
   `outline-coarse` for an outline built from under half its trace's points.
+- **Critic strength.** A critic whose model id has a word on the weak list (free, flash, mini, nano, lite, haiku,
+  small: `tiers.WEAK_CRITICS`, or `CONSTRUCT_WEAK_CRITICS`), or whose model is not recorded, may judge rounds, but
+  its all-3 verdict neither starts nor confirms the cross-family quality stop; the round says so, and `check` warns
+  `critic-weak` or `critic-unknown`. The scene's critic record now carries the model `rounds record --critic-model`
+  gave. The rest of 1.4's critic rules are unchanged.
 - **Evidence is acquired by tools.** `construct fetch <url> ... --into <project>` saves an image (a real JPEG, PNG,
   GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/` and a page (HTML, text, a PDF's text) in
   `dossier/pages/` as a text snapshot headed by its URL, time and hash, and writes each entry itself

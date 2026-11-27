@@ -231,7 +231,11 @@ below 3, its defects open and the run goes on. Record each critic's model: the a
 `rounds record answer.json --critic-model <id>` (`rounds start --builder-model <id>` names the builder's, whose
 family never confirms alone). A model whose all-3 verdicts have been checked against another family's may be
 listed as calibrated (`tiers.CALIBRATED_CRITICS`, empty so far); then its verdict stops a run alone unless it is
-the builder's family. Without a critic of another family, the run goes on to its cap or ceiling.
+the builder's family. Without a critic of another family, the run goes on to its cap or ceiling. **A weak
+critic counts toward neither:** a model whose id has a word on the weak list (`free`, `flash`, `mini`, `nano`,
+`lite`, `haiku`, `small`; `tiers.WEAK_CRITICS`, or the host's own list in `CONSTRUCT_WEAK_CRITICS`), or a critic
+whose model is not recorded, may judge rounds, but its all-3 verdict neither starts nor confirms the stop, and the
+round says so. `check` warns `critic-weak` or `critic-unknown` for the critic recorded in the scene.
 
 **Unbounded** keeps only the first two: no round cap and no time ceiling. The critic finds a
 win almost every round, so it can run for many rounds and hours at a high token cost. Report

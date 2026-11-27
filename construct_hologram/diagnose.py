@@ -55,6 +55,10 @@ AUDIT_HINTS = {
     "outline-coarse": "Fit the trace again with construct trace (it keeps up to 128 points, thinned evenly with the "
                       "extremes kept) and build the outline from that profile; never cut a traced outline to a few dozen "
                       "points by hand.",
+    "critic-weak": "Have a model not on the weak list (free, flash, mini, nano, lite, haiku, small) judge the same "
+                   "version (critique --record with --model, or rounds record --critic-model).",
+    "critic-unknown": "Record the model that judged: critique --record answer.json --model <its id>, or rounds record "
+                      "--critic-model <its id>.",
     "credit-altered": "Fetch the original again with construct fetch (under a new --name if the changed file must stay); "
                       "a saved picture or snapshot is never edited, cropped or resized in place.",
     "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "

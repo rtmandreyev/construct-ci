@@ -1271,8 +1271,17 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         st.pop("gate", None)
     awaiting = st.get("awaiting_confirmation")
     fam = tiers.model_family(entry["critic_model"])
+    strength = tiers.critic_strength(entry["critic_model"])
+    if strength != "strong":   # recorded with the round, whatever it scored
+        entry["critic_strength"] = strength
     if quality and (won or awaiting):
-        if awaiting and fam and fam not in awaiting["families"]:   # another family agrees: the stop stands
+        if strength != "strong":   # a weak or unrecorded critic's all-3 never counts toward the stop: it neither starts
+            # nor confirms it, as the builder's own family never confirms alone (tiers.WEAK_CRITICS)
+            entry["critic_weak"] = ("every criterion at 3 from %s, %s: it does not count toward the quality stop; "
+                                    "give the next packet to a critic not on the weak list" % (
+                                        entry["critic_model"] or "a critic whose model is not recorded",
+                                        "a small or free model" if strength == "weak" else "treated as weak"))
+        elif awaiting and fam and fam not in awaiting["families"]:   # another family agrees: the stop stands
             stop = "every criterion at 3, confirmed by a critic of another model family (%s)" % entry["critic_model"]
             st.pop("awaiting_confirmation", None)
         elif tiers.needs_confirmation(entry["critic_model"], st.get("builder_model")):
@@ -1317,7 +1326,8 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     # the working scene is now the judged version (kept) or the best one (reverted), with the critic's
     # record bound to it and the round history (the timeline in construct.html and review)
     if won:
-        sc, _ = critic.record(json.loads((rd / "scene.json").read_text(encoding="utf-8")), crit, model, round=n)
+        sc, _ = critic.record(json.loads((rd / "scene.json").read_text(encoding="utf-8")), crit, entry["critic_model"],
+                              round=n)   # the model the round recorded, so check can read it
         (rd / "scene.json").write_text(_scene_text(sc), encoding="utf-8")
     else:
         sc = json.loads((_round_dir(folder, restored) / "scene.json").read_text(encoding="utf-8"))
@@ -1456,6 +1466,8 @@ def _write_log(folder, e, led, stop):
         lines.append("Worse than the best: " + " | ".join(e["regressions"]))
     lines.append("Ledger: " + ("; ".join(e["ledger"]) or "no status changed") + ("; new " + ", ".join(e["added"]) if e["added"] else ""))
     lines.append("Asks about the medium (not worked on): " + ("; ".join(e.get("medium", [])) or "none"))
+    if e.get("critic_weak"):
+        lines.append("Not stopped: %s." % e["critic_weak"])
     if e.get("likeness"):
         lines.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
             v["view"], v["iou"], v["edge"] * 100, "" if v["mark"] else " (below the mark)") for v in e["likeness"]))
@@ -1508,6 +1520,8 @@ def summary(e):
         out.append("Not stopped: %s; rounds and time remain, so the run goes on." % e["floor"])
     if e.get("paused"):
         out.append("Paused at the budget: %s." % e["paused"])
+    if e.get("critic_weak"):
+        out.append("Not stopped: %s." % e["critic_weak"])
     if e.get("likeness"):
         out.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
             v["view"], v["iou"], v["edge"] * 100, "" if v["mark"] else " (below the mark)") for v in e["likeness"]))
