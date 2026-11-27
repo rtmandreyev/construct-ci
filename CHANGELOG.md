@@ -464,6 +464,15 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   line-only parts warn (balcony railings and bars, the tram catenary, the lamps and Litfaßsäule, a rooftop script and
   a ridge cresting standing proud, one roof's seams set clear of their roof); no seam or course on a wall does.
   The vehicle template's wheel arches, a flat arc standing 5 to 7 cm off the lofted side, are now a thin tube lip.
+- **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
+  stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
+  in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear
+  of every surface and the gap, or a main part's role) and `fix`, and the critic sees the part close up. The release
+  sweep's baseline records the 304 `no-surface` warnings the shipped examples hold today (32 of 85 examples: data
+  trails and orbits in the NetLogo and sky examples, rigging, wires, railings and rods elsewhere), so a new one
+  fails it; three of Stortorget's members (the Christmas spruce, the russet and the yellow mansard houses) hold
+  some, so a refresh of them waits for a fix or a reason. A regression fixture (`testdata/solid-view/line-only-lamp`)
+  keeps a lamp post drawn as a line flagged and its tube twin clean.
 
 **Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
 workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)

@@ -44,7 +44,7 @@ step:
 2. **`check` until clean, then look at the solid view yourself** before a critic does: `review` and open
    `sheet-solid.png` (front, side, back, top) and `solid.png`. Answer every solid-view or opening warning
    `check` lists (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`, `repeat-anchor`,
-   `off-centre-opening`, `lopsided-gable`; each says what it measured and the fix) by fixing it, or, if it is
+   `off-centre-opening`, `lopsided-gable`, `no-surface`; each says what it measured and the fix) by fixing it, or, if it is
    meant, by a line in `defects.md` beside the run: `- <part id> (<code>): <reason>`. A quality stop waits for
    every one.
    Then `construct rounds packet --reference side=side.jpg
@@ -195,7 +195,7 @@ At the first of:
 - 2 rounds in a row that don't beat the best (any pairwise win resets the count);
 - every criterion at 3, **confirmed by a critic of another model family** (below), and **nothing open in the solid
   view**: while any solid-view or opening warning (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`,
-  `repeat-anchor`, `off-centre-opening`, `lopsided-gable`) is open on the judged version without a reason in
+  `repeat-anchor`, `off-centre-opening`, `lopsided-gable`, `no-surface`) is open on the judged version without a reason in
   `defects.md` beside the run (one line per warning: `- <part id> (<code>): <reason>`, or `- <part id>: <reason>`
   when the part has only the one), the round is not a quality stop: `rounds record`, `rounds status` and `rounds
   report` say which, with each warning's fix, and the run goes on; and, on a traced subject, **the likeness mark**

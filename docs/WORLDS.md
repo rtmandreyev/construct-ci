@@ -115,7 +115,8 @@ construct build yard/world.json --out yard/build
 `--construct` takes a scene, a world.json (a world placed whole) or a folder holding one. `world record <folder>
 --members a,b` keeps the world's plan, its members built for it and not placed yet (`authoring.members`: names
 beside the world, or paths): a pack of the world carries them ([PORTABLE.md](PORTABLE.md)). A building (category
-architecture) is placed, or refreshed, only with its solid view answered: every solid-view or opening warning fixed
+architecture) is placed, or refreshed, only with its solid view answered: every solid-view or opening warning
+(`no-surface` among them: a part drawn only as lines, clear of every surface) fixed
 (`construct check` gives each one's fix), or given a reason in `defects.md` beside its scene (one line per
 warning, `- <part id> (<code>): <reason>`); otherwise `place` refuses and names each open warning, its part and its
 fix. The owner (only the owner: an agent never does this on its own) can override it in words,

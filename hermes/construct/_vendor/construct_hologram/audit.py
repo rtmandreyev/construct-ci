@@ -294,7 +294,8 @@ def audit(scene, geometry, base=None, verify_traces=False):
                 not scene_mod._local_mesh(scene_parts[p["id"]]["shape"], 0).tris:
             add(warnings, "no-surface", p["id"],
                 "is a %s with no surface (shape %s): it will be missing from a 3D export. Use a tube, a box or "
-                "another solid shape." % (p["role"], p["shape"]))
+                "another solid shape." % (p["role"], p["shape"]),
+                measured={"role": p["role"], "shape": p["shape"]}, fix=NO_SURFACE_FIX)
 
     kept = {}
     _contact_and_thickness(scene, geometry, add, warnings, errors, keep=kept)
@@ -579,7 +580,9 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=Non
                 "is drawn only as lines (shape %s) and stands clear of every surface (at %s m, further than %.3g m "
                 "from any): the solid view, exports and prints draw surfaces, so it vanishes from them. Give it a "
                 "solid shape: a tube for a mast, a wire or a rail, a lathe for a post or a column, a box for a bar, "
-                "a board or a bench." % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap))
+                "a board or a bench." % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap),
+                measured={"shape": p["shape"]["type"], "clear_at": [round(c, 3) for c in clear], "gap_m": round(gap, 4)},
+                fix=NO_SURFACE_FIX)
 
     connected = {pid for pid in geo if touches(pid)}
     # touching is mutual: a part another part touches is connected too
@@ -917,7 +920,11 @@ NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evide
 # the warnings a quality stop and a world's placement ask a reason for (finding 51): each names the part, what was
 # measured (`measured`) and the change that answers it (`fix`)
 SOLID_VIEW_CODES = ("see-through-by-name", "curve-bulge", "open-roof", "source-skin", "repeat-anchor",
-                    "off-centre-opening", "lopsided-gable")
+                    "off-centre-opening", "lopsided-gable", "no-surface")
+# no-surface (a part drawn only as lines the solid view, exports and prints leave out): the change that answers it
+NO_SURFACE_FIX = {"shape": "a solid shape: a tube for a mast, a wire or a rail; a lathe for a post or a column; a box "
+                           "for a bar, a board or a bench", "or": "lay a drawn line (a seam, a course, trim) on the "
+                           "surface it marks"}
 OPEN_ROOF_AREA = 5.0        # m2 of a pitched sheet's underside seen sideways from the open air: an open gable
 BULGE_RADII = 3.0           # a smoothed tube this many radii off its own points has swept a corner into an arc
 BULGE_SPAN = 0.15           # and this share of the span it bows across (an arc through its points stays within 0.1)

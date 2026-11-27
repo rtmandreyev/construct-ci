@@ -8,7 +8,7 @@
 Every scene under examples/ (constructs, parameter documents and the constructs inside the shipped worlds) is loaded,
 compiled and audited as `construct check` does. What is compared, per example: its errors, and its solid-view and
 opening warnings (audit.SOLID_VIEW_CODES: see-through-by-name, curve-bulge, open-roof, source-skin, repeat-anchor,
-off-centre-opening, lopsided-gable), each as `code part`. A finding the baseline (scripts/release_sweep.json) does not
+off-centre-opening, lopsided-gable, no-surface), each as `code part`. A finding the baseline (scripts/release_sweep.json) does not
 hold fails the sweep; one it holds that is gone is reported as fixed (run --update to record it). A scene that no
 longer compiles is a new error. Standard library only; about four minutes for every example on a laptop.
 """
