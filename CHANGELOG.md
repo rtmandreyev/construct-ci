@@ -89,6 +89,9 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   its all-3 verdict neither starts nor confirms the cross-family quality stop; the round says so, and `check` warns
   `critic-weak` or `critic-unknown`. The scene's critic record now carries the model `rounds record --critic-model`
   gave. The rest of 1.4's critic rules are unchanged.
+- **The assembly sheet starts with the build.** Its first three cells sampled a ceremony's opening preview (a faint
+  ghost of the whole for 0.9 s, by design), so a critic read a whole object, then a body, as parts disappearing.
+  The preview is now one cell labelled PREVIEW BEFORE THE BUILD, and the samples start with the build.
 - **Evidence is acquired by tools.** `construct fetch <url> ... --into <project>` saves an image (a real JPEG, PNG,
   GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/` and a page (HTML, text, a PDF's text) in
   `dossier/pages/` as a text snapshot headed by its URL, time and hash, and writes each entry itself

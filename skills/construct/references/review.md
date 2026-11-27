@@ -83,7 +83,7 @@ again.
 |---|---|
 | `review/hero.png` | the main impression with labels: is it instantly *this* object? |
 | `sheet-views.png` | hero, front, side, back, top, three-quarter: silhouette from every side, proportions, nothing missing or poking through |
-| `sheet-assembly.png` | ghost → collapse → staged build → settle: order makes sense, nothing hovers before its support, the tip of construction reads |
+| `sheet-assembly.png` | the opening preview (one cell, labelled PREVIEW BEFORE THE BUILD: a faint ghost of the whole, not the build), then the staged build and settle: order makes sense, nothing hovers before its support, the tip of construction reads |
 | `sheet-life.png` | idle events at their peak: visible but not chaotic, suited to the subject |
 | `sheet-provenance.png` | certainty colours (verified ice-white, size verified cyan, shape verified violet, traced blue, user-supplied green, inferred amber, decorative magenta): is the honest story visible, and is anything amber that a cited dimension or drawing could vouch for? Pale amber (designed) on a part you read from a reference means it does not cite it. |
 | `still-reduced-motion.png` | the still state alone |

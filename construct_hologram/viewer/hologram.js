@@ -2093,8 +2093,12 @@ void main() {
       const end = at.end;
       if (kind === "views") return ["hero", "front", "side", "back", "top", "three-quarter"].map((v) => ({ label: v.toUpperCase(), t: end + 0.01, view: v, reduced: true }));
       if (kind === "assembly") {
-        const ts = end > 0 ? [0.05, 0.4, 0.75].map((k) => k * at.ghost).concat([0.1, 0.25, 0.45, 0.65, 0.85].map((k) => at.ghost + at.collapse + k * at.build)).concat([at.ghost + at.collapse + at.build + 0.2, end + 0.3]) : [0];
-        return ts.slice(at.ghost ? 0 : 3).map((t) => ({ label: "T " + t.toFixed(2) + " S", t, view: "hero", freezeCamera: true }));
+        // the opening preview (a ceremony's faint ghost of the whole, before it collapses) is one labelled cell; the
+        // samples start with the build, so a whole object first and a body later never reads as parts disappearing
+        const start = at.ghost + at.collapse;
+        const ts = end > 0 ? [0.1, 0.25, 0.45, 0.65, 0.85].map((k) => start + k * at.build).concat([start + at.build + 0.2, end + 0.3]) : [0];
+        const cells = ts.map((t) => ({ label: "T " + t.toFixed(2) + " S", t, view: "hero", freezeCamera: true }));
+        return at.ghost ? [{ label: "PREVIEW BEFORE THE BUILD, T " + (0.4 * at.ghost).toFixed(2) + " S", t: 0.4 * at.ghost, view: "hero", freezeCamera: true }].concat(cells) : cells;
       }
       if (kind === "life") {
         const evs = holo.schedule.slice(0, 6);
