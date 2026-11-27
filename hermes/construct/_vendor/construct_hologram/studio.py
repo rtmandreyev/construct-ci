@@ -627,8 +627,8 @@ def add_commands(sub):
                                                         "and ?camera=steady (docs/FILM.md)")
     p.add_argument("--world-detail", choices=("auto", "full", "overview"),
                    help="a world: draw each construct whole (full) or without its detail parts, each whole on its own "
-                        "page (overview); auto (the default, else the world's presentation.world_detail) is overview "
-                        "only when the whole would exceed the world's budget (docs/WORLDS.md)")
+                        "page (overview); auto (the default, else the world's presentation.world_detail) is full: the "
+                        "page draws what is on screen (docs/WORLDS.md)")
     p = sub.add_parser("review", help="build, then capture contact sheets and stills")
     p.add_argument("scene")
     p.add_argument("--summary", action="store_true", help="one line for the audit and the images' names (a round's builder)")

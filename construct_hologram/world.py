@@ -40,9 +40,9 @@ WORLD_VERSION = 1
 MAX_PLACEMENTS = 4096
 MAX_DEPTH = 8                 # worlds inside worlds: a city, its districts, their buildings, their rooms
 WORLD_EXTENT = 1.0e6          # metres from the origin: a city with room to spare (a construct's own is 500 m)
-WORLD_MAX_LINES = 400000      # a world's page; a construct's own budget is scene.MAX_LINES
-WORLD_MAX_TRIS = 400000
-WORLD_MAX_POINTS = 60000
+# a world's page has no line, triangle or point cap: it carries every part, and the viewer draws what the camera
+# needs (the pieces on screen, the parts a pixel or more). A memory guard would be measured first (the build's
+# report gives what a page holds); none is set
 WORLD_MAX_SOLID_TRIS = 2000000
 SKY_RENDER = 6.0              # a sky placement is drawn this many world radii away, at its real angular size
 TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "presentation", "animation", "authoring",
@@ -309,9 +309,9 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
     placement verdicts nor geometry hashes encode a sidecar timeline. The per-build cache is private.
 
     `detail` (else the world's presentation.world_detail, else auto; a solid compile, for exports, is full unless
-    asked): full draws every member whole; overview draws each member without its `detail` parts (a part whose tone
-    is identity stays), so a world of full-detail buildings fits the world's budget, each member still compiled, and
-    checked, whole; auto is overview only when full would exceed the world's budget.
+    asked): full draws every member whole; overview, only when asked, draws each member without its `detail` parts
+    (a part whose tone is identity stays), each member still compiled, and checked, whole; auto is full (it was an
+    overview over a fixed budget: the page now draws what is on screen, so nothing is thrown away to fit).
 
     `instances`, a list, gets one record a placement (what it places and where its lines, fills and points went), so
     the page can draw a construct placed many times once, many times (instanced()).
@@ -375,14 +375,7 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
             cache[key] = g
         return cache[key]
 
-    shown = requested
-    if requested == "auto" and not solid:   # full, unless the members whole come to more than the world's budget
-        whole = [member(p, "auto")["counts"] for p in placements]
-        over = (sum(c["lines"] for c in whole) > WORLD_MAX_LINES or sum(c["triangles"] for c in whole) > WORLD_MAX_TRIS
-                or sum(c["points"] for c in whole) > WORLD_MAX_POINTS)
-        shown = "overview" if over else "full"
-    elif requested == "auto":
-        shown = "full"
+    shown = "full" if requested == "auto" else requested
     inner = "overview" if shown == "overview" else requested if requested == "full" else "auto"
     records, sky_parts = [], set()
     for p in placements:
@@ -420,16 +413,11 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
                              "page": _member_page(p["construct"])}
         records.append(rec)
     n = len(out.lines) // 9, len(out.fills) // 15, len(out.points) // 7
-    if not solid and (n[0] > WORLD_MAX_LINES or n[1] > WORLD_MAX_TRIS or n[2] > WORLD_MAX_POINTS):
-        raise WorldError("world budget exceeded: %d lines (max %d), %d triangles (max %d), %d points (max %d)"
-                         % (n[0], WORLD_MAX_LINES, n[1], WORLD_MAX_TRIS, n[2], WORLD_MAX_POINTS))
     if solid and n[1] > WORLD_MAX_SOLID_TRIS:
         raise WorldError("world budget exceeded: %d solid triangles (max %d)" % (n[1], WORLD_MAX_SOLID_TRIS))
     g = _finish(doc, out, records, n, solid)
     if shown == "overview":   # a world drawn whole is written as it always was
         g["world"]["detail"] = shown
-        if requested == "auto":
-            g["world"]["detail_asked"] = requested
         g["whole_counts"] = {k: sum(r["detail"]["whole"][k] for r in records) for k in ("lines", "triangles")}
     return g
 
@@ -1513,8 +1501,7 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=No
         w = g["world"]
         notes.insert(0, "drawn as an overview (%s): each construct without its detail parts, %d lines and %d triangles "
                         "of %d and %d whole; each one whole on its own page (members/), opened by a double-click"
-                     % ("the whole would exceed the world's budget" if w.get("detail_asked") == "auto" else "asked",
-                        g["counts"]["lines"], g["counts"]["triangles"], g["whole_counts"]["lines"],
+                     % ("asked", g["counts"]["lines"], g["counts"]["triangles"], g["whole_counts"]["lines"],
                         g["whole_counts"]["triangles"]))
     text = format_report(report, g) + ("\n" + "\n".join("  note: " + n for n in notes) if notes else "")
     _write(out / "audit.txt", text + "\n", force)
