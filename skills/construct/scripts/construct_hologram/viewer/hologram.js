@@ -138,6 +138,17 @@ vec3 moved(vec3 p, float slot, float joint, inout float gain) {
 }
 // a world being arranged by hand: each placement's row holds where it has been moved to and how bright it is drawn
 float placeRow(float k) { return (uPlaceBase < -0.5 || k < -0.5) ? -1.0 : uPlaceBase + k; }
+// a world's page draws what the camera needs: a part whose largest copy, seen from the nearest any of it can be,
+// would come to less than uLod.y device pixels is not drawn (uLod.x: device pixels a metre makes at depth 1; off at 0)
+uniform vec2 uLod;
+uniform highp sampler2D uPartBox;   // per part: the centre and half-diagonal of all its copies; its largest copy's size
+bool unseen(float part) {
+  if (uLod.y <= 0.0 || part < -0.5) return false;
+  int i = int(part + 0.5);
+  vec4 a = texAt(uPartBox, i * 2), b = texAt(uPartBox, i * 2 + 1);
+  float w = (uVP * vec4(a.xyz, 1.0)).w - a.w;
+  return w > 0.0 && b.x * uLod.x < uLod.y * w;
+}
 vec3 placed(vec3 p, float row) { return row < -0.5 ? p : (poseAt(int(row + 0.5)) * vec4(p, 1.0)).xyz; }
 float placeGain(float row) { return row < -0.5 ? 1.0 : texelFetch(uPose, rec(int(row + 0.5), 4), 0).x; }
 // a part in time. A: x present in the period left, y in the period shown, z state (0 surviving, 1 lost,
@@ -252,6 +263,7 @@ void main() {
     aPhase = vec2(instPhase(t1.w), instPhase(t2.x)); idv = float(local) + e.w;
   }
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
+  if (unseen(sb.z)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vColor = vec4(0.0); return; }
   float gain = 1.0;
   float id = idv;
   float pr = placeRow(styleE(aStyle).x);
@@ -335,6 +347,7 @@ void main() {
     aPos = instAt(a.xyz); aStyle = a.w + cX.x; aPhase = instPhase(b.x); tri = float(local / 3) + e.w;
   }
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
+  if (unseen(sb.z)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vTint = vec4(0.0); return; }
   float gain = 1.0;
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
@@ -388,6 +401,7 @@ void main() {
     p0 = instAt(iPosN); aNrm = instTurn(iNrm); aStyle = iStyle + cX.x; aPhase = instPhase(iPhase);
   }
   vec4 sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
+  if (unseen(sb.z)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vHist = 0.0; return; }
   float gain = 1.0, g2 = 1.0;
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
@@ -454,6 +468,7 @@ void main() {
     aPos = instAt(t0.xyz); aSize = t0.w; aStyle = t1.x + cX.x; aShape = t1.y; aPhase = instPhase(t1.z); idv = float(local) + e.w;
   }
   vec4 sa = styleA(aStyle), sb = styleB(aStyle), sc = styleC(aStyle), sd = styleD(aStyle);
+  if (unseen(sb.z)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vColor = vec4(0.0); return; }
   float gain = 1.0; float id = idv;
   float pr = placeRow(styleE(aStyle).x);
   vec4 hA = vec4(1.0, 1.0, 0.0, 1.0), hB = vec4(0.0);
@@ -837,8 +852,15 @@ void main() {
       const ib = gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bytes(d.idx), gl.STATIC_DRAW);
-      return { vao, opaque: d.opaque, clear: d.clear, type: d.wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, size: d.wide ? 4 : 2,
-               lo: d.lo, span: [0, 1, 2].map((a) => Math.max(d.hi[a] - d.lo[a], 1e-9)) };
+      const out = { vao, opaque: d.opaque, clear: d.clear, type: d.wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, size: d.wide ? 4 : 2,
+                    lo: d.lo, span: [0, 1, 2].map((a) => Math.max(d.hi[a] - d.lo[a], 1e-9)) };
+      if (g.world) {   // a world's surfaces by placement (each placement's own run, opaque then glass): what culling skips
+        const idx = d.wide ? new Uint32Array(bytes(d.idx).buffer) : new Uint16Array(bytes(d.idx).buffer);
+        const sty = new Uint16Array(bytes(d.sty).buffer), pl = this.pieceOf();
+        out.runs = { opaque: this.runsOf((i) => pl(sty[idx[3 * i]]), d.opaque / 3, 0),
+                     clear: this.runsOf((i) => pl(sty[idx[3 * i]]), d.clear / 3, d.opaque / 3) };
+      }
+      return out;
     };
     // the constructs a world places many times (world.instanced_solid): every one's surfaces in one indexed buffer
     // (positions in its own frame), its copies in a table, and a list of draws (a construct's opaque surfaces, then
@@ -894,6 +916,7 @@ void main() {
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 28, off); gl.vertexAttribDivisor(loc, 1);
     });
     this.pointCount = this.allPoints.length / 7;
+    this.pieces();
 
     // the constructs a world places many times (world.instanced): every one's lines, fills and points in a texture
     // a kind, and a table of copies; one draw a kind for every copy of every one (the shaders' copyOf)
@@ -1589,6 +1612,89 @@ void main() {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1280, h, 0, gl.RGBA, gl.FLOAT, buf);
     return t;
   };
+  // ------------------------------------------------------------------------- a world's page draws what is on screen
+  // Each placement is a piece: its runs of lines, fills, points and surfaces (contiguous, as the world compiled
+  // them) and its box. A piece wholly outside the view is not drawn; asked (?lod=1), a part under a device pixel is not
+  // drawn either (unseen() in the shaders). Everything stays in the page: the audit, exports and picking see it all.
+  Hologram.prototype.pieceOf = function () {   // a style's placement (its index), or -1 (drawn always)
+    if (this._pieceOf) return this._pieceOf;
+    const g = this.geo, pix = this.placeIndex(), memo = new Int32Array(this.styles.length).fill(-2);
+    return (this._pieceOf = (st) => {
+      if (memo[st] !== -2) return memo[st];
+      const s = this.styles[st], p = s && s[6] >= 0 ? g.parts[s[6]] : null;
+      return (memo[st] = p && p.placement !== undefined && pix[p.placement] !== undefined ? pix[p.placement] : -1);
+    });
+  };
+  Hologram.prototype.runsOf = function (pieceAt, n, base) {   // [piece, first, count] for each run of one piece
+    const out = [];
+    let cur = null;
+    for (let i = 0; i < n; i++) {
+      const k = pieceAt(base + i);
+      if (cur && cur[0] === k) cur[2]++; else { cur = [k, base + i, 1]; out.push(cur); }
+    }
+    return out;
+  };
+  Hologram.prototype.pieces = function () {
+    const g = this.geo, gl = this.gl;
+    this.cull = null; this.lodOn = false; this.drawn = { line: 0, fill: 0, point: 0, solid: 0 };
+    if (!g.world || this.opt.lod === false) return;
+    const pl = this.pieceOf(), L = this.allLines, F = g.fills, P = this.allPoints, np = g.world.placements.length;
+    const lo = Array.from({ length: np }, () => [Infinity, Infinity, Infinity]), hi = Array.from({ length: np }, () => [-Infinity, -Infinity, -Infinity]);
+    const pix = this.placeIndex(), box = new Float32Array(Math.max(1, g.parts.length) * 8);
+    g.parts.forEach((p, i) => {
+      const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
+      let size = 0;
+      for (const c of p.instances || []) {
+        for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], c.min[k]); b[k] = Math.max(b[k], c.max[k]); }
+        size = Math.max(size, Math.hypot(c.max[0] - c.min[0], c.max[1] - c.min[1], c.max[2] - c.min[2]));
+      }
+      if (!(a[0] <= b[0])) { box.set([0, 0, 0, 1e9, 1e9], i * 8); return; }   // no box: always drawn
+      box.set([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0.5 * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), size], i * 8);
+      const k = p.placement !== undefined ? pix[p.placement] : undefined;
+      if (k === undefined) return;
+      // a lost part sinks out of its period by its own height: the piece reaches as far down
+      for (let j = 0; j < 3; j++) { lo[k][j] = Math.min(lo[k][j], a[j] - (j === 1 ? b[1] - a[1] : 0)); hi[k][j] = Math.max(hi[k][j], b[j]); }
+    });
+    this.partBox = this.instTex(box, 8, Math.max(1, g.parts.length));
+    // how far a line's light reaches past its box, in device pixels: its widest style's width, glow and event flare
+    const reach = this.styles.reduce((m, s) => Math.max(m, 0.5 * s[2] + 1.6 * s[3]), 0) + 2.5 * 1.5 + 1.4 + 1;
+    this.cull = { boxes: lo.map((a, k) => [a, hi[k]]), reach, vis: new Uint8Array(np).fill(1),
+                  line: this.runsOf((i) => pl(L[i * 9 + 6]), this.objectLines, 0),
+                  fill: this.runsOf((i) => pl(F[i * 5 + 3]), this.fillCount, 0),
+                  point: this.runsOf((i) => pl(P[i * 7 + 4]), g.points.length / 7, 0) };
+    this.lodOn = true;
+  };
+  Hologram.prototype.cullPieces = function (vp, w, h) {   // which pieces the camera sees (any corner of its box in view)
+    const C = this.cull;
+    if (!C) return;
+    const moved = this.arr && Object.keys(this.arr.edits || {}).length;   // arranged by hand: the boxes moved with it
+    const mx = 1 + 2 * C.reach * this.dpr / w, my = 1 + 2 * C.reach * this.dpr / h;
+    C.boxes.forEach(([a, b], k) => {
+      if (moved || !(a[0] <= b[0])) { C.vis[k] = 1; return; }
+      let l = 0, r = 0, d = 0, u = 0, n = 0;
+      for (let i = 0; i < 8; i++) {
+        const x = i & 1 ? b[0] : a[0], y = i & 2 ? b[1] : a[1], z = i & 4 ? b[2] : a[2];
+        const cx = vp[0] * x + vp[4] * y + vp[8] * z + vp[12], cy = vp[1] * x + vp[5] * y + vp[9] * z + vp[13];
+        const cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+        if (cx < -cw * mx) l++; if (cx > cw * mx) r++; if (cy < -cw * my) d++; if (cy > cw * my) u++; if (cw <= 0) n++;
+      }
+      C.vis[k] = (l === 8 || r === 8 || d === 8 || u === 8 || n === 8) ? 0 : 1;
+    });
+  };
+  // the runs a kind draws now: consecutive runs on screen joined into one draw; [first, count, environment]
+  Hologram.prototype.visRuns = function (runs, total) {
+    const C = this.cull, out = [];
+    let end = 0;
+    for (const [k, s, n] of runs) {
+      end = s + n;
+      if (k >= 0 && !C.vis[k]) continue;
+      const last = out[out.length - 1];
+      if (last && last[0] + last[1] === s) last[1] += n; else out.push([s, n, false]);
+    }
+    if (total > end) out.push([end, total - end, true]);   // the environment after the object: always, whole
+    return out;
+  };
+  Hologram.prototype.drawnInfo = function () { return Object.assign({}, this.drawn); };
   // the copies' textures and table for a program (data: the kind's texture)
   Hologram.prototype.useInst = function (u, data, table, copies, idx) {
     const gl = this.gl;
@@ -1601,12 +1707,33 @@ void main() {
   Hologram.prototype.drawAll = function (pg, kind, total, mainVao, draw) {
     const gl = this.gl, u = pg.u, I = this.inst;
     gl.bindVertexArray(mainVao);
-    if (total) draw(total);
+    if (total && this.cull && this.cull[kind]) {
+      for (const [s, n, env] of this.visRuns(this.cull[kind], total)) {
+        if (env && u.uLod) gl.uniform2f(u.uLod, 0, 0);   // the grid and the evidence outlines: never by size
+        draw(n, s); this.drawn[kind] += n;
+      }
+      if (u.uLod) this.lodUniform(u);
+      if (kind !== "fill") draw(0, 0, true);   // the instanced attributes back at the start
+    } else if (total) { draw(total, 0); if (this.drawn) this.drawn[kind] += total; }
     if (!I || !this.instCount[kind] || !u.uInstOn) return;
     this.useInst(u, I[kind], I.table, I.copies);
     gl.bindVertexArray(kind === "line" ? I.cornerVao : kind === "point" ? I.spriteVao : I.emptyVao);
     draw(this.instCount[kind]);
     gl.uniform1f(u.uInstOn, 0);
+  };
+  Hologram.prototype.attribsAt = function (buf, first, stride, at) {   // the bound VAO's instanced attributes from `first`
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    for (const [loc, n, off] of at) gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off + first * stride);
+  };
+  Hologram.prototype.lodUniform = function (u) {
+    const gl = this.gl;
+    if (!u.uLod) return;
+    // detail by size is off unless asked (?lod=1) until a measurement shows it buys frame time; then a part under
+    // one device pixel is skipped
+    const on = this.lodOn && this.opt.lod === true && !this.arranging() && this.lodScale;
+    gl.uniform2f(u.uLod, on ? this.lodScale : 0, on ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.partBox || this.noHistTex()); gl.uniform1i(u.uPartBox, 10);
   };
   Hologram.prototype.palette = function () {
     // the compiled palette (the house one unless a person chose another), or ?palette= / ?identity=
@@ -1643,6 +1770,10 @@ void main() {
     this.lastCamera = cam;
     const { vp, eye } = this.matrices(cam, w / h);
     this.lastVP = vp; this.lastRect = rect;
+    // a world's pieces on screen, and how many device pixels a metre makes at depth 1 (detail by size)
+    this.lodScale = 0.5 * h / Math.tan(cam.fov * Math.PI / 360);
+    if (this.drawn) this.drawn = { line: 0, fill: 0, point: 0, solid: 0 };
+    this.cullPieces(vp, w, h);
     const s = this.state(t);
     if (typeof this.opt.buildTo === "number") s.build = this.opt.buildTo;   // a step-by-step page sets the build itself
     this.lastBuild = s.build;
@@ -1704,6 +1835,7 @@ void main() {
       if (u.uHistT) gl.uniform1f(u.uHistT, hs ? hs.progress(t) : 1);
       if (u.uEpi) gl.uniform1f(u.uEpi, hs && hs.epi ? 1 : 0);
       if (u.uLens) gl.uniform1f(u.uLens, hs && hs.lens ? 1 : 0);
+      this.lodUniform(u);
       return u;
     };
 
@@ -1721,7 +1853,10 @@ void main() {
         if (x && (clear ? x.clear : x.opaque)) {
           gl.uniform1f(u.uInstOn, 0); gl.uniform3fv(u.uLo, x.lo); gl.uniform3fv(u.uSpan, x.span);
           gl.bindVertexArray(x.vao);
-          gl.drawElements(gl.TRIANGLES, clear ? x.clear : x.opaque, x.type, clear ? x.opaque * x.size : 0);
+          if (x.runs && this.cull) for (const [s, n] of this.visRuns(x.runs[pass], 0)) {
+            gl.drawElements(gl.TRIANGLES, 3 * n, x.type, 3 * s * x.size); this.drawn.solid += n;
+          }
+          else gl.drawElements(gl.TRIANGLES, clear ? x.clear : x.opaque, x.type, clear ? x.opaque * x.size : 0);
         }
         const L = I && (clear ? I.clear : I.opaque);
         if (L && L.n) {
@@ -1759,7 +1894,7 @@ void main() {
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.5, 2.0);
       gl.bindVertexArray(this.fillVao);
-      this.drawAll(this.programs.fill, "fill", this.fillCount, this.fillVao, (n) => gl.drawArrays(gl.TRIANGLES, 0, n));
+      this.drawAll(this.programs.fill, "fill", this.fillCount, this.fillVao, (n, s) => gl.drawArrays(gl.TRIANGLES, s || 0, n));
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.depthMask(false);
     }
@@ -1799,7 +1934,11 @@ void main() {
       gl.uniform1f(lu.uHidden, hidden);
       for (const ink of [1, 0]) {   // the under-stroke of every line, then the light of every line
         gl.uniform1f(lu.uInk, ink);
-        this.drawAll(this.programs.line, "line", total, this.lineVao, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n));
+        this.drawAll(this.programs.line, "line", total, this.lineVao, (n, s, reset) => {
+          if (s || reset) this.attribsAt(this.lineBuf, s, 36, [[1, 3, 0], [2, 3, 12], [3, 1, 24], [4, 2, 28]]);
+          if (n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+          if (s && !reset) this.attribsAt(this.lineBuf, 0, 36, [[1, 3, 0], [2, 3, 12], [3, 1, 24], [4, 2, 28]]);
+        });
       }
     }
 
@@ -1808,7 +1947,12 @@ void main() {
       common(this.programs.point);
       gl.depthFunc(xray ? gl.LEQUAL : gl.ALWAYS);
       gl.bindVertexArray(this.pointVao);
-      this.drawAll(this.programs.point, "point", this.pointCount, this.pointVao, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n));
+      this.drawAll(this.programs.point, "point", this.pointCount, this.pointVao, (n, s, reset) => {
+        const at = [[1, 3, 0], [2, 1, 12], [3, 1, 16], [4, 1, 20], [5, 1, 24]];
+        if (s || reset) this.attribsAt(this.pointBuf, s, 28, at);
+        if (n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+        if (s && !reset) this.attribsAt(this.pointBuf, 0, 28, at);
+      });
     }
 
     // dressing: scanlines and vignette over this viewport
@@ -1850,6 +1994,8 @@ void main() {
       shift: q.has("shift") ? q.get("shift").split(",").map((x) => Math.max(-0.9, Math.min(0.9, parseFloat(x) || 0))).concat([0]).slice(0, 2) : null,
       zoom: q.has("zoom") ? Math.max(0.3, Math.min(4, parseFloat(q.get("zoom")) || 1)) : 1,
       palette: q.get("palette"), identity: q.get("identity"),
+      // a world's page: lod=0 draws every piece and part, always; lod=1 also skips the parts under a device pixel
+      lod: q.get("lod") === "0" ? false : q.get("lod") === "1" ? true : undefined,
       // camera=still: the view's own fitted framing, no tour, drift or breathing (the review's hero)
       freezeCamera: q.get("camera") === "still",
       // a page shown inside an app (Hermes) keeps the camera where the person leaves it: no tour, no drift

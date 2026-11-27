@@ -544,6 +544,34 @@ class Overview(unittest.TestCase):
             self.assertIsNone(after)
 
 
+class OnScreen(unittest.TestCase):
+    """A world's page carries every part and draws what the camera needs: a placement wholly off screen is not drawn,
+    and nothing on screen changes (step 17); ?lod=0 draws every piece."""
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_a_placement_off_screen_is_not_drawn_and_no_pixel_changes(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = Overview().street(d, n=4)   # four houses 14 m apart, each its own placement (not instanced)
+            studio.build(str(w), Path(d, "out"))
+            page = Path(d, "out", "construct.html")
+            js = """(() => { const H = HOLO, h = H.hologram, c = h.cameraFor('hero');
+              h.userCamera = Object.assign({}, c, { target: [0, 4, 0], dist: 9, yaw: 0, pitch: 5 });
+              H.renderAt(H.timeline().settled + 1); return h.drawnInfo ? h.drawnInfo() : null; })()"""
+            got = {}
+            for q in ("", "lod=0"):
+                b = render.open_browser(render._url(page, tour=0) + ("&" + q if q else ""), 640, 400, 1.0)
+                try:
+                    drawn = b.evaluate(js)
+                    shot = b.call("Page.captureScreenshot", format="png")["data"]
+                finally:
+                    b.close()
+                got[q] = (drawn, shot)
+            lines = len(json.loads(Path(d, "out", "geometry.json").read_text())["lines"]) // 9
+            self.assertLess(got[""][0]["line"], got["lod=0"][0]["line"])   # the far houses' lines are skipped
+            self.assertGreaterEqual(got["lod=0"][0]["line"], lines)           # lod=0: every line, as before
+            self.assertEqual(got[""][1], got["lod=0"][1])                      # and not a pixel differs
+
+
 class Viewer(unittest.TestCase):
     """The viewer carries any number of joints and motions (a texture, not 16 fixed slots)."""
 
