@@ -463,7 +463,11 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   every sample of the part within it of a surface or the ground. Over a copy of Dresden's 25 members, 16 of its 948
   line-only parts warn (balcony railings and bars, the tram catenary, the lamps and Litfaßsäule, a rooftop script and
   a ridge cresting standing proud, one roof's seams set clear of their roof); no seam or course on a wall does.
-  The vehicle template's wheel arches, a flat arc standing 5 to 7 cm off the lofted side, are now a thin tube lip.
+  The vehicle template's wheel arches stood as a flat arc 5 to 7 cm off the lofted side; each point of the arc is
+  now laid on the side itself (the smoothed loft the solid view draws, seen from the side at its height and length),
+  so the arch is a line on the body, legal under `no-surface`, with no dimension of its own. Where an arch rises
+  past the side's top edge (over a low wedge's bonnet) it is drawn up to the edge. A builder still models a real
+  lip where a car has one.
 - **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
   stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
   in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear

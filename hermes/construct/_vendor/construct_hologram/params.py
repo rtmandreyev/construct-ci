@@ -817,6 +817,24 @@ def build_vehicle(b, var, p):
             if z0 <= zz <= z1:
                 return w0 + (w1 - w0) * (zz - z0) / (z1 - z0)
         return prof[-1][1]
+    # the body's outer side as the solid view draws it (the lofted surface, smoothed between its sections)
+    side = [t for t in scene_mod._local_mesh({"type": "loft", "sections": body, "round": 0.7}, 0, fine=True).tris
+            if max(v[0] for v in t) > 0]
+
+    def on_side(y, zq):
+        """The point of the body's +x side seen from the side at height y and length zq: (x, y, z), x the outermost
+        surface there (None where the side does not reach)."""
+        best = None
+        for a, b2, c in side:
+            d = (b2[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b2[2] - a[2])
+            if abs(d) < 1e-12:
+                continue
+            u = ((y - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (zq - a[2])) / d
+            v = ((b2[1] - a[1]) * (zq - a[2]) - (y - a[1]) * (b2[2] - a[2])) / d
+            if u >= -1e-9 and v >= -1e-9 and u + v <= 1 + 1e-9:
+                x = a[0] + u * (b2[0] - a[0]) + v * (c[0] - a[0])
+                best = x if best is None else max(best, x)
+        return best, y, zq
     for name, zz in (("rear", zr), ("front", zf)):
         x = half_width(zz) - tw / 2 - 0.01
         b.part("tyre-" + name, "structure", {"type": "torus", "major": round(R - tw / 2, 4), "minor": round(tw / 2, 4),
@@ -825,15 +843,21 @@ def build_vehicle(b, var, p):
         b.part("rim-" + name, "detail", {"type": "cylinder", "radius": round(R * 0.6, 4), "height": round(tw * 0.5, 4),
                                          "segments": 16, "ribs": 5},
                (round(x + tw * 0.25, 4), round(R, 4), round(zz, 4)), 1, rotate=[0, 0, 90], mirror="x")
-        # the arch lies on the body's side at axle height (the side leans in above the sill)
-        sec = min(body, key=lambda q: abs(q[0] - zz))
+        # the arch is a line drawn on the body's side: each point of the arc laid on the lofted side where it stands
+        # (seen from the side, at its height and length), so it follows the side's curve and stays on its surface
         ar = R * 1.12
-        xs = half_width(zz) * (1 - 0.1 * min(1.0, max(0.0, (R - sec[2]) / (sec[3] - sec[2])))) - 0.002
-        # a lip, not a drawn line: the lofted side curves away from a flat arc, and a line clear of the body would
-        # vanish from the solid view and exports (no-surface)
-        b.part("arch-" + name, "identity", {"type": "tube", "radius": round(R * 0.03, 4), "sides": 6, "path": [
-            [round(xs, 4), round(R + ar * math.sin(math.pi * k / 12), 4), round(zz + ar * math.cos(math.pi * k / 12), 4)]
-            for k in range(13)]}, (0, 0, 0), 2, mirror="x", basis=["wheel_diameter"])
+        # (where the arc rises past the side's top edge, as over a low wedge's nose, it is drawn up to the edge)
+        runs = [[]]
+        for k in range(13):
+            xa, ya, za = on_side(R + ar * math.sin(math.pi * k / 12), zz + ar * math.cos(math.pi * k / 12))
+            if xa is None:
+                runs.append([])
+            else:
+                runs[-1].append([round(xa, 4), round(ya, 4), round(za, 4)])
+        runs = [r for r in runs if len(r) > 1]
+        if runs:
+            b.part("arch-" + name, "identity", {"type": "curve", "points": runs[0]} if len(runs) == 1 else
+                   {"type": "paths", "paths": runs}, (0, 0, 0), 2, mirror="x", basis=["wheel_diameter"])
     # lights at the nose and the tail
     nose, tail = body[-1], body[0]
     b.part("headlights", "detail", _box([round(W * 0.16, 4), round(H * 0.05, 4), 0.03]),
