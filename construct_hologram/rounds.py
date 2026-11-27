@@ -836,13 +836,13 @@ def _likeness(doc, base, one, rd):
             shutil.copyfile(r["photo"], lk / ref)
         lines.append("- %s: `likeness/%s-overlay.png`%s; IoU %.3f, outline distance %.2f%% (%s)" % (
             r["view"], r["view"], (", the picture traced `likeness/%s`" % ref) if ref else "", r["iou"], r["edge"] * 100,
-            "meets the mark" if r["mark"] else "below the mark"))
+            "meets the mark" if r["mark"] else ("below the mark" if r["mark"] is False else "no mark set")))
         views.append({k: r[k] for k in ("view", "trace", "iou", "edge", "edge_p95", "mark")})
     lines += ["- not compared: %s" % s for s in skipped]
     md = one / "packet.md"
     if md.is_file():
         md.write_text(md.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
-    doc_out = {"views": views, "skipped": skipped, "mark": list(compare_mod.MASTERPIECE_MARK), "provisional": True}
+    doc_out = {"views": views, "skipped": skipped, "mark": (list(compare_mod.MASTERPIECE_MARK) if compare_mod.MASTERPIECE_MARK else None)}
     _save(rd, "likeness.json", doc_out)
     return doc_out
 
@@ -850,6 +850,8 @@ def _likeness(doc, base, one, rd):
 def _outline_lock(st, views):
     """What the round lost against the outline lock (the best numbers of the rounds that met the mark), or []."""
     from . import compare as compare_mod
+    if compare_mod.LOCK_IOU is None:   # no lock until its tolerances are derived from tests
+        return []
     lock, out = st.get("likeness_lock") or {}, []
     for v in views:
         best = lock.get(v["view"])
@@ -1256,7 +1258,7 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     if floor:
         entry["floor"] = floor
     quality = all(v == 3 for v in scores.values()) and not floor
-    if quality and lk_views and not all(v["mark"] for v in lk_views):   # a masterpiece meets the likeness mark
+    if quality and lk_views and any(v["mark"] is False for v in lk_views):   # a masterpiece meets the likeness mark
         from . import compare as compare_mod
         quality = False
         entry["likeness_gate"] = "every criterion at 3, but the likeness mark (%s) is not met: %s" % (
@@ -1470,7 +1472,7 @@ def _write_log(folder, e, led, stop):
         lines.append("Not stopped: %s." % e["critic_weak"])
     if e.get("likeness"):
         lines.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
-            v["view"], v["iou"], v["edge"] * 100, "" if v["mark"] else " (below the mark)") for v in e["likeness"]))
+            v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
     if e.get("outline_lock"):
         lines.append("Not accepted as best: %s." % e["outline_lock"])
     if e.get("likeness_gate"):
@@ -1524,7 +1526,7 @@ def summary(e):
         out.append("Not stopped: %s." % e["critic_weak"])
     if e.get("likeness"):
         out.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
-            v["view"], v["iou"], v["edge"] * 100, "" if v["mark"] else " (below the mark)") for v in e["likeness"]))
+            v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
     if e.get("outline_lock"):
         out.append("Not accepted as best: %s." % e["outline_lock"])
     if e.get("likeness_gate"):

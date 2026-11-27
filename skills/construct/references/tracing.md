@@ -98,8 +98,8 @@ filled (a curve, tube or paths named arch), and ornament (a shadow ring, motes) 
 The overlay shows the reference amber, the construct violet, both white: fix where the colours
 show. `--record` writes the result into `authoring.compare` (bound to the scene's hash). An
 outstanding vehicle or landmark needs a passing comparison: the critic's "outstanding" is held
-at "good" without one. Masterpiece rounds compare every traced view each round and hold a
-higher, provisional mark (IoU 0.92, outline 1.0%) and an outline lock ([rounds](rounds.md)).
+at "good" without one. Masterpiece rounds compare every traced view each round and report it; a higher masterpiece mark
+and an outline lock follow once their numbers are derived from tests ([rounds](rounds.md)).
 
 ## Enabling vision in hosts
 

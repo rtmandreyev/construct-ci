@@ -381,7 +381,8 @@ class LeanRoundOutputs(unittest.TestCase):
 
 
 class LikenessGate(unittest.TestCase):
-    """Stage 2, part 2: compare each round for each traced view; the outline lock; the provisional masterpiece mark."""
+    """Stage 2, part 2: compare each round for each traced view; the outline lock; the masterpiece mark (not set
+    until derived from tests)."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -391,6 +392,30 @@ class LikenessGate(unittest.TestCase):
         self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
         self.path.write_text(json.dumps(self.doc), encoding="utf-8")
         rounds.start(self.path, folder=self.folder, now=100)
+        # the shipped mark and lock are None until derived from tests; these tests set example values to test the
+        # mechanism (test_uncalibrated_measures_and_gates_nothing covers the shipped state)
+        from unittest import mock
+        from . import compare
+        for name, value in (("MASTERPIECE_MARK", (0.92, 0.010)), ("LOCK_IOU", 0.01), ("LOCK_EDGE", 0.002)):
+            p = mock.patch.object(compare, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_uncalibrated_measures_and_gates_nothing(self):
+        from unittest import mock
+        from . import compare
+        with mock.patch.object(compare, "MASTERPIECE_MARK", None), mock.patch.object(compare, "LOCK_IOU", None), \
+                mock.patch.object(compare, "LOCK_EDGE", None):
+            side = lambda iou: [{"view": "side", "trace": "t.json", "iou": iou, "edge": 0.012, "edge_p95": 0.02,
+                                 "mark": None}]
+            self.record(side(0.95))
+            e = self.record(side(0.80))   # a big loss of shape: measured, but no lock until calibrated
+            self.assertTrue(e["kept"])
+            self.assertEqual(rounds.state(self.folder)["history"][-1]["likeness"][0]["iou"], 0.80)
+            done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
+            e = self.record(side(0.80), scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
+            self.assertIsNone(e.get("likeness_gate"))
+            self.assertIn("not set yet", compare.mark_text())
 
     def record(self, views, win=True, **kwargs):
         st = rounds.state(self.folder)
@@ -428,7 +453,6 @@ class LikenessGate(unittest.TestCase):
         e = self.record(below, scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
         self.assertIsNone(e["stop"])
         self.assertIn("likeness mark", e["likeness_gate"])
-        self.assertIn("provisional", e["likeness_gate"])
 
     def test_compare_measures_each_traced_view(self):
         from . import compare, tracephoto
@@ -462,7 +486,7 @@ class LikenessGate(unittest.TestCase):
             self.assertTrue((one / "likeness" / "front-reference.png").is_file())
             text = (one / "packet.md").read_text()
             self.assertIn("silhouette defect", text)
-            self.assertIn("provisional", text)
+            self.assertIn("The masterpiece mark", text)
             self.assertEqual(json.loads((rd / "likeness.json").read_text())["views"][0]["view"], out["views"][0]["view"])
             # a coarse outline (a few dozen of the trace's points) is warned; the fit's 120 is not
             from . import audit as audit_mod

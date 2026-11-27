@@ -63,10 +63,11 @@ step:
    such view: its overlay (the reference amber, this version violet, both white) and the picture
    traced go into part 1 (`step-1/likeness/`) and the critic is asked for silhouette defects
    against them; the IoU and outline distance go into the round's `likeness.json`, the round in
-   `state.json` and `metrics.json`. Once a round meets the masterpiece mark, a later round whose
-   IoU falls by more than 0.01, or whose outline distance rises by more than 0.2 points, is not
-   accepted as best even when the critic prefers it (**the outline lock**): it is recorded, the
-   best stays, and the round's summary says why. Detail rounds must not undo the shape. Build and
+   `state.json` and `metrics.json`. **The masterpiece mark and the outline lock are not set yet:**
+   their numbers are derived from tests, not guessed, so until then likeness is measured and
+   reported every round and gates nothing. Once set, a round that meets the mark locks the outline:
+   a later round that loses more shape than the lock allows is recorded but not accepted as best.
+   Detail rounds must not undo the shape. Build and
    keep outlines from the trace's own points, resampled smoothly (`construct trace` keeps up to
    128), never cut to a few dozen: `check` warns `outline-coarse` when an outline has under half
    its trace's points (corners the trace lacks are not checked: that cannot be told reliably
@@ -198,8 +199,8 @@ At the first of:
   `defects.md` beside the run (one line per warning: `- <part id> (<code>): <reason>`, or `- <part id>: <reason>`
   when the part has only the one), the round is not a quality stop: `rounds record`, `rounds status` and `rounds
   report` say which, with each warning's fix, and the run goes on; and, on a traced subject, **the likeness mark**
-  met on every traced view: IoU at least 0.92 and outline distance at most 1.0% (**provisional**: to be calibrated
-  from the redone guitars and the owner's judgements; `compare`'s own thresholds for `check` are unchanged);
+  met on every traced view, once the mark is set (it is derived from tests; until then this condition does not
+  apply; `compare`'s own thresholds for `check` are unchanged);
 - **masterpiece only:** 12 rounds (a default cap: in the author's own blind comparisons, on two
   subjects, no visible gain showed after about 12 rounds);
 - **masterpiece only:** 2 hours of **active time**: the author's time from `start` or `record` to the

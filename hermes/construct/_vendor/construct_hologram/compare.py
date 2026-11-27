@@ -28,9 +28,11 @@ THRESHOLDS = {"vehicle": (0.88, 0.012), "landmark": (0.82, 0.02), "object": (0.8
 # PROVISIONAL (owner, 26 Nov 2026): the likeness mark a masterpiece round must meet on each traced view, higher than
 # THRESHOLDS (which `check` and the critic's "outstanding" keep). To be calibrated from the redone guitars and the
 # owner's judgements; not yet calibrated.
-MASTERPIECE_MARK = (0.92, 0.010)   # (minimum IoU, maximum mean outline distance as a fraction of the fitted dimension)
+MASTERPIECE_MARK = None   # (minimum IoU, maximum mean outline distance) once calibrated; None until the owner's
+                          # tests derive it (26 Nov): likeness is measured and reported every round, and gates nothing
 # the outline lock: once a round meets the mark, a later round is not accepted as best if it loses more than this
-LOCK_IOU, LOCK_EDGE = 0.01, 0.002  # IoU, and outline distance (0.2 percentage points)
+LOCK_IOU = LOCK_EDGE = None  # the outline lock's tolerances (IoU, outline distance), also derived from the tests;
+                             # None: no lock
 GRID = 400
 FILL = 0.8  # the fitted dimension spans this share of the grid
 
@@ -360,12 +362,15 @@ def likeness(scene, base):
         except CompareError as exc:
             skipped.append("%s: %s" % (name, exc))
             continue
-        lo, hi = MASTERPIECE_MARK
+        mark = None if MASTERPIECE_MARK is None else (result["iou"] >= MASTERPIECE_MARK[0]
+                                                      and result["edge"] <= MASTERPIECE_MARK[1])
         out.append({"view": view, "trace": name, "iou": result["iou"], "edge": result["edge"],
-                    "edge_p95": result["edge_p95"], "mark": result["iou"] >= lo and result["edge"] <= hi,
+                    "edge_p95": result["edge_p95"], "mark": mark,
                     "photo": evidence.trace_photo(doc, path, base, photos), "overlay": png})
     return out, skipped
 
 
 def mark_text():
-    return "IoU at least %.2f and outline distance at most %.1f%% (provisional)" % (MASTERPIECE_MARK[0], MASTERPIECE_MARK[1] * 100)
+    if MASTERPIECE_MARK is None:
+        return "not set yet (it is derived from tests; until then likeness is measured and reported, and gates nothing)"
+    return "IoU at least %.2f and outline distance at most %.1f%%" % (MASTERPIECE_MARK[0], MASTERPIECE_MARK[1] * 100)

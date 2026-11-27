@@ -80,9 +80,9 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
 - **The likeness gate in rounds.** For a traced subject, each round's packet runs `compare` for every traced view:
   the overlay and the picture traced go to the critic, who is asked for silhouette defects against them, and the
   IoU and outline distance are recorded in the round, `state.json` and `metrics.json`. Once a round meets the
-  masterpiece mark, a later one that loses more than 0.01 IoU or gains more than 0.2 points of outline distance is
-  not accepted as best (the outline lock). A quality stop needs the mark on every traced view: IoU 0.92 and outline
-  1.0%, provisional until calibrated; `check`'s comparison thresholds are unchanged. `check` warns
+  masterpiece mark, a later one that loses shape is not accepted as best (the outline lock), and a quality stop needs
+  the mark on every traced view. The mark and the lock's tolerances are not set yet: they are derived from tests, and
+  until then likeness is measured and reported and gates nothing. `check`'s comparison thresholds are unchanged. `check` warns
   `outline-coarse` for an outline built from under half its trace's points.
 - **Critic strength.** A critic whose model id has a word on the weak list (free, flash, mini, nano, lite, haiku,
   small: `tiers.WEAK_CRITICS`, or `CONSTRUCT_WEAK_CRITICS`), or whose model is not recorded, may judge rounds, but
