@@ -165,6 +165,10 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
 - **Name a part for what it is.** The solid view takes a part whose id says window, glass or canopy for glass: a
   wall or a frame named so is drawn see-through (`see-through-by-name`). Mullions, lintels, reveals and facades are
   never glass by name; a finish-map rule naming a part wins over its name.
+- **What stands in the air is a solid.** Masts, wires, lamp posts, bollards, benches, gate bars and posts drawn
+  as lines (`paths`, a `curve`) vanish from the solid view, exports and prints, whatever their role: make them a
+  tube, a lathe or a box (`no-surface` names each one clear of every surface). Lines lying on a surface (seams,
+  rustication, trim, glazing bars, cobble courses) stay lines.
 - **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
   <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
   override, in their words: never use it on your own.

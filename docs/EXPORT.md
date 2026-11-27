@@ -159,8 +159,11 @@ and need no texture coordinates. A map is kept beside the scene, never in it, so
   slides), and there is no skinned rig. It is not CAD.
 - **Sizes are as true as their certainty.** A part marked `verified` has a source, and one marked
   `inferred` was designed. The extras say which.
-- **Every part has a surface only if its shape has one.** A main or structural part drawn as a
-  line (a `curve`) has none; the audit warns `no-surface` so an author can give it a solid shape.
+- **Every part has a surface only if its shape has one.** A part drawn as a line (a `curve`, `paths`) has none.
+  The audit warns `no-surface` for a main or structural part drawn so, and for any other that stands clear of every
+  surface (a mast, an overhead wire, a lamp post, a bench: further from any surface than the contact check's gap,
+  1% of the construct's size), so an author can give it a solid shape (a tube, a lathe, a box). Lines lying on a
+  surface (seams, courses, trim, glazing bars over their glass) are drawn over it and stay lines.
 - A solid compile may hold up to 267,000 triangles (the hologram's budget is 64,000).
 
 ## How it is checked

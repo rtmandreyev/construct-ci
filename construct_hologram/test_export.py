@@ -625,6 +625,22 @@ class Audit(unittest.TestCase):
         self.assertNotIn("no-surface", [c for c, _ in audit.audit(studio.starter("machine"), scene.compile_scene(
             studio.starter("machine")))["warnings"]])
 
+    def test_lines_clear_of_every_surface_have_no_surface_whatever_their_role(self):
+        # found on Dresden: masts, wires and lamp posts drawn as detail or identity lines vanished from the solid view
+        sc = studio.starter("architecture")   # a hall 12 x 13 x 20 m (front wall at z = 10), a tower beside it
+
+        def lines(pid, role, pts):
+            sc["parts"].append({"id": pid, "label": pid, "role": role, "certainty": "inferred", "stage": 1,
+                                "shape": {"type": "curve", "points": pts}})
+        lines("lamp-post", "detail", [[-9, 0, 12], [-9, 4.5, 12]])          # stands on the ground, clear above it
+        lines("overhead-wire", "identity", [[0, 13, 10], [6, 16, 6]])       # from the gable to the tower, in the air
+        lines("wall-seam", "detail", [[-5, 3, 10], [5, 3, 10]])             # on the front wall
+        lines("back-course", "ornament", [[-5, 6, -10], [5, 6, -10]])       # on the back wall
+        lines("ground-line", "detail", [[-9, 0, 14], [9, 0, 14]])           # on the ground
+        warned = {pid for code, pid in ((w["code"], w["part"]) for w in
+                  audit.audit(sc, scene.compile_scene(sc))["warnings"]) if code == "no-surface"}
+        self.assertEqual(warned, {"lamp-post", "overhead-wire"})
+
 
 class Hosts(unittest.TestCase):
     def test_cli(self):

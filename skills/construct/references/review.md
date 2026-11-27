@@ -135,6 +135,7 @@ again.
 | a part through a pane (`check --fit`: crosses-glass) | stop it at the glass, or split the pane around it |
 | an open shell (`check --fit`: open): a tube end or a lathe's top you can see into | `"caps": true`, or start and end the lathe's profile on its axis |
 | a part buried in another (`check --fit`) | usually the other is far too thick (a fender that swallows the strut tower): thin it; or the buried part is not needed |
+| `no-surface`: a mast, a wire, a lamp post or a bench missing from `solid.png` | it is drawn only as lines, clear of every surface: make it a tube, a lathe or a box (lines lying on a surface stay lines) |
 | `see-through-by-name`: a wall, a front or a roof drawn clear in the solid view | its id says window, glass or canopy: rename it for what it is (a frame, a facade), or name it in the finish map (a rule naming it wins over its name) |
 | `open-roof`: a pitched sheet whose underside the open air sees sideways | close each gable with a wall (an extruded triangle under the roof), or make the roof one extruded prism |
 | `curve-bulge`: a tube bowed off its own points | its points are spaced unevenly round a bend: add points along the bend, or `"smooth": false` (a tube keeps its corners over 45 degrees) |

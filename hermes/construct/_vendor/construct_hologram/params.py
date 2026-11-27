@@ -829,7 +829,9 @@ def build_vehicle(b, var, p):
         sec = min(body, key=lambda q: abs(q[0] - zz))
         ar = R * 1.12
         xs = half_width(zz) * (1 - 0.1 * min(1.0, max(0.0, (R - sec[2]) / (sec[3] - sec[2])))) - 0.002
-        b.part("arch-" + name, "identity", {"type": "curve", "points": [
+        # a lip, not a drawn line: the lofted side curves away from a flat arc, and a line clear of the body would
+        # vanish from the solid view and exports (no-surface)
+        b.part("arch-" + name, "identity", {"type": "tube", "radius": round(R * 0.03, 4), "sides": 6, "path": [
             [round(xs, 4), round(R + ar * math.sin(math.pi * k / 12), 4), round(zz + ar * math.cos(math.pi * k / 12), 4)]
             for k in range(13)]}, (0, 0, 0), 2, mirror="x", basis=["wheel_diameter"])
     # lights at the nose and the tail

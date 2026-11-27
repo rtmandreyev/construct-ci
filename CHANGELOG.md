@@ -454,6 +454,16 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
 - The footprint geometry (`min_rect`, its hull) takes points as `[x, z]` lists, as JSON gives them, as well as tuples.
 - A dossier import config may carry its own notes, a top-level `about` and `holdout.why`, as the starter configs do;
   every other key stays strict, and the why never reaches the build.
+- **What stands in the air drawn as lines warns.** Dresden's masts, tram wires, lamp posts, Litfaßsäulen, bollards,
+  benches, gate bars and terrace posts were drawn as `paths` (lines only) in roles `identity` and `detail`, so the
+  solid view, exports and prints had no surface for them and they vanished, and `no-surface` (main and structural
+  parts only) said nothing. Now any part drawn only as lines, whatever its role, that stands clear of every surface
+  warns `no-surface`, with the fix (a tube, a lathe, a box). Lines lying on a surface (seams, rustication, trim,
+  glazing bars, cobble courses) stay legal: on a surface is the contact check's own gap (1% of the construct's size),
+  every sample of the part within it of a surface or the ground. Over a copy of Dresden's 25 members, 16 of its 948
+  line-only parts warn (balcony railings and bars, the tram catenary, the lamps and Litfaßsäule, a rooftop script and
+  a ridge cresting standing proud, one roof's seams set clear of their roof); no seam or course on a wall does.
+  The vehicle template's wheel arches, a flat arc standing 5 to 7 cm off the lofted side, are now a thin tube lip.
 
 **Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
 workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)

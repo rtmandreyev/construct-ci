@@ -288,7 +288,8 @@ def audit(scene, geometry, base=None, verify_traces=False):
                 "its id and make it an opaque panel. Put glass, glazing or window in it (\"hood-door-glass\").")
         if p["id"] not in carriers and n_p not in drawn:
             add(warnings, "invisible", p["id"], "produces nothing to draw (line \"none\" and no fill).")
-        # the 3D export keeps every surface: a load-bearing part drawn only as lines has none
+        # the 3D export keeps every surface: a load-bearing part drawn only as lines has none (any other part drawn
+        # only as lines is asked about where it stands, in _contact_and_thickness: on a surface, or clear of every one)
         if p["role"] in ("mass", "structure") and p["id"] in scene_parts and \
                 not scene_mod._local_mesh(scene_parts[p["id"]]["shape"], 0).tris:
             add(warnings, "no-surface", p["id"],
@@ -545,6 +546,40 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=Non
                                 if qid != pid and len(q) == 3 and _seg_crosses_tri(a, b, *q):
                                     return True
         return False
+
+    # ---- a part drawn only as lines that stands clear of every surface (a mast, a wire, a lamp post, a bench drawn in
+    # lines): the solid view, exports and prints draw surfaces only, so it vanishes from them. Lines that lie on a
+    # surface (a seam, a course, trim, a glazing bar over its glass) are drawn over that surface and stay legal. On a
+    # surface is the contact check's own measure: every sample of the part within the gap of a surface or the ground
+    tri_cells = {}
+    big = []   # triangles too large for the grid (it leaves them out): asked directly
+    for qid, (_, prims) in geo.items():
+        for idx, pr in enumerate(prims):
+            if len(pr) == 3:
+                lo_c = [int(math.floor((min(v[k] for v in pr) - gap) / cell)) for k in range(3)]
+                hi_c = [int(math.floor((max(v[k] for v in pr) + gap) / cell)) for k in range(3)]
+                if (hi_c[0] - lo_c[0] + 1) * (hi_c[1] - lo_c[1] + 1) * (hi_c[2] - lo_c[2] + 1) > 4096:
+                    big.append(pr)
+
+    def on_surface(sp, pid):
+        if sp[1] <= ground + gap:
+            return True
+        for qid, idx in grid.get(tuple(int(math.floor(sp[k] / cell)) for k in range(3)), ()):
+            pr = geo[qid][1][idx]
+            if qid != pid and len(pr) == 3 and _tri_dist2(sp, *pr) <= gap2:
+                return True
+        return any(_tri_dist2(sp, *pr) <= gap2 for pr in big)
+    for pid, (samples, prims) in geo.items():
+        p = parts[pid]
+        if not samples or p["role"] in ("mass", "structure") or any(len(pr) == 3 for pr in prims):
+            continue   # a surface of its own; a load-bearing part drawn in lines is warned wherever it stands
+        clear = next((sp for sp in samples if not on_surface(sp, pid)), None)
+        if clear is not None:
+            add(warnings, "no-surface", pid,
+                "is drawn only as lines (shape %s) and stands clear of every surface (at %s m, further than %.3g m "
+                "from any): the solid view, exports and prints draw surfaces, so it vanishes from them. Give it a "
+                "solid shape: a tube for a mast, a wire or a rail, a lathe for a post or a column, a box for a bar, "
+                "a board or a bench." % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap))
 
     connected = {pid for pid in geo if touches(pid)}
     # touching is mutual: a part another part touches is connected too

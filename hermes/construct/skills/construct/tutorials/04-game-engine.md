@@ -42,6 +42,6 @@ Teach me to take a construct into a game engine, step by step, one step at a tim
 ## Notes
 
 - Correctly sized named parts with working joints, without textures: a blockout or a prop, not a hero asset.
-- A `no-surface` audit warning names a part drawn only as lines, which would be missing in the engine: give it a
-  solid shape.
+- A `no-surface` audit warning names a part drawn only as lines, which would be missing in the engine (a main or
+  structural part, or any part standing clear of every surface: a mast, a wire, a lamp post): give it a solid shape.
 - Unity and Unreal open the same glTF; the joint helper script is for Godot.

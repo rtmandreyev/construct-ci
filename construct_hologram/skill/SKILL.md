@@ -288,8 +288,10 @@ OBJ of the construct. Author and review the construct first, as above; then:
 - For physics: `--pieces glued` makes what stays put one body and each door, lid or tailgate one more on its
   own hinge (`hosts/godot/construct_joints.gd` makes them Godot joints); `--pieces` alone, pieces that break
   apart and settle; `--colliders`, a collision box per part.
-- A `no-surface` audit warning names a main or structural part drawn only as lines: it would be
-  missing from the model, so give it a solid shape (a tube, a box) when the export matters.
+- A `no-surface` audit warning names a part drawn only as lines that would be missing from the model and the
+  solid view: a main or structural one anywhere, any other (a mast, a wire, a lamp post, a bench) where it stands
+  clear of every surface. Give it a solid shape (a tube, a lathe, a box); lines lying on a surface (seams, courses,
+  trim) stay lines.
 - Say what the model is: correctly sized named parts with working joints, built from simple
   shapes, without textures; good for blockouts, props and previews, not a finished hero asset.
   Details: `docs/EXPORT.md` in the Construct repository.
