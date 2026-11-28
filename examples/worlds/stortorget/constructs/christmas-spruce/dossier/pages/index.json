@@ -1,0 +1,13 @@
+[
+  {
+    "file": "products.lappgroup.com-online-catalogue-power-and-control-cables-harsh-condition.txt",
+    "page": "https://products.lappgroup.com/online-catalogue/power-and-control-cables/harsh-conditions/rubber-cables/h05rn-f.html",
+    "fetched_at": "2026-11-28T19:46:59Z",
+    "sha256": "2944313f1f9e2b9c3fd1d892968ce624edb000f8ddc35d26ffb4530e9d5e1568",
+    "snapshot_sha256": "03ae889b42951cf734e6d429fd3f76f212d45f237a66629f7e273070d437ee3d",
+    "bytes": 86300,
+    "content_type": "text/html; charset=utf-8",
+    "fetched_by": "construct fetch 1",
+    "title": "Catalogue"
+  }
+]

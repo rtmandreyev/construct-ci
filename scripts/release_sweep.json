@@ -401,22 +401,7 @@
  "examples/worlds/rain-harbour/constructs/water-vending/scene.json": [],
  "examples/worlds/stortorget/constructs/borshuset/scene.json": [],
  "examples/worlds/stortorget/constructs/christmas-spruce/scene.json": [
-  "warning no-surface feathered-needle-twig-detail",
-  "warning no-surface fine-woody-branch-network",
-  "warning no-surface light-wire-00",
-  "warning no-surface light-wire-01",
-  "warning no-surface light-wire-02",
-  "warning no-surface light-wire-03",
-  "warning no-surface light-wire-04",
-  "warning no-surface light-wire-05",
-  "warning no-surface light-wire-06",
-  "warning no-surface light-wire-07",
-  "warning no-surface light-wire-08",
-  "warning no-surface light-wire-09",
-  "warning no-surface light-wire-10",
-  "warning no-surface light-wire-11",
-  "warning no-surface light-wire-12",
-  "warning no-surface light-wire-13"
+  "warning no-surface fine-woody-branch-network"
  ],
  "examples/worlds/stortorget/constructs/granite-block/scene.json": [],
  "examples/worlds/stortorget/constructs/long-yellow-range/scene.json": [],

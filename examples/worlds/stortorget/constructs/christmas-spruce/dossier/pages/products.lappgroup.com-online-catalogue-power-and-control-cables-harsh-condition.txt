@@ -1,0 +1,324 @@
+url: https://products.lappgroup.com/online-catalogue/power-and-control-cables/harsh-conditions/rubber-cables/h05rn-f.html
+fetched_at: 2026-11-28T19:46:59Z
+sha256: 2944313f1f9e2b9c3fd1d892968ce624edb000f8ddc35d26ffb4530e9d5e1568
+content_type: text/html; charset=utf-8
+title: Catalogue
+
+Please note our privacy provisions
+
+Dear website visitor, you are about to leave the German website of the Lapp Group and are therefore subject to the privacy provisions of the selected website. Thank you for your understanding!
+
+Continue
+
+products_int logo
+
+Country Sites
+
+en
+
+en
+
+Back
+
+Overview
+
+Products
+
+Catalogue
+
+Power and control cables
+
+Data communication systems
+
+Data communication systems for ETHERNET technology
+
+Optical transmission systems
+
+EPIC® Industrial connectors
+
+Cable glands
+
+Protective cable conduit systems and cable carrier systems
+
+Marking systems
+
+Tools and cable accessories
+
+Characteristics and Technologies
+
+Appendix
+
+Search brand competition
+
+Inquiry form
+
+0
+
+You're logged in as : Max Mustermann
+
+Toggle navigationSearchShopping CartBasket0
+
+LOGIN
+
+Lapp Products Catalog
+
+Products
+
+Catalogue
+
+Power and control cables
+
+Harsh conditions
+
+Rubber cables
+
+H05RN-F
+
+Products
+
+Catalogue
+
+Power and control cables
+
+Various applications
+
+Harsh conditions
+
+High mechanical and chemical resistance
+
+Rubber cables
+
+H05RR-F
+
+H05RN-F
+
+H07RN-F
+
+H07RN-F, enhanced version
+
+H07ZZ-F
+
+H01N2-D
+
+NSSHÖU
+
+NSGAFÖU 1,8/3 kV
+
+NSHXAFÖ 1,8/3 kV
+
+H07RN8-F
+
+Servo applications
+
+Power chain applications
+
+Robotics
+
+Conveyor technology
+
+Special applications
+
+Expanded ambient temperatures
+
+Control Cabinet Single Cores
+
+Building Installation
+
+ÖLFLEX® CONNECT Systems Solutions
+
+Data communication systems
+
+Data communication systems for ETHERNET technology
+
+Optical transmission systems
+
+EPIC® Industrial connectors
+
+Cable glands
+
+Protective cable conduit systems and cable carrier systems
+
+Marking systems
+
+Tools and cable accessories
+
+Characteristics and Technologies
+
+Appendix
+
+Search brand competition
+
+Inquiry form
+
+Productfinder
+
+Cablefinder
+
+Cable assembly finder
+
+Cable gland finder
+
+Cable protection conduit finder
+
+Cable marking finder
+
+Servo Configurator
+
+Chain Configurator
+
+FO Configurator
+
+H05RN-F
+
+Rubber cable for handheld devices and chains of decorative lights
+
+H05RN-F
+
+H05RN-F, HAR, power and control cable, rubber, 300/500V, class 5/flexible -25°C to +60°C, light mechanical stress, oil-resistant, flame-retardant
+
+Oil-resistant
+
+product information (PDF)
+
+Cold-resistant Oil-resistant UV-resistant
+
+CE HAR EAC Fire
+
+Similar products
+
+H07RN-F
+
+H07RN-F
+
+Article List
+
+Product Description
+
+Technical data
+
+Note
+
+Article number | Number of cores and mm² per conductor | Outer diameter [mm] | Copper index (kg/km) | Weight (kg/km) |
+
+1600250
+| 2 X 0.75 | 5.7 - 6.7 | 14.4 | 55 |
+
+1600252
+| 3 G 0.75 | 6.2 - 7.4 | 21.6 | 68 |
+
+16002583
+| 4 G 0.75 | 6.8 - 7.9 | 28.8 | 81 |
+
+1600251
+| 2 X 1.0 | 6.1 - 7.3 | 19.2 | 63 |
+
+1600253
+| 3 G 1.0 | 6.5 - 7.7 | 28.8 | 78 |
+
+Benefits
+
+Type-compliant versions <HAR>-certified with "<HAR>” testing and certification mark for accelerated granting of approvals if final application of cable is within the European CENELEC area
+
+Application range
+
+According to EN 50565-2: for supplying devices in households, kitchens or offices under light mechanical stress; handheld inspection lamps
+
+According to EN 50565-2: provided the maximum conductor temperature of +60 °C, the maximum outer sheath surface temperature of +50 °C and the lack of ozone resistance are taken into account, suitable for permanent use outdoors with conventional mechanical stress
+
+Product features
+
+Flame-retardant according IEC 60332-1-2
+
+Oil-resistant according to EN 60811-404
+
+Norm references / Approvals
+
+<HAR> cable type approval according to EN 50525-2-21
+
+Product Make-up
+
+Bare copper wire according to HAR
+
+Core insulation: rubber compound, type EI 4
+
+Outer sheath: rubber compound, type EM2
+
+Classification ETIM 5
+
+ETIM 5.0 Class-ID: EC001578
+
+ETIM 5.0 Class-Description: Flexible cable
+
+Classification ETIM 6
+
+ETIM 6.0 Class-ID: EC001578
+
+ETIM 6.0 Class-Description: Flexible cable
+
+Core identification code
+
+Coloured according to HD 308
+
+Conductor stranding
+
+Fine wire according to VDE 0295 Class 5/ IEC 60228 Class 5
+
+Minimum bending radius
+
+4 to 8 x outer diameter (EN 50565-1)
+
+Nominal voltage
+
+U0/U: 300/500 V
+
+Test voltage
+
+2000 V
+
+Protective conductor
+
+G = with GN-YE protective conductor
+
+X = without protective conductor
+
+Current rating
+
+According to IEC 60364-5-52/ VDE 0298-4
+
+EN 50565-1/ VDE 0298-565-1
+
+Temperature range
+
+Fixed installation: -25°C up to +60°C
+
+Occasionally moved: -25°C bis +60°C
+
+Unless specified otherwise, the shown product values are nominal values. Detailed values (e.g. tolerances) are available upon request.
+
+Please find our standard lengths at: www.lappkabel.de/en/cable-standardlengths
+
+Packaging size: coil ≤ 30 kg or ≤ 250 m, otherwise drum
+
+Please specify the preferred type of packaging (e.g. 1 x 500 m drum or 5 x 100 m coils).
+
+* Trade product, no Lapp product
+
+Photographs and graphics are not to scale and do not represent detailed images of the respective products.
+
+© 2026 www.lappgroup.comPrivacy PolicyTerms of TradeImprintCookie Settings
+
+to top
+
+Lapp Insulator is not affiliated with the Lapp Group
+
+to top
+
+Privacy Policy
+
+Terms of Trade
+
+Imprint
+
+© 2026 www.lappgroup.comCookie Settings
+
+Lapp Insulator is not affiliated with the Lapp Group
