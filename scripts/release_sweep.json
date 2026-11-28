@@ -424,8 +424,7 @@
  "examples/worlds/stortorget/constructs/narrow-ochre-house/scene.json": [],
  "examples/worlds/stortorget/constructs/post-lamp/scene.json": [],
  "examples/worlds/stortorget/constructs/russet-mansard-house/scene.json": [
-  "warning no-surface ridge-safety-rail",
-  "warning no-surface television-aerial"
+  "warning no-surface ridge-safety-rail-brackets"
  ],
  "examples/worlds/stortorget/constructs/sage-gabled-house/scene.json": [],
  "examples/worlds/stortorget/constructs/schantzska-huset-no-20/scene.json": [],

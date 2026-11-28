@@ -1,0 +1,34 @@
+[
+  {
+    "file": "media.hornbach.se-hb-installationmanual-as.55774963.pdf.txt",
+    "page": "https://media.hornbach.se/hb/installationmanual/as.55774963.pdf",
+    "fetched_at": "2026-11-28T19:46:56Z",
+    "sha256": "f5b9a569df2ebdaa1e1a89ea5c80fd8b340c0276b50430aff3ab1b34f9e83adf",
+    "snapshot_sha256": "a462c7863d4ec0696fc8ad25ad0df4d0c7fd9f01082b934ab3a5072d06df9499",
+    "bytes": 375176,
+    "content_type": "application/pdf",
+    "fetched_by": "construct fetch 1"
+  },
+  {
+    "file": "www.nierle.com-en-article-981395-Satellite_Mast__Length_1.0_m__Diameter_42_mm.ht.txt",
+    "page": "https://www.nierle.com/en/article/981395/Satellite_Mast__Length_1.0_m__Diameter_42_mm.html",
+    "fetched_at": "2026-11-28T19:46:57Z",
+    "sha256": "45415e4d4ccd03367448a8abcf2a550476234fcc831676ab7511d180ea418be6",
+    "snapshot_sha256": "bedc03ec4e9ea13db09d9abf2d4f2405c6fde768dbdcc52cba12d98a1fe76e79",
+    "bytes": 91891,
+    "content_type": "text/html; charset=utf-8",
+    "fetched_by": "construct fetch 1",
+    "title": "Satellite Mast | Length: 1.0 m | Diameter: 42 mm"
+  },
+  {
+    "file": "amphenolprocom.com-products-base-station-antennas-2259-7356710.txt",
+    "page": "https://amphenolprocom.com/products/base-station-antennas/2259-7356710",
+    "fetched_at": "2026-11-28T19:46:58Z",
+    "sha256": "54da6ce1d37fefc7f72384e4b2f9c83a7d8af2dd24f33fdecefa31478975a01a",
+    "snapshot_sha256": "e607a6f1af7b36d8daf27f7aaa42ed2ebecb0860104087003facfc1503987e38",
+    "bytes": 449656,
+    "content_type": "text/html; charset=utf-8",
+    "fetched_by": "construct fetch 1",
+    "title": "7356710 - Amphenol Procom7356710 - Amphenol Procom"
+  }
+]
