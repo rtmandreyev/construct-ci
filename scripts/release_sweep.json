@@ -53,13 +53,7 @@
  ],
  "examples/duomo-di-milano/scene.json": [],
  "examples/eames-lounge-chair-chatgpt/scene.json": [],
- "examples/eames-lounge-chair/scene.json": [
-  "warning no-surface back-pleat-1",
-  "warning no-surface ottoman-pleat-1",
-  "warning no-surface ottoman-pleat-2",
-  "warning no-surface seat-pleat-1",
-  "warning no-surface seat-pleat-2"
- ],
+ "examples/eames-lounge-chair/scene.json": [],
  "examples/ferrari-f40/scene.json": [
   "warning no-surface belt-line",
   "warning no-surface body-lower",
