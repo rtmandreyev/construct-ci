@@ -49,16 +49,6 @@
  ],
  "examples/braun-sk4-knob/scene.json": [],
  "examples/braun-sk4/scene.json": [
-  "warning no-surface cheek-arris-left",
-  "warning no-surface cheek-arris-right",
-  "warning no-surface cheek-grain-left-1",
-  "warning no-surface cheek-grain-left-2",
-  "warning no-surface cheek-grain-left-3",
-  "warning no-surface cheek-grain-right-1",
-  "warning no-surface cheek-grain-right-2",
-  "warning no-surface cheek-grain-right-3",
-  "warning no-surface contour-cheek-left",
-  "warning no-surface contour-cheek-right",
   "warning no-surface rear-vent"
  ],
  "examples/duomo-di-milano/scene.json": [],
