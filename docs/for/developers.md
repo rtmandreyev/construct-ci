@@ -93,8 +93,8 @@ PrusaSlicer (`CONSTRUCT_PRUSASLICER`) and NetLogo (`CONSTRUCT_NETLOGO`).
 ## Good to know
 
 - **Budgets** are part of the contract: a construct up to 1,024 parts and 8,192 copies, 48,000 lines and 64,000
-  triangles on its page, 267,000 solid triangles for exports, 16 joints; a world up to 4,096 placements, 400,000 lines and triangles, 2,000,000
-  solid triangles. `construct_limits` gives a mode's limits for a host to enforce.
+  triangles on its page, 267,000 solid triangles for exports, 16 joints; a world up to 4,096 placements and 2,000,000 solid
+  triangles (its page has no line or triangle cap: it draws what is on screen). `construct_limits` gives a mode's limits for a host to enforce.
 - **Construct never installs anything,** and downloads only what `construct fetch` is given, into a project's
   dossier. A browser (stills, films), ffmpeg, Blender, FreeCAD and NetLogo
   are used when present.

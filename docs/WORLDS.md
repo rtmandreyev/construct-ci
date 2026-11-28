@@ -243,8 +243,8 @@ to the original shows only after `op: refresh`.
 
 | Budget | A construct | A world |
 |---|---|---|
-| Lines (page) | 48,000 | 400,000 |
-| Triangles (page) | 64,000 | 400,000 |
+| Lines (page) | 48,000 | none: the page draws what is on screen |
+| Triangles (page) | 64,000 | none: the page draws what is on screen |
 | Triangles (solid, exports) | 267,000 | 2,000,000 |
 | Joints | 16 | none (the viewer's texture holds them) |
 | Placements | — | 4,096 |
@@ -253,19 +253,30 @@ to the original shows only after `op: refresh`.
 A world's page grows with what it holds. The thirteen placements of the Villa Savoye example come to about
 120,000 lines and 125,000 triangles; Stortorget's 53 to about 210,000 lines and 275,000 triangles.
 
-**An overview of full-detail constructs.** A world of buildings each at full detail (ten Prague houses of 4,096 copies
-come to 475,000 lines) would not fit its page. Such a world is drawn as an **overview**: each construct without its
+**A world drawn whole, as the camera needs it.** A world's page carries every part of every construct: no line or
+triangle cap switches it to an overview any more (a cap of 400,000 did, and threw Prague's faces and details away).
+Each frame draws what the camera needs: each placement is a piece of the page (its runs of lines, fills, points
+and surfaces, and its box), and a piece wholly outside the view is not drawn. That changes no pixel: on Rain
+Harbour's 41 views, light and solid, none differs from the page drawn whole. `?lod=0` on the page's address draws
+every piece, always. A finer skip, a part whose largest copy would come to less than one device pixel, is in the
+viewer but off; `?lod=1` turns it on (it changes a few light-view pixels where parts are under a pixel). The
+world's checks, audit, exports and picking work on the whole world either way.
+Measured on a copy of Dresden (25 members: 715,699 lines, 760,036 triangles, a 202 MB page) back to
+back with the same page under the old viewer (headless Chrome on a shared Retina Mac, 1280 x 800 at 2x, six
+alternating runs each): first picture 3.6 s (3.9), JS heap 176.5 MB either way, a frame over the world's 38 views
+21.3 ms in light and 11.2 ms solid (26.2 and 9.8), the runs' spread wider than the difference; with the sub-pixel
+skip on, 22.1 and 9.7 ms, so it buys no frame time there.
+
+**An overview of full-detail constructs, when asked.** An **overview** draws each construct without its
 `detail` parts (a part drawn in the `identity` tone stays), so its masses, structure and identity features stand
-where they are, and the world's budget and its audit count what is drawn. Each construct is still compiled and
+where they are, and the world's audit counts what is drawn. Each construct is still compiled and
 checked whole, and the build writes each one's own page, whole, beside the world's (`members/<its folder>/`):
 double-click a construct on the world's page and it opens whole over the world (← WORLD, or Esc, comes back; in
 Hermes the card shows it, with **Back to the world**). Measured on a Retina Mac, the ten houses as an overview are a
 27 MB page (104 MB whole), first frame in 0.2 s (0.8 s), 60 fps orbiting (48). The switch is
 `presentation.world_detail` in `world.json`, or `construct build --world-detail`:
 
-- `auto` (the default): an overview only when the constructs whole would exceed the world's budget; a world that fits
-  is drawn and written exactly as before;
-- `full`: every construct whole (over the budget, the build refuses, as before);
+- `auto` (the default) and `full`: every construct whole (auto was an overview over the old page cap);
 - `overview`: always an overview.
 
 Exports are always whole: an overview is the page's, never the model's. The caption says when a world is an overview,

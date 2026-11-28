@@ -468,6 +468,17 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   so the arch is a line on the body, legal under `no-surface`, with no dimension of its own. Where an arch rises
   past the side's top edge (over a low wedge's bonnet) it is drawn up to the edge. A builder still models a real
   lip where a car has one.
+- **A world's page draws what is on screen, and keeps every part.** A world over 400,000 lines or triangles was
+  switched to an overview, which dropped every construct's `detail` parts (Prague's missing faces and details).
+  Now `auto` draws every construct whole and the page has no line, triangle or point cap (`overview` stays, when
+  asked; the solid and export cap is unchanged). The viewer treats each placement as a piece, with its runs of
+  lines, fills, points and surfaces and its box, and skips a piece wholly outside the view: no pixel changes (Rain
+  Harbour, 41 views, light and solid: none differs), `?lod=0` draws every piece. A finer skip, parts under one
+  device pixel, is in the viewer and off until measurement shows it is worth it (`?lod=1` turns it on).
+  Measured on a copy of Dresden (715,699 lines, 760,036 triangles, 202 MB), six alternating runs on a shared
+  Mac: first picture 3.6 s (old viewer 3.9), JS heap 176.5 MB either way (the 562 MB seen before was garbage not
+  yet collected, not a leak), a frame over its 38 views 21.3 ms light and 11.2 ms solid (26.2 and 9.8), within the
+  runs' spread; the sub-pixel skip 22.1 and 9.7 ms: no frame time bought, so it stays off.
 - **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
   stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
   in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear
