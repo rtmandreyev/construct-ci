@@ -488,6 +488,14 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   fails it; three of Stortorget's members (the Christmas spruce, the russet and the yellow mansard houses) hold
   some, so a refresh of them waits for a fix or a reason. A regression fixture (`testdata/solid-view/line-only-lamp`)
   keeps a lamp post drawn as a line flagged and its tube twin clean.
+- **`no-surface` says mark or object** (owner's decision). The warning found two different things: marks meant to
+  lie on a surface that stand off it (a cheek's grain 6 mm off its extrude, rock cracks over a metre off their
+  strata, body lines, pleats, lancets) and real thin objects that vanish (mullions, wires, cresting, rails). Its
+  advice is now split, in both forms of the warning, `fix` (`mark`, `object`), `diagnose` and the craft and review
+  references: a mark is moved onto its surface, or the surface to it where the line is the truer drawing; an
+  object gets a solid (a tube, a lathe, a box) at its real size. The clear-of-surface form also names the nearest
+  surface and how far off it the part stands (`measured.nearest_surface`, `nearest_m`), a measure with no threshold
+  of its own.
 
 **Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
 workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)

@@ -253,7 +253,8 @@ in Blender, FreeCAD or a script to check it again. In Hermes Desktop a glTF open
   `open` animation, periodic motion as `idle`. A game prop: `merge` + `wire: "seams"`; physics: `pieces: "glued"`
   (each door or lid its own body on its hinge) or `"loose"`, `colliders`; `pose: "open"`. The construct's own finish map
   (`scene.materials.json`, step 7) is used by default; `materials` replaces it when the user wants another finish. A `no-surface` audit warning names a part drawn only
-  as lines that would be missing: give it a solid shape. Say what it is: correctly sized named parts with working
+  as lines that would be missing: an object gets a solid shape, a mark (a seam, a crease) is moved onto its
+  surface. Say what it is: correctly sized named parts with working
   joints, without textures; a blockout or prop, not a hero asset.
 - **stl / 3mf**: one watertight solid, Z up, 100 mm on its longest side (`size_mm`, `scale: 43` for 1:43,
   `printer` + `fit`, `exact`). First `construct_check` with `fit=true` and fix what pokes through or hides (each

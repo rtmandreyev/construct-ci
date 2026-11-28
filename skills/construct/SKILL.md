@@ -236,7 +236,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    `--wire tubes` keeps all the line art as geometry, `--pose open` rests it open, and
    `--materials map.json` colours and finishes parts by id (paint, brushed, chrome, wood, rubber,
    plastic, glass, light) when the user wants a finished model; keep it beside the scene, never in
-   it. A `no-surface` audit warning names a part that would be missing: give it a solid shape. Say
+   it. A `no-surface` audit warning names a part that would be missing: an object gets a solid shape, a mark (a seam, a crease) is moved onto its surface. Say
    what it is: correctly sized named parts with working joints, without textures; a blockout or
    prop, not a hero asset. **A 3D print** (only when asked): `scripts/cli.py print scene.json --out
    model.3mf` (or `.stl`) writes one watertight solid on the bed, 100 mm long (`--size`, or `--scale

@@ -641,6 +641,19 @@ class Audit(unittest.TestCase):
                   audit.audit(sc, scene.compile_scene(sc))["warnings"]) if code == "no-surface"}
         self.assertEqual(warned, {"lamp-post", "overhead-wire"})
 
+    def test_no_surface_says_mark_or_object(self):
+        # owner, 27 Nov: the advice is split; a mark is moved onto its surface, an object gets a solid
+        sc = studio.starter("architecture")
+        sc["parts"].append({"id": "seam", "label": "seam", "role": "detail", "certainty": "inferred", "stage": 1,
+                            "shape": {"type": "curve", "points": [[-5, 3, 10.6], [5, 3, 10.6]]}})   # 0.6 m off the wall
+        w = next(w for w in audit.audit(sc, scene.compile_scene(sc))["warnings"]
+                 if (w["code"], w["part"]) == ("no-surface", "seam"))
+        self.assertIn("move it onto that surface", w["message"])
+        self.assertIn("give it a solid shape", w["message"])
+        self.assertEqual(set(w["fix"]), {"mark", "object"})
+        self.assertAlmostEqual(w["measured"]["nearest_m"], 0.6, delta=0.01)
+        self.assertIn("nearest surface", w["message"])
+
 
 class Hosts(unittest.TestCase):
     def test_cli(self):

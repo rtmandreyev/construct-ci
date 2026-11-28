@@ -130,10 +130,12 @@ AUDIT_HINTS = {
                     "if you can see images). A joint that only poses a part (an elbow) needs none: ignore this.",
     "glass-name": "Rename the part with glass, glazing or window in its id (\"hood-door-glass\"), and every reference "
                   "to it (basis, motions, articulations, identity, stages).",
-    "no-surface": "Give it a solid shape: a tube for a mast, a wire, a rod or a rail; a lathe for a post, a bollard or a "
-                  "column; a box or a loft for a bar, a board, a bench or a panel. A line meant only as a drawn line "
-                  "(a seam, a course, trim) belongs on the surface it marks: lay it within the contact gap of that "
-                  "surface; a main or structural part needs a solid shape wherever it stands.",
+    "no-surface": "First say what it is. A mark that belongs on a surface (a seam, a crease, grain, a course, a body "
+                  "line, a belt): move it onto that surface, within the contact gap (the warning names the nearest "
+                  "surface and how far off it stands), or move the surface to it where the line is the truer drawing; "
+                  "a mark is a detail or identity part, not a main or structural one. An object (a mast, a wire, a rod, "
+                  "a rail, a post, a bollard, a bench, a bar): give it a solid shape at its real size, a tube, a lathe, "
+                  "a box or a loft.",
     "tube-outline": "Build the body as a loft through its sections (or filled slices with section curves) and keep "
                     "tubes for real rods, pipes and frames.",
     "data-lock": "Restore the data parts, facts and sources from `construct netlogo`; change only a data part's "

@@ -167,9 +167,13 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
   never glass by name; a finish-map rule naming a part wins over its name.
 - **What stands in the air is a solid.** Masts, wires, lamp posts, bollards, benches, gate bars and posts drawn
   as lines (`paths`, a `curve`) vanish from the solid view, exports and prints, whatever their role: make them a
-  tube, a lathe or a box (`no-surface` names each one clear of every surface, and holds a quality stop and a
-  world's placement like every solid-view warning). Lines lying on a surface (seams, rustication, trim, glazing
-  bars, cobble courses) stay lines.
+  tube, a lathe or a box at their real size (`no-surface` names each one clear of every surface, and holds a
+  quality stop and a world's placement like every solid-view warning). Lines lying on a surface (seams,
+  rustication, trim, glazing bars, cobble courses) stay lines.
+- **A mark lies on what it marks.** A seam, a crease, wood grain, an arris or a body line set off its surface is
+  flagged by the same warning: it is not an object, so do not give it a solid. Move it onto the surface (the
+  warning names the nearest surface and how far off it stands), or move the surface to it where the line is the
+  truer drawing (a cheek's real edge).
 - **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
   <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
   override, in their words: never use it on your own.

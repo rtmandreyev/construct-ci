@@ -293,8 +293,10 @@ def audit(scene, geometry, base=None, verify_traces=False):
         if p["role"] in ("mass", "structure") and p["id"] in scene_parts and \
                 not scene_mod._local_mesh(scene_parts[p["id"]]["shape"], 0).tris:
             add(warnings, "no-surface", p["id"],
-                "is a %s with no surface (shape %s): it will be missing from a 3D export. Use a tube, a box or "
-                "another solid shape." % (p["role"], p["shape"]),
+                "is a %s with no surface (shape %s): it will be missing from the solid view and a 3D export. If it "
+                "is an object, give it a solid shape: a tube, a lathe or a box. If it is a mark drawn on a surface "
+                "(a belt, a seam, a course) rather than the part that carries the load, give it a mark's role "
+                "(detail or identity) and lay it on the surface it marks." % (p["role"], p["shape"]),
                 measured={"role": p["role"], "shape": p["shape"]}, fix=NO_SURFACE_FIX)
 
     kept = {}
@@ -570,19 +572,28 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=Non
             if qid != pid and len(pr) == 3 and _tri_dist2(sp, *pr) <= gap2:
                 return True
         return any(_tri_dist2(sp, *pr) <= gap2 for pr in big)
+    surfaced = {qid for qid, (_, prims) in geo.items() if any(len(pr) == 3 for pr in prims)}
+    boxes = {}   # each surface's box, worked out when a part is first found clear
     for pid, (samples, prims) in geo.items():
         p = parts[pid]
         if not samples or p["role"] in ("mass", "structure") or any(len(pr) == 3 for pr in prims):
             continue   # a surface of its own; a load-bearing part drawn in lines is warned wherever it stands
         clear = next((sp for sp in samples if not on_surface(sp, pid)), None)
         if clear is not None:
+            # the nearest surface, for a mark that belongs on one: how far it stands off it (a measure, no threshold)
+            near_id, near_d = _nearest_surface(clear, geo, surfaced, boxes)
+            where = (", the nearest surface %r %.3g m away" % (near_id, near_d)) if near_id is not None else ""
+            measured = {"shape": p["shape"]["type"], "clear_at": [round(c, 3) for c in clear], "gap_m": round(gap, 4)}
+            if near_id is not None:
+                measured.update(nearest_surface=near_id, nearest_m=round(near_d, 4))
             add(warnings, "no-surface", pid,
                 "is drawn only as lines (shape %s) and stands clear of every surface (at %s m, further than %.3g m "
-                "from any): the solid view, exports and prints draw surfaces, so it vanishes from them. Give it a "
-                "solid shape: a tube for a mast, a wire or a rail, a lathe for a post or a column, a box for a bar, "
-                "a board or a bench." % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap),
-                measured={"shape": p["shape"]["type"], "clear_at": [round(c, 3) for c in clear], "gap_m": round(gap, 4)},
-                fix=NO_SURFACE_FIX)
+                "from any%s): the solid view, exports and prints draw surfaces, so it vanishes from them. If it is a "
+                "mark that belongs on a surface (a seam, a crease, grain, a course, a body line), move it onto that "
+                "surface, or the surface to it where the line is the truer drawing. If it is an object (a mast, a "
+                "wire, a rail, a post, a bench), give it a solid shape: a tube, a lathe or a box."
+                % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap, where),
+                measured=measured, fix=NO_SURFACE_FIX)
 
     connected = {pid for pid in geo if touches(pid)}
     # touching is mutual: a part another part touches is connected too
@@ -922,9 +933,10 @@ NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evide
 SOLID_VIEW_CODES = ("see-through-by-name", "curve-bulge", "open-roof", "source-skin", "repeat-anchor",
                     "off-centre-opening", "lopsided-gable", "no-surface")
 # no-surface (a part drawn only as lines the solid view, exports and prints leave out): the change that answers it
-NO_SURFACE_FIX = {"shape": "a solid shape: a tube for a mast, a wire or a rail; a lathe for a post or a column; a box "
-                           "for a bar, a board or a bench", "or": "lay a drawn line (a seam, a course, trim) on the "
-                           "surface it marks"}
+NO_SURFACE_FIX = {"mark": "a line that belongs on a surface (a seam, a crease, grain, a course, a body line): move it "
+                          "onto that surface, or the surface to it where the line is the truer drawing",
+                  "object": "a thing of its own (a mast, a wire, a rail, a post, a bench): a solid shape, a tube, a "
+                            "lathe or a box"}
 OPEN_ROOF_AREA = 5.0        # m2 of a pitched sheet's underside seen sideways from the open air: an open gable
 BULGE_RADII = 3.0           # a smoothed tube this many radii off its own points has swept a corner into an arc
 BULGE_SPAN = 0.15           # and this share of the span it bows across (an arc through its points stays within 0.1)
@@ -1495,6 +1507,28 @@ def _nearest(pid, geo, among=None, most=400):
             for sp in pts:
                 for pr in prims:
                     best_d = min(best_d, _seg_dist2(sp, *pr) if len(pr) == 2 else _tri_dist2(sp, *pr))
+    return best, math.sqrt(best_d)
+
+
+def _nearest_surface(point, geo, among, boxes):
+    """The surface part nearest a point and its distance to that part's faces: parts asked nearest box first, and
+    none whose box is further than the best found so far. `boxes` caches each part's box between calls."""
+    order = []
+    for qid in among:
+        if qid not in boxes:
+            vs = [v for pr in geo[qid][1] if len(pr) == 3 for v in pr]
+            boxes[qid] = ([min(v[k] for v in vs) for k in range(3)], [max(v[k] for v in vs) for k in range(3)])
+        lo, hi = boxes[qid]
+        order.append((sum(max(0.0, lo[k] - point[k], point[k] - hi[k]) ** 2 for k in range(3)), qid))
+    best, best_d = None, math.inf
+    for gap2, qid in sorted(order):
+        if gap2 >= best_d:
+            break
+        for pr in geo[qid][1]:
+            if len(pr) == 3:
+                d = _tri_dist2(point, *pr)
+                if d < best_d:
+                    best, best_d = qid, d
     return best, math.sqrt(best_d)
 
 

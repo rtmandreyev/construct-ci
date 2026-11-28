@@ -290,8 +290,9 @@ OBJ of the construct. Author and review the construct first, as above; then:
   apart and settle; `--colliders`, a collision box per part.
 - A `no-surface` audit warning names a part drawn only as lines that would be missing from the model and the
   solid view: a main or structural one anywhere, any other (a mast, a wire, a lamp post, a bench) where it stands
-  clear of every surface. Give it a solid shape (a tube, a lathe, a box); lines lying on a surface (seams, courses,
-  trim) stay lines.
+  clear of every surface. An object gets a solid shape (a tube, a lathe, a box) at its real size; a mark that
+  belongs on a surface (a seam, a crease, a body line) is moved onto it (the warning names the nearest surface and
+  how far off it stands); lines lying on a surface (seams, courses, trim) stay lines.
 - Say what the model is: correctly sized named parts with working joints, built from simple
   shapes, without textures; good for blockouts, props and previews, not a finished hero asset.
   Details: `docs/EXPORT.md` in the Construct repository.
