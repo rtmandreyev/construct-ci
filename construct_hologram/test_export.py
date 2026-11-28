@@ -640,6 +640,15 @@ class Audit(unittest.TestCase):
         warned = {pid for code, pid in ((w["code"], w["part"]) for w in
                   audit.audit(sc, scene.compile_scene(sc))["warnings"]) if code == "no-surface"}
         self.assertEqual(warned, {"lamp-post", "overhead-wire"})
+        # the data_line mark is the bridge's, for lines drawn from a recording under its lock: on a hand-built
+        # scene's lamp post it excuses nothing, and the warning says so
+        for p in sc["parts"]:
+            if p["id"] == "lamp-post":
+                p["data_line"] = True
+        self.assertEqual(scene.validate(sc), [])
+        rows = [w for w in audit.audit(sc, scene.compile_scene(sc))["warnings"] if w["code"] == "no-surface"]
+        self.assertEqual({w["part"] for w in rows}, {"lamp-post", "overhead-wire"})
+        self.assertIn("data_line mark does not excuse it", next(w for w in rows if w["part"] == "lamp-post")["message"])
 
     def test_no_surface_says_mark_or_object(self):
         # owner, 27 Nov: the advice is split; a mark is moved onto its surface, an object gets a solid

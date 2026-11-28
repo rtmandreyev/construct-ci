@@ -748,7 +748,7 @@ _SHAPE_KEYS = {
 }
 PART_KEYS = {"id", "label", "role", "shape", "at", "rotate", "scale", "certainty", "basis", "source",
              "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy", "context",
-             "reference"}
+             "reference", "data_line"}
 PART_REQUIRED = {"id", "role", "shape", "certainty", "stage"}
 
 
@@ -1071,6 +1071,8 @@ def _validate_into(c, scene):
             c.err(w + ".floating", "expected true or false")
         if "context" in p and not isinstance(p["context"], bool):
             c.err(w + ".context", "expected true or false (surroundings, not part of the subject)")
+        if "data_line" in p and not isinstance(p["data_line"], bool):
+            c.err(w + ".data_line", "expected true or false (a line a generator drew from recorded data)")
         if "reference" in p and not isinstance(p["reference"], bool):
             c.err(w + ".reference", "expected true or false (survey or GIS geometry kept as evidence: drawn faint)")
         if "artwork" in p:

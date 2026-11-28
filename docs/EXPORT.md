@@ -165,7 +165,8 @@ and need no texture coordinates. A map is kept beside the scene, never in it, so
   1% of the construct's size), so an author can give an object a solid shape (a tube, a lathe, a box) and move a
   mark that belongs on a surface (a seam, a crease, a body line) onto it; the warning names the nearest surface and
   how far off it stands. Lines lying on a surface (seams, courses, trim, glazing bars over their glass) are drawn
-  over it and stay lines.
+  over it and stay lines. A NetLogo run's tracks and fronts (`data_line`, under the run's data lock) are the
+  recording's drawing and owe none: a 3D model of a run draws them as tubes when asked (`--glb`).
 - A solid compile may hold up to 267,000 triangles (the hologram's budget is 64,000).
 
 ## How it is checked

@@ -496,6 +496,12 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   object gets a solid (a tube, a lathe, a box) at its real size. The clear-of-surface form also names the nearest
   surface and how far off it the part stands (`measured.nearest_surface`, `nearest_m`), a measure with no threshold
   of its own.
+- **Lines drawn from recorded data are marked so** (owner's decision). `construct netlogo` marks each line part it
+  draws from a recording (tracks, links, fronts, walls, landmark frames, the time axis) `"data_line": true`, under
+  the data lock, and `no-surface` does not ask them for a solid: they are the data's drawing, not objects. The mark
+  holds only on a part from the recording's own `dataset` source with the lock intact; on an art layer's part, a
+  hand-built lamp post or after the lock breaks it excuses nothing, and the warning says so. Backward compatible:
+  a scene without the key is read as before (`docs/NETLOGO.md`, vocabulary).
 
 **Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
 workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)

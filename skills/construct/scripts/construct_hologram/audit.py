@@ -267,6 +267,7 @@ def audit(scene, geometry, base=None, verify_traces=False):
             "%d duplicate segments (%.1f%%): repeats or mirrors overlap themselves." % (dup, 100.0 * dup / n))
     carriers = {x["part"] for x in geometry.get("labels", []) + geometry.get("artwork", [])}
     carriers |= {a["part"] for a in geometry.get("anchors", {}).values() if isinstance(a, dict) and a.get("part")}
+    data_lines = drawn_data(scene)   # lines a generator drew from recorded data: not objects, no surface owed
     drawn = {int(s[6]) for s in styles}   # the parts (by index) that some style draws
     for n_p, p in enumerate(parts):
         b = p["instances"][0]
@@ -290,13 +291,14 @@ def audit(scene, geometry, base=None, verify_traces=False):
             add(warnings, "invisible", p["id"], "produces nothing to draw (line \"none\" and no fill).")
         # the 3D export keeps every surface: a load-bearing part drawn only as lines has none (any other part drawn
         # only as lines is asked about where it stands, in _contact_and_thickness: on a surface, or clear of every one)
-        if p["role"] in ("mass", "structure") and p["id"] in scene_parts and \
+        if p["role"] in ("mass", "structure") and p["id"] in scene_parts and p["id"] not in data_lines and \
                 not scene_mod._local_mesh(scene_parts[p["id"]]["shape"], 0).tris:
             add(warnings, "no-surface", p["id"],
                 "is a %s with no surface (shape %s): it will be missing from the solid view and a 3D export. If it "
                 "is an object, give it a solid shape: a tube, a lathe or a box. If it is a mark drawn on a surface "
                 "(a belt, a seam, a course) rather than the part that carries the load, give it a mark's role "
-                "(detail or identity) and lay it on the surface it marks." % (p["role"], p["shape"]),
+                "(detail or identity) and lay it on the surface it marks.%s"
+                % (p["role"], p["shape"], DATA_LINE_UNHELD if scene_parts[p["id"]].get("data_line") else ""),
                 measured={"role": p["role"], "shape": p["shape"]}, fix=NO_SURFACE_FIX)
 
     kept = {}
@@ -574,9 +576,10 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=Non
         return any(_tri_dist2(sp, *pr) <= gap2 for pr in big)
     surfaced = {qid for qid, (_, prims) in geo.items() if any(len(pr) == 3 for pr in prims)}
     boxes = {}   # each surface's box, worked out when a part is first found clear
+    data_lines = drawn_data(scene)
     for pid, (samples, prims) in geo.items():
         p = parts[pid]
-        if not samples or p["role"] in ("mass", "structure") or any(len(pr) == 3 for pr in prims):
+        if not samples or p["role"] in ("mass", "structure") or pid in data_lines or any(len(pr) == 3 for pr in prims):
             continue   # a surface of its own; a load-bearing part drawn in lines is warned wherever it stands
         clear = next((sp for sp in samples if not on_surface(sp, pid)), None)
         if clear is not None:
@@ -591,8 +594,9 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=Non
                 "from any%s): the solid view, exports and prints draw surfaces, so it vanishes from them. If it is a "
                 "mark that belongs on a surface (a seam, a crease, grain, a course, a body line), move it onto that "
                 "surface, or the surface to it where the line is the truer drawing. If it is an object (a mast, a "
-                "wire, a rail, a post, a bench), give it a solid shape: a tube, a lathe or a box."
-                % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap, where),
+                "wire, a rail, a post, a bench), give it a solid shape: a tube, a lathe or a box.%s"
+                % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap, where,
+                   DATA_LINE_UNHELD if p.get("data_line") else ""),
                 measured=measured, fix=NO_SURFACE_FIX)
 
     connected = {pid for pid in geo if touches(pid)}
@@ -1508,6 +1512,20 @@ def _nearest(pid, geo, among=None, most=400):
                 for pr in prims:
                     best_d = min(best_d, _seg_dist2(sp, *pr) if len(pr) == 2 else _tri_dist2(sp, *pr))
     return best, math.sqrt(best_d)
+
+
+DATA_LINE_UNHELD = (" Its data_line mark does not excuse it: the mark holds only on a line a generator drew from a "
+                    "recording (construct netlogo), under an intact data lock.")
+
+
+def drawn_data(scene):
+    """The parts a generator drew from recorded data and marked so (`data_line`, under an intact data lock): they are
+    the data's drawing, not objects, and `no-surface` does not ask them for a surface. A mark anywhere else holds
+    nothing."""
+    if not any(p.get("data_line") for p in scene.get("parts", [])):
+        return set()
+    from . import netlogo
+    return netlogo.drawn_data(scene)
 
 
 def _nearest_surface(point, geo, among, boxes):
