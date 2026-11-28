@@ -431,10 +431,7 @@
  "examples/worlds/stortorget/constructs/schantzska-huset-no-20/scene.json": [],
  "examples/worlds/stortorget/constructs/seyfridtzska-huset-no-18/scene.json": [],
  "examples/worlds/stortorget/constructs/square/scene.json": [],
- "examples/worlds/stortorget/constructs/yellow-mansard-house/scene.json": [
-  "warning no-surface fine-folded-roof-seams",
-  "warning no-surface metal-standing-seams"
- ],
+ "examples/worlds/stortorget/constructs/yellow-mansard-house/scene.json": [],
  "examples/worlds/villa-savoye-lived-in/constructs/tube-table/scene.json": [],
  "examples/yamaha-cfx/scene.json": [
   "warning no-surface plate",
