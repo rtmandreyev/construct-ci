@@ -55,15 +55,7 @@
  "examples/eames-lounge-chair-chatgpt/scene.json": [],
  "examples/eames-lounge-chair/scene.json": [],
  "examples/ferrari-f40/scene.json": [
-  "warning no-surface belt-line",
-  "warning no-surface body-lower",
   "warning no-surface body-shoulder",
-  "warning no-surface door-outline",
-  "warning no-surface engine-cover",
-  "warning no-surface nose-wrap",
-  "warning no-surface popup-lid",
-  "warning no-surface rear-deck-naca",
-  "warning no-surface sill-line",
   "warning no-surface windshield-wiper",
   "warning no-surface wiper-arm"
  ],
