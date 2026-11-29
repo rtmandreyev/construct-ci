@@ -225,14 +225,8 @@
   "warning no-surface roof-course-contours"
  ],
  "examples/the-last-light/scene.json": [
-  "warning no-surface breaker-outer-lip",
   "warning no-surface dusk-horizon-east",
   "warning no-surface dusk-horizon-west",
-  "warning no-surface foam-backwash",
-  "warning no-surface foam-east",
-  "warning no-surface foam-foot",
-  "warning no-surface foam-west",
-  "warning no-surface summit-track",
   "warning no-surface twilight-cloud-east",
   "warning no-surface twilight-cloud-west"
  ],
