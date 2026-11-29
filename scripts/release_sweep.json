@@ -87,23 +87,13 @@
  "examples/leica-m3/scene.json": [],
  "examples/netlogo-fire/scene.json": [
   "warning no-surface far-edge",
-  "warning no-surface fronts",
-  "warning no-surface half-burned",
-  "warning no-surface time-axis"
+  "warning no-surface half-burned"
  ],
- "examples/netlogo-fireflies/scene.json": [
-  "warning no-surface landmark-1",
-  "warning no-surface landmark-2",
-  "warning no-surface pulse-0",
-  "warning no-surface pulse-all",
-  "warning no-surface time-axis"
- ],
+ "examples/netlogo-fireflies/scene.json": [],
  "examples/netlogo-flocking/scene.json": [
   "warning no-surface aligned-end",
   "warning no-surface aligned-half",
-  "warning no-surface aligned-most",
-  "warning no-surface time-axis",
-  "warning no-surface tracks-turtles"
+  "warning no-surface aligned-most"
  ],
  "examples/netlogo-viral-marketing/scene.json": [
   "warning no-surface advert-00",
@@ -175,28 +165,9 @@
   "warning no-surface ring-02",
   "warning no-surface ring-03"
  ],
- "examples/netlogo-virus-compare/scene.json": [
-  "warning no-surface a-climb",
-  "warning no-surface a-risen",
-  "warning no-surface a-time-axis",
-  "warning no-surface b-climb",
-  "warning no-surface b-risen-345da9",
-  "warning no-surface b-risen-8d8d8d",
-  "warning no-surface b-time-axis"
- ],
- "examples/netlogo-virus-on-a-network/scene.json": [
-  "warning no-surface climb",
-  "warning no-surface landmark-1",
-  "warning no-surface risen-345da9",
-  "warning no-surface risen-8d8d8d",
-  "warning no-surface time-axis"
- ],
- "examples/netlogo-wolf-sheep/scene.json": [
-  "warning no-surface phase",
-  "warning no-surface time-axis",
-  "warning no-surface wall-x",
-  "warning no-surface wall-z"
- ],
+ "examples/netlogo-virus-compare/scene.json": [],
+ "examples/netlogo-virus-on-a-network/scene.json": [],
+ "examples/netlogo-wolf-sheep/scene.json": [],
  "examples/neuschwanstein/scene.json": [
   "warning no-surface rock-crack-2-0",
   "warning no-surface rock-crack-7-0"
