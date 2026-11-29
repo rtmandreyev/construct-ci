@@ -16,6 +16,20 @@
 (function () {
   "use strict";
 
+  // a world page carries its lines, fills and points packed (render.packed_page: little-endian Float32 in base64,
+  // one chunk per placement run, in page order): turned back into the arrays before anything reads the geometry
+  (function unpack(g) {
+    if (!g || !g.packed) return;
+    for (const k of ["lines", "fills", "points"]) {
+      const text = (g.packed[k] || []).map((c) => atob(c[1]));
+      const out = new Float32Array(text.reduce((n, t) => n + (t.length >> 2), 0)), u8 = new Uint8Array(out.buffer);
+      let o = 0;
+      for (const t of text) { for (let i = 0; i < t.length; i++) u8[o + i] = t.charCodeAt(i); o += t.length; }
+      g[k] = out;
+    }
+    delete g.packed;
+  })(window.HOLOGRAM_GEOMETRY);
+
   // ------------------------------------------------------------------------- palettes
   const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
   // tones: accent, bright, hairline, structure, dust, identity(base), data, faint; then base and haze tints
@@ -741,7 +755,7 @@ void main() {
     const g = this.geo, at = g.presentation.atmosphere, styles = g.styles.map((s) => s.slice());
     const parts = g.parts;
     const extra = [], extraPts = [];
-    const lines = g.lines.slice(), points = g.points.slice();
+    const lines = [], points = [];   // the environment's own; the object's come first (a world's may be a Float32Array)
     const add = (style) => { styles.push(style); return styles.length - 1; };
     // a hovering subject keeps its survey ground below it (presentation.float)
     const R = this.R, cx = this.C[0], cz = this.C[2], y = this.ground - (g.presentation.float || 0) - 0.0005;
@@ -778,8 +792,9 @@ void main() {
       }
       this.moteStyle = mote;
     }
-    this.styles = styles; this.allLines = new Float32Array(lines); this.allPoints = new Float32Array(points);
-    this.objectLines = g.lines.length / 9; this.envLines = lines.length / 9 - this.objectLines;
+    const joined = (a, b) => { const out = new Float32Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; };
+    this.styles = styles; this.allLines = joined(g.lines, lines); this.allPoints = joined(g.points, points);
+    this.objectLines = g.lines.length / 9; this.envLines = lines.length / 9;
   };
 
   Hologram.prototype.upload = function () {

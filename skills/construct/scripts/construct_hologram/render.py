@@ -10,6 +10,7 @@ Nothing here fetches from the network. The browser is launched with a throwaway 
 loads a local file and is closed afterwards.
 """
 
+import array
 import atexit
 import base64
 import json
@@ -41,6 +42,39 @@ class CaptureError(Exception):
 def _script_json(obj):
     # no "<" at all inside an inline script: scene text can never open or close an element
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c")
+
+
+PACKED = (("lines", 9), ("fills", 5), ("points", 7))
+
+
+def packed_page(page):
+    """A world page's lines, fills and points as little-endian Float32 in base64, one chunk per run of records
+    that belong to one placement (`packed`: {kind: [[placement index or -1, base64], ...]}, in page order), in
+    place of the JSON numbers, which the browser was slowest to read. The viewer turns them back into the same
+    arrays before it reads the geometry; the GPU always received Float32, so what is drawn does not change. The
+    page's other keys are kept as they are."""
+    styles, parts = page["styles"], page["parts"]
+    place = {}
+    for i, p in enumerate(page.get("world", {}).get("placements", [])):
+        place[p.get("id")] = i
+    owner = [place.get(parts[int(s[6])].get("placement"), -1) if int(s[6]) >= 0 else -1 for s in styles]
+    out = dict(page)
+    out["packed"] = {}
+    for k, n in PACKED:
+        a = page[k]
+        chunks, start = [], 0
+        for i in range(0, len(a) + n, n):
+            here = owner[int(a[i + (6 if k == "lines" else 3 if k == "fills" else 4)])] if i < len(a) else None
+            if i and (i >= len(a) or here != prev):
+                f32 = array.array("f", a[start:i])
+                if sys.byteorder == "big":
+                    f32.byteswap()
+                chunks.append([prev, base64.b64encode(f32.tobytes()).decode("ascii")])
+                start = i
+            prev = here
+        out["packed"][k] = chunks
+        out[k] = []
+    return out
 
 
 def data_uris(images):

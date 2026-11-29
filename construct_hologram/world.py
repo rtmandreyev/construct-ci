@@ -1478,7 +1478,8 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=No
         page = instanced(page, inst)
     else:
         solid = render.solid_payload(None, page, solid=solid_g, glass=glass, mapped=mapped)
-    html, _ = render.build_html(page, None, solid=solid, assets=render.data_uris(images))
+    # the page carries its lines, fills and points packed (render.packed_page), not as JSON numbers
+    html, _ = render.build_html(render.packed_page(page), None, solid=solid, assets=render.data_uris(images))
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for name, text in (("geometry.json", json.dumps(g, separators=(",", ":")) + "\n"), ("construct.html", html),

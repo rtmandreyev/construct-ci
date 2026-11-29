@@ -266,6 +266,11 @@ back with the same page under the old viewer (headless Chrome on a shared Retina
 alternating runs each): first picture 3.6 s (3.9), JS heap 176.5 MB either way, a frame over the world's 38 views
 21.3 ms in light and 11.2 ms solid (26.2 and 9.8), the runs' spread wider than the difference; with the sub-pixel
 skip on, 22.1 and 9.7 ms, so it buys no frame time there.
+The page carries those lines, fills and points packed: little-endian Float32 in base64, one chunk per run of a
+placement's records (`packed` in the page's geometry), which the viewer turns back into the same arrays before it
+draws. Nothing drawn changes (Rain Harbour and Stortorget, 48 views each, light and solid: no pixel differs); the
+page is 12 to 14% smaller and its JS heap a third to a half of what it was (35.3 to 10.9 MB, 41.7 to 21.9 MB),
+first picture 0.52 to 0.49 s and 0.47 to 0.43 s (five alternating runs each on this Mac).
 
 **An overview of full-detail constructs, when asked.** An **overview** draws each construct without its
 `detail` parts (a part drawn in the `identity` tone stays), so its masses, structure and identity features stand
@@ -301,7 +306,8 @@ Larger worlds (a city) will need what a construct page never needed:
 - drawing each repeated construct once, instanced;
 - leaving out what is off screen;
 - far placements as outlines;
-- loading in chunks.
+- loading in chunks as the camera needs them (the page already carries its numbers packed per placement, all
+  decoded before the first frame).
 
 The format already carries what these need: repeated placements of one construct, and placements that are
 themselves worlds.

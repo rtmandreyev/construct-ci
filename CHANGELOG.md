@@ -479,6 +479,14 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   Mac: first picture 3.6 s (old viewer 3.9), JS heap 176.5 MB either way (the 562 MB seen before was garbage not
   yet collected, not a leak), a frame over its 38 views 21.3 ms light and 11.2 ms solid (26.2 and 9.8), within the
   runs' spread; the sub-pixel skip 22.1 and 9.7 ms: no frame time bought, so it stays off.
+- **A world's page carries its numbers packed.** Its lines, fills and points were JSON numbers, the slowest part of the page
+  for the browser to read; now they are little-endian Float32 in base64, one chunk per run of a placement's records
+  (`packed` in the page's geometry; `render.packed_page`), and the viewer turns them back into the same arrays before
+  it reads anything. The GPU always received Float32, so no pixel changes: Rain Harbour and Stortorget, 48 views each,
+  light and solid, none differs. Measured on this Mac (headless Chrome, 1280 x 800 at 2x, five alternating runs): the
+  page 27.8 to 24.5 MB (Rain Harbour) and 30.2 to 26.0 MB (Stortorget), first picture 0.52 to 0.49 s and 0.47 to 0.43 s,
+  JS heap 35.3 to 10.9 MB and 41.7 to 21.9 MB. A single construct's page is unchanged. The chunks are decoded all
+  before the first frame; decoding the nearest first, drawing as they come, is not done.
 - **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
   stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
   in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear

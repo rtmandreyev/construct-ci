@@ -572,6 +572,56 @@ class OnScreen(unittest.TestCase):
             self.assertEqual(got[""][1], got["lod=0"][1])                      # and not a pixel differs
 
 
+class Packed(unittest.TestCase):
+    """A world's page carries its lines, fills and points as Float32 in base64, one chunk per placement run, not as
+    JSON numbers (item E); the viewer turns them back into the same arrays. A single construct's page is unchanged."""
+
+    def page(self, d, n=4):
+        w, _ = Overview().street(d, n=n)
+        studio.build(str(w), Path(d, "out"))
+        html = Path(d, "out", "construct.html").read_text(encoding="utf-8")
+        pg = json.loads(re.search(r'<script id="hologram-geometry" type="application/json">(.*?)</script>', html, re.S).group(1))
+        return pg, json.loads(Path(d, "out", "geometry.json").read_text())
+
+    def test_each_chunk_holds_one_placements_records_and_the_numbers_survive_as_float32(self):
+        with tempfile.TemporaryDirectory() as d:
+            pg, g = self.page(d)
+        place_ix = {r["id"]: i for i, r in enumerate(pg["world"]["placements"])}
+        for k, n, si in (("lines", 9, 6), ("fills", 5, 3), ("points", 7, 4)):
+            self.assertEqual(pg[k], [])
+            flat = []
+            for owner, b64 in pg["packed"][k]:
+                raw = __import__("base64").b64decode(b64)
+                vals = struct.unpack("<%df" % (len(raw) // 4), raw)
+                self.assertEqual(len(vals) % n, 0)
+                for i in range(0, len(vals), n):   # every record in the chunk belongs to the chunk's placement
+                    part = pg["parts"][int(pg["styles"][int(vals[i + si])][6])]
+                    self.assertEqual(place_ix.get(part.get("placement"), -1), owner)
+                flat.extend(vals)
+            want = g[k]   # the street is not instanced: the page holds the geometry's own records, in order
+            self.assertEqual(flat, list(struct.unpack("<%df" % len(want), struct.pack("<%df" % len(want), *want))))
+        self.assertEqual(len(pg["packed"]["lines"]), 4)   # four houses, four runs
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_viewer_unpacks_them_and_draws(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, g = self.page(d, n=2)
+            b = render.open_browser(render._url(Path(d, "out", "construct.html"), capture=1, ui=0), 320, 200, 1.0)
+            try:
+                got = b.evaluate("(() => { const g = HOLOGRAM_GEOMETRY; return [g.packed === undefined,"
+                                 " g.lines instanceof Float32Array, g.lines.length, g.fills.length, g.points.length,"
+                                 " document.body.getAttribute('data-error')]; })()")
+            finally:
+                b.close()
+        self.assertEqual(got, [True, True, len(g["lines"]), len(g["fills"]), len(g["points"]), None])
+
+    def test_a_single_constructs_page_is_not_packed(self):
+        with tempfile.TemporaryDirectory() as d:
+            studio.build(lit("cd.json"), Path(d, "out"))
+            html = Path(d, "out", "construct.html").read_text(encoding="utf-8")
+        self.assertNotIn('"packed":', html)
+
+
 class Viewer(unittest.TestCase):
     """The viewer carries any number of joints and motions (a texture, not 16 fixed slots)."""
 
