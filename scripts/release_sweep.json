@@ -92,16 +92,7 @@
  "examples/garden-shed-planned/scene.json": [],
  "examples/garden-shed/scene.json": [],
  "examples/gothic-cathedral-nave/scene.json": [
-  "warning no-surface arcade-outer-moulding",
-  "warning no-surface clerestory-crown-oculi",
-  "warning no-surface clerestory-lancet-0",
-  "warning no-surface clerestory-lancet-1",
-  "warning no-surface rose-central-roundel",
-  "warning no-surface rose-inner-ring",
-  "warning no-surface rose-petalled-tracery",
-  "warning no-surface terminal-lancet-0",
-  "warning no-surface terminal-lancet-1",
-  "warning no-surface terminal-lancet-2"
+  "warning no-surface clerestory-crown-oculi"
  ],
  "examples/jackson-juggernaut-et7/scene.json": [],
  "examples/kestrel-v2/scene.json": [],
