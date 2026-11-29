@@ -1962,102 +1962,46 @@
   },
   {
    "id": "ridge-safety-rail-brackets",
-   "label": "Ridge safety rail brackets",
+   "label": "Ridge safety rail posts",
    "role": "detail",
-   "certainty": "inferred",
+   "certainty": {
+    "size": "analogy",
+    "shape": "inferred"
+   },
    "source": "photo",
    "stage": 6,
    "shape": {
-    "type": "paths",
-    "paths": [
+    "type": "tube",
+    "path": [
      [
-      [
-       -4.6,
-       20.64,
-       -5
-      ],
-      [
-       -4.6,
-       21.35,
-       -5
-      ]
+      -3.1,
+      20.64,
+      -5
      ],
      [
-      [
-       4.6,
-       21.35,
-       -5
-      ],
-      [
-       4.6,
-       20.64,
-       -5
-      ]
-     ],
-     [
-      [
-       -3.1,
-       20.64,
-       -5
-      ],
-      [
-       -3.1,
-       21.35,
-       -5
-      ]
-     ],
-     [
-      [
-       -1.55,
-       20.64,
-       -5
-      ],
-      [
-       -1.55,
-       21.35,
-       -5
-      ]
-     ],
-     [
-      [
-       0,
-       20.64,
-       -5
-      ],
-      [
-       0,
-       21.35,
-       -5
-      ]
-     ],
-     [
-      [
-       1.55,
-       20.64,
-       -5
-      ],
-      [
-       1.55,
-       21.35,
-       -5
-      ]
-     ],
-     [
-      [
-       3.1,
-       20.64,
-       -5
-      ],
-      [
-       3.1,
-       21.35,
-       -5
-      ]
+      -3.1,
+      21.35,
+      -5
      ]
-    ]
+    ],
+    "radius": 0.0125,
+    "sides": 8,
+    "samples": 1,
+    "ring_every": 0,
+    "longitudinal": 2
+   },
+   "repeat": {
+    "count": 5,
+    "step": {
+     "at": [
+      1.55,
+      0,
+      0
+     ]
+    }
    },
    "look": {
-    "fill": "none",
+    "fill": "dark",
     "tone": "hairline",
     "weight": 0.8,
     "color": "#3c4549"
@@ -2068,9 +2012,77 @@
     0
    ],
    "basis": [
-    "photo-visible-observation"
+    "photo-visible-observation",
+    "ridge-rail-tube-diameter"
    ],
-   "note": "Photo supports visible motif only. Proportions, depths, fine profiles and repeat spacings are modeler inferences; size and shape remain inferred. No photo evidence for unseen rear continuation; no published coordinates. The brackets stay lines: no source found gives a bracket's size (the Benders bracket sheet gives weight and spacing only)."
+   "note": "Photo supports visible motif only. Proportions, depths, fine profiles and repeat spacings are modeler inferences; size and shape remain inferred. No photo evidence for unseen rear continuation; no published coordinates. By analogy: the rail they hold. No cited source gives the post size of a ridge rail whose posts stand about 1.5 m apart, so the posts and end legs are tubes 25 mm across, the size of the rail tube they carry (Benders SAFE); their spacing and height are the photo's.",
+   "analogy": {
+    "of": "benders-safe-ridge-rail",
+    "strength": "type",
+    "note": "By analogy: the rail they hold. Posts sized as the 25 mm rail tube they carry; no cited post size."
+   }
+  },
+  {
+   "id": "ridge-safety-rail-end-legs",
+   "label": "Ridge safety rail end legs",
+   "role": "detail",
+   "certainty": {
+    "size": "analogy",
+    "shape": "inferred"
+   },
+   "source": "photo",
+   "stage": 6,
+   "shape": {
+    "type": "tube",
+    "path": [
+     [
+      -4.6,
+      20.64,
+      -5
+     ],
+     [
+      -4.6,
+      21.35,
+      -5
+     ]
+    ],
+    "radius": 0.0125,
+    "sides": 8,
+    "samples": 1,
+    "ring_every": 0,
+    "longitudinal": 2
+   },
+   "repeat": {
+    "count": 2,
+    "step": {
+     "at": [
+      9.2,
+      0,
+      0
+     ]
+    }
+   },
+   "look": {
+    "fill": "dark",
+    "tone": "hairline",
+    "weight": 0.8,
+    "color": "#3c4549"
+   },
+   "at": [
+    0,
+    1.8,
+    0
+   ],
+   "basis": [
+    "photo-visible-observation",
+    "ridge-rail-tube-diameter"
+   ],
+   "note": "Photo supports visible motif only. Proportions, depths, fine profiles and repeat spacings are modeler inferences; size and shape remain inferred. No photo evidence for unseen rear continuation; no published coordinates. By analogy: the rail they hold. No cited source gives the post size of a ridge rail whose posts stand about 1.5 m apart, so the posts and end legs are tubes 25 mm across, the size of the rail tube they carry (Benders SAFE); their spacing and height are the photo's.",
+   "analogy": {
+    "of": "benders-safe-ridge-rail",
+    "strength": "type",
+    "note": "By analogy: the rail they hold. Posts sized as the 25 mm rail tube they carry; no cited post size."
+   }
   },
   {
    "id": "television-aerial",
