@@ -167,7 +167,6 @@
  ],
  "examples/omega-speedmaster-321/scene.json": [],
  "examples/parthenon-then-and-now/scene.json": [
-  "warning no-surface acropolis-bedrock-strata",
   "warning no-surface athena-framing-guide",
   "warning no-surface naos-roof-timbers-then"
  ],
