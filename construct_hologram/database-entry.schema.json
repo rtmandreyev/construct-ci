@@ -250,7 +250,7 @@
   "photos": {
    "type": "array",
    "maxItems": 40,
-   "description": "reference photographs: each file in refs/ with its licence, or a cited URL only (not republished)",
+   "description": "reference photographs and drawings: each published file in refs/ with its licence (public domain, CC0, CC BY or CC BY-SA), or a cited source with no file and why it was withheld",
    "items": {
     "type": "object",
     "required": [
@@ -289,6 +289,11 @@
      "modified": {
       "type": "string",
       "maxLength": 200
+     },
+     "withheld": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "why the file is not published (its licence does not allow redistribution, none is known, or it is too large): the row cites the source only"
      }
     }
    }

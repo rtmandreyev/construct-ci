@@ -45,8 +45,9 @@ record (`entry.json`: author, licence, the model, tier and rounds that made it, 
 period, an optional place on Earth, sources, and the licence of every reference photograph). Contributions come as
 pull requests: `python3 scripts/database.py add <project>` copies a frozen construct in and drafts its entry, and the
 pull request's check (`.github/workflows/database.yml`, `scripts/database.py check`) validates the entry against
-`construct_hologram/database-entry.schema.json`, requires a licence, a unique id, the size limits and a licence for
-each photograph, and runs `construct check` and the solid-view gate (each warning fixed or given a reason in
+`construct_hologram/database-entry.schema.json`, requires a licence, a unique id, the size limits, and applies the
+licence filter (a reference file is published only under public domain, CC0, CC BY or CC BY-SA with its attribution;
+any other stays a cited source, with why it was withheld; `scripts/database.py licences` reports both), and runs `construct check` and the solid-view gate (each warning fixed or given a reason in
 `defects.md`). Entries are under CC BY 4.0 and may be used to train models; the NetLogo-derived ones keep CC BY-NC-SA
 3.0 and are marked not for training. Every commit carries a `Signed-off-by:` line (the Developer Certificate of
 Origin). It holds finished, original constructs, each once (the check refuses the same scene twice). Worlds made as

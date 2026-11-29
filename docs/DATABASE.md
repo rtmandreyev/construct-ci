@@ -109,9 +109,12 @@ Every pull request runs [.github/workflows/database.yml](../.github/workflows/da
   - a licence: CC BY 4.0, or another with its own `LICENSE` and `training: false`;
   - only the files above, within their sizes: `scene.json` 2 MB, each still 1 MB, each photograph 2 MB, the rest
     0.5 MB each, the entry 12 MB in all, at most 40 photographs;
-  - every file in `refs/` has a row in `photos`, and a photograph included is public domain, CC0, CC BY or CC BY-SA.
-    Any other licence (NC, ND, all rights reserved) stays a cited `url` with no file: the database never republishes
-    someone else's copyright;
+  - the licence filter: every file in `refs/` has a row in `photos`, and a file is published only under a licence
+    that allows redistribution (public domain, CC0, CC BY or CC BY-SA, any version or port), with its attribution
+    carried through (a CC BY or BY-SA file names its author and its source url, unless it is the entry author's own);
+    a scene may embed only a generated picture (rights `synthetic`). Anything else (non-commercial, no-derivatives, all
+    rights reserved, Construct's own `permitted` or `reference only`, or no licence known) stays a cited row with no
+    file: its source (url and credit) and `withheld`, why. The database never republishes someone else's copyright;
   - `construct check` finds no errors, and the solid-view gate passes: every solid-view warning (see-through-by-name,
     curve-bulge, open-roof, source-skin, repeat-anchor, off-centre-opening, lopsided-gable) is fixed, or given a
     reason in the entry's `defects.md`.
@@ -146,6 +149,12 @@ credit to the entry's author. Entries that cannot be CC BY keep their own licenc
 the seven NetLogo-derived entries are under CC BY-NC-SA 3.0, as the models they come from are, and the Stortorget
 world is under CC BY-SA 4.0, as the photograph it was made to match is. Photographs keep their
 own licences. Construct's code stays Apache 2.0. (Not legal advice.)
+
+**The licence filter.** Research keeps every photograph, drawing and reference with its source, date and licence when
+known, with no filter; licences are checked when publishing, and the database is the publishing step. `add` copies a
+file only under a licence that allows redistribution and keeps every other one as a cited source, saying why
+(`withheld`); the check refuses an entry that would publish one. `python3 scripts/database.py licences` lists, per
+entry, what is published and what is withheld.
 
 ## What is in it
 

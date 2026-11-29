@@ -139,8 +139,10 @@ class Add(unittest.TestCase):
                                    "url": "https://example.org/own", "note": "from the street"})
             self.assertNotIn("file", closed)   # cited, never republished
             self.assertEqual(closed["url"], "https://example.org/closed")
+            self.assertEqual(closed["withheld"], "All rights reserved does not allow free redistribution (commercial "
+                                                 "use and changes)")
             self.assertTrue(todo[0].startswith("fill in author"))
-            self.assertTrue(any("closed.jpg" in t and "cited URL" in t for t in todo))
+            self.assertTrue(any("closed.jpg" in t and "the file not published" in t for t in todo))
             self.assertTrue(any("stray.png" in t and "not in credits.json" in t for t in todo))
             with self.assertRaises(DB.DatabaseError):   # never over an entry already there
                 DB.add(project(d, name="garden-pipe-2"), db, entry_id="garden-pipe")
@@ -259,12 +261,64 @@ class Check(unittest.TestCase):
                 DB.LIMITS.update(old)
             text = "\n".join(found)
             for words in ("notes.txt: not a file an entry holds", "refs/extra.jpg: a photograph with no row",
-                          "refs/fake.jpg: not a JPEG", "refs/fake.jpg is under 'CC BY-NC 4.0'",
-                          "a row with neither a file nor a url", "hero.jpg: 0.0 MB, over the 0.0 MB a still may be",
+                          "refs/fake.jpg: not a JPEG", "the licence filter: refs/fake.jpg would be published, but CC BY-NC 4.0 does not allow",
+                          "a row with no file names its source (url) or why it is withheld", "hero.jpg: 0.0 MB, over the 0.0 MB a still may be",
                           "carries its own LICENSE file", "is marked training: false",
                           "defects.md: names a path on a computer (/Users/someone/project"):
                 self.assertIn(words, text)
             self.assertNotIn(".DS_Store", text)
+
+    def test_the_licence_filter_publishes_only_what_may_be_redistributed(self):
+        for lic in ("Public domain", "PD", "Public Domain Mark 1.0", "CC0", "CC0 1.0 Universal", "CC BY 4.0",
+                    "CC-BY-4.0", "CC BY-SA 3.0 DE", "CC BY-SA 2.5",
+                    "Creative Commons Attribution-ShareAlike 4.0 International"):
+            self.assertEqual(DB.licence_status(lic), ("open", None), lic)
+        for lic in ("CC BY-NC-SA 3.0", "CC BY-ND 4.0", "CC BY-NC 2.0", "All rights reserved", "permitted",
+                    "Copyright 2020 A. Photographer"):
+            self.assertEqual(DB.licence_status(lic)[0], "restricted", lic)
+        for lic in ("", "unknown", "GFDL", "reference_only"):
+            self.assertEqual(DB.licence_status(lic)[0], "unknown", lic)
+        self.assertTrue(DB.needs_attribution("CC BY-SA 4.0"))
+        self.assertFalse(DB.needs_attribution("CC0"))
+
+    def test_a_withheld_source_is_cited_and_its_file_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = project(d)
+            credits = json.loads((p / "dossier/photos/credits.json").read_text())
+            credits.append({"file": "stray.png", "author": "C. Someone", "licence": ""})   # no licence, no url
+            (p / "dossier/photos/credits.json").write_text(json.dumps(credits))
+            db = Path(d, "database")
+            dest, e, _ = DB.add(p, db, author="A. Builder", model="Some Model 1", group="Buildings and places")
+            self.assertEqual([(r.get("file"), r.get("withheld")) for r in e["photos"]], [
+                ("refs/own.jpg", None),
+                (None, "All rights reserved does not allow free redistribution (commercial use and changes)"),
+                (None, "no licence recorded")])
+            self.assertEqual(sorted(x.name for x in (dest / "refs").iterdir()), ["own.jpg"])
+            self.assertEqual(self.check(db, gate=False), {})
+            # put the withheld file in after all, and lose the attribution of the one published
+            shutil.copyfile(p / "dossier/photos/closed.jpg", dest / "refs/closed.jpg")
+            e["photos"][1] = dict(e["photos"][1], file="refs/closed.jpg")
+            e["photos"][0] = dict(e["photos"][0], url=None, author="A. Photographer")
+            e["photos"][0].pop("url")
+            DB.write_entry(dest, e)
+            text = "\n".join(self.check(db, gate=False)["garden-pipe"])
+            self.assertIn("the licence filter: refs/closed.jpg would be published, but All rights reserved does not "
+                          "allow free redistribution", text)
+            self.assertIn("attribution: refs/own.jpg is under CC BY 4.0, which asks for credit: give its source url", text)
+            rep = DB.licence_report(db)["garden-pipe"]
+            self.assertEqual(rep["published"], [("refs/own.jpg", "CC BY 4.0"), ("refs/closed.jpg", "All rights reserved")])
+            self.assertEqual(len(rep["refused"]), 2)
+
+    def test_a_scene_may_embed_only_a_generated_picture(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, dest, e = entry(d)
+            s = json.loads((dest / "scene.json").read_text())
+            s["assets"] = [{"id": "photo", "path": "data:image/png;base64,AAAA", "media_type": "image/png",
+                            "rights": "permitted", "provenance": "user_photo", "sha256": "0" * 64}]
+            (dest / "scene.json").write_text(json.dumps(s))
+            found = self.check(db, gate=False)["garden-pipe"]
+            self.assertIn("the licence filter: scene.json embeds asset photo (rights permitted, user_photo): only a "
+                          "generated picture (rights synthetic) may be published inside a scene", found)
 
     def test_the_id_is_its_folder_and_unique(self):
         with tempfile.TemporaryDirectory() as d:

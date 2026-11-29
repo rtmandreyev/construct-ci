@@ -47,9 +47,19 @@ WORLD_SCHEMA = ROOT / "construct_hologram" / "database-world.schema.json"
 WORLDS = "worlds"
 MEMBERS = "members"
 LICENCE = "CC BY 4.0"
-# a photograph republished in refs/ must be free to share and reuse: public domain, CC0, CC BY or CC BY-SA. Any other
-# (NC, ND, all rights reserved) stays a cited URL in entry.json, with no file.
-OPEN_PHOTO = re.compile(r"^(public domain|pd|cc0( 1\.0)?|cc by(-sa)? ?(1\.0|2\.0|2\.5|3\.0|4\.0)?( [a-z]{2,3})?)$", re.I)
+# The licence filter. Research keeps every photograph, drawing and reference with its source, date and licence when
+# known; licences are checked when publishing, and the database is the publishing step. A file is published (copied
+# into refs/) only under a licence that allows redistribution: public domain, CC0, CC BY or CC BY-SA, any version or
+# port, with its attribution carried through. Anything else (non-commercial, no-derivatives, all rights reserved,
+# Construct's own "permitted" or "reference only", or a licence not known) stays out: its row keeps the source (url
+# and credit) and says why it was withheld, with no file.
+_VERSION = r"(?: \d(?:\.\d)?)?(?: [a-z]{2,3})?"
+OPEN_LICENCE = re.compile(r"^(?:public domain(?: mark" + _VERSION + r")?|pd|pdm" + _VERSION + r"|cc0" + _VERSION +
+                          r"|cc zero|creative commons zero|cc by(?: sa)?" + _VERSION +
+                          r"|creative commons attribution(?: share ?alike)?" + _VERSION + r")$")
+RESTRICTED = re.compile(r"\b(nc|non ?commercial|nd|no ?deriv\w*|all rights reserved|fair use|reference only|"
+                        r"reference_only|user private|user_private|permitted|permission|copyright(?:ed)?|proprietary|"
+                        r"editorial)\b")
 STILL_NAMES = ("hero.jpg", "thumb.jpg", "poster.jpg", "hero.png", "thumb.png")
 FILES = {"scene.json", "scene.materials.json", "entry.json", "defects.md", "LICENSE"}
 WORLD_FILES = {"world.json", "world.materials.json", "entry.json", "defects.md", "LICENSE"}
@@ -140,8 +150,37 @@ def slug(text):
     return s[:80].strip("-") or "construct"
 
 
+def _normal_licence(text):
+    s = (text or "").lower().replace("_", " ").replace("-", " ").replace("/", " ")
+    s = re.sub(r"[(),;:]", " ", s)
+    s = re.sub(r"\b(licen[cs]e|international|unported|generic|universal|deed|legal ?code|version|only)\b", " ", s)
+    s = re.sub(r"\bv(?=\d)", "", s)
+    s = re.sub(r"\bsharealike\b", "share alike", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s.replace("cc by share alike", "cc by sa").replace("cc by attribution", "cc by")
+
+
+def licence_status(licence):
+    """("open", None) when a licence allows redistributing the file (with attribution where it asks for it), else
+    ("restricted" or "unknown", why it is withheld)."""
+    raw = (licence or "").strip()
+    s = _normal_licence(raw)
+    if not s or s in ("unknown", "none", "n a", "na", "?"):
+        return "unknown", "no licence recorded"
+    if RESTRICTED.search(s) and not OPEN_LICENCE.match(s):
+        return "restricted", "%s does not allow free redistribution (commercial use and changes)" % raw
+    if OPEN_LICENCE.match(s):
+        return "open", None
+    return "unknown", "%s is not a licence known to allow redistribution" % raw
+
+
+def needs_attribution(licence):
+    s = _normal_licence(licence)
+    return s.startswith(("cc by", "creative commons attribution"))
+
+
 def open_photo_licence(licence):
-    return bool(OPEN_PHOTO.match((licence or "").strip()))
+    return licence_status(licence)[0] == "open"
 
 
 def _year(token, bc):
@@ -254,16 +293,21 @@ def _photos(folder, refs_dir, dest):
                              ("note", "note"), ("modified", "modified")):
             if c.get(src_key) and key not in row:
                 row[key] = str(c[src_key])[:300 if key != "url" else 1000]
-        if name and (folder / name).is_file() and open_photo_licence(row["licence"]) \
-                and (folder / name).stat().st_size <= LIMITS["ref"]:
+        status, why = licence_status(row["licence"])
+        if not row["licence"]:
+            row["licence"] = "unknown"
+        on_disk = bool(name) and (folder / name).is_file()
+        if on_disk and status == "open" and (folder / name).stat().st_size <= LIMITS["ref"]:
             (dest / REFS).mkdir(exist_ok=True)
             shutil.copyfile(folder / name, dest / REFS / name)
             row = {"file": "%s/%s" % (REFS, name), **row}
-        elif name and (folder / name).is_file() and open_photo_licence(row["licence"]):
-            notes.append("%s: over %d MB; kept as a cited URL only (resize it to include it)" % (name, LIMITS["ref"] // MB))
-        elif name and (folder / name).is_file():
-            notes.append("%s: %s does not allow republishing here; kept as a cited URL only" % (name, row["licence"] or "no licence"))
-        if "file" in row or row.get("url"):
+        elif on_disk and status == "open":
+            row["withheld"] = "over %d MB (resize it to include it)" % (LIMITS["ref"] // MB)
+            notes.append("%s: over %d MB; kept as a cited source only" % (name, LIMITS["ref"] // MB))
+        elif status != "open":
+            row["withheld"] = why[:200]
+            notes.append("%s: %s; kept as a cited source only, the file not published" % (name or row.get("url"), why))
+        if "file" in row or row.get("url") or row.get("withheld"):
             rows.append(row)
     for p in sorted(folder.iterdir()):
         if p.suffix.lower() in IMAGE_SUFFIXES and p.name not in listed:
@@ -550,11 +594,22 @@ def _files(folder, entry, own, main, skip_dirs=()):
         if r.get("file"):
             if not (folder / r["file"]).is_file():
                 p.append("photos: %s is not in the folder" % r["file"])
-            if not open_photo_licence(r.get("licence")):
-                p.append("photos: %s is under %r, which does not allow republishing it here: keep it as a url "
-                         "with no file (public domain, CC0, CC BY and CC BY-SA can be included)" % (r["file"], r.get("licence")))
-        elif not r.get("url"):
-            p.append("photos: a row with neither a file nor a url")
+            status, why = licence_status(r.get("licence"))
+            if status != "open":
+                p.append("the licence filter: %s would be published, but %s. Take the file out of refs/ and keep its "
+                         "row as a cited source (url and credit) with \"withheld\" saying why; public domain, CC0, "
+                         "CC BY and CC BY-SA can be published" % (r["file"], why))
+            elif r.get("withheld"):
+                p.append("photos: %s is published but its row says it is withheld" % r["file"])
+            elif needs_attribution(r.get("licence")):
+                author = (r.get("author") or "").strip()
+                if not author or author.lower() == "unknown":
+                    p.append("attribution: %s is under %s, which asks for credit: name its author" % (r["file"], r.get("licence")))
+                elif not r.get("url") and author != (entry.get("author") or "").strip():
+                    p.append("attribution: %s is under %s, which asks for credit: give its source url" % (
+                        r["file"], r.get("licence")))
+        elif not r.get("url") and not r.get("withheld"):
+            p.append("photos: a row with no file names its source (url) or why it is withheld")
     refs = sorted(x.relative_to(folder).as_posix() for x in (folder / REFS).glob("*")
                   if x.is_file() and x.name not in SYSTEM_FILES) if (folder / REFS).is_dir() else []
     for r in refs:
@@ -567,6 +622,19 @@ def _files(folder, entry, own, main, skip_dirs=()):
 
 LOCAL_PATH = re.compile(r"(?<![\w.:/-])(/Users/|/home/|[A-Za-z]:\\\\Users\\\\|[A-Za-z]:\\Users\\)[^\s\"'<>]+")
 TEXT_SUFFIXES = (".json", ".md", ".txt", "")
+
+
+def _embedded(scene_path):
+    """A scene that embeds an image (an asset whose path is a data: URI) publishes it: only one Construct generated
+    (rights synthetic) may be embedded. An asset named by a path is never published: its file stays out."""
+    try:
+        doc = json.loads(Path(scene_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return []
+    return ["the licence filter: scene.json embeds asset %s (rights %s, %s): only a generated picture (rights "
+            "synthetic) may be published inside a scene" % (a.get("id"), a.get("rights"), a.get("provenance"))
+            for a in doc.get("assets") or [] if isinstance(a, dict) and str(a.get("path") or "").startswith("data:")
+            and a.get("rights") != "synthetic"]
 
 
 def _local_paths(folder, skip_dirs=()):
@@ -609,6 +677,7 @@ def quick(folder, schema=None, world=None, inherited=None):
     p += fp
     if total > LIMITS["entry"]:
         p.append("the entry is %.1f MB, over the %d MB an entry may be" % (total / MB, LIMITS["entry"] // MB))
+    p += _embedded(folder / "scene.json")
     if (folder / "scene.materials.json").is_file():
         try:
             m = json.loads((folder / "scene.materials.json").read_text(encoding="utf-8"))
@@ -826,6 +895,32 @@ def duplicates(db=None):
     return out
 
 
+def licence_report(db=None):
+    """What the database publishes and what the licence filter keeps out, per entry (a world's members under it):
+    {key: {"published": [(file, licence)], "withheld": [(source, licence, why)], "refused": [problem]}}."""
+    db = Path(db or DB)
+    folders = [(f.name, f) for f in entries(db)]
+    for w in worlds(db):
+        folders.append(("%s/%s" % (WORLDS, w.name), w))
+        for m in sorted((w / MEMBERS).iterdir()) if (w / MEMBERS).is_dir() else []:
+            folders.append(("%s/%s/%s/%s" % (WORLDS, w.name, MEMBERS, m.name), m))
+    out = {}
+    for key, f in folders:
+        e, _ = _read_entry(f)
+        if not isinstance(e, dict):
+            continue
+        rows = [r for r in e.get("photos") or [] if isinstance(r, dict)]
+        rep_ = {"published": [(r["file"], r.get("licence")) for r in rows if r.get("file")],
+                "withheld": [(r.get("url") or "(no url)", r.get("licence"), r.get("withheld") or licence_status(
+                    r.get("licence"))[1] or "cited only") for r in rows if not r.get("file")],
+                "refused": [x for x in _files(f, e, FILES | WORLD_FILES, "scene.json",
+                                              skip_dirs=(MEMBERS,))[0] if "licence filter" in x or "attribution" in x]
+                + _embedded(f / "scene.json")}
+        if any(rep_.values()):
+            out[key] = rep_
+    return out
+
+
 # --- signoff ------------------------------------------------------------------------------------------------------------
 
 SIGNED = re.compile(r"^Signed-off-by:\s*(.+?)\s*<([^<>@\s]+@[^<>\s]+)>\s*$", re.M)
@@ -887,6 +982,10 @@ def main(argv=None):
     c.add_argument("--json", action="store_true", help="print the problems as JSON")
     s = sub.add_parser("signoff", help="every commit since REF carries a Signed-off-by line (the DCO)", allow_abbrev=False)
     s.add_argument("base", help="the git ref the branch starts from, e.g. origin/main")
+    lr = sub.add_parser("licences", help="what the database publishes and what the licence filter keeps out",
+                        allow_abbrev=False)
+    lr.add_argument("--db", default=str(DB))
+    lr.add_argument("--json", action="store_true")
     w = sub.add_parser("site", help="a browsable copy of the database: every entry with its still and its page built",
                        allow_abbrev=False)
     w.add_argument("--out", required=True, help="the folder to write (it is not part of the repository)")
@@ -894,6 +993,26 @@ def main(argv=None):
     w.add_argument("--no-pages", action="store_true", help="the index and stills only, no built pages (fast)")
     w.add_argument("--jobs", type=int, default=4, help="pages built at once (default 4)")
     args = ap.parse_args(argv)
+
+    if args.command == "licences":
+        rep_ = licence_report(args.db)
+        if args.json:
+            sys.stdout.write(json.dumps(rep_, indent=1, ensure_ascii=False) + "\n")
+        else:
+            for key, r in rep_.items():
+                sys.stdout.write("%s: %d published, %d withheld%s\n" % (key, len(r["published"]), len(r["withheld"]),
+                                 ", %d REFUSED" % len(r["refused"]) if r["refused"] else ""))
+                for f, lic in r["published"]:
+                    sys.stdout.write("  published  %s (%s)\n" % (f, lic))
+                for src, lic, why in r["withheld"]:
+                    sys.stdout.write("  withheld   %s (%s): %s\n" % (src, lic, why))
+                for x in r["refused"]:
+                    sys.stdout.write("  REFUSED    %s\n" % x)
+            pub = sum(len(r["published"]) for r in rep_.values())
+            wh = sum(len(r["withheld"]) for r in rep_.values())
+            ref = sum(len(r["refused"]) for r in rep_.values())
+            sys.stdout.write("\n%d files published, %d sources withheld, %d refused, in %d entries\n" % (pub, wh, ref, len(rep_)))
+        return 1 if any(r["refused"] for r in rep_.values()) else 0
 
     if args.command == "site":
         sys.path.insert(0, str(Path(__file__).resolve().parent))

@@ -87,8 +87,8 @@ python3 scripts/database.py check your-project
   want used that way.
 - **Reference photographs** are welcome, only with their licence recorded in the entry's `photos`: your own photograph
   (you choose its licence, and it must allow sharing: CC BY, CC BY-SA or CC0), or an openly licensed one (public
-  domain, CC0, CC BY, CC BY-SA) with its author and source page. A photograph under any other licence is cited by its
-  URL only and never added as a file.
+  domain, CC0, CC BY, CC BY-SA) with its author and source page. A photograph under any other licence, or none known,
+  is cited by its URL and credit only, with why it was withheld, and never added as a file: the check refuses it.
 - **Other licences.** An entry that cannot be CC BY (the NetLogo-derived ones are CC BY-NC-SA 3.0, as their models
   are) names its licence in `entry.json`, carries its own `LICENSE` file and is marked `"training": false`.
 - **Group.** A single construct requires `--group`, one of the curated browsing groups in
