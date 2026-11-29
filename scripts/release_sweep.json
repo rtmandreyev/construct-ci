@@ -219,10 +219,7 @@
   "warning no-surface twilight-cloud-east",
   "warning no-surface twilight-cloud-west"
  ],
- "examples/tompion-year-going-clock/scene.json": [
-  "warning no-surface going-great-wheel-cross-1",
-  "warning no-surface going-great-wheel-teeth"
- ],
+ "examples/tompion-year-going-clock/scene.json": [],
  "examples/toy-xylophone/scene.json": [],
  "examples/toyota-land-cruiser-fj62/scene.json": [
   "warning no-surface leaf-front"
