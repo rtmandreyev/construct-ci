@@ -211,8 +211,7 @@
   "warning no-surface opera-foyer-mullion-6"
  ],
  "examples/tea-house/scene.json": [
-  "warning no-surface bridge-lower-rails",
-  "warning no-surface roof-course-contours"
+  "warning no-surface bridge-lower-rails"
  ],
  "examples/the-last-light/scene.json": [
   "warning no-surface dusk-horizon-east",
