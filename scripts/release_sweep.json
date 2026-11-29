@@ -198,26 +198,8 @@
   "warning no-surface wall-z"
  ],
  "examples/neuschwanstein/scene.json": [
-  "warning no-surface rock-crack-0-0",
-  "warning no-surface rock-crack-1-0",
-  "warning no-surface rock-crack-1-1",
   "warning no-surface rock-crack-2-0",
-  "warning no-surface rock-crack-2-1",
-  "warning no-surface rock-crack-3-0",
-  "warning no-surface rock-crack-3-1",
-  "warning no-surface rock-crack-4-0",
-  "warning no-surface rock-crack-4-1",
-  "warning no-surface rock-crack-6-0",
-  "warning no-surface rock-crack-6-1",
-  "warning no-surface rock-crack-7-0",
-  "warning no-surface rock-crack-7-1",
-  "warning no-surface rock-crack-8-0",
-  "warning no-surface rock-crack-8-1",
-  "warning no-surface rock-crack-9-0",
-  "warning no-surface rock-crack-9-1",
-  "warning no-surface rock-seam-0",
-  "warning no-surface rock-seam-1",
-  "warning no-surface rock-seam-2"
+  "warning no-surface rock-crack-7-0"
  ],
  "examples/nissan-skyline-gt-r-r34/scene.json": [
   "warning no-surface front-intake-mesh"
