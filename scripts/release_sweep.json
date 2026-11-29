@@ -233,8 +233,6 @@
   "warning no-surface rock-seam-2"
  ],
  "examples/nissan-skyline-gt-r-r34/scene.json": [
-  "warning no-surface door-shut-l",
-  "warning no-surface door-shut-r",
   "warning no-surface front-intake-mesh"
  ],
  "examples/omega-speedmaster-321/scene.json": [],
