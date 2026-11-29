@@ -340,9 +340,7 @@
   "warning no-surface owner-clover"
  ],
  "examples/villa-savoye/scene.json": [],
- "examples/volkswagen-t1-samba/scene.json": [
-  "warning no-surface body-lines"
- ],
+ "examples/volkswagen-t1-samba/scene.json": [],
  "examples/worlds/rain-harbour/constructs/auric/scene.json": [],
  "examples/worlds/rain-harbour/constructs/balcony-hotel/scene.json": [
   "warning repeat-anchor r5-entry-door-stiles"
