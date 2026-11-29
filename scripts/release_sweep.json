@@ -29,11 +29,6 @@
  ],
  "examples/arturia-minifreak/scene.json": [],
  "examples/aston-martin-db5/scene.json": [
-  "warning no-surface front-arch",
-  "warning no-surface passenger-door",
-  "warning no-surface rear-arch",
-  "warning no-surface shoulder-line",
-  "warning no-surface sill-arch-line",
   "warning no-surface spokes",
   "warning no-surface spokes-inner",
   "warning no-surface superleggera-0",
