@@ -227,9 +227,7 @@
  "examples/toyota-land-cruiser-fj62/scene.json": [
   "warning no-surface leaf-front"
  ],
- "examples/vespa-gs150/scene.json": [
-  "warning no-surface owner-clover"
- ],
+ "examples/vespa-gs150/scene.json": [],
  "examples/villa-savoye/scene.json": [],
  "examples/volkswagen-t1-samba/scene.json": [],
  "examples/worlds/rain-harbour/constructs/auric/scene.json": [],
