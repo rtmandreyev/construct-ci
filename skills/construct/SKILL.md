@@ -125,17 +125,42 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    switch. Fast for generic subjects, simple mechanical objects and quick asks; masterpiece
    for a specific named subject whose likeness matters (a car model, a landmark, a named
    building); never unbounded. On a smaller or cheaper model with a hard named subject, say so
-   and recommend GPT-6.1 Sol or Claude Opus 5.5 (or a model of that class) for masterpiece, with fast as the option here. A
-   generic subject ("a desk lamp") needs no research. For a concrete, named one (a brand and
-   model, a named building or peak, a species) research first whenever you are unsure of its
-   shape or specs: the maker's or official pages, specs and reference photos, looked at with
-   `vision_analyze` and measured. "research: on/off" in the request overrides this.
+   and recommend GPT-6.1 Sol or Claude Opus 5.5 (or a model of that class) for masterpiece, with fast as the option here.
+   <!-- research: generated from prompts.RESEARCH by scripts/sync_research.py; edit it there -->
+   **Research comes first, always.** For any named real subject (a brand and model, a named building
+   or place, a species), research before the first part, in every mode: fast mode models less, never
+   researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+   is the user's call. Climb the ladder, and stop when the shape is answered:
+   1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+      plan, a car blueprint);
+   2. dimension tables and spec sheets;
+   3. straight-on photographs on a clean background, traced with `trace-photo`;
+   4. other photographs, read by eye and graded `inferred`.
+   Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+   "drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+   page, and trace each outline from the saved drawing or photo. In research.md, list what you
+   searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+   finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+   scene only when its page or picture is in the dossier. A design built from real things (original
+   or fictional) researches the real things each part rests on and records each part as measured,
+   principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+   bridge does); never skip the step. Record `"research": "done"` with the sources used.
+   <!-- /research -->
+   Look at the saved references with `vision_analyze`. Research
+   every photograph of a named building or subject you can find, with no question and no licence
+   filter (licences matter only for what is published), saved with `cli.py fetch <url> --into
+   <project>`, which writes its `credits.json` entry (source URL, when, hash); add the date and
+   licence when known, never an entry of your own; the user's attached pictures anchor the scene, they do not limit it. In a world,
+   each construct lists its modelled faces in `authoring.approach.faces`, each with the photo
+   that shows it or `"inferred"`; `check` lists the inferred ones, and a gap means search harder.
+   A face counts only when its photo is saved in `dossier/photos/` and its `credits.json` entry
+   lists the face in `"faces"`; never record a photo, file or face that was not found.
    **Draft early.** Research takes at most 40% of the time; by then a complete scene that
    passes `check` is saved in your folder. Improve that file in place, checking and saving
    after every round. At the run budget's wrap-up notice (80%), stop adding: make the saved
    scene valid, build it and deliver.
 2. **Facts.** Write down what the user said or gave you and what your sources say. Each fact
-   gets a certainty: `verified` (cites a source), `user_supplied`, `inferred` (your estimate
+   gets a certainty: `verified` (cites a source and quotes the saved page: `"quote"`), `user_supplied`, `inferred` (your estimate
    or a traced measurement, with a short note) or `decorative`. Without a cited source
    nothing is `verified`. Leave unknown facts out entirely — never `null`, "unknown" or a
    guess. A generic reconstruction is `subject.accuracy: "generic"`; a new design, with nothing
@@ -154,8 +179,9 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    something true in every region up close), and a critic round answered by a refine pass; the
    example scenes beside `assets/examples/castle.json` show all five.
    When the identity is a shape text cannot give (a guitar body, a car, an elevation) and you
-   can see images, trace it from a reference (`references/tracing.md`: the user's photo or a
-   web image viewed with `vision_analyze`), then `scripts/cli.py trace` fits it to a verified
+   can see images, trace it from a reference saved with `scripts/cli.py fetch`
+   (`references/tracing.md`: on a clean background `scripts/cli.py trace-photo` reads it from the
+   pixels; otherwise trace it with `vision_analyze`), then `scripts/cli.py trace` fits it to a verified
    dimension. Traced shapes are `inferred`, cited to the image. A real place or peak comes from
    elevation data the user supplies: `scripts/cli.py terrain`, and Earth from coastline data
    (GeoJSON): `scripts/cli.py globe` (`references/terrain.md`).
@@ -210,7 +236,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    `--wire tubes` keeps all the line art as geometry, `--pose open` rests it open, and
    `--materials map.json` colours and finishes parts by id (paint, brushed, chrome, wood, rubber,
    plastic, glass, light) when the user wants a finished model; keep it beside the scene, never in
-   it. A `no-surface` audit warning names a part that would be missing: give it a solid shape. Say
+   it. A `no-surface` audit warning names a part that would be missing: an object gets a solid shape, a mark (a seam, a crease) is moved onto its surface. Say
    what it is: correctly sized named parts with working joints, without textures; a blockout or
    prop, not a hero asset. **A 3D print** (only when asked): `scripts/cli.py print scene.json --out
    model.3mf` (or `.stl`) writes one watertight solid on the bed, 100 mm long (`--size`, or `--scale

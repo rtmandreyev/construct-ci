@@ -167,7 +167,7 @@ def build(scene_path, out_dir, asset_root=None, v1=False, force=True, frame="y-u
     if palette or identity:  # the person's choice, never the model's
         geometry["presentation"]["style_hint"].update(
             {k: v for k, v in (("palette", palette), ("identity", identity)) if v}, note="chosen by the person (host option)")
-    report = audit_mod.audit(scene, geometry)
+    report = audit_mod.audit(scene, geometry, base=Path(scene_path).resolve().parent)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     root = asset_root or str(Path(scene_path).resolve().parent)
@@ -348,15 +348,17 @@ def _rounds(args):
 
 
 def check_summary(report, examples=3, reasons=None):
-    """check, summarised for a round's builder (finding 52): the errors and the solid view's warnings (which a round
-    answers by a fix or a line in defects.md) whole, each other warning counted by code with a few examples, one
+    """check, summarised for a round's builder (finding 52): the errors, the solid view's warnings and the faces no
+    photograph shows (which a round answers by a fix or a line in defects.md, except face-unshown: only a saved
+    photograph or "inferred" answers it) whole, each other warning counted by code with a few examples, one
     hint a code."""
-    must = set(audit_mod.SOLID_VIEW_CODES)
+    must = set(audit_mod.SOLID_VIEW_CODES) | set(audit_mod.FACE_CODES)
     out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}, "answered": {}}
     for d in report.get("diagnostics") or []:
         code = d.get("code")
         part = (d.get("message") or "").split(":", 1)[0].strip()
-        if reasons and d.get("severity") != "error" and (part in reasons or "%s (%s)" % (part, code) in reasons):
+        if reasons and d.get("severity") != "error" and code not in audit_mod.NO_REASON_CODES and \
+                (part in reasons or "%s (%s)" % (part, code) in reasons):
             out["answered"][code] = out["answered"].get(code, 0) + 1   # a reason stands in defects.md
             continue
         if d.get("hint"):
@@ -445,8 +447,28 @@ def add_commands(sub):
     p.add_argument("--origin", default="bottom-center", help="bottom-center, center or feature:<name>")
     p.add_argument("--points", type=int, default=96)
     p.add_argument("--out")
+    p = sub.add_parser("trace-photo", help="trace a photo on a clean background by its pixels (a cut-out, plain white, "
+                                           "or a grey gradient behind a coloured object): a construct-trace that "
+                                           "records the photo and how it was read")
+    p.add_argument("photo", help="the saved photo (dossier/photos/...): PNG read here; JPEG, GIF and WebP through the "
+                                 "browser the review uses")
+    p.add_argument("--out", required=True, help="the construct-trace to write (traces/<name>.json in the project)")
+    p.add_argument("--points", type=int, default=120, help="outline points, 12 to 400 (default 120), denser at turns")
+    p.add_argument("--threshold", type=int, default=235, help="plain white: any channel darker than this is the object")
+    p.add_argument("--flood", type=int, help="a background that is not plain white: flood it from the border, "
+                                             "stepping between neighbours closer than this per channel (try 6 to 12)")
+    p.add_argument("--neutral", type=int, help="with --flood: enter only pixels whose channels differ by less than "
+                                               "this (try 15 to 25), so a coloured object stays whole")
+    p.add_argument("--max-side", type=int, default=1200, help="read at most this many pixels a side (points are given "
+                                                               "back in the photo's own pixels)")
+    p.add_argument("--mask", help="also write the mask as a PNG (white is the object), to check it by eye")
+    p.add_argument("--id", default="ref-photo", help="the reference's id (a source id for the scene)")
+    p.add_argument("--title", default="photo, traced by its pixels", help="how to cite the reference")
+    p.add_argument("--view", choices=("front", "back", "side", "top", "three-quarter"))
+    p.add_argument("--force", action="store_true", help="replace the trace if it exists")
     p = sub.add_parser("trace-image", help="have a vision model trace a reference image, then fit it (OpenAI-compatible)")
-    p.add_argument("image", nargs="+", help="local image files (the user's photos) or https URLs viewed, never kept")
+    p.add_argument("image", nargs="+", help="saved photos (dossier/photos/, saved with fetch) or local image files; "
+                                         "an https URL is shown to the model, not saved: fetch it first to keep it")
     p.add_argument("--what", required=True, help='what to trace, e.g. "the guitar body outline, front view"')
     p.add_argument("--features", help="comma-separated feature names to mark, e.g. nut,bridge,neck-joint")
     p.add_argument("--fit", required=True)
@@ -525,9 +547,11 @@ def add_commands(sub):
                                             "toward the project")
     p.add_argument("--critic-session-model", help="record: the model of that session, when its host does not record it "
                                                   "(Antigravity)")
-    p.add_argument("--keep-renders", action="store_true", help="record: keep every render full size (by default the "
-                                                                "recorded rounds' packets and the checkpoints that are "
-                                                                "not the best keep small previews: construct compact)")
+    p.add_argument("--keep-renders", action="store_true", help="record: keep every render full size (by default renders "
+                                                                "stay for at most three rounds: the best whole, the "
+                                                                "newest recorded as small previews, one not yet "
+                                                                "recorded; the others' regenerate from their scene: "
+                                                                "construct compact)")
     p.add_argument("--base-url", help="run the round's critic as direct model calls (default: $CONSTRUCT_CRITIC_BASE_URL)")
     p.add_argument("--model")
     p.add_argument("--key-env")
@@ -584,6 +608,9 @@ def add_commands(sub):
                         "forgives)")
     p.add_argument("--cells", type=int, default=160,
                    help="--fit: voxels along the longest side (default 160; more finds thinner parts, slower)")
+    p.add_argument("--verify-traces", action="store_true",
+                   help="also read every trace-photo trace a part names again from its saved photo, with its recorded "
+                        "parameters, and warn trace-edited where the outline differs")
     p.add_argument("--summary", action="store_true",
                    help="a short JSON for a round's builder: the errors and the warnings a round must answer in full "
                         "(the solid view's), every other warning counted by code with a few examples")
@@ -600,8 +627,8 @@ def add_commands(sub):
                                                         "and ?camera=steady (docs/FILM.md)")
     p.add_argument("--world-detail", choices=("auto", "full", "overview"),
                    help="a world: draw each construct whole (full) or without its detail parts, each whole on its own "
-                        "page (overview); auto (the default, else the world's presentation.world_detail) is overview "
-                        "only when the whole would exceed the world's budget (docs/WORLDS.md)")
+                        "page (overview); auto (the default, else the world's presentation.world_detail) is full: the "
+                        "page draws what is on screen (docs/WORLDS.md)")
     p = sub.add_parser("review", help="build, then capture contact sheets and stills")
     p.add_argument("scene")
     p.add_argument("--summary", action="store_true", help="one line for the audit and the images' names (a round's builder)")
@@ -822,6 +849,14 @@ def add_commands(sub):
     p.add_argument("--holdout", required=True, help="the held-out file: written by import, read by check")
     p.add_argument("--no-holdout", help="import: why there is no independent check (a dossier describing a later "
                                         "rebuild or survey is refused without held-out values or this reason)")
+    p = sub.add_parser("fetch", help="save evidence from the web into a project's dossier: an image (a real JPEG, PNG, "
+                                     "GIF or WebP) in dossier/photos/, a page (HTML, text, a PDF's text) as a text snapshot "
+                                     "in dossier/pages/; the tool writes each entry (credits.json, index.json) itself")
+    p.add_argument("urls", nargs="+", help="https addresses; a file the user attached by its path")
+    p.add_argument("--into", required=True, help="the project folder (its dossier/ is made if needed)")
+    p.add_argument("--name", help="the file name to save under (one URL only); a saved file is never replaced")
+    p.add_argument("--page", help="an image: the page it was found on, when the URL is the image file itself")
+    p.add_argument("--json", action="store_true", help="the results as JSON")
     p = sub.add_parser("explain", help="the final report in plain words: for a then-and-now construct, how sure each "
                                        "period is, what survives, the check's result, the open questions; for a world, "
                                        "how it was made, the world's and each building's measure, the check, licences")
@@ -855,9 +890,10 @@ def add_commands(sub):
     p.add_argument("--host", action="append", default=[], choices=("hermes", "claude-code", "codex", "antigravity"),
                    help="the host --usage applies to (repeatable; default: every host)")
     p.add_argument("--estimate", action="store_true", help="also show an estimate at API list prices (never a bill)")
-    p = sub.add_parser("compact", help="shrink a long run's pictures: recorded packets' and non-best checkpoints' renders "
-                                       "become small previews; older builds and reviews drop what can be built again; "
-                                       "every scene, answer, ledger and reference stays")
+    p = sub.add_parser("compact", help="shrink a long run's pictures: renders stay for at most three rounds (the "
+                                       "best whole, the newest recorded as previews, one not yet recorded), the "
+                                       "others' images go (their scene draws them again); older builds and reviews "
+                                       "drop what can be built again; every scene, answer, ledger and reference stays")
     p.add_argument("folder", nargs="?", default=".", help="a project or run folder, or a folder of projects")
     p.add_argument("--dry-run", action="store_true", help="change nothing: say what would go and about how much is saved")
     p.add_argument("--keep-builds", type=int, default=3, help="the newest builds kept whole (default 3)")
@@ -940,7 +976,21 @@ def printing_list(ids):
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
             "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics",
-            "pack", "resume", "budget")
+            "pack", "resume", "budget", "fetch", "trace-photo")
+
+
+def _project_path(path, out=None):
+    """A file as the project names it: relative to the folder of `out` (or one or two above it) when it is inside,
+    else as given."""
+    try:
+        p = Path(path).resolve()
+        here = Path(out).resolve().parent if out else Path.cwd()
+        for root in (here, here.parent, here.parent.parent):
+            if p.is_relative_to(root):
+                return p.relative_to(root).as_posix()
+    except (OSError, ValueError):
+        pass
+    return str(path)
 
 
 def state(args):
@@ -1127,6 +1177,12 @@ def run(args):
         if args.command == "board":
             from . import board
             return board.main(args, sys.stdout)
+        if args.command == "trace-photo":
+            from . import tracephoto
+            return tracephoto.main(args, sys.stdout)
+        if args.command == "fetch":
+            from . import fetch
+            return fetch.main(args, sys.stdout)
         if args.command == "footprints":
             from . import footprints
             try:
@@ -1287,7 +1343,7 @@ def run(args):
                 sys.stderr.write("trace: %s\n" % "; ".join(d["message"] for d in diags))
                 return 1
             try:
-                result = trace_mod.fit(doc, args.fit, args.origin, args.points)
+                result = trace_mod.fit(doc, args.fit, args.origin, args.points, trace_file=_project_path(args.trace, args.out))
             except trace_mod.TraceError as exc:
                 sys.stderr.write("trace: %s\n" % exc)
                 return 1
@@ -1359,7 +1415,8 @@ def run(args):
             if other:
                 sys.stderr.write("check: %s is not a scene, it is %s\n" % (args.scene, other))
                 return 1
-            report = diagnose_mod.diagnose_text(text)
+            report = diagnose_mod.diagnose_text(text, base=None if args.scene == "-" else Path(args.scene).resolve().parent,
+                                                verify_traces=getattr(args, "verify_traces", False))
             if getattr(args, "fit", False) and report.get("stats") is not None:
                 from . import fit as fit_mod
                 fitted = fit_mod.check(diagnose_mod.parse_text(text)[0] if not params_mod.is_params(
@@ -1377,7 +1434,9 @@ def run(args):
                 scene, _ = diagnose_mod.parse_text(text)
                 if params_mod.is_params(scene):
                     scene = params_mod.expand(scene)
-                sys.stdout.write(audit_mod.format_report(audit_mod.audit(scene, scene_mod.compile_scene(scene))) + "\n")
+                sys.stdout.write(audit_mod.format_report(audit_mod.audit(
+                    scene, scene_mod.compile_scene(scene), base=Path(args.scene).resolve().parent,
+                    verify_traces=getattr(args, "verify_traces", False))) + "\n")
                 if not report["ok"]:
                     sys.stdout.write("\nhow to fix:\n" + report["repair_text"] + "\n")
                 if report.get("fit") is not None:

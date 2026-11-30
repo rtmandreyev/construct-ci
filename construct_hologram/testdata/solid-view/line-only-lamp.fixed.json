@@ -1,0 +1,96 @@
+{
+ "format": "construct-scene",
+ "version": 2,
+ "id": "line-only-lamp-fixed",
+ "title": "The lamp post a tube; the seam stays a line on the wall",
+ "units": "m",
+ "seed": 1,
+ "subject": {
+  "category": "architecture",
+  "accuracy": "generic",
+  "synthetic": true
+ },
+ "sources": [
+  {
+   "id": "req",
+   "kind": "user_request",
+   "title": "test",
+   "rights": "synthetic"
+  }
+ ],
+ "facts": [
+  {
+   "key": "h",
+   "value": 1.0,
+   "certainty": "inferred",
+   "source": "req"
+  }
+ ],
+ "parts": [
+  {
+   "id": "walls",
+   "role": "mass",
+   "certainty": "inferred",
+   "stage": 0,
+   "shape": {
+    "type": "box",
+    "size": [
+     8,
+     5,
+     12
+    ],
+    "anchor": "base"
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "lamp-post",
+   "role": "detail",
+   "certainty": "inferred",
+   "stage": 1,
+   "shape": {
+    "type": "tube",
+    "radius": 0.06,
+    "sides": 8,
+    "path": [
+     [
+      -7,
+      0,
+      8
+     ],
+     [
+      -7,
+      4.5,
+      8
+     ]
+    ],
+    "caps": true
+   }
+  },
+  {
+   "id": "facade-seam",
+   "role": "detail",
+   "certainty": "inferred",
+   "stage": 1,
+   "shape": {
+    "type": "curve",
+    "points": [
+     [
+      -3,
+      2.5,
+      6
+     ],
+     [
+      3,
+      2.5,
+      6
+     ]
+    ]
+   }
+  }
+ ]
+}

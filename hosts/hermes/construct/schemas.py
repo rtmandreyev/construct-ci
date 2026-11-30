@@ -111,7 +111,7 @@ INSPECT = _tool(
     "facts drawn as dimensions, each part's line type for how it is known, the revision table, then and now for a "
     "historical construct or world, and a dossier's figures by publication, photographs where they were taken, plans "
     "and open data with what each licence allows, the open questions and the held-out check (sealed until calibrate). "
-    "It fetches nothing: ask the user before downloading any picture for it.",
+    "It fetches nothing: it shows the pictures research saved.",
     dict(_TARGET, board={"type": "boolean", "description": "Make and show the evidence board instead of the record."}))
 
 BUILD = _tool(

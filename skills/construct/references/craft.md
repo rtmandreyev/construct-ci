@@ -165,6 +165,16 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
 - **Name a part for what it is.** The solid view takes a part whose id says window, glass or canopy for glass: a
   wall or a frame named so is drawn see-through (`see-through-by-name`). Mullions, lintels, reveals and facades are
   never glass by name; a finish-map rule naming a part wins over its name.
+- **What stands in the air is a solid.** Masts, wires, lamp posts, bollards, benches, gate bars and posts drawn
+  as lines (`paths`, a `curve`) vanish from the solid view, exports and prints, whatever their role: make them a
+  tube, a lathe or a box at their real size (`no-surface` names each one clear of every surface, and holds a
+  quality stop and a world's placement like every solid-view warning). Lines lying on a surface (seams,
+  rustication, trim, glazing bars, cobble courses) stay lines.
+- **A mark lies on what it marks.** A seam, a crease, wood grain, an arris or a body line set off its surface is
+  flagged by the same warning: it is not an object, so do not give it a solid. Move it onto the surface (the
+  warning names the nearest surface and how far off it stands), or move the surface to it where the line is the
+  truer drawing (a cheek's real edge). The tracks, fronts and axes `construct netlogo` draws from a recording are
+  marked `data_line` under its data lock and owe no surface; the mark excuses nothing in a hand-built scene.
 - **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
   <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
   override, in their words: never use it on your own.

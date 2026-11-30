@@ -24,6 +24,29 @@ from . import tiers
 HERE = Path(__file__).resolve().parent
 CONTRACT = product.CONTRACT
 
+# The one research text (stage 2, part 1): every surface carries this, generated from here (scripts/sync_research.py
+# writes the marked blocks in SKILL.md, references/effort.md and both Hermes skills; the prompts and the MCP
+# instructions read it), and a parity test fails when a copy differs.
+RESEARCH = """**Research comes first, always.** For any named real subject (a brand and model, a named building
+or place, a species), research before the first part, in every mode: fast mode models less, never
+researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+is the user's call. Climb the ladder, and stop when the shape is answered:
+1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+   plan, a car blueprint);
+2. dimension tables and spec sheets;
+3. straight-on photographs on a clean background, traced with `trace-photo`;
+4. other photographs, read by eye and graded `inferred`.
+Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+"drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+page, and trace each outline from the saved drawing or photo. In research.md, list what you
+searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+scene only when its page or picture is in the dossier. A design built from real things (original
+or fictional) researches the real things each part rests on and records each part as measured,
+principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+bridge does); never skip the step. Record `"research": "done"` with the sources used."""
+
+
 HISTORICAL = """# Then-and-now checklist (including historical films)
 
 Read the canonical procedure in `references/historical.md` (repository: `docs/HISTORICAL.md`).
@@ -33,6 +56,10 @@ Follow all six steps in order and report which were done; a historical world is 
    masterpiece rounds and cost. Wait for go unless given; fast is a labelled draft, with the check still required.
 2. Research a measured dossier: reports/plans/open data before photos; sources, dates, rights, dimensions,
    tolerances, endpoints and questions. Audit every build source's citations for held-out figures per key.
+   Search the web for every photograph, drawing and postcard of the subject, without asking and without a licence
+   filter; save each with `construct fetch <url> --into <project>` (it writes the credits.json entry). List each modelled face with the photo that shows it or
+   "inferred" (authoring.approach.faces); a gap means search harder. A face counts only when its photo is saved and
+   its credits.json entry lists the face in "faces"; never record a photo, file or face that was not found.
 3. Pre-register and seal extraction: source pair, lineage, keys, endpoints, bands and exclusions, timestamp and
    agent identities; preserve append-only dated addenda with reason, affected keys and pre/post-exposure status.
    A separate extraction agent reads the held-out source, keeps its raw files under heldout/ only (never in
@@ -70,7 +97,8 @@ You write data, never code.
    Appearance words in a request ("glowing", "mossy", "red") become facts or roles, not
    colours: a fact `{{"key": "lantern", "value": "glowing", ...}}`, a light as role `data`.
 3. Every fact has a certainty:
-   - "verified": a cited source says so (give its "source" id);
+   - "verified": a cited source says so (give its "source" id and its "quote": the exact sentence or table
+     row of the saved page that states it; never a quote the page does not hold);
    - "user_supplied": the user said or gave it;
    - "inferred": your reasoned estimate (add a short "note" with the reason);
    - "decorative": chosen only for the picture.
@@ -83,28 +111,20 @@ You write data, never code.
 7. If you get back a list of problems, fix every one and send the whole corrected object
    again. Each problem names a JSON path and says what to write instead.
 
-## Research (optional; the request decides)
+## Research
 
-- A generic subject ("a watch", "a desk lamp", "a fictional moss snail"): no research. Build
-  a typical, well-proportioned example from general knowledge: `subject.accuracy` "generic",
-  facts `inferred` or `decorative`; record `"research": "not_needed"`.
-- A concrete, named subject (a brand and model, a named place or building, a species, a
-  specific artwork or vehicle): when you are unsure of its identity-defining shape or specs
-  and the host gives you web search, research it first: the official or maker's pages,
-  manuals, specs and plans, and reference photos. Look at the references (any model that
-  can see images: Claude, GPT, Gemini, DeepSeek...) and measure silhouette and proportions;
-  trace the identity shape (`trace.md`). Each value is then documented (`verified`, citing
-  the source), traced (`inferred`, citing the reference image) or invented (`inferred` with
-  a note, or `decorative`). Only then write parts. Record `"research": "done"` and the ids of
-  the sources you used.
-- Confident without looking: record `"skipped"`. Nothing can be `verified` without a cited
-  source, so facts are `inferred` and accuracy is `approximate` at most.
+{research_text}
+
+- A generic subject ("a watch", "a desk lamp", "a fictional moss snail"): a typical,
+  well-proportioned example from general knowledge: `subject.accuracy` "generic", facts
+  `inferred` or `decorative`; record `"research": "not_needed"`.
+- Each value is documented (`verified`, citing and quoting the saved page), traced (from the
+  saved drawing or photo, `trace.md`) or invented (`inferred` with a note, or `decorative`).
 - A new design (the user's own product, an invented machine): `subject.accuracy` "original". What
   it must have or do, from the user or from documentation, are facts with `"requirement": true`
   and their source; the parts that realise them cite them in `basis` and stay `inferred`.
-- No web tool in the host: record `"unavailable"`, mark accuracy honestly, and list in
-  `next` what research would improve.
-- The user overrides either way ("research: on" / "research: off"); "off" is recorded as
+- No way to fetch, even through the host: record `"unavailable"`, mark accuracy honestly, and
+  list in `next` what research would improve. "research: off" from the user is recorded as
   `"off"`.
 
 {historical}
@@ -212,18 +232,23 @@ the usual choice), `approximate` (this particular thing, imprecisely) or `docume
 (its key parts cite evidence); `original` for a new design (nothing real to reconstruct). A
 fictional subject is category `fictional`. A fact the design must satisfy (what the user asked
 for, or what a document says it does) carries `"requirement": true` and its `source`; the
-designed parts that realise it name it in `basis` and stay `inferred`.
+designed parts that realise it name it in `basis` and stay `inferred`. A designed part may also
+say in `basis` what it rests on: `{{"kind": "measured", "fact": ..., "scale": ...}}`,
+`{{"kind": "principle", "source": ..., "note": ..., "quote": ...}}` or `{{"kind": "decision", "note": ...}}`.
 
 Parts: `{{"id", "role", "certainty", "stage" (0..7), "shape", "at" [x,y,z],
-"rotate" [deg x,y,z], "basis" [fact keys], "repeat", "mirror", "floating", "artwork"}}`.
+"rotate" [deg x,y,z], "basis" [fact keys; or {{"kind": "trace", "file": ...}}], "repeat", "mirror", "floating", "artwork"}}`.
 Stages build from what holds things up: legs and feet before the body that rests on them,
 walls before roofs, a base before an arm. Parts that hover (a halo, a beam) are `floating`.
 A part the user named but whose size you chose is `inferred` (cite the user's fact in
-`basis`). To take a shape from a picture, trace it: `trace.md` gives the measuring step and
-`construct trace` fits the outline to a documented dimension. A spec page verifies dimensions (a scale length, a height), never a shape. When a part's size
+`basis`). To take a shape from a picture, trace it: on a clean background `construct trace-photo`
+reads the outline from the pixels; otherwise `trace.md` gives the measuring step; `construct trace`
+fits the outline to a documented dimension. A spec page verifies dimensions (a scale length, a height), never a shape. When a part's size
 and shape are known differently, say so on two axes: `"certainty": {{"size": "verified",
 "shape": "traced"}}` (its length cited in `basis`, its outline fitted to the orthographic
-drawing or reference image cited in `source`). `traced` is for a fit to an orthographic
+drawing or reference image cited in `source`; an outline drawn from points (a profile, a path,
+a curve, a loft) also names its trace file in `basis` as `{{"kind": "trace", "file": "traces/body.json"}}`,
+while a box or cylinder sized from the drawing needs none; an outline placed by eye is never traced). `traced` is for a fit to an orthographic
 reference (a blueprint, a plan, a patent elevation) a verified size scales; a part read off a
 perspective photograph is `inferred`. A shape is `verified` only when a cited drawing,
 measurement or dataset gives its coordinates. The parts of a fictional design are `inferred`
@@ -499,7 +524,9 @@ of the packet (it is sealed; a changed packet is refused).
 
 **Part 1, this version alone.** Open `step-1/packet.md` and judge as it asks: scores, the
 identity checklist and the ranked defects (a construct-critique). Every score below 3 cites a
-defect of its criterion. Write it down now and do not change it later.
+defect of its criterion. When it has a Likeness section, look at each overlay beside the picture
+traced and list every silhouette defect where the colours show. Write it down now and do not
+change it later.
 
 **Part 2, against the best so far** (when the packet has `step-2/`). The same views of two
 versions, A and B, unlabelled and in a random order, beside the same references. Which is
@@ -546,8 +573,8 @@ answer. This exception permits correction, not negotiation; a recorded verdict i
 
 TRACE = """# Trace a reference image (for models that can see)
 
-You are measuring a shape, not copying a picture. Look at the attached image — the user's own
-photo, or an image you are viewing on the web — and answer with one JSON object:
+You are measuring a shape, not copying a picture. Look at the attached image (a photo saved in the
+project's dossier: the user's own, or one research saved with fetch) and answer with one JSON object:
 
 ```json
 {{"format": "construct-trace", "version": 1,
@@ -555,7 +582,8 @@ photo, or an image you are viewing on the web — and answer with one JSON objec
                "rights": "reference_only", "view": "front"}},
  "image": {{"width": 1200, "height": 1600}},
  "outline": [[x, y], [x, y], ...],
- "features": {{"name": [x, y]}}}}
+ "features": {{"name": [x, y]}},
+ "photo": {{"file": "dossier/photos/front.jpg"}}}}
 ```
 
 - `image`: the image's size in pixels as you see it; every point is in those pixels, x to the
@@ -565,8 +593,11 @@ photo, or an image you are viewing on the web — and answer with one JSON objec
   holes, no inner details, no shadow or background.
 - `features`: the named points you were asked for (for example a guitar's `nut`, `bridge`,
   `neck-joint`), each where its centre is.
+- `photo.file`: the saved photo you traced, as the project names it (the host gives it); a
+  trace that names no saved photo is not evidence.
 - `reference.rights`: `user_private` when the user gave you their own photo, otherwise
-  `reference_only` — the image is looked at, never kept or reproduced.
+  `reference_only` — the image is kept in the dossier as evidence, never put in the construct or
+  reproduced.
 - Never transcribe logos, text, colours or artwork from the image.
 
 The outline is then scaled to a documented dimension (`construct trace --fit nut:bridge=0.648`)
@@ -638,7 +669,7 @@ def build():
     return {
         "historical.md": HISTORICAL,
         "system.md": SYSTEM.format(contract=CONTRACT, tiers=tiers.table(), clock=tiers.clock_rule(), historical=HISTORICAL,
-                                   research=", ".join('"%s"' % r for r in tiers.RESEARCH_RECORD)),
+                                   research=", ".join('"%s"' % r for r in tiers.RESEARCH_RECORD), research_text=RESEARCH),
         "params.md": PARAMS_INTRO.format(template=json.dumps(template, indent=2), describe=params_mod.describe(),
                                          example=json.dumps(golden, indent=2, ensure_ascii=False)),
         "scene.md": SCENE_INTRO.format(roles=", ".join(scene_mod.ROLES), shapes=", ".join(scene_mod.SHAPE_TYPES),

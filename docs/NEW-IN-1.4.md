@@ -13,6 +13,8 @@ In the commands below, `construct` is short for `python3 construct_hologram/cli.
 - [On the command line](#on-the-command-line)
 - [In Hermes](#in-hermes)
 - [What is in an example's folder](#what-is-in-an-examples-folder)
+- [Photographs are researched](#photographs-are-researched)
+- [Evidence is saved by tools](#evidence-is-saved-by-tools)
 
 ## Then and now with the shipped examples
 
@@ -82,6 +84,11 @@ Every export is one period (and one hypothesis), its provenance kept on each par
 (`cp -R examples/parthenon-then-and-now my-parthenon`). Its rounds, pack and budget work as for any project
 ([Portable work](PORTABLE.md)).
 
+**Long runs keep at most three rounds' renders.** The best round's whole, the newest recorded round's as previews,
+and a round still with its critic untouched; every other round's images go, its scene and answers stay, and
+`construct review checkpoints/round-NN/scene.json --out <folder>` draws them again (`construct compact` does the
+same to an older run).
+
 ## In Hermes
 
 **1. Open one.** Constructs page, then **Shipped constructs to start from**. The two then-and-nows carry a
@@ -128,3 +135,21 @@ agent follows).
 | `defects.md` | why each known fit defect stays |
 
 Not shipped: the dossier's own texts and publications, the raw held-out material and anything copyrighted.
+
+## Photographs are researched
+
+A world, a measured world and a named subject now research every photograph, drawing and postcard of each building the agent can find online, with no question first and no licence filter, each saved with `construct fetch`, which records its source URL, and the date and licence added when known. Pictures you attach anchor the date and the views; say "only these photos" to keep it to yours. Each construct lists its faces (front, rear, left, right, roof, court) with the picture that shows each or `"inferred"`; `construct check` warns `face-inferred` for each guessed face, `check --summary` lists it for the round to answer, and the critic's packet names it, so a guessed front is never judged as researched. A cited face counts only when its photograph is saved in `dossier/photos/` and its `credits.json` entry lists that face; otherwise `check` warns `face-unshown`, and where no photograph exists `"inferred"` is the honest answer. Licences are enforced only on what is published: the database, a public pack and the repository's examples. [Historical mode](HISTORICAL.md#photographs-in-either-kind-of-world)
+
+## Evidence is saved by tools
+
+What a construct stands on is acquired by a tool; the agent only points at it, and `check` holds every claim to it.
+
+`construct fetch <url> [<url> ...] --into <project>` saves an image (kept only if its bytes are a real JPEG, PNG, GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/`, and a page (HTML, plain text, the text of a PDF where the standard library can read it) in `dossier/pages/` as a small text snapshot headed by its URL, the time and the sha256 of the response. It writes each entry itself, in `credits.json` or `pages/index.json`: the file, the page, when, the hashes, the size. The agent adds only what it saw (the faces, what it shows, the viewpoint, and the author, date and licence the page states). `check` warns `credit-unfetched` for an entry the tool did not write and `credit-altered` for a file changed since; a reason in defects.md answers neither. A file the user attached is saved the same way from its path. Without a network the command says the host must fetch, and how. [Historical mode](HISTORICAL.md#photographs-in-either-kind-of-world)
+
+A verified fact now carries `quote`, the exact sentence or table row of its source, and `as_written` when the page writes the figure otherwise ("25.5 in" for 0.648 m). `check` warns `fact-unquoted` (no quote), `quote-missing` (the quote is not in the snapshot `fetch` saved of the source's page, compared ignoring case and spacing) and `number-not-in-quote` (the value is not in the quote, as written or converted between in, ft, mm, cm and m within 0.5%). No reason in defects.md answers them: fetch and quote, or grade the fact inferred. `dossier import` keeps a dossier fact's quote and lists each figure read in a source that no saved page backs. [Quoted facts](PROVENANCE.md#facts-not-only-parts)
+
+On a clean background (a cut-out, plain white, or a grey gradient behind a coloured object), `construct trace-photo dossier/photos/front.jpg --out traces/body.json --mask mask.png` reads the outline from the pixels: deterministic, standard library only (PNG here, JPEG, GIF and WebP through the browser the review uses), with the photo's sha256 and every parameter recorded in the trace. A model's trace stays the way for a busy photo, and names the saved photo it was traced on. [Tracing](../construct_hologram/skill/references/tracing.md)
+
+A traced outline (a profile, a path, a curve, a loft) now names its trace: `"basis": [..., {"kind": "trace", "file": "traces/body.json"}]` (the part stub `construct trace` writes carries it). `check` warns `traced-no-trace` for a part whose outline is traced but whose basis names no trace file in the project (a box or a cylinder sized from a drawing has no outline and needs none), `trace-unbacked` for a trace whose photo matches no picture saved in `dossier/photos/`, and with `--verify-traces` `trace-edited` for a `trace-photo` trace whose outline its tool, re-run with the recorded parameters, no longer gives. An outline placed by eye is inferred, whatever it cites.
+
+A design built from real things can now say what each part rests on, in its `basis`: a fact **measured** from a source (`{"kind": "measured", "fact": ..., "scale": 1.5}`), a sourced **principle** quoted from its saved page (`{"kind": "principle", "source": ..., "note": ..., "quote": ...}`) or the design's own **decision** (`{"kind": "decision", "note": ...}`). `check` warns `principle-unquoted`; the legend (P) and the evidence board show the three kinds. [New things from real ones](for/invent-from-what-exists.md#say-what-each-part-rests-on)

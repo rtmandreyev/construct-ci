@@ -110,7 +110,9 @@ In Blender (4.2 or later; tested with 5.2): **Edit > Preferences > Get Extension
   and the texture coordinates are a box projection in metres. Joints are mechanical, and there is no skinned rig.
 - **Colour belongs to you.** The hologram keeps Construct's house palette. A construct's own colours show in the solid
   view and in every export, and a material map is yours, kept beside the scene, never in it.
-- **A part drawn only as a line has no surface**; the audit warns `no-surface` so it can be given one.
+- **A part drawn only as a line has no surface**; where it stands clear of every surface (a mast, a wire, a lamp
+  post) the audit warns `no-surface` so it can be given one, and where it is a mark standing off its surface (a
+  seam, a body line) so it can be laid back on it.
 - **New designs:** a ship, a vehicle or a creature to light and render, designed from real ones:
   [new things from real ones](invent-from-what-exists.md).
 

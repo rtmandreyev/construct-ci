@@ -71,6 +71,8 @@ Every command is `python3 construct_hologram/cli.py <command>`:
 | `critique scene.json --reference view=photo.jpg` | a packet for an independent critic; `--record answer.json` records its answer |
 | `rounds start/change/packet/record/run/pause/status/report` | the masterpiece loop on disk |
 | `trace`, `trace-image`, `loft-from-traces`, `compare` | likeness from reference outlines |
+| `trace-photo photo --out trace.json [--threshold N] [--flood N --neutral N] [--mask m.png]` | a photo on a clean background traced by its pixels: a construct-trace recording the photo's sha256 and every parameter |
+| `fetch <url> ... --into <project> [--name f] [--page url]` | evidence saved by the tool: an image in `dossier/photos/`, a page as a text snapshot in `dossier/pages/`, each entry written by the tool (`credits.json`, `pages/index.json`) |
 | `terrain` | measured terrain from elevation data ([TERRAIN.md](TERRAIN.md)) |
 | `prompts --out dir` | regenerate the prompts |
 
@@ -123,8 +125,11 @@ version and the best so far, then for the status of the earlier defects. `rounds
 The run lives in its folder: `state.json`, the defect list (`ledger.json`), `rounds.md` (one
 section per round), `metrics.json` (the run's time, rounds and builds, which a host may add its own numbers
 to: the Hermes plugin adds tokens and cost), `checkpoints/round-NN/` (the scene and its artwork) and `packets/round-NN/`.
-Once a round is recorded, its packet's renders and the checkpoints' renders (except the best round's) become small
-JPEG previews of the same base name, listed with their original size and hash in `compacted.json`
+Once a round is recorded, renders stay for at most three rounds: the best round's checkpoint full size, the newest
+recorded round's packet and checkpoint renders as small JPEG previews of the same base name, and a round not yet
+recorded untouched. Every other round's rendered images are removed; its scene, artwork, answer and packet text stay,
+and `construct review checkpoints/round-NN/scene.json --out <folder>` draws its pictures again. Each file is listed
+with its original size and hash in `compacted.json`, each removed round with its files and bytes
 (`rounds record --keep-renders` keeps them whole; `construct compact [--dry-run] <folder>` does an existing run, a
 project or a folder of projects, older builds and reviews too).
 References and the request given once are kept for every later packet. `rounds status` says where a run is after any
@@ -134,6 +139,7 @@ interruption, and `rounds pause` marks a break. The full procedure is in
 ### Likeness from reference outlines
 
 ```sh
+python3 construct_hologram/cli.py trace-photo dossier/photos/body.png --out body-trace.json --mask body-mask.png
 python3 construct_hologram/cli.py trace body-trace.json --fit nut:bridge=0.648 --out body.json
 python3 construct_hologram/cli.py trace-image photo.jpg --what "the guitar body outline, front view" \
     --features nut,bridge --fit nut:bridge=0.648 --base-url ... --model <a vision model> --key-env ... --out body.json
@@ -212,6 +218,9 @@ The compiled geometry and its JSON Schema are described in [CONTRACT.md](../CONT
   `python3 scripts/sync_historical_reference.py`, `python3 -m construct_hologram.prompts`,
   `python3 scripts/hermes_submission.py --hub` and `python3 scripts/hermes_plugin.py`; the surface tests check
   the engine, film, adapters, MCP instructions and both shipped Hermes forms against that procedure.
+- The research advice is one text, `RESEARCH` in `construct_hologram/prompts.py`. After editing it, run
+  `python3 scripts/sync_research.py` (it writes the marked block in SKILL.md, `references/effort.md` and both Hermes
+  skills), then the prompts and the two Hermes builds as above; `test_research` fails when any copy differs.
 - `python3 scripts/build_site.py --out site` builds the examples gallery (see
   [PUBLISHING.md](../PUBLISHING.md)).
 - `python3 scripts/docs_media.py` renders some of the pictures in `docs/media/`.

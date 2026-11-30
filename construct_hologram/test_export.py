@@ -625,6 +625,44 @@ class Audit(unittest.TestCase):
         self.assertNotIn("no-surface", [c for c, _ in audit.audit(studio.starter("machine"), scene.compile_scene(
             studio.starter("machine")))["warnings"]])
 
+    def test_lines_clear_of_every_surface_have_no_surface_whatever_their_role(self):
+        # found on Dresden: masts, wires and lamp posts drawn as detail or identity lines vanished from the solid view
+        sc = studio.starter("architecture")   # a hall 12 x 13 x 20 m (front wall at z = 10), a tower beside it
+
+        def lines(pid, role, pts):
+            sc["parts"].append({"id": pid, "label": pid, "role": role, "certainty": "inferred", "stage": 1,
+                                "shape": {"type": "curve", "points": pts}})
+        lines("lamp-post", "detail", [[-9, 0, 12], [-9, 4.5, 12]])          # stands on the ground, clear above it
+        lines("overhead-wire", "identity", [[0, 13, 10], [6, 16, 6]])       # from the gable to the tower, in the air
+        lines("wall-seam", "detail", [[-5, 3, 10], [5, 3, 10]])             # on the front wall
+        lines("back-course", "ornament", [[-5, 6, -10], [5, 6, -10]])       # on the back wall
+        lines("ground-line", "detail", [[-9, 0, 14], [9, 0, 14]])           # on the ground
+        warned = {pid for code, pid in ((w["code"], w["part"]) for w in
+                  audit.audit(sc, scene.compile_scene(sc))["warnings"]) if code == "no-surface"}
+        self.assertEqual(warned, {"lamp-post", "overhead-wire"})
+        # the data_line mark is the bridge's, for lines drawn from a recording under its lock: on a hand-built
+        # scene's lamp post it excuses nothing, and the warning says so
+        for p in sc["parts"]:
+            if p["id"] == "lamp-post":
+                p["data_line"] = True
+        self.assertEqual(scene.validate(sc), [])
+        rows = [w for w in audit.audit(sc, scene.compile_scene(sc))["warnings"] if w["code"] == "no-surface"]
+        self.assertEqual({w["part"] for w in rows}, {"lamp-post", "overhead-wire"})
+        self.assertIn("data_line mark does not excuse it", next(w for w in rows if w["part"] == "lamp-post")["message"])
+
+    def test_no_surface_says_mark_or_object(self):
+        # owner, 27 Nov: the advice is split; a mark is moved onto its surface, an object gets a solid
+        sc = studio.starter("architecture")
+        sc["parts"].append({"id": "seam", "label": "seam", "role": "detail", "certainty": "inferred", "stage": 1,
+                            "shape": {"type": "curve", "points": [[-5, 3, 10.6], [5, 3, 10.6]]}})   # 0.6 m off the wall
+        w = next(w for w in audit.audit(sc, scene.compile_scene(sc))["warnings"]
+                 if (w["code"], w["part"]) == ("no-surface", "seam"))
+        self.assertIn("move it onto that surface", w["message"])
+        self.assertIn("give it a solid shape", w["message"])
+        self.assertEqual(set(w["fix"]), {"mark", "object"})
+        self.assertAlmostEqual(w["measured"]["nearest_m"], 0.6, delta=0.01)
+        self.assertIn("nearest surface", w["message"])
+
 
 class Hosts(unittest.TestCase):
     def test_cli(self):

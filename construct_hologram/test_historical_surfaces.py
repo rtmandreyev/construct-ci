@@ -136,6 +136,18 @@ class HistoricalSurfaces(unittest.TestCase):
         for name, expected in built.items():
             self.assertEqual(text("construct_hologram/prompts/" + name), expected, "regenerate prompts: " + name)
 
+    def test_a_host_with_only_the_mcp_server_still_researches_every_photograph(self):
+        # The Gemini app reads only the server's instructions: the photo rule and the face list must be in them.
+        response = mcp_server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize"}, {})
+        assert response is not None
+        for body in (" ".join(response["instructions"].split()), " ".join(prompts.HISTORICAL.split())):
+            self.assertRegex(body, r"(no|without a) licence filter")
+            self.assertIn("authoring.approach.faces", body)
+            self.assertIn("a gap means search harder", body)
+            self.assertNotRegex(body.lower(), r"ask before download")
+        for path in ("scripts/hermes_submission/SKILL.md", "skills/construct/SKILL.md"):
+            self.assertIn("authoring.approach.faces", text(path), path)
+
     def test_hermes_tool_descriptions_and_thirteen_tool_limit(self):
         # Execute the schema module in its own package, without importing the host runtime.
         import sys

@@ -206,8 +206,9 @@ class Compile(unittest.TestCase):
             self.assertEqual(g["world"]["placements"][0]["kind"], "world")
 
     def test_budgets_are_a_worlds_own(self):
-        self.assertGreater(world.WORLD_MAX_LINES, scene.MAX_LINES)
+        self.assertGreater(world.WORLD_MAX_SOLID_TRIS, scene.MAX_SOLID_TRIS)
         self.assertGreater(world.WORLD_EXTENT, scene.MAX_EXTENT)
+        self.assertFalse(hasattr(world, "WORLD_MAX_LINES"))   # a page draws what is on screen: no cap throws detail away
 
 
 class Audit(unittest.TestCase):
@@ -451,8 +452,9 @@ def detailed_house(rows=56):
 
 
 class Overview(unittest.TestCase):
-    """A world of full-detail constructs draws each one without its detail parts (an overview) when the whole would
-    exceed the world's budget, and opens each one whole on its own page; a world that fits is drawn as before."""
+    """A world of full-detail constructs is drawn whole: no cap switches it to an overview any more (the page draws
+    what is on screen). An overview (each construct without its detail parts, each one whole on its own page) is
+    drawn when asked; a world that fits is drawn as before."""
 
     def street(self, d, n=10, **top):
         Path(d, "house").mkdir()
@@ -463,15 +465,19 @@ class Overview(unittest.TestCase):
         w.write_text(json.dumps(doc))
         return w, doc
 
-    def test_a_street_over_the_budget_is_drawn_as_an_overview(self):
+    def test_a_street_of_full_detail_houses_is_drawn_whole_and_an_overview_when_asked(self):
         with tempfile.TemporaryDirectory() as d:
             w, doc = self.street(d)
             whole = scene.compile_scene(detailed_house())["counts"]["lines"]
-            self.assertGreater(10 * whole, world.WORLD_MAX_LINES)
+            self.assertGreater(10 * whole, 400000)   # over the page cap that used to force an overview
             g = world.compile_world(doc, d)
+            self.assertNotIn("detail", g["world"])   # whole, as asked by auto: nothing thrown away
+            self.assertEqual(g["counts"]["lines"], 10 * whole)
+            self.assertEqual(json.dumps(g, sort_keys=True), json.dumps(world.compile_world(doc, d, detail="full"),
+                                                                       sort_keys=True))
+            g = world.compile_world(doc, d, detail="overview")
             self.assertEqual(g["world"]["detail"], "overview")
-            self.assertEqual(g["world"]["detail_asked"], "auto")
-            self.assertLessEqual(g["counts"]["lines"], world.WORLD_MAX_LINES)
+            self.assertNotIn("detail_asked", g["world"])
             self.assertEqual(g["whole_counts"]["lines"], 10 * whole)
             ids = {p["id"] for p in g["parts"]}
             self.assertIn("house-3/body", ids)
@@ -486,9 +492,6 @@ class Overview(unittest.TestCase):
             self.assertTrue(all(row[6] < n for row in g["styles"]))
             self.assertTrue(all(int(g["lines"][i + 6]) < len(g["styles"]) for i in range(0, len(g["lines"]), 9)))
             self.assertTrue(world.audit(doc, g)["ok"])   # the world's audit takes what the world draws
-            with self.assertRaises(world.WorldError) as e:   # asked whole, it is over the budget, as before
-                world.compile_world(doc, d, detail="full")
-            self.assertIn("world budget exceeded", str(e.exception))
 
     def test_a_world_that_fits_is_drawn_whole_as_before(self):
         with tempfile.TemporaryDirectory() as d:
@@ -505,7 +508,7 @@ class Overview(unittest.TestCase):
 
     def test_the_build_writes_each_member_whole_beside_the_world(self):
         with tempfile.TemporaryDirectory() as d:
-            w, doc = self.street(d)
+            w, doc = self.street(d, presentation={"world_detail": "overview"})
             g, rep, text = studio.build(str(w), Path(d, "out"))
             self.assertTrue(rep["ok"], text)
             self.assertIn("drawn as an overview", text)
@@ -520,7 +523,7 @@ class Overview(unittest.TestCase):
     @unittest.skipUnless(render.find_browser(), "no browser")
     def test_a_double_click_opens_a_member_whole_over_the_world(self):
         with tempfile.TemporaryDirectory() as d:
-            w, doc = self.street(d, n=10)
+            w, doc = self.street(d, n=10, presentation={"world_detail": "overview"})
             studio.build(str(w), Path(d, "out"))
             b = render.open_browser(render._url(Path(d, "out", "construct.html"), tour=0), 640, 400, 1.0)
             try:
@@ -539,6 +542,84 @@ class Overview(unittest.TestCase):
             self.assertTrue(src.endswith("members/house/construct.html?tour=0"), src)
             self.assertTrue(back)
             self.assertIsNone(after)
+
+
+class OnScreen(unittest.TestCase):
+    """A world's page carries every part and draws what the camera needs: a placement wholly off screen is not drawn,
+    and nothing on screen changes (step 17); ?lod=0 draws every piece."""
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_a_placement_off_screen_is_not_drawn_and_no_pixel_changes(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = Overview().street(d, n=4)   # four houses 14 m apart, each its own placement (not instanced)
+            studio.build(str(w), Path(d, "out"))
+            page = Path(d, "out", "construct.html")
+            js = """(() => { const H = HOLO, h = H.hologram, c = h.cameraFor('hero');
+              h.userCamera = Object.assign({}, c, { target: [0, 4, 0], dist: 9, yaw: 0, pitch: 5 });
+              H.renderAt(H.timeline().settled + 1); return h.drawnInfo ? h.drawnInfo() : null; })()"""
+            got = {}
+            for q in ("", "lod=0"):
+                b = render.open_browser(render._url(page, tour=0) + ("&" + q if q else ""), 640, 400, 1.0)
+                try:
+                    drawn = b.evaluate(js)
+                    shot = b.call("Page.captureScreenshot", format="png")["data"]
+                finally:
+                    b.close()
+                got[q] = (drawn, shot)
+            lines = len(json.loads(Path(d, "out", "geometry.json").read_text())["lines"]) // 9
+            self.assertLess(got[""][0]["line"], got["lod=0"][0]["line"])   # the far houses' lines are skipped
+            self.assertGreaterEqual(got["lod=0"][0]["line"], lines)           # lod=0: every line, as before
+            self.assertEqual(got[""][1], got["lod=0"][1])                      # and not a pixel differs
+
+
+class Packed(unittest.TestCase):
+    """A world's page carries its lines, fills and points as Float32 in base64, one chunk per placement run, not as
+    JSON numbers (item E); the viewer turns them back into the same arrays. A single construct's page is unchanged."""
+
+    def page(self, d, n=4):
+        w, _ = Overview().street(d, n=n)
+        studio.build(str(w), Path(d, "out"))
+        html = Path(d, "out", "construct.html").read_text(encoding="utf-8")
+        pg = json.loads(re.search(r'<script id="hologram-geometry" type="application/json">(.*?)</script>', html, re.S).group(1))
+        return pg, json.loads(Path(d, "out", "geometry.json").read_text())
+
+    def test_each_chunk_holds_one_placements_records_and_the_numbers_survive_as_float32(self):
+        with tempfile.TemporaryDirectory() as d:
+            pg, g = self.page(d)
+        place_ix = {r["id"]: i for i, r in enumerate(pg["world"]["placements"])}
+        for k, n, si in (("lines", 9, 6), ("fills", 5, 3), ("points", 7, 4)):
+            self.assertEqual(pg[k], [])
+            flat = []
+            for owner, b64 in pg["packed"][k]:
+                raw = __import__("base64").b64decode(b64)
+                vals = struct.unpack("<%df" % (len(raw) // 4), raw)
+                self.assertEqual(len(vals) % n, 0)
+                for i in range(0, len(vals), n):   # every record in the chunk belongs to the chunk's placement
+                    part = pg["parts"][int(pg["styles"][int(vals[i + si])][6])]
+                    self.assertEqual(place_ix.get(part.get("placement"), -1), owner)
+                flat.extend(vals)
+            want = g[k]   # the street is not instanced: the page holds the geometry's own records, in order
+            self.assertEqual(flat, list(struct.unpack("<%df" % len(want), struct.pack("<%df" % len(want), *want))))
+        self.assertEqual(len(pg["packed"]["lines"]), 4)   # four houses, four runs
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_viewer_unpacks_them_and_draws(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, g = self.page(d, n=2)
+            b = render.open_browser(render._url(Path(d, "out", "construct.html"), capture=1, ui=0), 320, 200, 1.0)
+            try:
+                got = b.evaluate("(() => { const g = HOLOGRAM_GEOMETRY; return [g.packed === undefined,"
+                                 " g.lines instanceof Float32Array, g.lines.length, g.fills.length, g.points.length,"
+                                 " document.body.getAttribute('data-error')]; })()")
+            finally:
+                b.close()
+        self.assertEqual(got, [True, True, len(g["lines"]), len(g["fills"]), len(g["points"]), None])
+
+    def test_a_single_constructs_page_is_not_packed(self):
+        with tempfile.TemporaryDirectory() as d:
+            studio.build(lit("cd.json"), Path(d, "out"))
+            html = Path(d, "out", "construct.html").read_text(encoding="utf-8")
+        self.assertNotIn('"packed":', html)
 
 
 class Viewer(unittest.TestCase):

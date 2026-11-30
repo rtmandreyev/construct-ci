@@ -44,10 +44,14 @@ to every position, axis, pivot, quad, anchor and box, for apps with a Z-up world
 
 `provenance.sources[]`: `{id, kind, title, rights, ref?}`; kinds `user_request | user_supplied |
 document | drawing | measurement | observation | dataset | reference_image | generated`; rights `synthetic | user_private |
-permitted | public_domain | reference_only`. `ref` is citation text, never fetched.
+permitted | public_domain | reference_only`. `ref` is citation text; the compiler never fetches it (`construct
+fetch`, a separate command, saves a snapshot of the page it names for the check below).
 
 `provenance.facts[]`: `{key, value, unit?, certainty, source?, note?}` with certainty
-**`verified | user_supplied | inferred | decorative`**. `verified` must cite a source id.
+**`verified | user_supplied | inferred | decorative`**. `verified` must cite a source id. A fact may carry
+`quote` (a minor addition: the exact sentence or table row of its source that states it) and `as_written` (the
+figure as that text writes it); `check` warns, never errs, when a verified fact has no quote, when the quote is not
+in the source's saved snapshot, or when the value is not in the quote.
 **An unknown fact is absent**: `value` is a string, number or boolean, never null; the compiler
 refuses null, and an author deletes the fact instead of guessing. (An app's "unknown" facts simply do not reach the construct.) `subject.accuracy` is `generic |
 approximate | documented | original | recorded` (`original`, a minor addition: a new design, which a host captions
@@ -58,7 +62,11 @@ recording, which a host captions RECORDED RUN); `subject.synthetic` marks exampl
 or do, from the user (a `user_request` or `user_supplied` source) or from its documentation (a
 `document`); it cites its source. A part that realises it names it in `basis`. A requirement describes
 no shape: it does not raise a part's evidence shade, so a designed part made to one stays designed
-(see Shades).
+(see Shades). A part of a design may also say what it rests on (a minor addition), as `basis` objects:
+`{"kind": "measured", "fact", "scale"?, "note"?}` (whose fact counts as a basis fact, so it may meet a
+requirement), `{"kind": "principle", "source", "note", "quote"?}` and `{"kind": "decision", "note"}`; the
+geometry part carries them as `rests_on`. `check` warns `principle-unquoted` for a principle without a quote found
+in its source's saved snapshot.
 
 ## 2. Parts
 
@@ -303,6 +311,14 @@ part may answer for its size and its shape apart:
 - `traced`: fitted to an orthographic reference (a drawing, a plan, a patent elevation) that a verified
   size scales. It cites that reference as the part's `source`, of kind `drawing` or `reference_image`; a
   part read off a perspective photograph is `inferred`.
+- `basis` entries are fact keys; an entry may also be an object (a minor addition): `{"kind": "trace", "file":
+  "traces/body.json"}`, the `construct-trace` the part's outline was read into, a relative path in the project.
+  The geometry part's `basis` keeps the fact keys only. A trace may record `photo` (`{file, sha256}`, the saved
+  photo) and `tracer` (the tool and its parameters), both minor additions. `check` warns, never errs, when a traced
+  outline (a shape drawn from points: a profile, a path, a curve, a loft; not a box or cylinder sized from the
+  drawing) names no trace in the project (`traced-no-trace`), when a trace's photo matches no saved photo
+  (`trace-unbacked`), and with `--verify-traces` when a `trace-photo` trace no longer reads the same
+  (`trace-edited`).
 - A verified size cites a source or a verified basis fact; the audit's `overclaim` checks the size
   axis against the basis facts, and `shape-overclaim` the shape axis against shape evidence.
 - The geometry part keeps `certainty` as one word, the weaker axis (traced below user_supplied), so

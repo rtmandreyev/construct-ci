@@ -378,3 +378,176 @@ class LeanRoundOutputs(unittest.TestCase):
         self.assertIn('toolsets ["vision"]', text)
         self.assertIn("do not read the engine's source", text)
         self.assertIn("--summary`, then look", text)
+
+
+class LikenessGate(unittest.TestCase):
+    """Stage 2, part 2: compare each round for each traced view; the outline lock; the masterpiece mark (not set
+    until derived from tests)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.path = self.folder / "scene.json"
+        self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+        self.path.write_text(json.dumps(self.doc), encoding="utf-8")
+        rounds.start(self.path, folder=self.folder, now=100)
+        # the shipped mark and lock are None until derived from tests; these tests set example values to test the
+        # mechanism (test_uncalibrated_measures_and_gates_nothing covers the shipped state)
+        from unittest import mock
+        from . import compare
+        for name, value in (("MASTERPIECE_MARK", (0.92, 0.010)), ("LOCK_IOU", 0.01), ("LOCK_EDGE", 0.002)):
+            p = mock.patch.object(compare, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_uncalibrated_measures_and_gates_nothing(self):
+        from unittest import mock
+        from . import compare
+        with mock.patch.object(compare, "MASTERPIECE_MARK", None), mock.patch.object(compare, "LOCK_IOU", None), \
+                mock.patch.object(compare, "LOCK_EDGE", None):
+            side = lambda iou: [{"view": "side", "trace": "t.json", "iou": iou, "edge": 0.012, "edge_p95": 0.02,
+                                 "mark": None}]
+            self.record(side(0.95))
+            e = self.record(side(0.80))   # a big loss of shape: measured, but no lock until calibrated
+            self.assertTrue(e["kept"])
+            self.assertEqual(rounds.state(self.folder)["history"][-1]["likeness"][0]["iou"], 0.80)
+            done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
+            e = self.record(side(0.80), scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
+            self.assertIsNone(e.get("likeness_gate"))
+            self.assertIn("not set yet", compare.mark_text())
+
+    def record(self, views, win=True, **kwargs):
+        st = rounds.state(self.folder)
+        _check_in(self.folder, self.doc)
+        rd = Path(self.folder, "checkpoints", "round-%02d" % st["round"])
+        rounds._save(rd, "likeness.json", {"views": views, "skipped": [], "mark": [0.92, 0.01], "provisional": True})
+        return rounds.record(self.folder, _round_answer(self.folder, st["round"], win=win, **kwargs), self.path,
+                             compact=False)
+
+    def test_a_round_that_undoes_the_shape_is_not_accepted_as_best(self):
+        side = lambda iou, edge, mark=True: [{"view": "side", "trace": "traces/side.json", "iou": iou, "edge": edge,
+                                              "edge_p95": edge * 2, "mark": mark}]
+        e = self.record(side(0.95, 0.008))
+        self.assertTrue(e["kept"])
+        st = rounds.state(self.folder)
+        self.assertEqual(st["likeness_lock"]["side"]["iou"], 0.95)
+        self.assertEqual(st["history"][-1]["likeness"][0]["iou"], 0.95)   # in state.json, each round
+        e = self.record(side(0.945, 0.009))   # within the lock: kept
+        self.assertTrue(e["kept"])
+        e = self.record(side(0.93, 0.008))    # 0.02 IoU lost: the critic's pick is recorded, the best stays
+        self.assertFalse(e["kept"])
+        self.assertIn("outline lock", e["outline_lock"])
+        self.assertEqual(rounds.state(self.folder)["best_round"], 2)
+        self.assertIn("Not accepted as best", rounds.summary(e))
+        self.assertIn("reverted by the outline lock", (self.folder / rounds.LOG).read_text())
+        e = self.record(side(0.95, 0.0105))   # outline distance up 0.25 points: also locked
+        self.assertFalse(e["kept"])
+        from . import metrics
+        self.assertEqual([r["round"] for r in metrics.measure(self.folder)["likeness"]], [1, 2, 3, 4])
+
+    def test_a_masterpiece_meets_the_mark_before_it_stops(self):
+        below = [{"view": "side", "trace": "t.json", "iou": 0.90, "edge": 0.012, "edge_p95": 0.02, "mark": False}]
+        self.record(below)
+        done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
+        e = self.record(below, scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
+        self.assertIsNone(e["stop"])
+        self.assertIn("likeness mark", e["likeness_gate"])
+
+    def test_compare_measures_each_traced_view(self):
+        from . import compare, tracephoto
+        from .test_evidence import body_png
+        with tempfile.TemporaryDirectory() as t:
+            proj = Path(t)
+            (proj / "dossier" / "photos").mkdir(parents=True)
+            (proj / "dossier" / "photos" / "body.png").write_bytes(body_png())
+            doc, _ = tracephoto.trace(proj / "dossier" / "photos" / "body.png", reference={"view": "front"},
+                                      photo_name="dossier/photos/body.png")
+            (proj / "traces").mkdir()
+            (proj / "traces" / "body.json").write_text(json.dumps(doc))
+            from . import trace as trace_mod
+            fitted = trace_mod.fit(doc, "height=0.5", trace_file="traces/body.json", points=120)
+            s = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+            s["parts"] = [dict(s["parts"][0], id="body", shape={"type": "extrude", "profile": fitted["profile"],
+                                                               "height": 0.05, "axis": "z"},
+                               basis=fitted["part"]["basis"])]
+            rows, skipped = compare.likeness(s, proj)
+            self.assertEqual(skipped, [])
+            self.assertEqual(rows[0]["view"], "front")
+            self.assertGreater(rows[0]["iou"], 0.92)
+            self.assertTrue(rows[0]["mark"])
+            self.assertTrue(rows[0]["overlay"].startswith(b"\x89PNG"))
+            self.assertEqual(rows[0]["photo"].name, "body.png")
+            one, rd = proj / "pk", proj / "rd"
+            one.mkdir(), rd.mkdir()
+            (one / "packet.md").write_text("# part 1\n")
+            out = rounds._likeness(s, proj, one, rd)
+            self.assertTrue((one / "likeness" / "front-overlay.png").is_file())
+            self.assertTrue((one / "likeness" / "front-reference.png").is_file())
+            text = (one / "packet.md").read_text()
+            self.assertIn("silhouette defect", text)
+            self.assertIn("The masterpiece mark", text)
+            self.assertEqual(json.loads((rd / "likeness.json").read_text())["views"][0]["view"], out["views"][0]["view"])
+            # a coarse outline (a few dozen of the trace's points) is warned; the fit's 120 is not
+            from . import audit as audit_mod
+            warn = lambda sc: [w["code"] for w in audit_mod.audit(sc, scene.compile_scene(sc), base=proj)["warnings"]]
+            self.assertNotIn("outline-coarse", warn(s))
+            coarse = trace_mod.fit(doc, "height=0.5", points=24)["profile"]
+            s["parts"][0]["shape"]["profile"] = coarse
+            self.assertIn("outline-coarse", warn(s))
+            self.assertEqual(compare.THRESHOLDS["object"], (0.80, 0.025))   # check's own thresholds stay
+
+
+class CriticStrength(unittest.TestCase):
+    """Stage 2, part 3: a weak or unrecorded critic's all-3 never counts toward the stop; check names it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.path = self.folder / "scene.json"
+        self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+        self.path.write_text(json.dumps(self.doc), encoding="utf-8")
+        rounds.start(self.path, folder=self.folder, now=100)
+
+    def record(self, model, **kw):
+        n = rounds.state(self.folder)["round"]
+        _check_in(self.folder, self.doc)
+        return rounds.record(self.folder, _round_answer(self.folder, n, **kw), self.path, compact=False,
+                             critic_model=model)
+
+    def test_the_weak_list_is_one_configurable_list_of_words(self):
+        from unittest import mock
+        self.assertEqual([tiers.critic_strength(m) for m in ("gemini-2.5-flash", "GPT-4o-Mini", "vendor/m:free",
+                                                             "claude-haiku-4-5", "gemini-4-hydrogen", "claude-opus-5-5", "")],
+                         ["weak", "weak", "weak", "weak", "strong", "strong", "unknown"])
+        with mock.patch.dict("os.environ", {tiers.WEAK_CRITICS_ENV: "hydrogen"}):
+            self.assertEqual(tiers.critic_strength("gemini-4-hydrogen"), "weak")
+            self.assertEqual(tiers.critic_strength("gpt-4o-mini"), "strong")
+
+    def test_a_weak_critic_neither_starts_nor_confirms_the_stop(self):
+        self.record("claude-opus-5-5")
+        done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
+        all3 = dict(scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
+        e = self.record("gemini-2.5-flash", **all3)
+        self.assertIsNone(e["stop"])
+        self.assertIn("does not count toward the quality stop", e["critic_weak"])
+        self.assertNotIn("awaiting_confirmation", rounds.state(self.folder))
+        self.assertIn("Not stopped", rounds.summary(e))
+        e = self.record("gemini-4-hydrogen", **all3)   # stock 1.4: a strong critic's all-3 awaits another family
+        self.assertIn("awaiting a second critic", e["awaiting_confirmation"])
+        e = self.record("claude-haiku-4-5", **all3)    # another family, but weak: it does not confirm
+        self.assertIsNone(e["stop"])
+        self.assertIn("awaiting_confirmation", rounds.state(self.folder))
+        e = self.record("claude-opus-5-5", **all3)
+        self.assertTrue(e["stop"].startswith("every criterion at 3, confirmed"))
+        # the scene carries the model the round recorded; check names a weak or unrecorded one
+        from . import audit as audit_mod
+        sc = json.loads(self.path.read_text())
+        self.assertEqual(sc["authoring"]["critic"]["model"], "claude-opus-5-5")
+        codes = lambda s: [w["code"] for w in audit_mod.audit(s, scene.compile_scene(s))["warnings"]]
+        self.assertNotIn("critic-weak", codes(sc))
+        sc["authoring"]["critic"]["model"] = "gpt-4o-mini"
+        self.assertIn("critic-weak", codes(sc))
+        del sc["authoring"]["critic"]["model"]
+        self.assertIn("critic-unknown", codes(sc))

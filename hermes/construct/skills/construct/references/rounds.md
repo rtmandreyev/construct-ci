@@ -30,9 +30,9 @@ step:
 | `rounds.md` | one section per round, appended: what changed, the critic's requests, won or lost |
 | `checkpoints/round-NN/` | that round's scene, its artwork (the files its `assets` name), its renders, the critic's answer, the A/B key (never shown to the critic) |
 | `checkpoints/references/` | the reference pictures, kept for every later packet |
-| `packets/round-NN/` | that round's packet, kept after `record` (its renders as small previews once recorded) |
+| `packets/round-NN/` | that round's packet, kept after `record` (its renders as small previews once recorded; gone once it is neither the best nor the newest round, its text and JSON kept) |
 | `metrics.json` | the run's time and rounds, for the project |
-| `compacted.json` | each render turned into a preview: its original size and sha256 (texts, scenes, answers and references are never touched; the best round's renders stay whole; `rounds record --keep-renders` keeps all; `construct compact --dry-run <folder>` sizes an older run first) |
+| `compacted.json` | each render turned into a preview or removed: its original size and sha256 (renders stay for at most three rounds: the best whole, the newest recorded as previews, one not yet recorded; every other round's images go, listed under `rounds` with their bytes, and `construct review checkpoints/round-NN/scene.json --out <folder>` draws them again; texts, scenes, answers and references are never touched; `rounds record --keep-renders` keeps all; `construct compact --dry-run <folder>` sizes an older run first) |
 
 ## One round
 
@@ -44,7 +44,7 @@ step:
 2. **`check` until clean, then look at the solid view yourself** before a critic does: `review` and open
    `sheet-solid.png` (front, side, back, top) and `solid.png`. Answer every solid-view or opening warning
    `check` lists (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`, `repeat-anchor`,
-   `off-centre-opening`, `lopsided-gable`; each says what it measured and the fix) by fixing it, or, if it is
+   `off-centre-opening`, `lopsided-gable`, `no-surface`; each says what it measured and the fix) by fixing it, or, if it is
    meant, by a line in `defects.md` beside the run: `- <part id> (<code>): <reason>`. A quality stop waits for
    every one.
    Then `construct rounds packet --reference side=side.jpg
@@ -57,6 +57,21 @@ step:
      random A/B order, beside the references. The pictures are re-encoded and named at random,
      so no file comparison tells them apart;
    - **part 3:** the ledger.
+
+   **The likeness gate.** When the scene's parts name traces in their `basis` (or the project
+   has `traces/`) and a trace's reference names its view, the packet runs `compare` for each
+   such view: its overlay (the reference amber, this version violet, both white) and the picture
+   traced go into part 1 (`step-1/likeness/`) and the critic is asked for silhouette defects
+   against them; the IoU and outline distance go into the round's `likeness.json`, the round in
+   `state.json` and `metrics.json`. **The masterpiece mark and the outline lock are not set yet:**
+   their numbers are derived from tests, not guessed, so until then likeness is measured and
+   reported every round and gates nothing. Once set, a round that meets the mark locks the outline:
+   a later round that loses more shape than the lock allows is recorded but not accepted as best.
+   Detail rounds must not undo the shape. Build and
+   keep outlines from the trace's own points, resampled smoothly (`construct trace` keeps up to
+   128), never cut to a few dozen: `check` warns `outline-coarse` when an outline has under half
+   its trace's points (corners the trace lacks are not checked: that cannot be told reliably
+   cheaply).
 
    The critic writes part 1 before it opens part 2. Its blind judgement never sees the history.
 
@@ -180,10 +195,12 @@ At the first of:
 - 2 rounds in a row that don't beat the best (any pairwise win resets the count);
 - every criterion at 3, **confirmed by a critic of another model family** (below), and **nothing open in the solid
   view**: while any solid-view or opening warning (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`,
-  `repeat-anchor`, `off-centre-opening`, `lopsided-gable`) is open on the judged version without a reason in
+  `repeat-anchor`, `off-centre-opening`, `lopsided-gable`, `no-surface`) is open on the judged version without a reason in
   `defects.md` beside the run (one line per warning: `- <part id> (<code>): <reason>`, or `- <part id>: <reason>`
   when the part has only the one), the round is not a quality stop: `rounds record`, `rounds status` and `rounds
-  report` say which, with each warning's fix, and the run goes on;
+  report` say which, with each warning's fix, and the run goes on; and, on a traced subject, **the likeness mark**
+  met on every traced view, once the mark is set (it is derived from tests; until then this condition does not
+  apply; `compare`'s own thresholds for `check` are unchanged);
 - **masterpiece only:** 12 rounds (a default cap: in the author's own blind comparisons, on two
   subjects, no visible gain showed after about 12 rounds);
 - **masterpiece only:** 2 hours of **active time**: the author's time from `start` or `record` to the
@@ -215,7 +232,11 @@ below 3, its defects open and the run goes on. Record each critic's model: the a
 `rounds record answer.json --critic-model <id>` (`rounds start --builder-model <id>` names the builder's, whose
 family never confirms alone). A model whose all-3 verdicts have been checked against another family's may be
 listed as calibrated (`tiers.CALIBRATED_CRITICS`, empty so far); then its verdict stops a run alone unless it is
-the builder's family. Without a critic of another family, the run goes on to its cap or ceiling.
+the builder's family. Without a critic of another family, the run goes on to its cap or ceiling. **A weak
+critic counts toward neither:** a model whose id has a word on the weak list (`free`, `flash`, `mini`, `nano`,
+`lite`, `haiku`, `small`; `tiers.WEAK_CRITICS`, or the host's own list in `CONSTRUCT_WEAK_CRITICS`), or a critic
+whose model is not recorded, may judge rounds, but its all-3 verdict neither starts nor confirms the stop, and the
+round says so. `check` warns `critic-weak` or `critic-unknown` for the critic recorded in the scene.
 
 **Unbounded** keeps only the first two: no round cap and no time ceiling. The critic finds a
 win almost every round, so it can run for many rounds and hours at a high token cost. Report

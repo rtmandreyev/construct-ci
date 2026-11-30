@@ -27,10 +27,11 @@ state), `record` refuses an answer when the packet changed, and a packet is answ
 be rewritten (a new answer needs a new packet).
 
 Files (the run's memory; every command saves them, so a usage limit loses at most one step):
-`state.json`, `ledger.json`, `rounds.md`, `metrics.json` (the run's time and rounds, for the project), `checkpoints/round-NN/` (the scene, its artwork, its renders (a preview once the round is recorded and is not the
-best: compact.py), the
+`state.json`, `ledger.json`, `rounds.md`, `metrics.json` (the run's time and rounds, for the project), `checkpoints/round-NN/` (the scene, its artwork, its renders, the
 critic's answer and the A/B key, which the critic never sees), `checkpoints/references/` (the reference pictures,
-kept for every later packet) and `packets/round-NN/` (each round's packet, kept).
+kept for every later packet) and `packets/round-NN/` (each round's packet, kept). Renders stay for at most three
+rounds (compact.py): the best whole, the newest recorded as previews, one not yet recorded untouched; every other
+round's images go, and its kept scene draws them again with `construct review`.
 """
 
 import hashlib
@@ -638,6 +639,8 @@ def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
     pics = [(Path(p).stem, p) for p in sorted((one / "renders").glob("*.png"))]
     pics += [("reference: " + Path(p).stem, p) for p in sorted((one / "references").glob("*"))
              if Path(p).suffix.lower() in PICTURES]
+    pics += [("likeness: " + Path(p).stem, p) for p in sorted((one / "likeness").glob("*"))
+             if Path(p).suffix.lower() in PICTURES]
     made1 = contact_sheet(Path(pk_dir, "sheet-1.png"), pics, 3, browser)
     # part 2 is there whenever a best round is (`pairs`), whether or not a sheet could be drawn
     sheets2 = []
@@ -745,6 +748,7 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
     _localise(pk_dir / "step-1")
     for png in Path(pk_dir, "step-1", "renders").glob("*.png"):  # this version's renders, kept with its checkpoint
         shutil.copyfile(png, rd / png.name)
+    _likeness(doc, Path(scene_path).parent, pk_dir / "step-1", rd)
     shutil.rmtree(Path(pk_dir, "step-1", "build"), ignore_errors=True)
     key = None
     if best is not None:
@@ -804,6 +808,60 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
     st["packet_at"] = st["last_step_at"]
     _save(folder, STATE, st)
     return pk_dir, key
+
+
+def _likeness(doc, base, one, rd):
+    """The likeness gate's measure for this version (stage 2): `compare` for each traced view, its overlay and the
+    picture traced beside it in step-1/likeness/, a section in step-1/packet.md asking the critic for silhouette
+    defects against it, and the numbers in the round's likeness.json (read by `record`)."""
+    from . import compare as compare_mod
+    try:
+        rows, skipped = compare_mod.likeness(doc, base)
+    except Exception as exc:   # the measure never stops a round: it is said instead
+        rows, skipped = [], ["the comparison could not be made: %s" % exc]
+    if not rows and not skipped:
+        return None
+    lk = one / "likeness"
+    lines = ["", "## Likeness: the outline against its trace", "",
+             "Each traced view's overlay: the reference amber, this version violet, where they agree white. Name every "
+             "silhouette defect where the colours show (criterion silhouette: a horn too short, a waist too shallow, a "
+             "corner the reference does not have), as defects in part 1. The masterpiece mark: %s." % compare_mod.mark_text(), ""]
+    views = []
+    for r in rows:
+        lk.mkdir(parents=True, exist_ok=True)
+        (lk / ("%s-overlay.png" % r["view"])).write_bytes(r["overlay"])
+        ref = None
+        if r["photo"] is not None:
+            ref = "%s-reference%s" % (r["view"], Path(r["photo"]).suffix.lower())
+            shutil.copyfile(r["photo"], lk / ref)
+        lines.append("- %s: `likeness/%s-overlay.png`%s; IoU %.3f, outline distance %.2f%% (%s)" % (
+            r["view"], r["view"], (", the picture traced `likeness/%s`" % ref) if ref else "", r["iou"], r["edge"] * 100,
+            "meets the mark" if r["mark"] else ("below the mark" if r["mark"] is False else "no mark set")))
+        views.append({k: r[k] for k in ("view", "trace", "iou", "edge", "edge_p95", "mark")})
+    lines += ["- not compared: %s" % s for s in skipped]
+    md = one / "packet.md"
+    if md.is_file():
+        md.write_text(md.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    doc_out = {"views": views, "skipped": skipped, "mark": (list(compare_mod.MASTERPIECE_MARK) if compare_mod.MASTERPIECE_MARK else None)}
+    _save(rd, "likeness.json", doc_out)
+    return doc_out
+
+
+def _outline_lock(st, views):
+    """What the round lost against the outline lock (the best numbers of the rounds that met the mark), or []."""
+    from . import compare as compare_mod
+    if compare_mod.LOCK_IOU is None:   # no lock until its tolerances are derived from tests
+        return []
+    lock, out = st.get("likeness_lock") or {}, []
+    for v in views:
+        best = lock.get(v["view"])
+        if not best:
+            continue
+        if v["iou"] < best["iou"] - compare_mod.LOCK_IOU:
+            out.append("%s IoU %.3f against %.3f" % (v["view"], v["iou"], best["iou"]))
+        if v["edge"] > best["edge"] + compare_mod.LOCK_EDGE:
+            out.append("%s outline distance %.2f%% against %.2f%%" % (v["view"], v["edge"] * 100, best["edge"] * 100))
+    return out
 
 
 def _reencode(src, dst, rng):
@@ -1038,9 +1096,10 @@ def record(folder, answer, scene_path=None, model=None, now=None, compact=True, 
 
 
 def _record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
-    """Judge the round from the critic's answer; returns the round's summary dict. With `compact` (the default), the
-    recorded rounds' packets and the checkpoints that are not the best keep small previews of their renders
-    (compact.py: every text file, scene, answer and reference stays as it is)."""
+    """Judge the round from the critic's answer; returns the round's summary dict. With `compact` (the default),
+    renders stay for at most three rounds: the best whole, the newest recorded as small previews, one not yet recorded
+    untouched; every other round's images go (compact.py: every text file, scene, answer and reference stays as it
+    is, and a round's scene draws its pictures again)."""
     from . import critic
     st, n, rd, doc, led, key, sealed, slip = _checked(folder, answer)
     vote = vote_contradiction(answer)
@@ -1077,6 +1136,11 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         diffs = answer["pairwise"]["differences"]
         improvements = [d for d in diffs if d["better"] == new]
         regressions = [d for d in diffs if d["better"] != new]
+    lk = _load(rd, "likeness.json", None) or {}
+    lk_views = lk.get("views") or []
+    locked = _outline_lock(st, lk_views) if won and key is not None else []
+    if locked:   # detail rounds must not undo the shape: the critic's pick is recorded, the best stays
+        won = False
     byid = {i["id"]: i for i in led["items"]}
     line = []
     for it in answer["reconcile"]["items"]:
@@ -1168,6 +1232,19 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
              "vote_contradiction": vote,
              "critic_model": model or (answer.get("model") if isinstance(answer.get("model"), str) else None) or critic_model,
              "moved": moved, "answer_sha256": answered}
+    if lk_views or lk.get("skipped"):
+        entry["likeness"] = lk_views
+        if lk.get("skipped"):
+            entry["likeness_skipped"] = lk["skipped"]
+    if locked:
+        entry["outline_lock"] = "the critic preferred it, but it loses against the outline lock (%s): round %d stays " \
+                                "the best" % ("; ".join(locked), st["best_round"])
+    if won and lk_views and all(v["mark"] for v in lk_views):   # the outline lock holds the best numbers met
+        lock = st.setdefault("likeness_lock", {})
+        for v in lk_views:
+            old = lock.get(v["view"])
+            lock[v["view"]] = {"iou": max(v["iou"], old["iou"]) if old else v["iou"],
+                               "edge": min(v["edge"], old["edge"]) if old else v["edge"], "round": n}
     if not won and key is not None:   # the pick and the scores disagree: the losing version scored higher
         best = next((h for h in st["history"] if h["round"] == st["best_round"]), None)
         if best and sum(scores.values()) >= sum(best["scores"].values()) + 2 and \
@@ -1181,6 +1258,12 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     if floor:
         entry["floor"] = floor
     quality = all(v == 3 for v in scores.values()) and not floor
+    if quality and lk_views and any(v["mark"] is False for v in lk_views):   # a masterpiece meets the likeness mark
+        from . import compare as compare_mod
+        quality = False
+        entry["likeness_gate"] = "every criterion at 3, but the likeness mark (%s) is not met: %s" % (
+            compare_mod.mark_text(), "; ".join("%s IoU %.3f, outline %.2f%%" % (v["view"], v["iou"], v["edge"] * 100)
+                                               for v in lk_views if not v["mark"]))
     gate = _solid_view_gate(folder, rd) if quality else None
     if gate:   # every criterion at 3, but what the solid view shows is not answered: the run goes on (finding 51)
         quality = False
@@ -1190,8 +1273,17 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         st.pop("gate", None)
     awaiting = st.get("awaiting_confirmation")
     fam = tiers.model_family(entry["critic_model"])
+    strength = tiers.critic_strength(entry["critic_model"])
+    if strength != "strong":   # recorded with the round, whatever it scored
+        entry["critic_strength"] = strength
     if quality and (won or awaiting):
-        if awaiting and fam and fam not in awaiting["families"]:   # another family agrees: the stop stands
+        if strength != "strong":   # a weak or unrecorded critic's all-3 never counts toward the stop: it neither starts
+            # nor confirms it, as the builder's own family never confirms alone (tiers.WEAK_CRITICS)
+            entry["critic_weak"] = ("every criterion at 3 from %s, %s: it does not count toward the quality stop; "
+                                    "give the next packet to a critic not on the weak list" % (
+                                        entry["critic_model"] or "a critic whose model is not recorded",
+                                        "a small or free model" if strength == "weak" else "treated as weak"))
+        elif awaiting and fam and fam not in awaiting["families"]:   # another family agrees: the stop stands
             stop = "every criterion at 3, confirmed by a critic of another model family (%s)" % entry["critic_model"]
             st.pop("awaiting_confirmation", None)
         elif tiers.needs_confirmation(entry["critic_model"], st.get("builder_model")):
@@ -1236,7 +1328,8 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     # the working scene is now the judged version (kept) or the best one (reverted), with the critic's
     # record bound to it and the round history (the timeline in construct.html and review)
     if won:
-        sc, _ = critic.record(json.loads((rd / "scene.json").read_text(encoding="utf-8")), crit, model, round=n)
+        sc, _ = critic.record(json.loads((rd / "scene.json").read_text(encoding="utf-8")), crit, entry["critic_model"],
+                              round=n)   # the model the round recorded, so check can read it
         (rd / "scene.json").write_text(_scene_text(sc), encoding="utf-8")
     else:
         sc = json.loads((_round_dir(folder, restored) / "scene.json").read_text(encoding="utf-8"))
@@ -1259,7 +1352,8 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         from . import compact as compact_mod
         done = compact_mod.after_record(folder)
         if done and done.get("saved"):
-            out["compacted"] = {"files": done["files"], "saved_bytes": done["saved"]}
+            out["compacted"] = {"files": done["files"], "saved_bytes": done["saved"],
+                                "rounds_removed": done.get("dropped_rounds") or []}
     return out
 
 
@@ -1359,6 +1453,7 @@ def _floor_report(st, led):
 
 def _write_log(folder, e, led, stop):
     kept = "baseline" if e["baseline"] else "kept (won against round %d)" % e["against"] if e["kept"] else \
+        "reverted by the outline lock (round %d stays the best)" % e["against"] if e.get("outline_lock") else \
         ("reverted (tied with round %d, which stays the best)" if e.get("tie") else "reverted (lost to round %d)") % e["against"]
     lines = ["", "## Round %02d: %s, %.1f min, %.1f min active, critic %.1f min" % (
         e["round"], kept, e["minutes"], e["active_minutes"], e.get("critic_minutes", 0.0)),
@@ -1373,6 +1468,15 @@ def _write_log(folder, e, led, stop):
         lines.append("Worse than the best: " + " | ".join(e["regressions"]))
     lines.append("Ledger: " + ("; ".join(e["ledger"]) or "no status changed") + ("; new " + ", ".join(e["added"]) if e["added"] else ""))
     lines.append("Asks about the medium (not worked on): " + ("; ".join(e.get("medium", [])) or "none"))
+    if e.get("critic_weak"):
+        lines.append("Not stopped: %s." % e["critic_weak"])
+    if e.get("likeness"):
+        lines.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
+            v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
+    if e.get("outline_lock"):
+        lines.append("Not accepted as best: %s." % e["outline_lock"])
+    if e.get("likeness_gate"):
+        lines.append("Not stopped: %s." % e["likeness_gate"])
     if e.get("hash_slip"):
         lines.append("The critic copied the scene hash with a slip; its packet's seal held, so its judgement was recorded.")
     lines.append("Would a %d-round finish cap stop here? %s (log only)" % (FINISH_CAP, e["finish_cap"]))
@@ -1402,6 +1506,7 @@ def summary(e):
     """The short chat report after a round."""
     head = "Round %d: %s, %.1f min (%.1f active; critic %.1f min)." % (
         e["round"], "baseline" if e["baseline"] else "kept: won against round %d" % e["against"] if e["kept"]
+        else "reverted by the outline lock (the working scene is round %d again)" % e["best_round"] if e.get("outline_lock")
         else "reverted: %s round %d (the working scene is round %d again)" % ("tied with" if e.get("tie") else "lost to",
                                                                             e["against"], e["best_round"]),
         e["minutes"], e["active_minutes"], e["critic_minutes"])
@@ -1417,6 +1522,15 @@ def summary(e):
         out.append("Not stopped: %s; rounds and time remain, so the run goes on." % e["floor"])
     if e.get("paused"):
         out.append("Paused at the budget: %s." % e["paused"])
+    if e.get("critic_weak"):
+        out.append("Not stopped: %s." % e["critic_weak"])
+    if e.get("likeness"):
+        out.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
+            v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
+    if e.get("outline_lock"):
+        out.append("Not accepted as best: %s." % e["outline_lock"])
+    if e.get("likeness_gate"):
+        out.append("Not stopped: %s." % e["likeness_gate"])
     if e.get("gate"):   # every criterion at 3, held back by the solid view (finding 51): what to answer
         out.append("Not stopped: %s." % e["gate"])
     if e.get("awaiting_confirmation"):

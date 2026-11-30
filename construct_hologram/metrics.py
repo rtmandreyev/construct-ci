@@ -58,6 +58,9 @@ def measure(folder):
         out.update(rounds=len(hist), best_round=st.get("best_round"), status=st.get("stop") or st.get("status"),
                    tier=st.get("tier"), active_seconds=round(float(st.get("active_seconds") or 0.0), 1),
                    critic_seconds=round(float(st.get("critic_seconds") or 0.0), 1))
+        lk = [{"round": h.get("round"), "views": h["likeness"]} for h in hist if isinstance(h, dict) and h.get("likeness")]
+        if lk:   # the likeness gate's measure, each round (rounds.py)
+            out["likeness"] = lk
     builds = folder / "builds"
     names = sorted(p.name for p in builds.iterdir() if p.is_dir() and BUILD.match(p.name)) if builds.is_dir() else []
     if names:

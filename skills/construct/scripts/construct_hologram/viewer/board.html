@@ -845,6 +845,7 @@ async function constructSubject() {
     paint();
   }
   function openFact(key) { showTab('facts'); const tr = [...document.querySelectorAll('#body tr[data-keys]')].find(t => t.dataset.keys.split(' ').includes(key)); if (tr) { tr.click(); tr.scrollIntoView({ block: 'center' }); } else lightFacts([key]); }
+  const KIND_WORDS = { measured: 'Measured', principle: 'A sourced principle', decision: 'A design decision' };
   function openPart(p) {
     if (p.isPhoto) return openPhoto(p.idx);
     clear(); single = p.id; const rs = rests[p.id] || []; ann.balloons.forEach(b => b.on = rs.includes(b.id)); paint();
@@ -855,6 +856,7 @@ async function constructSubject() {
         ${(p.history.alternatives || []).length ? `<p><b>Others propose:</b> ${p.history.alternatives.map(a => `${esc(srcName(a.source))}${a.note ? ` (${esc(a.note)})` : ''}`).join('; ')}.</p>` : ''}` : ''}
       ${p.c.analogy ? `<p><b>By analogy with</b> ${esc(SRC[p.c.analogy.of] ? srcName(p.c.analogy.of) : human(p.c.analogy.of))}, ${esc(String(p.c.analogy.strength || '').replace(/_/g, ' '))}.</p>` : ''}
       ${basis.length ? `<h3>Sized by</h3>${basis.map(f => `<div class="row click" data-k="${esc(f.key)}"><div class="n1">${esc(f.label)}: ${esc(fval(f))}${f.unit && f.unit.length < 6 && !DATE_UNITS.has(f.unit) ? ' ' + esc(f.unit) : ''}</div><div class="n2">${esc(srcName(f.source))}, ${gword(f.how)}</div></div>`).join('')}` : ''}
+      ${(p.c.rests_on || []).some(b => KIND_WORDS[b.kind]) ? `<h3>Designed from</h3>${p.c.rests_on.filter(b => KIND_WORDS[b.kind]).map(b => `<div class="row"><div class="n1">${KIND_WORDS[b.kind]}${b.kind === 'measured' && factBy[b.fact] ? `: ${esc(factBy[b.fact].label || human(b.fact))}${b.scale != null && b.scale !== 1 ? `, scaled ×${esc(num(b.scale))}` : ''}` : b.kind === 'principle' ? `: ${esc(srcName(b.source))}` : ''}</div><div class="n2">${b.quote ? `“${esc(b.quote)}”` : ''}${b.quote && b.note ? ' ' : ''}${b.note ? esc(b.note) : ''}</div></div>`).join('')}` : ''}
       <h3>Rests on</h3>${sourcesHtml(rs.map(s => SRC[s]).filter(Boolean), rests)}`,
       bind: el => { el.querySelectorAll('[data-s]').forEach(r => r.onclick = e => { if (e.target.tagName === 'A') return; showTab('sources', r.dataset.s); });
         el.querySelectorAll('[data-k]').forEach(r => r.onclick = () => openFact(r.dataset.k)); } });
@@ -1082,7 +1084,8 @@ window.BOARD_ORBIT = (yaw, elev, dist) => { fly = null; const t = controls.targe
 window.BOARD_SORT = flip => { renderer.setTransparentSort(flip ? (a, b) => (a.groupOrder - b.groupOrder) || (a.renderOrder - b.renderOrder) || (a.z - b.z) || (b.id - a.id) : null); };
 window.BOARD_DEBUG = () => ({ range: [camera.near, camera.far], cam: camera.position.toArray().map(x => +x.toFixed(2)), target: controls.target.toArray().map(x => +x.toFixed(2)), fov: camera.fov, aspect: camera.aspect, box: new T.Box3().setFromObject(scene).min.toArray().concat(new T.Box3().setFromObject(scene).max.toArray()).map(x => +x.toFixed(1)) });
 window.BOARD_API = { tab: id => showTab(id), period: id => API.setPeriod && API.setPeriod(id), source: id => API.lightSource && API.lightSource(id),
-  photo: i => API.openPhoto && API.openPhoto(i), construct: no => API.openConstruct && API.openConstruct(no), fact: k => API.openFact && API.openFact(k), home: () => API.home && API.home() };
+  photo: i => API.openPhoto && API.openPhoto(i), construct: no => API.openConstruct && API.openConstruct(no), fact: k => API.openFact && API.openFact(k), home: () => API.home && API.home(),
+  part: id => { const p = [...parts.values()].find(x => x.id === id); p && API.openPart && API.openPart(p); return !!p; } };
 (async () => {
   try {
     $('#title').textContent = B.title || 'Evidence board';

@@ -608,6 +608,33 @@ class SolidViewGate(unittest.TestCase):
                 code = cli_main(["world", "new", str(Path(d, "w2")), "--title", "Street", "--construct", str(house)])
             self.assertEqual(code, 0)
 
+    def test_a_line_only_part_clear_of_every_surface_holds_the_gate_like_the_others(self):
+        # owner, 27 Nov: no-surface (a lamp post drawn as lines vanishes from the solid view) waits for a fix or a reason
+        import contextlib
+        import io
+        from construct_hologram.__main__ import main as cli_main
+        self.assertIn("no-surface", audit.SOLID_VIEW_CODES)
+        lamp = json.loads((HERE / "testdata" / "solid-view" / "line-only-lamp.json").read_text())
+        rows = audit.open_solid_view(lamp)
+        self.assertEqual([(w["code"], w["part"]) for w in rows], [("no-surface", "lamp-post")])
+        self.assertIn("measured", rows[0])
+        self.assertIn("fix", rows[0])
+        self.assertIn("lamp-post (no-surface), fix:", audit.gate_text(rows, "defects.md"))
+        self.assertEqual(audit.open_solid_view(lamp, {"lamp-post (no-surface)": "a painted line on the plan"}), [])
+        with tempfile.TemporaryDirectory() as d:
+            house = Path(d, "house")
+            house.mkdir()
+            (house / "scene.json").write_text(json.dumps(lamp))
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                code = cli_main(["world", "new", str(Path(d, "w")), "--title", "Street", "--construct", str(house)])
+            self.assertNotEqual(code, 0)
+            self.assertIn("lamp-post (no-surface)", err.getvalue())
+            (house / "defects.md").write_text("- lamp-post (no-surface): drawn on the plan only, as surveyed\n")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = cli_main(["world", "new", str(Path(d, "w2")), "--title", "Street", "--construct", str(house)])
+            self.assertEqual(code, 0)
+
 
 def _png_rows(data):
     """A screenshot's pixel rows as RGB bytes (8-bit RGB or RGBA, the five PNG filters): enough for a test to count
@@ -674,7 +701,8 @@ class SolidViewRegressions(unittest.TestCase):
     FIX = HERE / "testdata" / "solid-view"
     EXPECT = {"see-through-by-name": ("see-through-by-name", "window-wall"), "open-gable": ("open-roof", "roof-north"),
               "bulging-tube": ("curve-bulge", "downpipe"), "survey-double-skin": ("source-skin", "gis-front-wall"),
-              "repeat-anchor": ("repeat-anchor", "gable-lancet-panes"), "lopsided-gable": ("lopsided-gable", "gable-1")}
+              "repeat-anchor": ("repeat-anchor", "gable-lancet-panes"), "lopsided-gable": ("lopsided-gable", "gable-1"),
+              "line-only-lamp": ("no-surface", "lamp-post")}
 
     def load(self, name):
         return json.loads((self.FIX / (name + ".json")).read_text())

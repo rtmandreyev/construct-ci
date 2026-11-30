@@ -16,12 +16,13 @@ Every part, and every fact a construct states, carries one of five marks.
 | --- | --- | --- |
 | **verified** | Taken from a source the construct cites by name: a maker's specification, a published measurement, a dataset. The source is listed; you can check it. | Saturn's rings, from published measurements of their radii. |
 | **user-supplied** | Something you told the agent yourself. It is yours to vouch for, so it is marked as yours. | The title on the spine of your own book. |
-| **traced** | Fitted to a drawing seen square-on (a blueprint, a plan, a patent elevation), drawn to a scale that a verified size sets. Closer than a guess, but a tracing, not a measurement. | The Ferrari F40's body outline, traced on its patent drawings. |
+| **traced** | Fitted to a drawing seen square-on (a blueprint, a plan, a patent elevation), drawn to a scale that a verified size sets. Closer than a guess, but a tracing, not a measurement. For an outline (a profile, a path, a curve), the trace itself is in the project, read from a saved picture; an outline placed by eye is not traced. A box or cylinder sized from the drawing is traced by its dimensions. | The Ferrari F40's body outline, traced on its patent drawings. |
 | **inferred** | Worked out by the agent: designed from what it knows, or read off a photograph taken at an angle. Most parts of most constructs are inferred, and the construct says so. | A house's height estimated from a photograph. |
 | **decorative** | Added for presentation, not a claim about the real thing. Drawn dotted. | An ornament added only for the look of the page. |
 
 **Verified never means that Construct measured anything.** It means the number comes from a source the scene
-names. Construct never fetches a source; the agent reads it, and the scene records which one.
+names. The agent saves the page with `construct fetch` (a text snapshot, with its URL, time and hash) and quotes
+the sentence that gives the number; `check` looks for the quote in that snapshot.
 
 ## Size and shape, answered apart
 
@@ -61,7 +62,10 @@ as designed, so the honest move for an agent is always to cite what it looked at
 **Designed to a requirement.** Some designed parts answer to something even with nothing real to copy: what
 you asked for ("two seats") or what a document says the thing must do ("a 64-slot modulation matrix"). The
 legend counts these apart, as *designed to a requirement*, and names the requirement's source. They stay
-the palest shade: a requirement says what a part must do, not what it looks like.
+the palest shade: a requirement says what a part must do, not what it looks like. A design may also say what
+each part rests on: a fact **measured** from a source (with any scaling), a sourced **principle** (quoted from the
+page it comes from) or its own **decision**; the legend counts them under *designed from*, and the evidence board
+lists them for each part ([New things from real ones](for/invent-from-what-exists.md#say-what-each-part-rests-on)).
 
 ## Facts, not only parts
 
@@ -69,7 +73,19 @@ A construct also lists facts (a height, a date, a count, a material), each with 
 *verified* only when it names its source. Some sources state things that are true but are not measurements:
 "four storeys and two attic levels", "three window bays". A construct may mark such a fact verified and say in
 its note that it is a documented statement, not a measurement; [Stortorget](../examples/worlds/stortorget/#provenance-revisited)
-does this for 36 of its facts. A fact nobody knows is not written at all: Construct refuses an empty value, and the agent is told never to
+does this for 36 of its facts.
+
+**Quoted facts.** A verified fact carries `quote`, the exact sentence or table row of its source, and `as_written`
+when the page writes the figure otherwise ("25.5 in" for 0.648 m). The quote is looked for in the snapshot `construct
+fetch` saved of the source's page (or a document saved in the dossier and named by its path), ignoring case and
+spacing, and the value in the quote, as written or converted between inches, feet, millimetres, centimetres and
+metres within 0.5%. `check` warns `fact-unquoted`, `quote-missing` and `number-not-in-quote`; no reason in
+defects.md answers them: the page is fetched and quoted, or the fact is graded inferred. Facts from the user and
+figures computed from a dataset (an elevation model, a recorded run) are not asked for a quote. Like the faces,
+these are checked with the scene's project folder, where the snapshots are. A research dossier's facts keep their `quote` through `dossier
+import`, which lists every figure read in a source that no saved page backs.
+
+A fact nobody knows is not written at all: Construct refuses an empty value, and the agent is told never to
 write a placeholder or a plausible guess in its place.
 
 ## The caption under every construct

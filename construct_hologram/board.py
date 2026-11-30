@@ -12,7 +12,7 @@ dossier stands on, drawn as a drawing sheet.
 
 Everything is read from Construct's own outputs: the scene (or world), the export, the dossier's build input
 (`build/`), its photographs' credits, calibration.json and metrics.json. Nothing is fetched: a picture is on the
-page only when it is already on disk (downloaded after the user was asked). The board never opens the held-out
+page only when it is already on disk (saved at research by construct fetch). The board never opens the held-out
 truth (`heldout/`, `dossier/ground_truth.json`); it shows a check only as calibrate reported it.
 
 three.js (r180, MIT: WebGLRenderer, GLTFLoader, OrbitControls) is the bundle the Hermes plugin ships
@@ -113,6 +113,11 @@ def locate(target):
             "metrics": first("metrics.json"),
             "credits": d / "photos" / "credits.json" if (d / "photos" / "credits.json").is_file() else None}
 
+
+
+def _basis_keys(part):
+    """The fact keys a part's basis names (an entry may also be an object: scene.BASIS_KINDS)."""
+    return [b for b in part.get("basis") or [] if isinstance(b, str)]
 
 # ---------------------------------------------------------------------------- words
 
@@ -250,7 +255,7 @@ def _rests(scene):
     for p in scene.get("parts") or []:
         got = []
         for s in ([p.get("source")] + list((p.get("history") or {}).get("sources") or []) +
-                  [fsrc.get(k) for k in p.get("basis") or []] + [(p.get("analogy") or {}).get("of")]):
+                  [fsrc.get(k) for k in _basis_keys(p)] + [(p.get("analogy") or {}).get("of")]):
             if s in sids and s not in got:
                 got.append(s)
         out[p["id"]] = got
@@ -362,7 +367,7 @@ def part_groups(scene, facts, questions):
         for p in scene.get("parts") or []:
             words = "%s %s" % (p.get("id"), p.get("label") or "")
             if (rx and re.search(rx, words.lower())) or (not rx and gid.lower() in words.lower()) \
-                    or keys & set(p.get("basis") or []):
+                    or keys & set(_basis_keys(p)):
                 if p.get("role") != "ground" and not p.get("context"):
                     parts.append(p["id"])
         out.append({"id": gid, "title": titles.get(gid) or human(gid), "facts": len(fs),
@@ -509,7 +514,7 @@ def dimensions(scene, g, facts, mapping=None):
     size = max(whole["max"][k] - whole["min"][k] for k in range(3))
     by_basis = {}
     for p in scene.get("parts") or []:
-        for k in p.get("basis") or []:
+        for k in _basis_keys(p):
             by_basis.setdefault(k, []).append(p["id"])
     out = []
     for f in facts:

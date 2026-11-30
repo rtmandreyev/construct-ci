@@ -12,7 +12,7 @@ import math
 import re
 from pathlib import Path
 
-from . import export as export_mod, scene as scene_mod
+from . import evidence, export as export_mod, scene as scene_mod
 
 
 def _touch(a, b, tol):
@@ -84,7 +84,7 @@ def _box_neighbours(boxes, tol):
     return near
 
 
-def audit(scene, geometry):
+def audit(scene, geometry, base=None, verify_traces=False):
     errors, warnings, info = [], [], {}
 
     def add(target, code, part, message, measured=None, fix=None):
@@ -162,7 +162,7 @@ def audit(scene, geometry):
                     % (size, [k for k, v in rank.items() if v == best][0]))
         if shape == "verified" and _freeform_points(sp["shape"]) >= 6:
             kinds = {source_kind.get(sp.get("source"))} | {source_kind.get(facts_by_key.get(b, {}).get("source"))
-                                                           for b in sp.get("basis", [])}
+                                                           for b in scene_mod.basis_keys(sp)}
             if not kinds & set(scene_mod.SHAPE_EVIDENCE):
                 add(warnings, "shape-overclaim", p["id"],
                     "has a verified shape, but no cited source gives it (a spec page verifies dimensions, not an "
@@ -181,7 +181,7 @@ def audit(scene, geometry):
     to_req = [p for p in designed if scene_mod.requirements(p, wants)]
     info["designed_parts"] = {"to_a_requirement": len(to_req), "free": len(designed) - len(to_req)}
     info["requirements_met"] = sorted({k for p in to_req for k in scene_mod.requirements(p, wants)})
-    unmet = sorted(wants - {b for p in parts for b in p.get("basis", [])})
+    unmet = sorted(wants - {b for p in parts for b in p.get("basis", [])})   # compiled: fact keys only
     if unmet:
         add(warnings, "requirement-unmet", None,
             "no part names the requirement%s %s in its basis: say which parts realise %s." % (
@@ -267,6 +267,7 @@ def audit(scene, geometry):
             "%d duplicate segments (%.1f%%): repeats or mirrors overlap themselves." % (dup, 100.0 * dup / n))
     carriers = {x["part"] for x in geometry.get("labels", []) + geometry.get("artwork", [])}
     carriers |= {a["part"] for a in geometry.get("anchors", {}).values() if isinstance(a, dict) and a.get("part")}
+    data_lines = drawn_data(scene)   # lines a generator drew from recorded data: not objects, no surface owed
     drawn = {int(s[6]) for s in styles}   # the parts (by index) that some style draws
     for n_p, p in enumerate(parts):
         b = p["instances"][0]
@@ -288,12 +289,17 @@ def audit(scene, geometry):
                 "its id and make it an opaque panel. Put glass, glazing or window in it (\"hood-door-glass\").")
         if p["id"] not in carriers and n_p not in drawn:
             add(warnings, "invisible", p["id"], "produces nothing to draw (line \"none\" and no fill).")
-        # the 3D export keeps every surface: a load-bearing part drawn only as lines has none
-        if p["role"] in ("mass", "structure") and p["id"] in scene_parts and \
+        # the 3D export keeps every surface: a load-bearing part drawn only as lines has none (any other part drawn
+        # only as lines is asked about where it stands, in _contact_and_thickness: on a surface, or clear of every one)
+        if p["role"] in ("mass", "structure") and p["id"] in scene_parts and p["id"] not in data_lines and \
                 not scene_mod._local_mesh(scene_parts[p["id"]]["shape"], 0).tris:
             add(warnings, "no-surface", p["id"],
-                "is a %s with no surface (shape %s): it will be missing from a 3D export. Use a tube, a box or "
-                "another solid shape." % (p["role"], p["shape"]))
+                "is a %s with no surface (shape %s): it will be missing from the solid view and a 3D export. If it "
+                "is an object, give it a solid shape: a tube, a lathe or a box. If it is a mark drawn on a surface "
+                "(a belt, a seam, a course) rather than the part that carries the load, give it a mark's role "
+                "(detail or identity) and lay it on the surface it marks.%s"
+                % (p["role"], p["shape"], DATA_LINE_UNHELD if scene_parts[p["id"]].get("data_line") else ""),
+                measured={"role": p["role"], "shape": p["shape"]}, fix=NO_SURFACE_FIX)
 
     kept = {}
     _contact_and_thickness(scene, geometry, add, warnings, errors, keep=kept)
@@ -314,6 +320,31 @@ def audit(scene, geometry):
             "every part is inferred or by analogy, but the scene holds measured evidence (%s): put it on the parts it sizes or shapes "
             "(a size from a measured dimension is verified, an outline fitted to a measured drawing traced, split as "
             "{\"size\": .., \"shape\": ..} where they differ)" % ", ".join((measured + drawn)[:5]))
+    for code, face, message in face_gaps(scene, base):   # the coverage gate: a guessed front is never taken for a researched one
+        add(warnings, code, None, message)
+    for code, name, message in evidence.credit_problems(base):   # evidence is acquired by tools, never typed
+        add(warnings, code, None, message)
+    sources_by_id = {s["id"]: s for s in scene.get("sources", [])}
+    recorded = scene["subject"].get("accuracy") == "recorded"   # a run drawn from its data: the data is locked
+    for i, f in enumerate(scene.get("facts", [])):   # a verified fact quotes the saved text it comes from
+        for code, message in evidence.quote_findings(f, sources_by_id.get(f.get("source")), base, recorded):
+            add(warnings, code, None, message)
+            warnings[-1]["path"] = "$.facts[%d]" % i
+    # a shape said to be traced names its trace, the trace its saved photo; asked, a pixel trace is read again
+    unread = []
+    for code, pid, message in evidence.trace_findings(scene, base, verify=verify_traces, notes=unread):
+        add(warnings, code, pid if pid in scene_parts else None, message)
+    if unread:
+        info["traces_not_verified"] = unread
+    for pid, message in evidence.principle_findings(scene, base):   # a design rule quotes where it comes from
+        add(warnings, "principle-unquoted", pid, message)
+    kinds = {}   # what a design's parts rest on, counted: a fact measured, a sourced principle, its own decision
+    for sp in scene["parts"]:
+        for b in scene_mod.basis_entries(sp):
+            if b.get("kind") in scene_mod.DESIGN_KINDS:
+                kinds.setdefault(b["kind"], set()).add(sp["id"])
+    if kinds:
+        info["designed_from"] = {k: len(kinds[k]) for k in scene_mod.DESIGN_KINDS if k in kinds}
     if approach == "measured" and not history.is_historical(scene):   # a measured world grades each building
         m = history.measure_scene(scene, geometry)
         if m:
@@ -520,6 +551,53 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=Non
                                 if qid != pid and len(q) == 3 and _seg_crosses_tri(a, b, *q):
                                     return True
         return False
+
+    # ---- a part drawn only as lines that stands clear of every surface (a mast, a wire, a lamp post, a bench drawn in
+    # lines): the solid view, exports and prints draw surfaces only, so it vanishes from them. Lines that lie on a
+    # surface (a seam, a course, trim, a glazing bar over its glass) are drawn over that surface and stay legal. On a
+    # surface is the contact check's own measure: every sample of the part within the gap of a surface or the ground
+    tri_cells = {}
+    big = []   # triangles too large for the grid (it leaves them out): asked directly
+    for qid, (_, prims) in geo.items():
+        for idx, pr in enumerate(prims):
+            if len(pr) == 3:
+                lo_c = [int(math.floor((min(v[k] for v in pr) - gap) / cell)) for k in range(3)]
+                hi_c = [int(math.floor((max(v[k] for v in pr) + gap) / cell)) for k in range(3)]
+                if (hi_c[0] - lo_c[0] + 1) * (hi_c[1] - lo_c[1] + 1) * (hi_c[2] - lo_c[2] + 1) > 4096:
+                    big.append(pr)
+
+    def on_surface(sp, pid):
+        if sp[1] <= ground + gap:
+            return True
+        for qid, idx in grid.get(tuple(int(math.floor(sp[k] / cell)) for k in range(3)), ()):
+            pr = geo[qid][1][idx]
+            if qid != pid and len(pr) == 3 and _tri_dist2(sp, *pr) <= gap2:
+                return True
+        return any(_tri_dist2(sp, *pr) <= gap2 for pr in big)
+    surfaced = {qid for qid, (_, prims) in geo.items() if any(len(pr) == 3 for pr in prims)}
+    boxes = {}   # each surface's box, worked out when a part is first found clear
+    data_lines = drawn_data(scene)
+    for pid, (samples, prims) in geo.items():
+        p = parts[pid]
+        if not samples or p["role"] in ("mass", "structure") or pid in data_lines or any(len(pr) == 3 for pr in prims):
+            continue   # a surface of its own; a load-bearing part drawn in lines is warned wherever it stands
+        clear = next((sp for sp in samples if not on_surface(sp, pid)), None)
+        if clear is not None:
+            # the nearest surface, for a mark that belongs on one: how far it stands off it (a measure, no threshold)
+            near_id, near_d = _nearest_surface(clear, geo, surfaced, boxes)
+            where = (", the nearest surface %r %.3g m away" % (near_id, near_d)) if near_id is not None else ""
+            measured = {"shape": p["shape"]["type"], "clear_at": [round(c, 3) for c in clear], "gap_m": round(gap, 4)}
+            if near_id is not None:
+                measured.update(nearest_surface=near_id, nearest_m=round(near_d, 4))
+            add(warnings, "no-surface", pid,
+                "is drawn only as lines (shape %s) and stands clear of every surface (at %s m, further than %.3g m "
+                "from any%s): the solid view, exports and prints draw surfaces, so it vanishes from them. If it is a "
+                "mark that belongs on a surface (a seam, a crease, grain, a course, a body line), move it onto that "
+                "surface, or the surface to it where the line is the truer drawing. If it is an object (a mast, a "
+                "wire, a rail, a post, a bench), give it a solid shape: a tube, a lathe or a box.%s"
+                % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap, where,
+                   DATA_LINE_UNHELD if p.get("data_line") else ""),
+                measured=measured, fix=NO_SURFACE_FIX)
 
     connected = {pid for pid in geo if touches(pid)}
     # touching is mutual: a part another part touches is connected too
@@ -742,11 +820,127 @@ def _near(samples, target, geo, grid, cell, gap2):
     return False
 
 
+# ---------------------------------------------------------------------------- the photographs' coverage (Prague)
+def face_gaps(scene, base=None):
+    """A world member's faces no photograph shows: [(code, face, message)]. Each modelled face names the source that
+    shows it in `authoring.approach.faces`, or "inferred"; a member of a real place that lists none is asked to. With
+    the scene's folder (`base`), a face counts as photographed only when a photograph saved for it exists
+    (saved_photos) and names that face: a citation with nothing behind it is a guess too."""
+    from . import tiers
+    a = (scene.get("authoring") or {}).get("approach")
+    if not isinstance(a, dict) or scene["subject"].get("category") == "fictional" or \
+            scene["subject"].get("accuracy") in ("generic", "original"):
+        return []
+    faces = a.get("faces")
+    if not isinstance(faces, dict):
+        return [("faces-unlisted", None, "faces: the construct lists none of its modelled faces: record "
+                 "authoring.approach.faces, each face it models (%s) with the source that shows it, or \"inferred\" where "
+                 "no photograph does" % ", ".join(tiers.FACES))]
+    out = [("face-inferred", f, "face %s: not photographed, inferred. Search harder (street-level images, postcards, "
+            "archive and heritage photographs, other dates) and cite the one that shows it; only for a main front where "
+            "nothing turns up ask the user, or give the reason in defects.md (`- face %s (face-inferred): ...`)" % (f, f))
+           for f in tiers.FACES if faces.get(f) in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED])]
+    for f in unshown_faces(scene, base):
+        cited = faces[f] if isinstance(faces[f], list) else [faces[f]]
+        out.append(("face-unshown", f, "face %s: it cites %s, but no photograph saved for this construct (an image file "
+                    "in dossier/photos/ with its page in credits.json) is that source and names the %s among the faces it "
+                    "shows. Save the photograph with construct fetch and list the face in its credits entry (\"faces\": [...]) only if the "
+                    "picture shows it; otherwise mark the face \"inferred\". Never record a photograph, a file or a "
+                    "viewpoint that does not exist" % (f, ", ".join(map(str, cited)), f)))
+    return out
+
+
+PHOTO_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"GIF8")
+
+
+def saved_photos(base):
+    """The photographs saved for a construct: credits.json entries in dossier/photos/ beside the scene, or one or two
+    folders up (a world's member), whose file is an image on disk and which name the page it came from. None without
+    a folder: the scene alone cannot say what was saved."""
+    if base is None:
+        return None
+    base, out = Path(base), []
+    for d in (base, base.parent, base.parent.parent):
+        f = d / "dossier" / "photos" / "credits.json"
+        try:
+            credits = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else []
+        except (OSError, ValueError):
+            continue
+        for c in credits if isinstance(credits, list) else []:
+            if not isinstance(c, dict) or not c.get("file") or not c.get("page"):
+                continue
+            name = str(c["file"])
+            path = (f.parent.parent / name) if name.startswith("photos/") else (f.parent / name)
+            try:
+                head = path.read_bytes()[:12] if path.resolve().is_relative_to(f.parent.parent.resolve()) else b""
+            except OSError:
+                continue
+            if head.startswith(PHOTO_MAGIC) or (head[:4] == b"RIFF" and head[8:12] == b"WEBP"):
+                out.append(c)
+    return out
+
+
+def _photo_shows(credit, sid, face, sources):
+    """A saved photograph is the source `sid` and names `face` among the faces it shows."""
+    src = next((x for x in sources if x.get("id") == sid), {})
+    same = sid in (credit.get("id"), credit.get("source")) or \
+        (src.get("ref") and src.get("ref") == credit.get("page")) or \
+        (src.get("file") and Path(str(src["file"])).name == Path(str(credit["file"])).name)
+    return bool(same) and face in [str(x).lower() for x in credit.get("faces") or []]
+
+
+def unshown_faces(scene, base):
+    """The faces that cite a photograph no saved photograph backs (saved_photos), in FACES order; [] without a folder."""
+    from . import tiers
+    photos = saved_photos(base)
+    a = (scene.get("authoring") or {}).get("approach")
+    faces = a.get("faces") if isinstance(a, dict) else None
+    if photos is None or not isinstance(faces, dict):
+        return []
+    sources = scene.get("sources") or []
+    out = []
+    for f in tiers.FACES:
+        v = faces.get(f)
+        if v is None or v in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED]):
+            continue
+        cited = [x for x in (v if isinstance(v, list) else [v]) if x != tiers.FACE_INFERRED]
+        if not any(_photo_shows(c, sid, f, sources) for sid in cited for c in photos):
+            out.append(f)
+    return out
+
+
+def inferred_faces(scene, base=None):
+    """The faces a construct says no photograph shows ("inferred"), and with its folder those whose cited photograph
+    was never saved or does not show them, in FACES order."""
+    from . import tiers
+    a = (scene.get("authoring") or {}).get("approach")
+    faces = a.get("faces") if isinstance(a, dict) else None
+    said = [f for f in tiers.FACES if isinstance(faces, dict) and faces.get(f) in (tiers.FACE_INFERRED, [tiers.FACE_INFERRED])]
+    unshown = unshown_faces(scene, base)
+    return [f for f in tiers.FACES if f in said or f in unshown]
+
+
+# the warnings `check --summary` lists in full for a round to answer: the solid view's, and the photographs' coverage
+FACE_CODES = ("face-inferred", "face-unshown", "faces-unlisted")
+# a reason in defects.md never answers these: a citation with no saved photograph behind it is fixed by saving the
+# photograph or by marking the face "inferred" (whose face-inferred warning a reason may then answer); an entry the
+# fetch tool did not write, or a saved file changed since, by fetching it with construct fetch; a verified fact
+# without its quote, by fetching the page and quoting it, or by grading the fact inferred; a traced shape without
+# the trace that backs it, by tracing the saved photo, or by grading the shape inferred
+NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evidence.QUOTE_CODES + evidence.TRACE_CODES + \
+    ("principle-unquoted",)
+
+
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)
 # the warnings a quality stop and a world's placement ask a reason for (finding 51): each names the part, what was
 # measured (`measured`) and the change that answers it (`fix`)
 SOLID_VIEW_CODES = ("see-through-by-name", "curve-bulge", "open-roof", "source-skin", "repeat-anchor",
-                    "off-centre-opening", "lopsided-gable")
+                    "off-centre-opening", "lopsided-gable", "no-surface")
+# no-surface (a part drawn only as lines the solid view, exports and prints leave out): the change that answers it
+NO_SURFACE_FIX = {"mark": "a line that belongs on a surface (a seam, a crease, grain, a course, a body line): move it "
+                          "onto that surface, or the surface to it where the line is the truer drawing",
+                  "object": "a thing of its own (a mast, a wire, a rail, a post, a bench): a solid shape, a tube, a "
+                            "lathe or a box"}
 OPEN_ROOF_AREA = 5.0        # m2 of a pitched sheet's underside seen sideways from the open air: an open gable
 BULGE_RADII = 3.0           # a smoothed tube this many radii off its own points has swept a corner into an arc
 BULGE_SPAN = 0.15           # and this share of the span it bows across (an arc through its points stays within 0.1)
@@ -1317,6 +1511,42 @@ def _nearest(pid, geo, among=None, most=400):
             for sp in pts:
                 for pr in prims:
                     best_d = min(best_d, _seg_dist2(sp, *pr) if len(pr) == 2 else _tri_dist2(sp, *pr))
+    return best, math.sqrt(best_d)
+
+
+DATA_LINE_UNHELD = (" Its data_line mark does not excuse it: the mark holds only on a line a generator drew from a "
+                    "recording (construct netlogo), under an intact data lock.")
+
+
+def drawn_data(scene):
+    """The parts a generator drew from recorded data and marked so (`data_line`, under an intact data lock): they are
+    the data's drawing, not objects, and `no-surface` does not ask them for a surface. A mark anywhere else holds
+    nothing."""
+    if not any(p.get("data_line") for p in scene.get("parts", [])):
+        return set()
+    from . import netlogo
+    return netlogo.drawn_data(scene)
+
+
+def _nearest_surface(point, geo, among, boxes):
+    """The surface part nearest a point and its distance to that part's faces: parts asked nearest box first, and
+    none whose box is further than the best found so far. `boxes` caches each part's box between calls."""
+    order = []
+    for qid in among:
+        if qid not in boxes:
+            vs = [v for pr in geo[qid][1] if len(pr) == 3 for v in pr]
+            boxes[qid] = ([min(v[k] for v in vs) for k in range(3)], [max(v[k] for v in vs) for k in range(3)])
+        lo, hi = boxes[qid]
+        order.append((sum(max(0.0, lo[k] - point[k], point[k] - hi[k]) ** 2 for k in range(3)), qid))
+    best, best_d = None, math.inf
+    for gap2, qid in sorted(order):
+        if gap2 >= best_d:
+            break
+        for pr in geo[qid][1]:
+            if len(pr) == 3:
+                d = _tri_dist2(point, *pr)
+                if d < best_d:
+                    best, best_d = qid, d
     return best, math.sqrt(best_d)
 
 

@@ -41,8 +41,12 @@ presentation of the same checked reconstruction, not an exemption from this proc
    to seek and the cost (typically 2–4 active hours, possibly across usage windows). Wait for the user's go unless
    already given. Offer fast as an explicitly labelled draft: every step and the check still apply, only rounds go.
 2. **Research the build dossier.** Prefer excavation/survey reports, measured plans, sections and open data before
-   photographs; record sources, rights, dates, dimensions, reading tolerances, endpoints and open questions. Ask
-   before downloading pictures. Inspect every build source's citations for the held-out publication, including
+   photographs; record sources, rights, dates, dimensions, reading tolerances, endpoints and open questions.
+   Research every photograph, drawing and postcard of the subject you can find, without asking and without a
+   licence filter, saved with `construct fetch <url> --into <project>`, which puts each in `dossier/photos/` and
+   writes its `credits.json` entry (the source URL, when, its hash); add the date and licence when the page states
+   them, never an entry of your own. Prefer the one dated nearest THEN. Save every page a figure is read from the
+   same way (a text snapshot in `dossier/pages/`) and quote the sentence or table row that prints it. Licences are enforced only where something is published. Inspect every build source's citations for the held-out publication, including
    tables, notes, quoted figures and a common earlier plan. Audit contamination per key, not just per publication.
 3. **Pre-register and seal the extraction.** Choose the held-out source by identity before the builder sees its
    values. Save `ground-truth/preregistration.md`: source pair and lineage, check keys, endpoints, measurement
@@ -377,7 +381,12 @@ dossier is never passed through; `construct dossier import` re-grades every fact
   default. Older dossiers retain source-kind/note inference, but every note-driven change is listed in
   `import-report.json`'s `note_driven_grades` and printed as a warning: set an explicit grade to resolve it.
   Imported facts keep `dossier_certainty` and `dossier_tolerance`, plus `grade`, `grade_reason`, `quantity`, `band`
-  and `band_basis`.
+  and `band_basis`, and `quote` and `as_written` as the dossier wrote them.
+- **A figure read in a source quotes it.** A dossier fact the dossier calls verified (read in the publication)
+  carries `quote`, the exact sentence or table row that prints it, from the page or text saved with `construct
+  fetch` in `dossier/pages/` (the source's `ref` or `url` its address); `import-report.json`'s `quotes` lists
+  every one with no quote, a quote not in the saved text, or a value not in its quote, and the scene's `check`
+  warns the same for its verified facts ([Quoted facts](PROVENANCE.md#facts-not-only-parts)).
 - **Bands** use the build-source spread (half the range), never narrower than the stated `reading_tolerance`
   (or `tolerance`) and any survey precision in the note. Tolerances use the fact's unit; `band_m` uses metres.
   Assumed grade bands (0.5%, 1%, 3% or 5%, more for rounded readings) are only a fallback when precision is absent.
@@ -393,7 +402,9 @@ dossier is never passed through; `construct dossier import` re-grades every fact
   are graded verified or traced and which claims less gets an under-claim warning, and a part claiming more than its
   basis dimensions' grade is an over-claim error. Only lengths count: a count or a date in the basis says nothing of
   a part's size. A part's size may be `traced` on a basis dimension graded traced, without a drawing of its own; a
-  traced shape still needs the drawing as its source.
+  traced shape still needs the drawing as its source, and a traced outline (a profile, a path, a curve, a loft)
+  its trace file in `basis` (`traced-no-trace` otherwise; the skill's `references/tracing.md`); a box or cylinder
+  sized from the drawing needs none.
 - **One fact per source.** Where several sources give one key, the import appends each source's id
   (`stylobate-length` from `table` becomes `stylobate-length-table`, keeping `dossier_key`), so the scene's keys stay
   unique and the quantity is unchanged. `build/sources.json` keeps every dossier source except those only the
@@ -660,6 +671,23 @@ always a measured world. Each measured construct's check prints its evidence mea
 `construct explain world.json` writes the world's report: how it was made, the world's measure, each building's
 grade, the check, what is unknown, the sources and licences. See [Worlds](WORLDS.md).
 
+**Photographs in either kind of world.** Research looks for photographs, drawings, postcards and street-level
+images of every building as an ordinary step, asks nothing and filters no licence; each is saved with
+`construct fetch`, which writes its `credits.json` entry (source URL, when, hash, size), and the agent adds the date
+and licence when known and what it saw (the faces, what it shows, the viewpoint); `check` warns `credit-unfetched`
+for an entry the tool did not write and `credit-altered` for a picture changed since. Attached pictures anchor the date and the views; research adds the rest unless
+the request says to use only those. The photograph dated nearest the scene is preferred; an older or newer one
+serves for unchanged fabric, with a note. Each construct lists its modelled faces in `authoring.approach.faces`
+(`front`, `rear`, `left`, `right`, `roof`, `court`), each the source that shows it or `"inferred"`. `check` warns
+`face-inferred` for each guessed face (an `answer` item in `check --summary`, answered by a photograph or a reason
+in defects.md) and `faces-unlisted` when none are listed; the critic's packet names the inferred faces, so a
+guessed front is never judged as researched. A cited face counts only when its photograph is saved in
+`dossier/photos/` and its `credits.json` entry lists the face in `"faces"` (`face-unshown` otherwise); a
+photograph, file or face that was not found is never recorded, and `"inferred"` is the honest answer where none
+exists. A gap means search harder; the user is asked only for a main front
+where nothing turns up. Licences are enforced only on what is published: the database, a public pack, the
+repository's examples (only a picture anyone may share ships as a file; any other stays a cited link).
+
 ## The footprint importer
 
 ```sh
@@ -669,7 +697,7 @@ python3 construct_hologram/cli.py footprints neumarkt.json lod2.city.json \
   --band 0.3 --origin 411520 5656830 --out neumarkt.placed.json
 ```
 
-The agent fetches the data and gives Construct the file; Construct stays offline. From a GeoJSON
+The agent fetches the data and gives Construct the file; the importer stays offline. From a GeoJSON
 FeatureCollection (longitude/latitude, or projected metres) or a CityJSON file (its ground surfaces, or the outline
 of all its vertices), each matched placement gets:
 

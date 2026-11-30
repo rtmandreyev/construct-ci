@@ -82,8 +82,9 @@ LIMIT_HELP = {"wall_clock_s": "wall clock, seconds", "review_rounds": "review/im
               "images": "reference images viewed"}
 
 RESEARCH = ("auto", "on", "off")  # the request: decide by the policy, or the user's override
-# what an author records: researched, not needed (a generic subject), skipped (confident without
-# looking: nothing verified from it), unavailable (no web tool in the host), off (the user said so)
+# what an author records: researched, not needed (a generic subject), unavailable (no way to fetch, even through the
+# host), off (the user said so); skipped (looked up nothing though it could) is still read in older scenes but no
+# longer a choice: a named real subject is always researched (prompts.RESEARCH)
 RESEARCH_RECORD = ("done", "not_needed", "skipped", "unavailable", "off")
 
 # Critics differ in leniency by model family: on the same Parthenon bundles, Gemini 4 Hydrogen critics gave a round
@@ -97,6 +98,32 @@ FAMILIES = (("anthropic", ("claude", "opus", "sonnet", "haiku", "fable", "mythos
             ("google", ("gemini", "gemma")), ("deepseek", ("deepseek",)), ("xai", ("grok",)), ("meta", ("llama",)),
             ("alibaba", ("qwen",)), ("mistral", ("mistral", "mixtral", "codestral")), ("moonshot", ("kimi",)),
             ("nvidia", ("nemotron",)), ("zhipu", ("glm",)))
+
+
+# Critics too small or free to hold a masterpiece verdict alone (stage 2; the guitars: a free model judged 12 rounds
+# with flat scores, and a strong critic found real defects at once). Matched case-insensitively against the words of a
+# model id ("gemini-2.5-flash", "gpt-4o-mini", "vendor/model:free"), never inside a word ("gemini" is not "mini"). A
+# host sets its own list with CONSTRUCT_WEAK_CRITICS (comma-separated words); this is the one place it is kept.
+WEAK_CRITICS = ("free", "flash", "mini", "nano", "lite", "haiku", "small")
+WEAK_CRITICS_ENV = "CONSTRUCT_WEAK_CRITICS"
+
+
+def weak_critic_words():
+    """The words that mark a weak critic: CONSTRUCT_WEAK_CRITICS when set, else WEAK_CRITICS."""
+    import os
+    env = os.environ.get(WEAK_CRITICS_ENV)
+    if env is not None and env.strip():
+        return tuple(w.strip().lower() for w in env.split(",") if w.strip())
+    return WEAK_CRITICS
+
+
+def critic_strength(model):
+    """"strong", "weak" (a word of its id is on the weak list) or "unknown" (no model recorded)."""
+    import re
+    if not isinstance(model, str) or not model.strip():
+        return "unknown"
+    words = set(re.split(r"[^a-z0-9]+", model.lower()))
+    return "weak" if words & set(weak_critic_words()) else "strong"
 
 
 def model_family(model):
@@ -131,14 +158,35 @@ def approach_mode(block):
     """The mode of an `authoring.approach` block, old names read as the new ones; None when there is none."""
     mode = block.get("mode") if isinstance(block, dict) else None
     return APPROACH_OLD.get(mode, mode)
-APPROACH_KEYS = {"mode", "place", "date", "fast", "data", "note"}
+APPROACH_KEYS = {"mode", "place", "date", "fast", "data", "note", "faces"}
+# a world member's modelled faces, each with the source that shows it or "inferred" (not photographed): the coverage gate
+FACES = ("front", "rear", "left", "right", "roof", "court")
+FACE_INFERRED = "inferred"
 
 
-def check_approach(a, err, where):
-    """An `authoring.approach` block: {mode, place?, date?, fast?, data?, note?}. err(path, message)."""
+def check_approach(a, err, where, source_ids=None):
+    """An `authoring.approach` block: {mode, place?, date?, fast?, data?, note?, faces?}. err(path, message);
+    `source_ids`, when given, are the scene's sources a face may cite."""
     if not isinstance(a, dict) or set(a) - APPROACH_KEYS or "mode" not in a:
-        err(where, "expected {mode: \"standard\" or \"measured\", place?, date?, fast?, data?, note?}")
+        err(where, "expected {mode: \"standard\" or \"measured\", place?, date?, fast?, data?, note?, faces?}")
         return
+    if "faces" in a:
+        f = a["faces"]
+        if not isinstance(f, dict) or not f or set(f) - set(FACES):
+            err(where + ".faces", "expected {face: source id(s) or \"inferred\"} for the modelled faces, each one of %s"
+                % ", ".join(FACES))
+        else:
+            for face, v in f.items():
+                ids = [v] if isinstance(v, str) else v
+                if not (isinstance(ids, list) and ids and all(isinstance(x, str) and x for x in ids)) or \
+                        (FACE_INFERRED in ids and len(ids) > 1):
+                    err("%s.faces.%s" % (where, face), "expected the id of the source that shows it, a list of them, or "
+                                                       "\"inferred\" (not photographed)")
+                elif source_ids is not None:
+                    for x in ids:
+                        if x != FACE_INFERRED and x not in source_ids:
+                            err("%s.faces.%s" % (where, face), "unknown source %r: cite a source of the scene that "
+                                                               "shows this face, or say \"inferred\"" % (x,))
     if approach_mode(a) not in APPROACH_MODES:
         err(where + ".mode", "expected \"standard\" (a world: every building researched, found sizes graded by their "
                              "source) or \"measured\" (a measured world: open survey data and a dossier per building as well)")
@@ -295,7 +343,7 @@ def check(c, a, source_ids, scene_sources, where="scene.authoring"):
                       "rounds", "provenance_note", "approach"}, {"tier", "research"}, where):
         return
     if "approach" in a:
-        check_approach(a["approach"], c.err, where + ".approach")
+        check_approach(a["approach"], c.err, where + ".approach", source_ids)
     if "provenance_note" in a:   # what the provenance view should say about how this construct records its evidence
         c.text(a["provenance_note"], where + ".provenance_note", 400)
     if "rounds" in a:  # the round timeline (`construct rounds` writes it)
@@ -408,6 +456,13 @@ def audit(scene, add, warnings):
     if critic:
         if critic["scene_sha256"] != critic_hash(scene):
             add(warnings, "critic-stale", None, "the critic judged another version of this scene: run the critic again")
+        strength = critic_strength(critic.get("model"))
+        if strength == "weak":
+            add(warnings, "critic-weak", None, "the recorded critic (%s) is a small or free model: its verdict alone "
+                "never makes a masterpiece; have a model not on the weak list judge too" % critic["model"])
+        elif strength == "unknown":
+            add(warnings, "critic-unknown", None, "no model is recorded for the critic: it is treated as weak for "
+                "masterpiece; record the model that judged")
         best = min(critic["scores"].values())
         if critic["verdict"] == "outstanding" and best < 3 or critic["verdict"] == "good" and best < 2:
             add(warnings, "critic-claim", None, "the critic's verdict %r does not match its scores (lowest %d)" % (

@@ -11,7 +11,8 @@ simplest. To see what the results look like first, open the
 You need Python 3.10 or newer, and nothing else to install. For review stills, Construct uses a
 Chromium-family browser you already have (Chrome, Chromium, Edge or Brave). If yours is
 somewhere unusual, point to it with `HOLOGRAM_CHROME=/path/to/browser`. Videos also need ffmpeg.
-Construct never downloads or installs anything.
+Construct never installs anything, and downloads only when asked: `construct fetch` saves the
+pictures and pages research names into a project's dossier.
 
 Get a copy and build the skills:
 
@@ -157,9 +158,10 @@ counted against the two-hour limit.
 ## Getting the likeness right
 
 Text gives dimensions, not shapes. For things whose identity is an outline, like a guitar body or
-a car's side, a model that can see traces a reference photo into an outline, and Construct fits
-that outline to a known dimension. The photo is only looked at; it is never embedded in the
-construct. Masterpiece mode also compares each version with the reference photos through the
+a car's side, the reference photo is saved in the project (`construct fetch`), traced into an
+outline (by its pixels with `construct trace-photo` when its background is clean, else by a model
+that can see), and Construct fits that outline to a known dimension. The photo stays in the
+project's dossier as evidence; it is never embedded in the construct. Masterpiece mode also compares each version with the reference photos through the
 critic. The commands are in [DEVELOPMENT.md](DEVELOPMENT.md#likeness-from-reference-outlines).
 
 ## How long it takes and what it costs
@@ -183,8 +185,10 @@ time, so it costs far more than a fast one.
   `construct_hologram/examples/v2/`.
 - **Fix the warnings a viewer notices first:** parts that don't quite touch (`detached`), lines
   too thin to read (`thin`), and main surfaces drawn without their faint outline (`bare-surface`).
-- **Research a named subject first:** the maker's pages and specifications, and reference photos
-  looked at closely. Then write the scene.
+- **Research a named subject first, in every mode:** measured drawings, blueprints and templates
+  before spec sheets, spec sheets before photographs, each saved with `construct fetch`, its facts
+  quoted and its outlines traced; what was searched for and not found goes in research.md. Then
+  write the scene.
 - **Look at the pictures.** Open `review/hero.png`, `sheet-views.png` and `sheet-assembly.png`, or
   have a model that can see do it. The check proves a construct is valid and honest, not that it
   is beautiful or a good likeness.

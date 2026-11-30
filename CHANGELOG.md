@@ -81,8 +81,65 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   the same line; the plan still ends "Go, or fast?". In Hermes, `/construct make|world|measured|then-and-now <it>`
   sends the phrase as your message where Hermes allows a command to (in the gateway only with
   `plugins.entries.construct.allow_gateway_injection: true`), and otherwise prints it to send.
-- **Pictures are asked for.** On every path the agent asks before downloading any image, listing its author and
-  licence; pictures the user attaches are copied into the project, credited, and given to every critic.
+- **Photographs are researched, not asked for.** A world, a measured world and a named subject research every
+  photograph of each building found online, with no question and no licence filter, saved with `construct fetch`
+  (which records the source URL) and the date and licence added when known; the one dated nearest the scene is preferred, and attached pictures anchor the scene
+  without limiting it. Each construct lists its faces in `authoring.approach.faces` with the source that shows
+  each or `"inferred"`: `check` warns `face-inferred` (an `answer` item in `check --summary`) and
+  `faces-unlisted`, and the critic's packet names the inferred faces. A cited face counts only when its photograph
+  is saved in `dossier/photos/` and its `credits.json` entry lists the face (`face-unshown` otherwise), so a
+  citation with nothing behind it is a guess too, and nothing is ever recorded for a picture that was not found. Licences are enforced only where something
+  is published; a test keeps the repository's examples to pictures anyone may share.
+- **One research text, first in every mode.** The research advice is one text (`prompts.RESEARCH`), written into
+  SKILL.md, `references/effort.md`, both Hermes skills, the prompts and the MCP instructions by
+  `scripts/sync_research.py`; a parity test fails when a copy drifts. A named real subject is researched first in
+  every mode, fast included, up a ladder (measured drawings and templates, dimension tables, straight-on photos
+  traced with `trace-photo`, other photos graded inferred), its gaps listed in research.md; nothing is cited that
+  was not fetched or attached; a host that cannot fetch asks its host to.
+- **The likeness gate in rounds.** For a traced subject, each round's packet runs `compare` for every traced view:
+  the overlay and the picture traced go to the critic, who is asked for silhouette defects against them, and the
+  IoU and outline distance are recorded in the round, `state.json` and `metrics.json`. Once a round meets the
+  masterpiece mark, a later one that loses shape is not accepted as best (the outline lock), and a quality stop needs
+  the mark on every traced view. The mark and the lock's tolerances are not set yet: they are derived from tests, and
+  until then likeness is measured and reported and gates nothing. `check`'s comparison thresholds are unchanged. `check` warns
+  `outline-coarse` for an outline built from under half its trace's points.
+- **Critic strength.** A critic whose model id has a word on the weak list (free, flash, mini, nano, lite, haiku,
+  small: `tiers.WEAK_CRITICS`, or `CONSTRUCT_WEAK_CRITICS`), or whose model is not recorded, may judge rounds, but
+  its all-3 verdict neither starts nor confirms the cross-family quality stop; the round says so, and `check` warns
+  `critic-weak` or `critic-unknown`. The scene's critic record now carries the model `rounds record --critic-model`
+  gave. The rest of 1.4's critic rules are unchanged.
+- **The assembly sheet starts with the build.** Its first three cells sampled a ceremony's opening preview (a faint
+  ghost of the whole for 0.9 s, by design), so a critic read a whole object, then a body, as parts disappearing.
+  The preview is now one cell labelled PREVIEW BEFORE THE BUILD, and the samples start with the build.
+- **Evidence is acquired by tools.** `construct fetch <url> ... --into <project>` saves an image (a real JPEG, PNG,
+  GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/` and a page (HTML, text, a PDF's text) in
+  `dossier/pages/` as a text snapshot headed by its URL, time and hash, and writes each entry itself
+  (`credits.json`, `pages/index.json`); the agent adds only what it saw. `check` warns `credit-unfetched` for an
+  entry the tool did not write and `credit-altered` for a file changed since. Without a network it says the host
+  must fetch, and how; the User-Agent is generic.
+- **Quoted facts.** A verified fact carries `quote` (the exact sentence or table row of its source) and, when the
+  page writes the figure otherwise, `as_written`; `check` warns `fact-unquoted`, `quote-missing` (not in the saved
+  snapshot of the source's page) and `number-not-in-quote` (the value, as written or converted between in, ft, mm,
+  cm and m within 0.5%, is not in the quote). No reason in defects.md answers them. `dossier import` keeps quotes
+  and lists the read figures no saved page backs (`import-report.json`, `quotes`).
+- **The pixel tracer.** `construct trace-photo <photo> --out trace.json` reads an outline from a photo on a clean
+  background (a cut-out's alpha, a threshold on plain white, or a flood from the border through a grey gradient),
+  fills holes, keeps the largest piece, follows its boundary and resamples it denser at the turns; `--mask` writes
+  the mask to check by eye. Standard library only: PNG decoded here, JPEG, GIF and WebP through the review's
+  browser. The trace records its photo (`photo`: file and sha256) and how it was read (`tracer`); it is the first
+  choice in `references/tracing.md` for a clean background, a model's trace the fallback for a busy one.
+- **Shapes held to their traces.** A part's `basis` may name the trace its outline was read into (`{"kind":
+  "trace", "file": "traces/body.json"}`; `construct trace` writes it into the part stub). `check` warns
+  `traced-no-trace` for a traced outline (a shape drawn from points; not a box or cylinder sized from a drawing)
+  whose basis names no trace file in the project, `trace-unbacked` for a trace
+  whose photo matches no saved picture, and with `--verify-traces` `trace-edited` for a `trace-photo` trace that its
+  tool, re-run with the recorded parameters, no longer gives. `trace-image` records the saved photo it traced. No
+  reason in defects.md answers them.
+- **What a design rests on.** A part of an original or fictional design may say in its `basis` what each choice
+  rests on: `{"kind": "measured", "fact", "scale"}` (a fact from a source, scaled), `{"kind": "principle",
+  "source", "note", "quote"}` (a sourced rule, quoted from its saved page) or `{"kind": "decision", "note"}`. `check`
+  warns `principle-unquoted`; a measured entry naming a requirement meets it (`requirement-unmet`). The legend (P)
+  counts the parts designed from each kind and the evidence board lists them under the part. KESTREL passes as it was.
 
 **The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
 dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its
@@ -165,7 +222,7 @@ plans and open data with what each licence allows, the open questions, and the h
 each construct's own board on a click. It reads only Construct's own outputs; the research step now writes the plain
 words it shows (a fact's `label` and `about`, a source's `cite`, questions as `- [about] Question? Where it
 stands.`), and the scene accepts them. Nothing is fetched: a picture is on the page only when it is already on disk
-(downloaded after the user was asked), large ones shrunk in the headless browser; `--remove-images` deletes them and
+(saved at research with `construct fetch`), large ones shrunk in the headless browser; `--remove-images` deletes them and
 keeps every link and credit. The figures are grouped by part, lettered on the drawing as in a drawing's key
 (Platform, Columns, Walls and rooms, Entablature, Roof, with how many are disputed or not settled), every leader ends
 on its part, labels read as plain words, and the date bar carries the dated events (built, removals, restorations,
@@ -416,6 +473,62 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
 - The footprint geometry (`min_rect`, its hull) takes points as `[x, z]` lists, as JSON gives them, as well as tuples.
 - A dossier import config may carry its own notes, a top-level `about` and `holdout.why`, as the starter configs do;
   every other key stays strict, and the why never reaches the build.
+- **What stands in the air drawn as lines warns.** Dresden's masts, tram wires, lamp posts, Litfaßsäulen, bollards,
+  benches, gate bars and terrace posts were drawn as `paths` (lines only) in roles `identity` and `detail`, so the
+  solid view, exports and prints had no surface for them and they vanished, and `no-surface` (main and structural
+  parts only) said nothing. Now any part drawn only as lines, whatever its role, that stands clear of every surface
+  warns `no-surface`, with the fix (a tube, a lathe, a box). Lines lying on a surface (seams, rustication, trim,
+  glazing bars, cobble courses) stay legal: on a surface is the contact check's own gap (1% of the construct's size),
+  every sample of the part within it of a surface or the ground. Over a copy of Dresden's 25 members, 16 of its 948
+  line-only parts warn (balcony railings and bars, the tram catenary, the lamps and Litfaßsäule, a rooftop script and
+  a ridge cresting standing proud, one roof's seams set clear of their roof); no seam or course on a wall does.
+  The vehicle template's wheel arches stood as a flat arc 5 to 7 cm off the lofted side; each point of the arc is
+  now laid on the side itself (the smoothed loft the solid view draws, seen from the side at its height and length),
+  so the arch is a line on the body, legal under `no-surface`, with no dimension of its own. Where an arch rises
+  past the side's top edge (over a low wedge's bonnet) it is drawn up to the edge. A builder still models a real
+  lip where a car has one.
+- **A world's page draws what is on screen, and keeps every part.** A world over 400,000 lines or triangles was
+  switched to an overview, which dropped every construct's `detail` parts (Prague's missing faces and details).
+  Now `auto` draws every construct whole and the page has no line, triangle or point cap (`overview` stays, when
+  asked; the solid and export cap is unchanged). The viewer treats each placement as a piece, with its runs of
+  lines, fills, points and surfaces and its box, and skips a piece wholly outside the view: no pixel changes (Rain
+  Harbour, 41 views, light and solid: none differs), `?lod=0` draws every piece. A finer skip, parts under one
+  device pixel, is in the viewer and off until measurement shows it is worth it (`?lod=1` turns it on).
+  Measured on a copy of Dresden (715,699 lines, 760,036 triangles, 202 MB), six alternating runs on a shared
+  Mac: first picture 3.6 s (old viewer 3.9), JS heap 176.5 MB either way (the 562 MB seen before was garbage not
+  yet collected, not a leak), a frame over its 38 views 21.3 ms light and 11.2 ms solid (26.2 and 9.8), within the
+  runs' spread; the sub-pixel skip 22.1 and 9.7 ms: no frame time bought, so it stays off.
+- **A world's page carries its numbers packed.** Its lines, fills and points were JSON numbers, the slowest part of the page
+  for the browser to read; now they are little-endian Float32 in base64, one chunk per run of a placement's records
+  (`packed` in the page's geometry; `render.packed_page`), and the viewer turns them back into the same arrays before
+  it reads anything. The GPU always received Float32, so no pixel changes: Rain Harbour and Stortorget, 48 views each,
+  light and solid, none differs. Measured on this Mac (headless Chrome, 1280 x 800 at 2x, five alternating runs): the
+  page 27.8 to 24.5 MB (Rain Harbour) and 30.2 to 26.0 MB (Stortorget), first picture 0.52 to 0.49 s and 0.47 to 0.43 s,
+  JS heap 35.3 to 10.9 MB and 41.7 to 21.9 MB. A single construct's page is unchanged. The chunks are decoded all
+  before the first frame; decoding the nearest first, drawing as they come, is not done.
+- **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
+  stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
+  in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear
+  of every surface and the gap, or a main part's role) and `fix`, and the critic sees the part close up. The release
+  sweep's baseline records the 304 `no-surface` warnings the shipped examples hold today (32 of 85 examples: data
+  trails and orbits in the NetLogo and sky examples, rigging, wires, railings and rods elsewhere), so a new one
+  fails it; three of Stortorget's members (the Christmas spruce, the russet and the yellow mansard houses) hold
+  some, so a refresh of them waits for a fix or a reason. A regression fixture (`testdata/solid-view/line-only-lamp`)
+  keeps a lamp post drawn as a line flagged and its tube twin clean.
+- **`no-surface` says mark or object** (owner's decision). The warning found two different things: marks meant to
+  lie on a surface that stand off it (a cheek's grain 6 mm off its extrude, rock cracks over a metre off their
+  strata, body lines, pleats, lancets) and real thin objects that vanish (mullions, wires, cresting, rails). Its
+  advice is now split, in both forms of the warning, `fix` (`mark`, `object`), `diagnose` and the craft and review
+  references: a mark is moved onto its surface, or the surface to it where the line is the truer drawing; an
+  object gets a solid (a tube, a lathe, a box) at its real size. The clear-of-surface form also names the nearest
+  surface and how far off it the part stands (`measured.nearest_surface`, `nearest_m`), a measure with no threshold
+  of its own.
+- **Lines drawn from recorded data are marked so** (owner's decision). `construct netlogo` marks each line part it
+  draws from a recording (tracks, links, fronts, walls, landmark frames, the time axis) `"data_line": true`, under
+  the data lock, and `no-surface` does not ask them for a solid: they are the data's drawing, not objects. The mark
+  holds only on a part from the recording's own `dataset` source with the lock intact; on an art layer's part, a
+  hand-built lamp post or after the lock breaks it excuses nothing, and the warning says so. Backward compatible:
+  a scene without the key is read as before (`docs/NETLOGO.md`, vocabulary).
 
 **Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
 workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
@@ -471,7 +584,9 @@ headless browser; every scene, answer, score, ledger, packet text and reference 
 each original's size and hash (`--keep-renders` turns it off). `construct compact [--dry-run] <folder>` does an
 existing run, a project or a folder of projects at once, and also keeps the newest builds and review whole while
 older ones keep previews and drop their page and geometry when a kept scene rebuilds them. On a copy of a Prague
-building run (12 rounds) it went from 482 MB to 199 MB.
+building run (12 rounds) it went from 482 MB to 199 MB. Renders now stay for at most three rounds (the best whole,
+the newest recorded as previews, one not yet recorded untouched); every other round's images go, listed in
+`compacted.json`, and its kept scene draws them again with `construct review`.
 
 **Link previews.** The gallery's pages carry Open Graph and Twitter tags, so a shared link shows its picture:
 each example's hero, each world's still, the index's 2:1 hero, by absolute address and with their sizes, and each

@@ -60,7 +60,20 @@ INSTRUCTIONS = (
     "record|refresh|undo <folder> ...`, each change checked before it is written, then `construct build "
     "<folder>/world.json`. The evidence board (what a construct, world or dossier stands on: sources, facts as "
     "dimensions, then and now, photographs where they were taken, licences, the check) is `construct board "
-    "<project folder>`, one self-contained page; it fetches nothing, so ask before downloading any picture for it."
+    "<project folder>`, one self-contained page; it fetches nothing: it shows the pictures research saved. "
+    "\n\n" + prompts.RESEARCH + "\n\n"
+    "Photographs: research them all, ask nothing. For a world (measured or not) and for a named real subject, search "
+    "the web for photographs, drawings, postcards and street-level images of every building or subject as part of "
+    "research, and save each with `construct fetch <url> --into <project folder>` where the host has a shell and a "
+    "network: it saves the picture in dossier/photos/ and writes its credits.json entry (file, page, when, hash, "
+    "size); add to that entry only what you saw (the faces, what it shows, the viewpoint, and the author, date and "
+    "licence the page states), never an entry of your own. No permission step and no licence filter: licences matter only for what "
+    "is published, and a construct never contains a photograph's pixels. Pictures the user attached anchor the date "
+    "and the views; research adds the rest unless the request says to use only those. Each construct in a world lists "
+    "its modelled faces in authoring.approach.faces, each with the source that shows it or \"inferred\"; check lists "
+    "every inferred face, and a gap means search harder. A face counts as photographed only when its photograph is "
+    "saved and its credits.json entry lists the face in \"faces\"; never record a photograph, a file or a face that "
+    "was not found: \"inferred\" is the honest answer where none exists."
     "\n\n" + prompts.HISTORICAL)
 
 TOOLS = [

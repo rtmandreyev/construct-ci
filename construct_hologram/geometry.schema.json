@@ -732,6 +732,13 @@
        "type": "string"
       }
      },
+     "rests_on": {
+      "type": "array",
+      "description": "a design's parts: what each rests on beside its basis facts (the scene's basis objects: measured, principle, decision, trace)",
+      "items": {
+       "type": "object"
+      }
+     },
      "source": {
       "type": [
        "string",

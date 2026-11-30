@@ -21,7 +21,8 @@ Hermes it is `construct_inspect` with `board=true` (shown in the chat like a bui
   line type says how the part is known: continuous for measured (bright) or traced, dashed for by analogy, phantom
   (long dash, two dots) for a reconstruction (a competing hypothesis's part, or one inferred only from a scholar's
   reconstruction), dim for inferred, dotted for decoration. Hover a part for its certainty per axis, its state in
-  time and band, and its sources; click it for what sizes it (its basis facts) and what it rests on.
+  time and band, and its sources; click it for what sizes it (its basis facts), what a design's part was designed from (a
+  measured fact, a sourced principle, a decision) and what it rests on.
 - **Lettered balloons** are what the figures are about (A Platform, B Columns, C Walls and rooms, D Entablature,
   E Roof: a fact's `about`, else the first of these its key names), each on the largest part of that group;
   **numbered balloons** (on the Sources tab, or where there are no groups) are the sources, each on the largest part
@@ -102,8 +103,9 @@ author and year or title, the question up to its question mark.
 
 ## Pictures
 
-The board fetches nothing, and neither does Construct. A picture is on the page only when it is already on disk:
-downloaded into `dossier/photos/` with its credit after the user was asked (the research step's rule). Large
+The board fetches nothing. A picture is on the page only when it is already on disk: saved into `dossier/photos/`
+at research by `construct fetch`, which writes its credit entry (the research step's rule: no asking, no licence
+filter). Large
 pictures are shrunk to 1600 pixels for the page in a headless browser when one is present (else they stay links);
 `--no-images` leaves them all off. `--remove-images` deletes the downloaded files and keeps `credits.json`: every
 link, credit, date and viewpoint stays, and the board shows links instead. A reference image that is

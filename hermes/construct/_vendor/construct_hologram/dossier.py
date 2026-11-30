@@ -401,6 +401,12 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
     used = {q.get("source") for q in out}
     only_held = ({q.get("source") for q in held} | {c.get("source") for c in truth.get("checks", [])}) - used
     material = heldout_material(dossier_dir)
+    # a figure the dossier says it read in its source (verified there) quotes that source's saved text, as a verified
+    # fact in a scene does (evidence.quote_findings): `quote` and `as_written` pass through the import unchanged
+    from . import evidence
+    by_id = {s.get("id"): s for s in sources if isinstance(s, dict)}
+    quotes = ["%s: %s" % (code, msg) for f in facts if not is_held[id(f)]
+              for code, msg in evidence.quote_findings(f, by_id.get(f.get("source")), d.parent)]
     report = {"facts": len(facts), "imported": len(out), "held_out": len(held),
               "grades": {g: sum(1 for q in out if q["grade"] == g) for g in GRADES},
               "dossier_verified": sum(1 for f in facts if f.get("certainty") == "verified"),
@@ -408,6 +414,7 @@ def import_dossier(dossier_dir, config=None, no_holdout=None):
               # the rule, never its free-text note (holdout.why may name what was held out in words)
               "holdout_rule": {k: v for k, v in config.get("holdout", {}).items() if k != "why"},
               "renamed": len(renamed),
+              "quotes": quotes,
               "note_driven_grades": note_changes,
               **({"no_holdout": no_holdout} if no_holdout and not hold else {}),
               "warnings": material + ([] if hold else ["NOTHING IS HELD OUT: the result cannot be checked against an independent "
@@ -491,6 +498,11 @@ def summary(result):
         "  the dossier called %d verified (read in the source); imported as %s" % (
             r["dossier_verified"], ", ".join("%d %s" % (n, g) for g, n in r["grades"].items() if n))]
     lines += ["  WARNING: " + w for w in r.get("warnings", [])]
+    q = r.get("quotes") or []
+    if q:   # warnings, as in check: fetch the page and quote it, or grade the figure lower; never type a quote
+        lines.append("  %d read figure%s not backed by a quote in a saved page (construct fetch, then \"quote\"; or "
+                     "grade it lower):" % (len(q), "" if len(q) == 1 else "s"))
+        lines += ["    " + x for x in q[:12]] + (["    ... and %d more" % (len(q) - 12)] if len(q) > 12 else [])
     if r["held_out"] == 0 and not any("NOTHING IS HELD OUT" in w for w in r.get("warnings", [])):
         # said now, at the start, not first at `calibrate` after the rounds (found in a Corinth run: 0 of 0 at the end)
         lines.append("  WARNING: NOTHING TO CALIBRATE AGAINST: no fact is held out%s, so the final check will be 0 of 0. "

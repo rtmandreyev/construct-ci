@@ -19,6 +19,50 @@ from . import params as params_mod
 from . import scene as scene_mod
 
 AUDIT_HINTS = {
+    "face-inferred": "Find a photograph of that face (street-level images, postcards, archive and heritage photographs, "
+                     "another date where the fabric is unchanged), save it with construct fetch (it records the source "
+                     "URL), add the date and licence the page states to its entry, add it as a source and cite it in "
+                     "authoring.approach.faces; or give the reason in defects.md.",
+    "face-unshown": "Save the photograph with construct fetch <url> --into <project> (it saves the image in "
+                    "dossier/photos/ and writes its credits.json entry), add the faces it shows to that entry and cite "
+                    "it; or, when no photograph of that face exists, mark it \"inferred\". Never write a credits "
+                    "entry, a file or a face for a picture that was not found.",
+    "credit-unfetched": "Fetch it again with construct fetch <its page or image URL> --into <project> (a file the user "
+                        "attached: its path), which writes the entry itself; then add only what you saw (faces, shows, "
+                        "viewpoint, and the author, date and licence the page states). Never write fetched_at or a "
+                        "hash by hand.",
+    "fact-unquoted": "Fetch the page the fact comes from (construct fetch <url> --into <project>) and copy the sentence or "
+                     "table row that gives it, exactly as the snapshot in dossier/pages/ has it, into \"quote\" (with "
+                     "\"as_written\" when the figure is written otherwise, \"25.5 in\"); or grade the fact \"inferred\". "
+                     "Never write a quote that is not in the page.",
+    "quote-missing": "Fetch the source's page with construct fetch (the snapshot must be of the source's ref) and quote "
+                     "it exactly as the snapshot has it; or grade the fact \"inferred\". Never write a quote that is "
+                     "not in the page, and never edit a snapshot.",
+    "number-not-in-quote": "Quote the sentence or row that gives this figure (with \"as_written\" as the page writes "
+                           "it), or correct the value to what the page says; if no page gives it, grade the fact "
+                           "\"inferred\". Never change the quote to fit the value.",
+    "traced-no-trace": "Trace the outline from the saved photo or drawing (construct trace-photo on a clean "
+                       "background; otherwise a model's trace naming the saved photo) and name the trace in the part's "
+                       "basis: {\"kind\": \"trace\", \"file\": \"traces/body.json\"}; or grade the shape \"inferred\". "
+                       "Never call an outline placed by eye traced.",
+    "trace-unbacked": "Save the photo the trace was read from with construct fetch and trace it again (trace-photo records "
+                      "its file and sha256; a model's trace names it in \"photo\": {\"file\": \"dossier/photos/...\"}).",
+    "trace-edited": "Run construct trace-photo again (with other parameters if its mask was wrong) instead of editing its "
+                    "outline: a hand-moved outline is not a trace. Or grade the shape \"inferred\".",
+    "principle-unquoted": "Fetch the page the design rule comes from (construct fetch) and put the sentence that states it, "
+                          "exactly as the snapshot has it, in the principle's \"quote\"; or, if it is the design's own "
+                          "choice, make it {\"kind\": \"decision\", \"note\": ...}. Never write a quote the page does not hold.",
+    "outline-coarse": "Fit the trace again with construct trace (it keeps up to 128 points, thinned evenly with the "
+                      "extremes kept) and build the outline from that profile; never cut a traced outline to a few dozen "
+                      "points by hand.",
+    "critic-weak": "Have a model not on the weak list (free, flash, mini, nano, lite, haiku, small) judge the same "
+                   "version (critique --record with --model, or rounds record --critic-model).",
+    "critic-unknown": "Record the model that judged: critique --record answer.json --model <its id>, or rounds record "
+                      "--critic-model <its id>.",
+    "credit-altered": "Fetch the original again with construct fetch (under a new --name if the changed file must stay); "
+                      "a saved picture or snapshot is never edited, cropped or resized in place.",
+    "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "
+                      "modelled face, each the source that shows it or \"inferred\".",
     "see-through-by-name": "Rename the part for what it is (a frame, a mullion, a facade), or name it in the finish map: "
                            "a rule naming a part wins over its name in the solid view.",
     "curve-bulge": "Add points along the bend where the tube should curve, or set \"smooth\": false.",
@@ -86,8 +130,12 @@ AUDIT_HINTS = {
                     "if you can see images). A joint that only poses a part (an elbow) needs none: ignore this.",
     "glass-name": "Rename the part with glass, glazing or window in its id (\"hood-door-glass\"), and every reference "
                   "to it (basis, motions, articulations, identity, stages).",
-    "no-surface": "Give it a solid shape (a tube for a rod or a rail, a box or a loft for a panel), or make it role "
-                  "\"detail\" if it is only a drawn line.",
+    "no-surface": "First say what it is. A mark that belongs on a surface (a seam, a crease, grain, a course, a body "
+                  "line, a belt): move it onto that surface, within the contact gap (the warning names the nearest "
+                  "surface and how far off it stands), or move the surface to it where the line is the truer drawing; "
+                  "a mark is a detail or identity part, not a main or structural one. An object (a mast, a wire, a rod, "
+                  "a rail, a post, a bollard, a bench, a bar): give it a solid shape at its real size, a tube, a lathe, "
+                  "a box or a loft.",
     "tube-outline": "Build the body as a loft through its sections (or filled slices with section curves) and keep "
                     "tubes for real rods, pipes and frames.",
     "data-lock": "Restore the data parts, facts and sources from `construct netlogo`; change only a data part's "
@@ -177,8 +225,9 @@ def parse_text(text):
     return obj, diags
 
 
-def diagnose(scene, prior=()):
-    """The report for a parsed draft."""
+def diagnose(scene, prior=(), base=None, verify_traces=False):
+    """The report for a parsed draft; `base`, the scene's folder, lets the evidence checks see what was saved (the
+    photographs, the page snapshots, the traces); `verify_traces` reads each pixel trace again from its photo."""
     diags = list(prior)
     if isinstance(scene, dict) and scene.get("format") == scene_mod.FORMATS[1]:
         diags.append(_diag("warning", "legacy-format", "$.format", "%r is the format's old id" % scene_mod.FORMATS[1],
@@ -201,11 +250,11 @@ def diagnose(scene, prior=()):
             diags.append(_diag("error", "budget", "$.parts", str(exc), BUDGET_HINT))
     report = None
     if geometry is not None:
-        report = audit_mod.audit(scene, geometry)
+        report = audit_mod.audit(scene, geometry, base=base, verify_traces=verify_traces)
         index = {p.get("id"): i for i, p in enumerate(scene.get("parts", []))}
         for sev, rows in (("error", report["errors"]), ("warning", report["warnings"])):
             for r in rows:
-                path = "$.parts[%d]" % index[r["part"]] if r.get("part") in index else "$"
+                path = r.get("path") or ("$.parts[%d]" % index[r["part"]] if r.get("part") in index else "$")
                 d = _diag(sev, r["code"], path, (("%s: " % r["part"]) if r.get("part") else "") + r["message"],
                           AUDIT_HINTS.get(r["code"]))
                 for k in ("measured", "fix"):   # what was measured, and the change that answers it (finding 51)
@@ -226,7 +275,7 @@ def diagnose(scene, prior=()):
     return out
 
 
-def diagnose_text(text):
+def diagnose_text(text, base=None, verify_traces=False):
     scene, diags = parse_text(text)
     if params_mod.is_params(scene):
         return diagnose_params(scene, diags)
@@ -247,7 +296,7 @@ def diagnose_text(text):
                "diagnostics": diags, "stats": None}
         out["repair_text"] = repair_text(out)
         return out
-    return diagnose(scene, diags)
+    return diagnose(scene, diags, base=base, verify_traces=verify_traces)
 
 
 # warnings a viewer would see at once: the repair loop goes on until they are gone

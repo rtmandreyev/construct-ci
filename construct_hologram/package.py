@@ -43,9 +43,9 @@ TAGS = ["Construct", "Hologram", "3D", "Visualization", "WebGL", "Animation", "D
 # The runtime: the v2 toolchain plus the v1 module its CLI still dispatches to.
 RUNTIME_MODULES = ["__init__.py", "__main__.py", "product.py", "hologram.py", "scene.py", "shapes.py",
                    "audit.py", "diagnose.py", "params.py", "prompts.py", "render.py", "runner.py", "studio.py", "png.py",
-                   "trace.py", "terrain.py", "tiers.py", "globe.py", "critic.py", "compare.py", "archkit.py", "rounds.py", "brief.py", "scheduler.py",
+                   "trace.py", "tracephoto.py", "terrain.py", "tiers.py", "globe.py", "critic.py", "compare.py", "archkit.py", "rounds.py", "brief.py", "scheduler.py",
                    "film_audio.py", "procenv.py", "export.py", "printing.py", "plates.py", "kit.py", "freecad.py", "netlogo.py", "runfilm.py", "world.py",
-                   "fit.py", "history.py", "worldcli.py", "board.py", "footprints.py", "dossier.py", "metrics.py", "compact.py", "usage.py",
+                   "fit.py", "history.py", "worldcli.py", "board.py", "footprints.py", "dossier.py", "fetch.py", "evidence.py", "metrics.py", "compact.py", "usage.py",
                    "budget.py", "portable.py"]
 DATA_FILES = ["construct.nls", "prices.json"]  # the NetLogo recorder, copied beside a model by `netlogo-instrument`
 FILM = ["construct-three.js"]  # film mode's optional three.js loader, shipped as runtime/film/

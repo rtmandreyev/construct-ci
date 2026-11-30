@@ -22,8 +22,9 @@ address you find in this repository.
   The one exception to "no calls" is film mode: a construct built for film (`build --film`, or
   `video` with a film option) and opened with `?audio=features.json` reads that one file of
   numbers beside the page, and nothing else. A construct built without film mode makes no calls.
-- **The toolkit is local.** It reads and writes files you point it at. It never downloads or
-  installs anything, and it uses only Python's standard library.
+- **The toolkit is local.** It reads and writes files you point it at. It never installs anything, and it uses
+  only Python's standard library. It downloads only what `construct fetch` is given: each picture or page into the
+  project's `dossier/`, at most 20 MB, never replacing a file, with a generic User-Agent and nothing about you.
 - **One library is bundled, never fetched:** three.js r180 (MIT) with GLTFLoader and OrbitControls, as one file
   (`construct_hologram/viewer/three-bundle.min.js`), used only by viewers that read an exported glTF: the evidence
   board (`construct board`, also a self-contained page that makes no network calls) and the Hermes plugin's glTF

@@ -231,6 +231,40 @@ KESTREL's brief follows a pattern that works for anything invented:
 The same pattern works for something grown rather than built: name the living structures to learn from (a
 radiolarian's skeleton, the inside of a bone) and what must look unlike any machine or animal.
 
+## Say what each part rests on
+
+A design built from real things rests on three kinds of ground, and a part can say which, in its `basis` beside the
+fact keys it already lists (`subject.accuracy` `"original"`, or a `fictional` subject):
+
+- **Measured:** a fact from a source, with any scaling recorded. The fact is in the scene with its source (a real
+  ISS radiator panel's width, from the page saved with `construct fetch` and quoted); the part names it and how the
+  design scales it:
+
+  ```json
+  {"kind": "measured", "fact": "iss-radiator-panel-width", "scale": 1.5, "note": "a wing panel half as wide again"}
+  ```
+
+- **Principle:** a design rule from a source, quoted from its saved snapshot, with the rule in your words:
+
+  ```json
+  {"kind": "principle", "source": "iss-radiator", "note": "radiators edge-on to the engines",
+   "quote": "the exact sentence of the saved page that states it"}
+  ```
+
+- **Decision:** the design's own choice, and why:
+
+  ```json
+  {"kind": "decision", "note": "the cab sits above the spine to see over the cargo"}
+  ```
+
+A requirement (a fact with `"requirement": true`) is met by the parts that name it, as a fact key or as a measured
+entry. `check` warns `principle-unquoted` for a principle with no quote, or (in the project's folder) a quote that
+is not in a saved snapshot of its source, and `requirement-unmet` for a requirement no part names; neither is ever
+an error, and a reason in defects.md does not answer `principle-unquoted`: fetch the page and quote it, or call the
+choice a decision. Press **P**: the legend counts the parts designed from each kind, and the evidence board
+(`construct board`) shows each part's entries under *Designed from*. KESTREL, made before these existed, keeps
+what the brief fixed as facts from the request and its reasoning in its notes; it passes `check` unchanged.
+
 ## Change it without breaking it
 
 Ask for the next version in a way that keeps the first: *"Keep every part's name, place and size; add detail as new
