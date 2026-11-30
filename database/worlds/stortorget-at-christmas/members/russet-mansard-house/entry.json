@@ -51,6 +51,24 @@
    "title": "Schück p267: 1939 measured ground-floor plan caption Atlas 2/3; candidate only, target identity unconfirmed",
    "url": "https://runeberg.org/stock14/0269.html",
    "kind": "document"
+  },
+  {
+   "id": "benders-safe-ridge-rail",
+   "title": "Benders, Nock- och takfotsräcke SAFE, installation instructions 2021-03 (a typical Swedish ridge safety rail, not this roof's)",
+   "url": "https://media.hornbach.se/hb/installationmanual/as.55774963.pdf",
+   "kind": "analogy"
+  },
+  {
+   "id": "nedis-mast-42",
+   "title": "Nedis galvanised steel satellite and aerial mast, 1 m x 42 mm (a typical aerial mast tube, not this roof's)",
+   "url": "https://www.nierle.com/en/article/981395/Satellite_Mast__Length_1.0_m__Diameter_42_mm.html",
+   "kind": "analogy"
+  },
+  {
+   "id": "amphenol-uhf-yagi",
+   "title": "Amphenol Procom 7356710, 18-element UHF TV Yagi: materials (typical aerial elements, not this roof's)",
+   "url": "https://amphenolprocom.com/products/base-station-antennas/2259-7356710",
+   "kind": "analogy"
   }
  ],
  "photos": [],
