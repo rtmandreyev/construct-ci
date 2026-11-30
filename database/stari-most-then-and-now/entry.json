@@ -1,0 +1,77 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "stari-most-then-and-now",
+ "title": "Stari Most · Before 1993 / Today",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": null,
+  "tier": "masterpiece",
+  "rounds": 3
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 1,
+  "motion": 3,
+  "density": 2,
+  "honesty": 1
+ },
+ "period": {
+  "label": "THEN · Before 1993 (c. 1990) / NOW · Today",
+  "from": 1990
+ },
+ "place": {
+  "latitude": 43.3373,
+  "longitude": 17.815,
+  "source": "Wikipedia (Stari Most)"
+ },
+ "sources": [
+  {
+   "id": "ge-site",
+   "title": "General Engineering · Final Design Report · Site",
+   "url": "https://www.mostarbridge.org/starimost/01_intro/descr/des01a.htm",
+   "kind": "document"
+  },
+  {
+   "id": "ge-geometry",
+   "title": "General Engineering · Final Design Report · Architectural description",
+   "url": "https://www.mostarbridge.org/starimost/01_intro/descr/des01b.htm",
+   "kind": "document"
+  },
+  {
+   "id": "ge-dimensions",
+   "title": "General Engineering · Final Design Report · Reference dimensions",
+   "url": "https://www.mostarbridge.org/starimost/01_intro/descr/des01c.htm",
+   "kind": "document"
+  },
+  {
+   "id": "wiki",
+   "title": "Stari Most · Rebuilding and reopening",
+   "url": "https://en.wikipedia.org/wiki/Stari_Most",
+   "kind": "document"
+  },
+  {
+   "id": "rferl",
+   "title": "RFE/RL · Fall and Rise of Mostar’s Bridge · 2023",
+   "url": "https://www.rferl.org/a/mostar-bridge-30-years-destroyed-restored/32677921.html",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.png"
+ ],
+ "featured": false,
+ "added": "2026-11-24",
+ "notes": "Made in Hermes with the Construct plugin; the model is not recorded in its project."
+}

@@ -40,6 +40,25 @@ how it is known, and the result checked against a source held back. [docs/HISTOR
   `picture` or `researched` read as the same), and `construct explain world.json` writes its report with the
   licences.
 
+**The construct database.** `database/`, beside the gallery: every construct that passes the checks, each with its
+record (`entry.json`: author, licence, the model, tier and rounds that made it, the critic's verdict and scores,
+period, an optional place on Earth, sources, and the licence of every reference photograph). Contributions come as
+pull requests: `python3 scripts/database.py add <project>` copies a frozen construct in and drafts its entry, and the
+pull request's check (`.github/workflows/database.yml`, `scripts/database.py check`) validates the entry against
+`construct_hologram/database-entry.schema.json`, requires a licence, a unique id, the size limits, and applies the
+licence filter (a reference file is published only under public domain, CC0, CC BY or CC BY-SA with its attribution;
+any other stays a cited source, with why it was withheld; `scripts/database.py licences` reports both), and runs `construct check` and the solid-view gate (each warning fixed or given a reason in
+`defects.md`). Entries are under CC BY 4.0 and may be used to train models; the NetLogo-derived ones keep CC BY-NC-SA
+3.0 and are marked not for training. Every commit carries a `Signed-off-by:` line (the Developer Certificate of
+Origin). It holds finished, original constructs, each once (the check refuses the same scene twice). Worlds made as
+worlds stay worlds (`database/worlds/<id>/`, the constructs built for them as members); a world that only arranges
+constructs already there is not an entry. `scripts/database.py site` writes a browsable copy: constructs as cards,
+worlds as toggles, each opening its built page. Seeded with the 1.4 gallery's 50 constructs (featured, with the
+gallery's curation verdicts) and its two worlds made as worlds (Stortorget at Christmas, Rain Harbour), Sounion and
+the Stari Most, VIGIL (without its fins), CANTICLE and the skull cyborg, and six constructs back from the repository's
+history. The gallery itself is unchanged.
+[docs/DATABASE.md](docs/DATABASE.md)
+
 **The flagship path by default.** A historical construct or a world of a real place is made to the standard of the
 flagship worlds: a plan with its honest cost (a construct to this standard takes 2 to 4 hours of active work and
 usually more than one usage window), masterpiece rounds with a fresh critic each, **fast** offered as a stated draft.

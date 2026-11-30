@@ -1,0 +1,72 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "villa-savoye",
+ "title": "Villa Savoye, Les Heures Claires",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Villa Savoye, masterpiece reconstruction",
+   "kind": "user_request"
+  },
+  {
+   "id": "plans",
+   "title": "Ground, first and roof plans, © Fondation Le Corbusier, reproduced by ArchEyes",
+   "url": "https://archeyes.com/the-villa-savoye-le-corbusier/ — Villa-Savoye-Le-Corbusier-Poissy-floorplans.jpg",
+   "kind": "drawing"
+  },
+  {
+   "id": "heritage",
+   "title": "Le Corbusier World Heritage: Villa Savoye et loge du jardinier",
+   "url": "https://lecorbusier-worldheritage.org/villa-savoye-et-loge-du-jardinier",
+   "kind": "document"
+  },
+  {
+   "id": "dimensions",
+   "title": "Villa Savoye, Plan de la villa: 9.40 × 21.50 × 19 m",
+   "url": "https://fr.wikipedia.org/wiki/Villa_Savoye#Plan_de_la_villa",
+   "kind": "document"
+  },
+  {
+   "id": "grid",
+   "title": "Riccardo Bianchini, Inexhibit: architecture, 4.75 m reduced structural module",
+   "url": "https://inexhibit.com/case-studies/le-corbusier-villa-savoye-part-2-architecture",
+   "kind": "document"
+  },
+  {
+   "id": "photos",
+   "title": "ArchEyes exterior, rear and terrace photographs of the restored villa",
+   "url": "https://archeyes.com/the-villa-savoye-le-corbusier/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "section",
+   "title": "Published Villa Savoye section reproduced by ArchEyes; four ramp flights",
+   "url": "https://archeyes.com/wp-content/uploads/2020/09/Villa-Savoye-House-Le-Corbusier-building-Poissy-France-ArchEyes-Section.jpg",
+   "kind": "drawing"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/villa-savoye",
+ "added": "2026-11-24"
+}

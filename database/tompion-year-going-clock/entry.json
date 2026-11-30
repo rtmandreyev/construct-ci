@@ -1,0 +1,76 @@
+{
+ "format": "construct-database-entry",
+ "group": "Watches, clocks and instruments",
+ "version": 1,
+ "id": "tompion-year-going-clock",
+ "title": "Thomas Tompion's year-going longcase clock for King William III (RCIN 57800)",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 1,
+  "proportions": 1,
+  "identity": 1,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 1,
+  "motion": 2,
+  "density": 1,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request",
+   "kind": "user_request"
+  },
+  {
+   "id": "rct-57800",
+   "title": "Royal Collection Trust, 'Floor standing clock c.1695', RCIN 57800 (rct.uk/collection/57800/floor-standing-clock)",
+   "kind": "document"
+  },
+  {
+   "id": "rct-photo-a",
+   "title": "Royal Collection Trust photograph of RCIN 57800: hood, columns, dial (upper half)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "rct-photo-b",
+   "title": "Royal Collection Trust photograph of RCIN 57800: the whole clock from the front",
+   "kind": "reference_image"
+  },
+  {
+   "id": "rct-2754",
+   "title": "Royal Collection Trust, 'Longcase equation clock c.1703', RCIN 2754: the sister year-going equation clock, movement described in detail",
+   "kind": "document"
+  },
+  {
+   "id": "britannica",
+   "title": "Jeremy L. Evans, 'Thomas Tompion', Encyclopaedia Britannica",
+   "kind": "document"
+  },
+  {
+   "id": "christies-318",
+   "title": "Christie's lot essay, Tompion No. 318, a William III month-going longcase clock: dial, spandrels, six latched pillars, seatboard",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/tompion-year-going-clock",
+ "added": "2026-11-24"
+}

@@ -1,0 +1,49 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "tide-relay-tower",
+ "title": "Tide Relay Tower",
+ "author": "the Construct project",
+ "world": "rain-harbour",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Original independent Tide Relay Tower brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "concept",
+   "title": "User Rain Harbour neon night street concept: atmosphere and skyline composition only",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

@@ -1,0 +1,127 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "apollo-at-corinth-then-and-now",
+ "title": "Apollo at Corinth | Then & Now",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 13
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": {
+  "label": "THEN, as built (c. 560–540 BC) / NOW, surviving ruin (documented 2007–2018)",
+  "from": -560,
+  "to": 2018
+ },
+ "place": {
+  "latitude": 37.906,
+  "longitude": 22.8792,
+  "source": "Pleiades 570500582 (the Temple of Apollo, located by eye)"
+ },
+ "sources": [
+  {
+   "id": "request",
+   "title": "Rebuild the Temple of Apollo at Corinth as built and today",
+   "kind": "user_request"
+  },
+  {
+   "id": "andrikou-measure",
+   "title": "Dimitra Andrikou (2019), The Temple of Apollo at Corinth. Observations on the Architectural Design, pp.22–35; field observations 2007",
+   "url": "https://doi.org/10.1007/978-3-030-12960-6_2",
+   "kind": "report"
+  },
+  {
+   "id": "andrikou-reconstruction",
+   "title": "Andrikou 2019: roof/elevation pp.25–27 Figs.1–3; walls/porches pp.28–30 Figs.4–6; disputed access pp.31–33 Fig.7a side accesses and Fig.7b lighter divider. Scholarly proposals, not surviving geometry.",
+   "url": "https://doi.org/10.1007/978-3-030-12960-6_2",
+   "kind": "reconstruction"
+  },
+  {
+   "id": "andrikou-elevation",
+   "title": "Andrikou 2019, Figs.1–2, reconstructed facade and longitudinal section; interpreted, not a measured surviving elevation",
+   "url": "https://doi.org/10.1007/978-3-030-12960-6_2",
+   "kind": "drawing"
+  },
+  {
+   "id": "ccp",
+   "title": "David Gilman Romano, Corinth Computer Project, Temple of Apollo",
+   "url": "https://www.corinthcomputerproject.org/records/temple-apollo/",
+   "kind": "document"
+  },
+  {
+   "id": "werner",
+   "title": "Berthold Werner, southwest view, 10 October 2017; CC BY-SA 3.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Korinth_BW_2017-10-10_10-55-28.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "koronaios",
+   "title": "George E. Koronaios, north-side view, 3 June 2018; CC0",
+   "url": "https://commons.wikimedia.org/wiki/File:The_Temple_of_Apollo_(6th_century_B.C.)_in_Corinth_on_3_June_2018.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "delphi-analogy",
+   "title": "Archaic Temple of Apollo at Delphi, architectural analogy as discussed by Andrikou 2019, pp.26–27",
+   "url": "https://doi.org/10.1007/978-3-030-12960-6_2",
+   "kind": "analogy"
+  },
+  {
+   "id": "pfaff2003",
+   "title": "Christopher A. Pfaff, Archaic Corinthian Architecture, ca.600–480 BC, Corinth XX (2003), pp.96–97 (flutes), 109–110 Fig.7.18 (roof)",
+   "url": "https://eclass.uoa.gr/modules/document/file.php/DI358/pfaff2003%20ARCHAIC%20CORINTHIAN.pdf",
+   "kind": "report"
+  },
+  {
+   "id": "model-bands",
+   "title": "Modeling envelopes, not confidence intervals: roof ±0.80m covers the 11–17.10° pitch range at 11.3m half-span; wall ±0.35m, interior ±0.25m and divider ±0.60m are author-assigned schematic allowances, not published errors. Derivations: dossier/bands.md",
+   "url": "dossier/bands.md",
+   "kind": "document"
+  }
+ ],
+ "photos": [
+  {
+   "file": "refs/southwest.jpg",
+   "author": "Berthold Werner",
+   "licence": "CC BY-SA 3.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Korinth_BW_2017-10-10_10-55-28.jpg",
+   "date": "2017-10-10",
+   "note": "southwest",
+   "modified": "1600 px Wikimedia thumbnail; no other change"
+  },
+  {
+   "file": "refs/north.jpg",
+   "author": "George E. Koronaios",
+   "licence": "CC0",
+   "url": "https://commons.wikimedia.org/wiki/File:The_Temple_of_Apollo_(6th_century_B.C.)_in_Corinth_on_3_June_2018.jpg",
+   "date": "2018-06-03 17:29:01",
+   "note": "north",
+   "modified": "1600 px Wikimedia thumbnail; no other change"
+  }
+ ],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/apollo-at-corinth-then-and-now",
+ "added": "2026-11-24"
+}

@@ -1,0 +1,68 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "narrow-ochre-house",
+ "title": "The narrow ochre house (right)",
+ "author": "the Construct project",
+ "world": "stortorget-at-christmas",
+ "licence": "CC BY-SA 4.0",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "User assignment: independent narrow photo-right neighbor",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo",
+   "title": "Ximonic (Simo Räsänen), Stortorget Christmas Market December 2022; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ ; derived visual reconstruction attribution retained.",
+   "url": "User-supplied photograph; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ ; derived visual reconstruction attribution retained.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "production-estimate",
+   "title": "Agent/supervisor inferred two-bay crop reconstruction, envelope and hidden backs; not user measurements",
+   "url": "provenance-audit/before/constructs/photo-right-narrow-ochre-neighbor/scene.json",
+   "kind": "generated"
+  },
+  {
+   "id": "municipal-facades",
+   "title": "Stadsmuseet F64132 Lennart af Petersens, Stortorget16-14,1960; reference image viewed on webpage",
+   "url": "https://stockholmskallan.stockholm.se/post/12244",
+   "kind": "document"
+  },
+  {
+   "id": "arkdes-building",
+   "title": "ArkDes building catalogue ARKM.B12924 Aesculapius2 at Stortorget14; architect unknown",
+   "url": "https://kulturnav.org/ab3923ff-502c-482b-9a88-f13c92846551",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

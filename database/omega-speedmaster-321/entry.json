@@ -1,0 +1,112 @@
+{
+ "format": "construct-database-entry",
+ "group": "Watches, clocks and instruments",
+ "version": 1,
+ "id": "omega-speedmaster-321",
+ "title": "Omega Speedmaster Professional Moonwatch - calibre 321, exploded",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "machine",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "standard",
+  "rounds": null
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 1,
+  "proportions": 2,
+  "identity": 1,
+  "depth": 1,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 1,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Public-showcase request: exploded Omega Speedmaster Professional Moonwatch with calibre 321",
+   "kind": "user_request"
+  },
+  {
+   "id": "omega-moonwatch",
+   "title": "OMEGA Moonwatch Professional 3570.50.00 product page and specifications",
+   "url": "https://omegawatches.com/en-us/watch-omega-speedmaster-moonwatch-chronograph-42-mm-35705000 - 42 mm case, 13.80 mm thickness, 48.20 mm lug-to-lug, 20 mm between lugs, hesalite crystal, small seconds / 30-minute / 12-hour registers",
+   "kind": "document"
+  },
+  {
+   "id": "omega-321",
+   "title": "OMEGA Speedmaster Calibre 321 42 mm product page",
+   "url": "https://www.omegawatches.com/en-ch/watch-omega-speedmaster-calibre-321-professional-chronograph-42-mm-31190423099002 - calibre 321, manual winding, 55 h, 2.5 Hz, transparent caseback, column wheel and Breguet balance-spring",
+   "kind": "document"
+  },
+  {
+   "id": "emmywatch-321",
+   "title": "EmmyWatch movement database: Omega 321",
+   "url": "https://www.emmywatch.com/db/movement/omega--321 - 27.5 mm diameter, 6.74 mm height, 17 jewels, 18,000 vph, 44 h (vintage)",
+   "kind": "dataset"
+  },
+  {
+   "id": "watchbase-moonwatch",
+   "title": "WatchBase: Omega Speedmaster Professional Moonwatch 3861 references",
+   "url": "https://watchbase.com/omega/speedmaster/310-30-42-50-04-001 - 42 mm asymmetrical case, 47.50 mm lug-to-lug, 13.18 mm, black anodised aluminium tachymeter bezel with dot over 90",
+   "kind": "dataset"
+  },
+  {
+   "id": "cosmo-registers",
+   "title": "Up Close with the Omega Speedmaster Moonwatch Professional",
+   "url": "https://cosmo.org/up-close-with-the-omega-speedmaster-moonwatch-professional/ - running seconds at 9, 30-minute counter at 3, 12-hour counter at 6",
+   "kind": "document"
+  },
+  {
+   "id": "wikipedia-speedmaster",
+   "title": "Wikipedia: Omega Speedmaster",
+   "url": "https://en.wikipedia.org/wiki/Omega_Speedmaster - calibre 321 used 1957-1968, triple-register layout, hesalite, asymmetric Professional case",
+   "kind": "document"
+  },
+  {
+   "id": "dial-photo",
+   "title": "Reference photograph: straight-on dial of an Omega Speedmaster Professional (Wikimedia Commons)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dial_of_Omega_Speedmaster_Professional.jpg - looked at and measured; not embedded",
+   "kind": "observation"
+  },
+  {
+   "id": "front-photo",
+   "title": "Reference photograph: Omega Speedmaster Professional, three-quarter front (Wikimedia Commons)",
+   "url": "https://commons.wikimedia.org/wiki/File:OMEGA-Speedmaster-Professional-Front.jpg - looked at and measured; not embedded",
+   "kind": "observation"
+  },
+  {
+   "id": "movement-photo",
+   "title": "Reference photograph: Omega calibre 321 chronograph movement (Wikimedia Commons)",
+   "url": "https://commons.wikimedia.org/wiki/File:Omega_Cal._321_Chronograph_movement.jpg - bridge layout, balance position; looked at and measured, not embedded",
+   "kind": "observation"
+  },
+  {
+   "id": "side-photo",
+   "title": "Reference photograph: side view of an Omega Speedmaster Professional (Wikimedia Commons)",
+   "url": "https://commons.wikimedia.org/wiki/File:Side_view_on_Omega_Speedmaster_Professional_(cropped_twice).jpg - case profile and crystal dome; looked at and measured, not embedded",
+   "kind": "observation"
+  },
+  {
+   "id": "caseback-photo",
+   "title": "Reference photograph: Speedmaster caseback (Wikimedia Commons)",
+   "url": "https://commons.wikimedia.org/wiki/File:Omega_MoonWatch_Back2r.jpg - caseback ring and transparent centre; looked at, not embedded",
+   "kind": "observation"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/omega-speedmaster-321",
+ "added": "2026-11-24"
+}

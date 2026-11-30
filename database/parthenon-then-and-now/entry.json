@@ -1,0 +1,176 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "parthenon-then-and-now",
+ "title": "The Parthenon — 432 BC reconstruction / ruin from 2019–21 photographs",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen (rounds 1 to 13), then GPT-6.1 Sol (rounds 14 to 17)",
+  "tier": "standard",
+  "rounds": 17
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 3,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "Classical Completion (c. 432 BC) / Ruin / restoration (2019–21 photo evidence) (2019–2021 evidence, viewed 2026)",
+  "from": -432,
+  "to": 2021
+ },
+ "place": {
+  "latitude": 37.9715,
+  "longitude": 23.7266,
+  "source": "GeoNames 8354432 (the Parthenon)"
+ },
+ "sources": [
+  {
+   "id": "penrose1888",
+   "title": "An Investigation of the Principles of Athenian Architecture (2nd ed., London 1888; 1846-47 fieldwork)",
+   "url": "https://archive.org/download/penrose1888/penrose1888.pdf",
+   "kind": "measurement"
+  },
+  {
+   "id": "stuartrevett1787",
+   "title": "The Antiquities of Athens, Measured and Delineated, Vol. II (London 1787 [1789]; 1751-53 fieldwork)",
+   "url": "https://archive.org/download/antiqvitiesAthe2Stua/antiqvitiesAthe2Stua_djvu.txt",
+   "kind": "measurement"
+  },
+  {
+   "id": "michaelis1871",
+   "title": "Der Parthenon (Leipzig 1871)",
+   "url": "https://archive.org/download/bub_gb_uHkBAAAAMAAJ_2/bub_gb_uHkBAAAAMAAJ_djvu.txt",
+   "kind": "reconstruction"
+  },
+  {
+   "id": "wikimedia_plan",
+   "title": "Wikimedia Commons Parthenon Plan and Section Diagrams",
+   "url": "https://commons.wikimedia.org/wiki/File:Parthenon-Plan.png",
+   "kind": "drawing"
+  },
+  {
+   "id": "ysma_qualitative",
+   "title": "Acropolis Restoration Service (YSMA) Qualitative Conservation Record & Commons NOW Photography (2004-2021)",
+   "url": "https://www.ysma.gr/en/",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [
+  {
+   "file": "refs/parthenon-plan.png",
+   "author": "Io Herodotus",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Parthenon_plan.png",
+   "date": "2019",
+   "note": "Architectural floor plan (top)",
+   "modified": "resized to 1600 px"
+  },
+  {
+   "file": "refs/parthenon-top-view.svg",
+   "author": "Argento",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Parthenon-top-view.svg",
+   "date": "2008",
+   "note": "Vector floor plan (top)"
+  },
+  {
+   "file": "refs/parthenon-section-annotated.svg",
+   "author": "cmglee, Hermann Luckenbach",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Parthenon_section_annotated.svg",
+   "date": "2018",
+   "note": "Annotated cross-section"
+  },
+  {
+   "file": "refs/parthenon-west.jpg",
+   "author": "Mountain",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Parthenon_from_west.jpg",
+   "date": "2005",
+   "note": "West facade (NOW)",
+   "modified": "resized to 1600 px"
+  },
+  {
+   "file": "refs/parthenon-nw.jpg",
+   "author": "Tim Bekaert (Tbc)",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Parthenon.jpg",
+   "date": "2005",
+   "note": "Northwest three-quarter view (NOW)",
+   "modified": "resized to 1600 px"
+  },
+  {
+   "file": "refs/parthenon-south.jpg",
+   "author": "Thermos",
+   "licence": "CC BY-SA 2.5",
+   "url": "https://commons.wikimedia.org/wiki/File:Parthenon_from_south.jpg",
+   "date": "2007",
+   "note": "South flank view (NOW)",
+   "modified": "resized to 1600 px"
+  },
+  {
+   "file": "refs/parthenon-ne-2021.jpg",
+   "author": "George E. Koronaios",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:The_East_Facade_and_the_North_Side_of_the_Parthenon_on_June_21,_2021.jpg",
+   "date": "2021-06-21",
+   "note": "Northeast three-quarter view (NOW)",
+   "modified": "resized to 1600 px"
+  },
+  {
+   "file": "refs/parthenon-south-2020.jpg",
+   "author": "George E. Koronaios",
+   "licence": "CC0",
+   "url": "https://commons.wikimedia.org/wiki/File:The_South_Side_of_the_Parthenon_on_September_20,_2020.jpg",
+   "date": "2020-09-20",
+   "note": "South colonnade view (NOW)",
+   "modified": "resized to 1600 px"
+  },
+  {
+   "file": "refs/parthenon-east-2019.jpg",
+   "author": "George E. Koronaios",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:The_East_Facade_of_the_Parthenon_on_August_6,_2019.jpg",
+   "date": "2019-08-06",
+   "note": "East facade view (NOW)",
+   "modified": "resized to 1600 px"
+  },
+  {
+   "file": "refs/parthenon-cella-walls.jpg",
+   "author": "Dorieo",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Parthenon._Lateral_walls_of_the_Cella.JPG",
+   "date": "2014",
+   "note": "Interior cella lateral walls (NOW)"
+  },
+  {
+   "file": "refs/parthenon-east-steps.jpg",
+   "author": "Twospoonfuls",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:East_steps_of_the_Parthenon.jpg",
+   "date": "2015",
+   "note": "East stylobate steps showing curvature (NOW)",
+   "modified": "resized to 1600 px"
+  }
+ ],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/parthenon-then-and-now",
+ "added": "2026-11-24"
+}

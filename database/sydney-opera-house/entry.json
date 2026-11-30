@@ -1,0 +1,81 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "sydney-opera-house",
+ "title": "Sydney Opera House",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 3
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 1,
+  "proportions": 1,
+  "identity": 1,
+  "depth": 1,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 1,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Masterpiece Sydney Opera House construct; references private",
+   "kind": "user_request"
+  },
+  {
+   "id": "ref-elevation",
+   "title": "Western elevation; Sydney opera house side view",
+   "url": "https://commons.wikimedia.org/wiki/File:Sydney_opera_house_side_view.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-plan",
+   "title": "High aerial; Waiting for Jessica Watson",
+   "url": "https://commons.wikimedia.org/wiki/File:Waiting_for_Jessica_Watson.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-hero",
+   "title": "Sydney Opera House from Harbour Bridge, December 2008",
+   "url": "https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_-_Dec_2008.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "unesco",
+   "title": "UNESCO nomination: podium 183 by 95 metres, three shell groups",
+   "url": "https://whc.unesco.org/uploads/nominations/166rev.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "sphere",
+   "title": "Sydney Opera House: The spherical solution",
+   "url": "https://www.sydneyoperahouse.com/our-story/the-spherical-solution",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/sydney-opera-house",
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "NO",
+  "note": "the weakest recorded verdict in the gallery; rebuild before shipping"
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "format": "construct-database-entry",
+ "group": "Spacecraft",
+ "version": 1,
+ "id": "soyuz",
+ "title": "Soyuz MS in orbit",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "vehicle",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek",
+  "tier": "masterpiece",
+  "rounds": 2
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request",
+   "url": "Soyuz MS in orbit; assembly staged across a 60 s ambient piece; calm idle life afterwards; reference photographs kept private.",
+   "kind": "user_request"
+  },
+  {
+   "id": "esa-facts",
+   "title": "ESA — Facts about the Soyuz",
+   "url": "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/MagISStra/Facts_about_the_Soyuz",
+   "kind": "document"
+  },
+  {
+   "id": "esa-soyuz",
+   "title": "ESA — The Russian Soyuz spacecraft",
+   "url": "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/The_Russian_Soyuz_spacecraft",
+   "kind": "document"
+  },
+  {
+   "id": "nasa-iss",
+   "title": "NASA — International Partner Rockets and Spacecraft (Soyuz)",
+   "url": "https://www.nasa.gov/international-partner-rockets-and-spacecraft",
+   "kind": "document"
+  },
+  {
+   "id": "ms-spec",
+   "title": "Soyuz MS specification table (RKK Energia figures)",
+   "url": "https://orbitalradar.com/spacecraft/soyuz-capsule",
+   "kind": "document"
+  },
+  {
+   "id": "ref-ms17",
+   "title": "NASA photograph — Soyuz MS-17 approaches the ISS, 14 Oct 2020",
+   "url": "https://commons.wikimedia.org/wiki/File:Soyuz_MS-17_spacecraft_approaches_the_space_station.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "ref-ms-side",
+   "title": "NASA photograph — Soyuz MS seen broadside in orbit",
+   "url": "https://commons.wikimedia.org/wiki/File:Soyuz_MS.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "ref-tma16",
+   "title": "NASA photograph — Soyuz TMA-16 approaching the ISS",
+   "url": "https://commons.wikimedia.org/wiki/File:Soyuz_TMA-16_approaching_ISS.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "ref-tma6",
+   "title": "NASA photograph — Soyuz TMA-6 in orbit, docking end on",
+   "url": "https://commons.wikimedia.org/wiki/File:Soyuz_TMA-6_spacecraft.jpg",
+   "kind": "observation"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24",
+ "notes": "Made in film mode, for a film across a piece of music. Once in the gallery, back from the repository's history."
+}

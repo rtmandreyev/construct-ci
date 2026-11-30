@@ -459,13 +459,15 @@ release. If it fails for you on Linux or Windows, please open an issue.
 | design a physical product from a system's documentation | [Documentation → product](docs/for/documentation-to-product.md) |
 | see how reconstructing, modifying and inventing are one pipeline | [The design-freedom continuum](docs/for/documentation-to-product.md#the-design-freedom-continuum) |
 | know where the method comes from | [About](docs/ABOUT.md) |
+| add a construct of yours to the open database, by pull request | [The construct database](docs/DATABASE.md) |
 | see what changed | [CHANGELOG.md](CHANGELOG.md) and the [1.3.0](docs/releases/v1.3.0.md), [1.2.0](docs/releases/v1.2.0.md), [1.1.0](docs/releases/v1.1.0.md) and [1.0.0](docs/releases/v1.0.0.md) release notes |
 
 The full index is in [docs/README.md](docs/README.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Run the tests with
+See [CONTRIBUTING.md](CONTRIBUTING.md). Constructs are welcome too: add yours to the
+[database](database/) by pull request ([docs/DATABASE.md](docs/DATABASE.md)). Every commit is signed off. Run the tests with
 `python3 -m unittest discover -s construct_hologram -t . -p 'test_*.py'`. Security reports:
 [SECURITY.md](SECURITY.md).
 
@@ -479,7 +481,8 @@ Wilensky's NetLogo models and are under CC BY-NC-SA 3.0 instead (see each LICENS
 [Stortorget](examples/worlds/stortorget/) world, made from a CC BY-SA 4.0 photograph that it includes, is under CC BY-SA
 4.0 (see its [LICENSE](examples/worlds/stortorget/LICENSE)). The [Blender
 add-on](hosts/blender/) is under GPL-3.0-or-later, as Blender's extensions platform requires; what
-you make with it is yours.
+you make with it is yours. The construct [database](database/) is under CC BY 4.0 (see its [LICENSE](database/LICENSE)), its
+NetLogo-derived entries under CC BY-NC-SA 3.0, and its reference photographs under their own licences.
 
 Construct's working method is inspired by [Anatomy](https://github.com/wheresryan22/anatomy)'s
 truth-first construction (MIT); it shares the method, not code. Product, vehicle and place names

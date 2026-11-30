@@ -1,0 +1,44 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "sign-road-08",
+ "title": "RAIN HARBOUR ROAD 08 / 雨港路 08",
+ "author": "the Construct project",
+ "world": "rain-harbour",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "artwork-carrier",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 8
+ },
+ "verdict": "outstanding",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 3,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 3,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Original Rain Harbour address plaque brief",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

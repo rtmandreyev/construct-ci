@@ -1,0 +1,71 @@
+{
+ "format": "construct-database-entry",
+ "group": "Cars and motorcycles",
+ "version": 1,
+ "id": "vespa-gs150",
+ "title": "1960, Piaggio Vespa GS 150 — the owner's scooter",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "vehicle",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Owner's 1960 Piaggio Vespa GS 150 commission",
+   "url": "Owner identifies year/model and requests whitewalls, chrome protection bars, rear rack, extra legshield badges and spare wheel as personal, non-factory equipment.",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo-front",
+   "title": "Vespa GS 3 150ccm 8PS 1960 1.jpg — ChiemseeMan (assumed)",
+   "url": "refs/photo-1.jpg; https://commons.wikimedia.org/wiki/File:Vespa_GS_3_150ccm_8PS_1960_1.jpg ; No machine-readable author provided. ChiemseeMan assumed (based on copyright claims). Public domain. Supplied stand-in, not claimed as owner photography.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-rear",
+   "title": "Piaggio Vespa 150 GS 1960b.JPG — Späth Chr.",
+   "url": "refs/photo-2.jpg; https://commons.wikimedia.org/wiki/File:Piaggio_Vespa_150_GS_1960b.JPG ; Späth Chr., public domain. Supplied stand-in showing rear-right and engine cowl.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "vs5-spec",
+   "title": "Scooter Center — Vespa 150 GS (IT), VS5T / GS3",
+   "url": "https://www.scooter-center.com/en/vespa-150-vs5t/fz-5144.html ; vehicle dimensions, tyres, engine table and VS5 history read in browser. Nominal catalogue figures, not measurements of the pictured scooter.",
+   "kind": "document"
+  },
+  {
+   "id": "gs-overview",
+   "title": "Vespa 150 GS — published dimensional comparison",
+   "url": "https://de.wikipedia.org/wiki/Vespa_150_GS ; search-retrieved infobox: 1700 × 700 × 1050 mm, wheelbase 1180 mm. Generic GS figures differ from VS5-specific table.",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/vespa-gs150",
+ "added": "2026-11-24"
+}

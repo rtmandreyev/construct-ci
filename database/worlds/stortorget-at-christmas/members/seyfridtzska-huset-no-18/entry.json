@@ -1,0 +1,80 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "seyfridtzska-huset-no-18",
+ "title": "Seyfridtzska huset, Stortorget 18",
+ "author": "the Construct project",
+ "world": "stortorget-at-christmas",
+ "licence": "CC BY-SA 4.0",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 1,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Assigned building and inferred envelope",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo",
+   "title": "User-supplied Ximonic (Simo Räsänen), Stortorget Christmas Market December 2022, CC BY-SA 4.0; perspective reference, lower facade occluded",
+   "url": "User supplied image; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ ; derived visual reconstruction attribution retained.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "cafe",
+   "title": "Chokladkoppen — About Chokladkoppen",
+   "url": "https://chokladkoppen.se/en/about-chokladkoppen",
+   "kind": "document"
+  },
+  {
+   "id": "history",
+   "title": "Seyfridtzska huset",
+   "url": "https://sv.wikipedia.org/wiki/Seyfridtzska_huset",
+   "kind": "document"
+  },
+  {
+   "id": "audit-model",
+   "title": "Agent-authored inferred envelope and hidden continuation; not user measurements",
+   "url": "provenance-audit/before/constructs/seyfridtzska-huset-stortorget-18/scene.json",
+   "kind": "generated"
+  },
+  {
+   "id": "stadsholmen2013",
+   "title": "Stadsholmen / Stadsmuseum Echo 1 fact sheet, Stockholm 2013; f.d. Echo 1 = right/yellow No18",
+   "url": "https://www.stadsholmen.se/app/uploads/2018/09/Echo1-FAKTABLAD.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "plaque-audit",
+   "title": "Stockholmskällan / Samfundet S:t Erik: Stortorget 18–20 Echo 1 plaque",
+   "url": "https://stockholmskallan.stockholm.se/post/27664",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

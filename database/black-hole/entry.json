@@ -1,0 +1,37 @@
+{
+ "format": "construct-database-entry",
+ "group": "Space",
+ "version": 1,
+ "id": "black-hole",
+ "title": "Black hole — light at the edge",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "other",
+ "accuracy": "generic",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Public showcase black-hole hologram request",
+   "url": "A black hole with a glowing, rotating accretion disk, a photon ring and two jets streaming from its poles.",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24",
+ "notes": "Once in the gallery, back from the repository's history."
+}

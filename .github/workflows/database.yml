@@ -1,0 +1,49 @@
+name: database
+
+# A pull request's check for the construct database (docs/DATABASE.md): every commit signed off (the Developer
+# Certificate of Origin, CONTRIBUTING.md), and every entry it adds or changes under database/ checked: entry.json
+# against its schema, the licence, the id, the files and their sizes, a licence for each photograph, `construct check`
+# with no errors and the solid-view gate (each warning fixed or given a reason in the entry's defects.md). Every other
+# entry gets the quick checks. Standard library only; it reads the pull request, writes nothing and needs no secrets.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sign-off:
+    name: every commit signed off
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Signed-off-by on every commit
+        run: python scripts/database.py signoff "origin/${{ github.base_ref }}"
+
+  entries:
+    name: database entries
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: The entries this pull request adds or changes
+        run: python scripts/database.py check --changed-since "origin/${{ github.base_ref }}"
