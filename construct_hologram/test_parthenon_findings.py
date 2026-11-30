@@ -119,9 +119,10 @@ class HeldOutMaterial(unittest.TestCase):
 
 
 class SecondCritic(unittest.TestCase):
-    """31: a quality stop (every criterion at 3) from one model family waits for a critic of another family; one that
-    scores below 3 opens its defects and the run goes on. Evidence: on the same Parthenon bundles Gemini 4 Hydrogen
-    gave eight 3s where Claude Opus gave all 2s."""
+    """31, opt-in since 30 Nov (the owner: the 1.3 rule by default): a run started with --confirm-family has a quality
+    stop (every criterion at 3) wait for a critic of another family (not the builder's either); one that scores below 3
+    opens its defects and the run goes on. Evidence: on the same Parthenon bundles Gemini 4 Hydrogen gave eight 3s
+    where Claude Opus gave all 2s."""
 
     def setUp(self):
         from . import rounds
@@ -132,7 +133,7 @@ class SecondCritic(unittest.TestCase):
         self.scene = self.d / "s.json"
         self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
         self.scene.write_text(json.dumps(self.doc))
-        rounds.start(str(self.scene), "masterpiece", self.d, builder_model="gemini-4-hydrogen")
+        rounds.start(str(self.scene), "masterpiece", self.d, builder_model="gemini-4-hydrogen", confirm_family=True)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -165,16 +166,29 @@ class SecondCritic(unittest.TestCase):
         self.assertNotIn("awaiting_confirmation", r.state(self.d))
         self.assertIn("The quality stop was not confirmed", (self.d / "rounds.md").read_text())
 
-    def test_families_and_calibration(self):
-        from unittest import mock
+    def test_another_family_agrees_and_the_run_stops(self):
+        r = self.rounds
+        e = r.record(self.d, self.answer(1, 3, model="claude-opus-5-5"), self.scene)
+        self.assertIsNone(e["stop"])
+        self.assertIn("awaiting a critic of another model family", e["awaiting_confirmation"])
+        self.assertIn("Awaiting a second critic", r.status(self.d))
+        e = r.record(self.d, self.answer(2, 3, model="gemini-4-flash"), self.scene)   # the builder's family: no
+        self.assertIsNone(e["stop"])
+        self.assertEqual(r.state(self.d)["awaiting_confirmation"]["families"], ["anthropic", "google"])
+        e = r.record(self.d, self.answer(3, 3, model="gpt-6.1-sol"), self.scene)
+        self.assertEqual(e["stop"], "every criterion at 3 (critic: claude-opus-5-5), confirmed by a critic of another "
+                                    "model family (gpt-6.1-sol)")
+        self.assertNotIn("awaiting_confirmation", r.state(self.d))
+
+    def test_families_and_confirmers(self):
         from . import tiers
         self.assertEqual([tiers.model_family(m) for m in ("claude-opus-5-5", "gpt-6.1-sol", "gemini-4-hydrogen",
                                                           "deepseek/deepseek-v4.1-flash", None)],
                          ["anthropic", "openai", "google", "deepseek", None])
-        self.assertTrue(tiers.needs_confirmation("claude-opus-5-5"))   # none is calibrated yet
-        with mock.patch.object(tiers, "CALIBRATED_CRITICS", ("claude-opus-5-5",)):
-            self.assertFalse(tiers.needs_confirmation("claude-opus-5-5", "gpt-6.1-sol"))
-            self.assertTrue(tiers.needs_confirmation("claude-opus-5-5", "claude-sonnet-5-5"))   # the builder's family
+        self.assertTrue(tiers.confirms("gpt-6.1-sol", ["anthropic"]))
+        self.assertFalse(tiers.confirms("claude-sonnet-5-5", ["anthropic"]))      # the same family
+        self.assertFalse(tiers.confirms("gemini-4-flash", ["anthropic"], "gemini-4-hydrogen"))   # the builder's
+        self.assertFalse(tiers.confirms(None, ["anthropic"]))                     # unrecorded
 
     def test_every_surface_says_it(self):
         from . import mcp_server
@@ -182,6 +196,7 @@ class SecondCritic(unittest.TestCase):
                      (HERE.parent / "hosts" / "hermes" / "construct" / "skills" / "construct" / "SKILL.md").read_text(),
                      mcp_server.INSTRUCTIONS):
             self.assertIn("another model family", " ".join(text.split()))
+            self.assertRegex(text, r"confirm[-_]family")
 
 
 class GeometryMeasures(unittest.TestCase):

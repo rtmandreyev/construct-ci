@@ -69,6 +69,8 @@ MEDIUM = [
                                                  "the scene's \"open\" view, if it has one"},
 ]
 FINISH_CAP = 4  # logged only: would a cap of this many finish rounds stop the run here?
+RELEASED = ("A wait for a critic of another model family, saved by an earlier 1.4 build, was released: this run "
+            "did not ask for it (`rounds start --confirm-family`).")
 LIKENESS = ("silhouette", "proportions", "identity")  # finish starts once none has a critical or major item open
 # the masterpiece floor (owner, 2026-11-14, after a Sol run stopped at round 4 of 12 with 29 active minutes): two
 # rounds without a win do not end a masterpiece run while the best round is below 3 on one of these, or a critical
@@ -302,7 +304,7 @@ def extend(folder, minutes, now=None):
 
 
 def start(scene_path, tier="masterpiece", folder=None, now=None, max_rounds=None, references=(), request=None,
-          builder_model=None):
+          builder_model=None, confirm_family=False):
     """Start a run. References and the request given here are kept for every packet (as if given to the first)."""
     import os
     scene_path = Path(scene_path).resolve()
@@ -329,8 +331,10 @@ def start(scene_path, tier="masterpiece", folder=None, now=None, max_rounds=None
           "step": "authoring", "active_seconds": 0.0, "critic_seconds": 0.0, "last_step_at": now,
           "limit_seconds": lim["wall_clock_s"], "max_rounds": lim["review_rounds"], "best_round": None, "no_gain": 0, "status": "running", "changes": [],
           "history": []}
-    if builder_model:   # whose own family's critic cannot confirm a quality stop alone
+    if builder_model:   # whose own family's critic cannot confirm a quality stop (with --confirm-family)
         st["builder_model"] = str(builder_model)[:120]
+    if confirm_family:   # opt-in: an all-3 verdict waits for a critic of another model family before the run stops
+        st["confirm_family"] = True
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "checkpoints").mkdir(exist_ok=True)
     _inputs(folder, st, references, request)
@@ -1090,7 +1094,7 @@ def check(folder, answer):
 
 
 def record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
-    """See below; the critic's model (for the confirming-critic rule) is `model` (a direct call), the answer's own
+    """See below; the critic's model (named with the stop, and for --confirm-family) is `model` (a direct call), the answer's own
     "model", or `critic_model`."""
     return _record(folder, answer, scene_path, model, now, compact, critic_session, critic_model)
 
@@ -1271,35 +1275,43 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         st["gate"] = {"round": n, "text": gate}
     elif quality:
         st.pop("gate", None)
+    # The quality stop (the 1.3 rule): a winning all-3 stops the run, whatever the critic's model; the model is named,
+    # and a weak or unrecorded one is a warning only. A run started with --confirm-family waits for a critic of another
+    # model family first (finding 31); a wait saved by an earlier 1.4 build in a run that did not ask is released.
+    optin = bool(st.get("confirm_family"))
     awaiting = st.get("awaiting_confirmation")
-    fam = tiers.model_family(entry["critic_model"])
+    who = entry["critic_model"] or "not recorded"
     strength = tiers.critic_strength(entry["critic_model"])
-    if strength != "strong":   # recorded with the round, whatever it scored
+    if strength != "strong":   # recorded with the round, whatever it scored; never holds the stop back
         entry["critic_strength"] = strength
+        entry["critic_note"] = ("the critic's model is not recorded (`rounds record --critic-model <id>` names it)"
+                                if strength == "unknown" else "the critic (%s) is a small or free model, on the weak "
+                                "list" % who) + ": a warning only, its verdict counts"
+    confirmer = optin and awaiting and tiers.confirms(entry["critic_model"], awaiting["families"], st.get("builder_model"))
     if quality and (won or awaiting):
-        if strength != "strong":   # a weak or unrecorded critic's all-3 never counts toward the stop: it neither starts
-            # nor confirms it, as the builder's own family never confirms alone (tiers.WEAK_CRITICS)
-            entry["critic_weak"] = ("every criterion at 3 from %s, %s: it does not count toward the quality stop; "
-                                    "give the next packet to a critic not on the weak list" % (
-                                        entry["critic_model"] or "a critic whose model is not recorded",
-                                        "a small or free model" if strength == "weak" else "treated as weak"))
-        elif awaiting and fam and fam not in awaiting["families"]:   # another family agrees: the stop stands
-            stop = "every criterion at 3, confirmed by a critic of another model family (%s)" % entry["critic_model"]
+        if confirmer:   # another family agrees: the stop stands
+            stop = "every criterion at 3 (critic: %s), confirmed by a critic of another model family (%s)" % (
+                awaiting.get("critic", "not recorded"), who)
             st.pop("awaiting_confirmation", None)
-        elif tiers.needs_confirmation(entry["critic_model"], st.get("builder_model")):
-            a = awaiting or {"round": n, "families": []}
-            if (fam or "unknown") not in a["families"]:
-                a["families"].append(fam or "unknown")
+        elif optin:   # the run asked for a second family: wait for one
+            a = awaiting or {"round": n, "families": [], "critic": who}
+            fam = tiers.model_family(entry["critic_model"]) or "unknown"
+            if fam not in a["families"]:
+                a["families"].append(fam)
             st["awaiting_confirmation"] = a
-            entry["awaiting_confirmation"] = ("every criterion at 3 from %s: awaiting a second critic of another model "
-                                              "family before the run stops" % (entry["critic_model"] or "a critic whose "
-                                                                               "model is not recorded"))
+            entry["awaiting_confirmation"] = ("every criterion at 3 from %s: awaiting a critic of another model family "
+                                              "(the run asked for it with --confirm-family) before the run stops" % who)
         else:
-            stop = "every criterion at 3"
-    elif awaiting and fam and fam not in awaiting["families"]:   # the confirming critic disagrees: its defects open
+            stop = "every criterion at 3 (critic: %s)" % who
+            if awaiting:
+                st.pop("awaiting_confirmation", None)
+                entry["released"] = True
+    elif confirmer:   # the confirming critic disagrees: its defects open
         st.pop("awaiting_confirmation", None)
-        entry["confirmation"] = "not confirmed by %s (scores below 3): its defects are open and the run goes on" % (
-            entry["critic_model"])
+        entry["confirmation"] = "not confirmed by %s (scores below 3): its defects are open and the run goes on" % who
+    elif awaiting and not optin:   # a wait from an earlier 1.4 build: released, the run goes on
+        st.pop("awaiting_confirmation", None)
+        entry["released"] = True
     if stop:
         pass
     elif st["no_gain"] >= NO_GAIN and not floor and not st.get("awaiting_confirmation"):
@@ -1468,8 +1480,8 @@ def _write_log(folder, e, led, stop):
         lines.append("Worse than the best: " + " | ".join(e["regressions"]))
     lines.append("Ledger: " + ("; ".join(e["ledger"]) or "no status changed") + ("; new " + ", ".join(e["added"]) if e["added"] else ""))
     lines.append("Asks about the medium (not worked on): " + ("; ".join(e.get("medium", [])) or "none"))
-    if e.get("critic_weak"):
-        lines.append("Not stopped: %s." % e["critic_weak"])
+    lines.append("Critic: %s%s" % (e.get("critic_model") or "model not recorded",
+                                   " (%s)." % e["critic_note"] if e.get("critic_note") else "."))
     if e.get("likeness"):
         lines.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
             v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
@@ -1490,6 +1502,8 @@ def _write_log(folder, e, led, stop):
     if e.get("awaiting_confirmation"):
         lines.append("Not a stop yet: %s (`rounds packet`, a critic of another model family, `rounds record "
                      "answer.json --critic-model <its model>`)." % e["awaiting_confirmation"])
+    if e.get("released"):
+        lines.append(RELEASED)
     if e.get("confirmation"):
         lines.append("The quality stop was %s." % e["confirmation"])
     if e.get("floor_continues"):
@@ -1511,7 +1525,8 @@ def summary(e):
                                                                             e["against"], e["best_round"]),
         e["minutes"], e["active_minutes"], e["critic_minutes"])
     out = [head, "Changed: " + (", ".join("[%s] %s" % (c["ledger"], c["change"][:70]) for c in e["changes"]) or "nothing tagged")]
-    out.append("The critic asks: " + ("; ".join(r[:110] for r in e["requests"]) or "nothing"))
+    out.append("The critic (%s) asks: " % (e.get("critic_model") or "model not recorded")
+               + ("; ".join(r[:110] for r in e["requests"]) or "nothing"))
     if e["regressions"] and e["kept"]:
         out.append("To repair next (top of the ledger): " + "; ".join(r[:100] for r in e["regressions"]))
     elif e["regressions"]:
@@ -1522,8 +1537,8 @@ def summary(e):
         out.append("Not stopped: %s; rounds and time remain, so the run goes on." % e["floor"])
     if e.get("paused"):
         out.append("Paused at the budget: %s." % e["paused"])
-    if e.get("critic_weak"):
-        out.append("Not stopped: %s." % e["critic_weak"])
+    if e.get("critic_note"):
+        out.append("Note: %s." % e["critic_note"])
     if e.get("likeness"):
         out.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
             v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
@@ -1536,6 +1551,8 @@ def summary(e):
     if e.get("awaiting_confirmation"):
         out.append("Not stopped: %s. Make the next packet (no change needed) and give it to a critic of another model "
                    "family; record its answer with --critic-model." % e["awaiting_confirmation"])
+    if e.get("released"):
+        out.append(RELEASED)
     if e.get("confirmation"):
         out.append("The quality stop was %s." % e["confirmation"])
     if e["stop"] and e.get("floor_report"):
@@ -1576,8 +1593,12 @@ def status(folder, now=None):
         lines.append(floor_report)
     if st.get("awaiting_confirmation"):
         a = st["awaiting_confirmation"]
-        lines.append("Awaiting a second critic: round %d scored every criterion at 3, from %s; a critic of another "
-                     "model family confirms it (or its defects open)." % (a["round"], ", ".join(a["families"])))
+        lines.append(("Awaiting a second critic: round %d scored every criterion at 3, from %s; a critic of another "
+                      "model family confirms it (or its defects open)." % (a["round"], ", ".join(a["families"])))
+                     if st.get("confirm_family") else
+                     "Round %d scored every criterion at 3 under an earlier 1.4 build, which held the stop for a critic "
+                     "of another family; this run did not ask for that (--confirm-family), so the next recorded round "
+                     "settles it, whatever its critic's family: every criterion at 3 stops the run." % a["round"])
     if st.get("extension_reason"):
         lines.append(st["extension_reason"] + ". The round cap and time ceiling still apply.")
     if st.get("gate"):

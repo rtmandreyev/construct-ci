@@ -88,11 +88,9 @@ RESEARCH = ("auto", "on", "off")  # the request: decide by the policy, or the us
 RESEARCH_RECORD = ("done", "not_needed", "skipped", "unavailable", "off")
 
 # Critics differ in leniency by model family: on the same Parthenon bundles, Gemini 4 Hydrogen critics gave a round
-# eight 3s and a 2 where Claude Opus gave all 2s and a 1, with the same winner both times. So the quality stop (every
-# criterion at 3) needs a confirming critic of another model family unless the critic's model is calibrated (its
-# all-3 verdicts checked against another family's) and not the builder's own family. None is calibrated yet: add a
-# model id only on that evidence.
-CALIBRATED_CRITICS = ()
+# eight 3s and a 2 where Claude Opus gave all 2s and a 1, with the same winner both times. A run that asks for it
+# (`rounds start --confirm-family`) has an all-3 verdict confirmed by a critic of another family before it stops; by
+# default any critic's winning all-3 stops the run, its model recorded and named.
 FAMILIES = (("anthropic", ("claude", "opus", "sonnet", "haiku", "fable", "mythos")),
             ("openai", ("gpt", "o1-", "o3-", "o4-", "codex", "chatgpt")),
             ("google", ("gemini", "gemma")), ("deepseek", ("deepseek",)), ("xai", ("grok",)), ("meta", ("llama",)),
@@ -100,10 +98,11 @@ FAMILIES = (("anthropic", ("claude", "opus", "sonnet", "haiku", "fable", "mythos
             ("nvidia", ("nemotron",)), ("zhipu", ("glm",)))
 
 
-# Critics too small or free to hold a masterpiece verdict alone (stage 2; the guitars: a free model judged 12 rounds
-# with flat scores, and a strong critic found real defects at once). Matched case-insensitively against the words of a
-# model id ("gemini-2.5-flash", "gpt-4o-mini", "vendor/model:free"), never inside a word ("gemini" is not "mini"). A
-# host sets its own list with CONSTRUCT_WEAK_CRITICS (comma-separated words); this is the one place it is kept.
+# Critics small or free enough to warn about (the guitars: a free model judged 12 rounds with flat scores, and a
+# strong critic found real defects at once). A warning only: the round and `check` say so, the stop is not held back.
+# Matched case-insensitively against the words of a model id ("gemini-2.5-flash", "gpt-4o-mini", "vendor/model:free"),
+# never inside a word ("gemini" is not "mini"). A host sets its own list with CONSTRUCT_WEAK_CRITICS
+# (comma-separated words); this is the one place it is kept.
 WEAK_CRITICS = ("free", "flash", "mini", "nano", "lite", "haiku", "small")
 WEAK_CRITICS_ENV = "CONSTRUCT_WEAK_CRITICS"
 
@@ -138,11 +137,11 @@ def model_family(model):
     return re.split(r"[-_.:\s]", m)[0] or None
 
 
-def needs_confirmation(critic_model, builder_model=None):
-    """Whether an all-3 verdict from this critic needs a second critic of another family before the run stops."""
-    if critic_model not in CALIBRATED_CRITICS:
-        return True
-    return builder_model is not None and model_family(critic_model) == model_family(builder_model)
+def confirms(critic_model, families, builder_model=None):
+    """Whether this critic can confirm an all-3 verdict awaited in a run that asked for it (`--confirm-family`): its
+    family is known and is neither one that gave the awaited all-3 nor the builder's."""
+    fam = model_family(critic_model)
+    return bool(fam) and fam not in families and fam != model_family(builder_model)
 
 
 # How a world of a real place (and each construct made for it) is made: "standard" (a world), the pictures setting the
@@ -458,11 +457,11 @@ def audit(scene, add, warnings):
             add(warnings, "critic-stale", None, "the critic judged another version of this scene: run the critic again")
         strength = critic_strength(critic.get("model"))
         if strength == "weak":
-            add(warnings, "critic-weak", None, "the recorded critic (%s) is a small or free model: its verdict alone "
-                "never makes a masterpiece; have a model not on the weak list judge too" % critic["model"])
+            add(warnings, "critic-weak", None, "the recorded critic (%s) is a small or free model: its verdict counts, "
+                "but have a model not on the weak list judge too" % critic["model"])
         elif strength == "unknown":
-            add(warnings, "critic-unknown", None, "no model is recorded for the critic: it is treated as weak for "
-                "masterpiece; record the model that judged")
+            add(warnings, "critic-unknown", None, "no model is recorded for the critic: record the model that judged "
+                "(its verdict counts, unnamed)")
         best = min(critic["scores"].values())
         if critic["verdict"] == "outstanding" and best < 3 or critic["verdict"] == "good" and best < 2:
             add(warnings, "critic-claim", None, "the critic's verdict %r does not match its scores (lowest %d)" % (

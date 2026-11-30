@@ -207,7 +207,9 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    `rounds run --base-url ...`), and `rounds record answer.json`. A version is kept only when
    it beats the best so far, and its regressions lead the next round. After every round,
    report its summary in chat. Stop when `record` says STOP: two rounds without a win, every
-   criterion at 3, or, in masterpiece, 12 rounds or 2 hours of active work. After an interruption run
+   criterion at 3 (whatever the critic's model; record it with `--critic-model`, and the stop names it), or, in
+   masterpiece, 12 rounds or 2 hours of active work. Only when the user asks, `rounds start --confirm-family` makes
+   an all-3 verdict wait for a critic of another model family first. After an interruption run
    `rounds status` and redo only the step it names.
 6. **Deliver.** Record `authoring` in the scene (tier, research, sources used, outcome,
    `next` improvements). Give the user `out/construct.html` (and the video if asked), and say

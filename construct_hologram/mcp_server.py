@@ -49,8 +49,10 @@ INSTRUCTIONS = (
     "On validator rejection relay only the validator's message to the same critic, once; if rejected again, "
     "give the unchanged sealed packet to a fresh critic with no previous answer or author commentary. Pass the "
     "critic's own session to record as critic_session (antigravity:<conversation id>, claude-code:<session id>) so "
-    "its tokens count, and its model as critic_model: an all-3 verdict waits for a critic of another model family "
-    "(critics' leniency differs by family), then the run stops or goes on with that critic's defects. At the end "
+    "its tokens count, and its model as critic_model: a winning all-3 verdict stops the run and the stop names that "
+    "model. Only when the user asks for it, start with confirm_family: true, and an all-3 verdict then waits for a "
+    "critic of another model family (critics' leniency differs by family) before the run stops or goes on with "
+    "that critic's defects. At the end "
     "of a run, construct_rounds report prints a one-line usage summary (tokens and tool "
     "calls, for the hosts the user agreed to; no dollars) and writes metrics.html in the project: give the user both. "
     "Reading a host's records is opt-in: before the first time, ask the user which hosts may be read (only usage "
@@ -239,8 +241,11 @@ TOOLS += [
          "item": {"type": "string", "description": "change: the ledger item id (D3)"},
          "what": {"type": "string", "description": "change: what changed, in a line"},
          "answer": {"type": "object", "description": "record: the critic's answer (construct-round JSON)"},
-         "critic_model": {"type": "string", "description": "record: the critic's model id (an all-3 verdict waits "
-                                                           "for a critic of another model family)"},
+         "critic_model": {"type": "string", "description": "record: the critic's model id (recorded with the "
+                                                           "round and named with the stop)"},
+         "confirm_family": {"type": "boolean", "description": "start: an all-3 verdict waits for a critic of another "
+                                                              "model family before the run stops (opt-in; by default "
+                                                              "a winning all-3 stops the run)"},
          "critic_session": {"type": "string", "description": "record: the critic's own session as host:id "
                                                              "(antigravity:<conversation id>, claude-code:<session id>), "
                                                              "so its tokens count toward the project"},
@@ -435,7 +440,7 @@ V2_TOOLS = {"construct_diagnose": ({"text", "document"}, set()),
                                  {"document"}),
             "construct_review": ({"project", "document", "size", "show"}, set()),
             "construct_rounds": ({"action", "project", "document", "mode", "max_rounds", "references", "request", "item",
-                                  "what", "answer", "minutes", "critic_model", "critic_session", "pack", "budget_rounds",
+                                  "what", "answer", "minutes", "critic_model", "critic_session", "confirm_family", "pack", "budget_rounds",
                                   "budget_tokens", "clear_budget", "with_projects", "with_glob"}, {"action"}),
             "construct_print": ({"document", "format", "size", "scale", "detail", "wall", "join", "lines", "printer", "fit",
                                  "compare_printers", "exact"}, {"document"}),
@@ -743,6 +748,8 @@ def _rounds(wd, folder, args):
         argv += ["--mode", args.get("mode") or "masterpiece"]
         if args.get("max_rounds"):
             argv += ["--max-rounds", str(int(args["max_rounds"]))]
+        if args.get("confirm_family") is True:
+            argv.append("--confirm-family")
     elif action == "change":
         if not args.get("item") or not args.get("what"):
             raise _ToolError("change takes item (the ledger id) and what (what changed)")

@@ -193,8 +193,8 @@ skill could not express.
 
 At the first of:
 - 2 rounds in a row that don't beat the best (any pairwise win resets the count);
-- every criterion at 3, **confirmed by a critic of another model family** (below), and **nothing open in the solid
-  view**: while any solid-view or opening warning (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`,
+- every criterion at 3 in a round that wins (whatever the critic's model; the stop names it, below), and **nothing
+  open in the solid view**: while any solid-view or opening warning (`see-through-by-name`, `curve-bulge`, `open-roof`, `source-skin`,
   `repeat-anchor`, `off-centre-opening`, `lopsided-gable`, `no-surface`) is open on the judged version without a reason in
   `defects.md` beside the run (one line per warning: `- <part id> (<code>): <reason>`, or `- <part id>: <reason>`
   when the part has only the one), the round is not a quality stop: `rounds record`, `rounds status` and `rounds
@@ -223,20 +223,22 @@ true all-3/no-gain quality stop, or resumes without time left in the extended bu
 explain a legacy resumption. When a version loses the pick although it scored clearly higher (2 or more
 in all, no major axis lower), the log and the final report say the pick contradicted the scores.
 
-**A second critic for the quality stop.** Critics differ in leniency by model family: on the same
-Parthenon bundles, Gemini 4 Hydrogen critics gave a round eight 3s and a 2 where Claude Opus gave all 2s and
-a 1, with the same winner both times. So an all-3 verdict (no major defect open) does not stop the run on its
-own: the round says "awaiting a second critic", and the next packet (no change needed) goes to a critic of
-**another model family**. If it also scores every criterion at 3, the run stops ("confirmed"); if it scores
-below 3, its defects open and the run goes on. Record each critic's model: the answer's own `"model"`, or
-`rounds record answer.json --critic-model <id>` (`rounds start --builder-model <id>` names the builder's, whose
-family never confirms alone). A model whose all-3 verdicts have been checked against another family's may be
-listed as calibrated (`tiers.CALIBRATED_CRITICS`, empty so far); then its verdict stops a run alone unless it is
-the builder's family. Without a critic of another family, the run goes on to its cap or ceiling. **A weak
-critic counts toward neither:** a model whose id has a word on the weak list (`free`, `flash`, `mini`, `nano`,
-`lite`, `haiku`, `small`; `tiers.WEAK_CRITICS`, or the host's own list in `CONSTRUCT_WEAK_CRITICS`), or a critic
-whose model is not recorded, may judge rounds, but its all-3 verdict neither starts nor confirms the stop, and the
-round says so. `check` warns `critic-weak` or `critic-unknown` for the critic recorded in the scene.
+**The critic's model.** Record it every round: the answer's own `"model"`, or `rounds record answer.json
+--critic-model <id>`. The round's log, its summary and the stop name it ("every criterion at 3 (critic:
+claude-opus-5-5)"), or say it was not recorded. A model whose id has a word on the weak list (`free`, `flash`,
+`mini`, `nano`, `lite`, `haiku`, `small`; `tiers.WEAK_CRITICS`, or the host's own list in
+`CONSTRUCT_WEAK_CRITICS`), or a critic whose model is not recorded, is a warning only: the round says so and `check`
+warns `critic-weak` or `critic-unknown` for the critic recorded in the scene, but its verdict counts and its winning
+all-3 stops the run like any other.
+
+**A second critic, when asked for.** Critics differ in leniency by model family: on the same Parthenon bundles,
+Gemini 4 Hydrogen critics gave a round eight 3s and a 2 where Claude Opus gave all 2s and a 1, with the same winner
+both times. A run that wants that checked starts with `rounds start --confirm-family` (MCP: `confirm_family: true`).
+Then an all-3 verdict does not stop the run on its own: the round says it is awaiting a critic of **another model
+family** (another than the all-3 critic's, and than the builder's when `rounds start --builder-model <id>` names
+it), and the next packet (no change needed) goes to such a critic. If it also scores every criterion at 3, the run
+stops, and the stop says it was confirmed by another family; if it scores below 3, its defects open and the run goes
+on. Without `--confirm-family` nothing ever waits.
 
 **Unbounded** keeps only the first two: no round cap and no time ceiling. The critic finds a
 win almost every round, so it can run for many rounds and hours at a high token cost. Report

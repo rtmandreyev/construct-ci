@@ -104,10 +104,10 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   until then likeness is measured and reported and gates nothing. `check`'s comparison thresholds are unchanged. `check` warns
   `outline-coarse` for an outline built from under half its trace's points.
 - **Critic strength.** A critic whose model id has a word on the weak list (free, flash, mini, nano, lite, haiku,
-  small: `tiers.WEAK_CRITICS`, or `CONSTRUCT_WEAK_CRITICS`), or whose model is not recorded, may judge rounds, but
-  its all-3 verdict neither starts nor confirms the cross-family quality stop; the round says so, and `check` warns
-  `critic-weak` or `critic-unknown`. The scene's critic record now carries the model `rounds record --critic-model`
-  gave. The rest of 1.4's critic rules are unchanged.
+  small: `tiers.WEAK_CRITICS`, or `CONSTRUCT_WEAK_CRITICS`), or whose model is not recorded, is a warning, never a
+  block: the round's log and summary say so and `check` warns `critic-weak` or `critic-unknown`, but its verdict
+  counts and its winning all-3 stops the run like any other. The scene's critic record now carries the model
+  `rounds record --critic-model` gave.
 - **The assembly sheet starts with the build.** Its first three cells sampled a ceremony's opening preview (a faint
   ghost of the whole for 0.9 s, by design), so a critic read a whole object, then a body, as parts disappearing.
   The preview is now one cell labelled PREVIEW BEFORE THE BUILD, and the samples start with the build.
@@ -168,11 +168,19 @@ for the whole geometry). It stays read-only unless the user gives it a folder (`
 Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and
 `construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
 
-**A second critic for the quality stop.** Critics differ in leniency by model family (on the same Parthenon
-bundles Gemini 4 Hydrogen gave a round eight 3s where Claude Opus gave all 2s), so an all-3 verdict now waits for a
-critic of another model family: `rounds record` keeps each critic's model (the answer's `model`, or
-`--critic-model`; `rounds start --builder-model` names the builder's), and the run stops only when another family
-agrees; if it scores below 3, its defects open and the run goes on. The compact packet keeps part 1 blind: its text
+**A second critic for the quality stop, when asked for.** The quality stop is 1.3's: a round that wins and scores
+every criterion at 3 stops the run, whatever the critic's model, family or strength (the solid-view gate, the
+outline lock and the masterpiece floor still hold it back as before). `rounds record` keeps each critic's model
+(the answer's `model`, or `--critic-model`), and the stop and the round's summary name it, "every criterion at 3
+(critic: claude-opus-5-5)", or say it was not recorded. Critics do differ in leniency by model family (on the same
+Parthenon bundles Gemini 4 Hydrogen gave a round eight 3s where Claude Opus gave all 2s), so a run can ask for a
+second opinion: started with `rounds start --confirm-family` (MCP `construct_rounds` start: `confirm_family`), an
+all-3 verdict waits for a critic of another model family, another than the all-3 critic's and than the builder's
+when `--builder-model` names it; the run stops when that critic agrees, and the stop says it was confirmed, and if
+it scores below 3 its defects open and the run goes on. Without it nothing waits, so a run judged by one model
+family alone can still stop on quality. A run saved by an earlier 1.4 build while it awaited a second critic,
+without having asked for one, has that wait released at its next recorded round: an all-3 there stops it, and
+anything less lets it go on, the log saying the wait was released. The compact packet keeps part 1 blind: its text
 and sheet come first, parts 2-3 and the ledger in a second file opened after part 1 is written. `calibrate` gains
 measures that follow the geometry instead of its bounding box: `section` (a beam's height or a shaft's diameter at a
 station), `rise` (curvature), `tilt` (inclination) and `deviation` (entasis).

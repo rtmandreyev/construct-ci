@@ -2643,13 +2643,7 @@ class Rounds(unittest.TestCase):
         _check_in(self.d, self.doc)
         ans = _round_answer(self.d, 1, scores={k: 3 for k in tiers.CRITERIA}, defects=[])
         e = r.record(self.d, ans, self.scene, critic_model="gemini-4-hydrogen")
-        self.assertIsNone(e["stop"])   # one family's all-3 waits for a critic of another family (finding 31)
-        self.assertIn("awaiting a second critic", e["awaiting_confirmation"])
-        self.assertIn("Awaiting a second critic", r.status(self.d))
-        _check_in(self.d, self.doc)
-        ans = _round_answer(self.d, 2, scores={k: 3 for k in tiers.CRITERIA}, defects=[])
-        e = r.record(self.d, ans, self.scene, critic_model="claude-opus-5-5")
-        self.assertEqual(e["stop"], "every criterion at 3, confirmed by a critic of another model family (claude-opus-5-5)")
+        self.assertEqual(e["stop"], "every criterion at 3 (critic: gemini-4-hydrogen)")   # the 1.3 rule, the critic named
         self.assertEqual(st["limit_seconds"], 7200)  # the 2-hour safety stop on active time
 
     def test_the_medium_is_seeded_and_only_the_critics_word_files_an_ask_there(self):

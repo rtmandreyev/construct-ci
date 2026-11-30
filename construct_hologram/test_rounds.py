@@ -87,9 +87,7 @@ class RoundRegression(unittest.TestCase):
         rounds._save(self.folder, rounds.STATE, st)
         done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
         e = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done, critic_model="gemini-4-hydrogen")
-        self.assertIsNone(e["stop"])   # awaiting a critic of another family
-        e = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done, critic_model="claude-opus-5-5")
-        self.assertTrue(e["stop"].startswith("every criterion at 3, confirmed"))
+        self.assertEqual(e["stop"], "every criterion at 3 (critic: gemini-4-hydrogen)")   # one critic, one family
         with self.assertRaisesRegex(rounds.RoundsError, "more time does not change"):
             rounds.extend(self.folder, 30)
 
@@ -499,7 +497,8 @@ class LikenessGate(unittest.TestCase):
 
 
 class CriticStrength(unittest.TestCase):
-    """Stage 2, part 3: a weak or unrecorded critic's all-3 never counts toward the stop; check names it."""
+    """A weak or unrecorded critic is a warning only (owner, 30 Nov): its winning all-3 stops the run, named; the
+    round, its summary and `check` say it."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -525,29 +524,57 @@ class CriticStrength(unittest.TestCase):
             self.assertEqual(tiers.critic_strength("gemini-4-hydrogen"), "weak")
             self.assertEqual(tiers.critic_strength("gpt-4o-mini"), "strong")
 
-    def test_a_weak_critic_neither_starts_nor_confirms_the_stop(self):
-        self.record("claude-opus-5-5")
+    def all3(self):
         done = tuple(i["id"] for i in rounds.ledger(self.folder)["items"] if not i.get("medium"))
-        all3 = dict(scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
-        e = self.record("gemini-2.5-flash", **all3)
-        self.assertIsNone(e["stop"])
-        self.assertIn("does not count toward the quality stop", e["critic_weak"])
+        return dict(scores=dict.fromkeys(tiers.CRITERIA, 3), fixed=done)
+
+    def test_a_single_family_run_stops_on_a_winning_all_3(self):
+        self.record("claude-opus-5-5")
+        e = self.record("claude-opus-5-5", **self.all3())
+        self.assertEqual(e["stop"], "every criterion at 3 (critic: claude-opus-5-5)")
+        self.assertNotIn("critic_note", e)
         self.assertNotIn("awaiting_confirmation", rounds.state(self.folder))
-        self.assertIn("Not stopped", rounds.summary(e))
-        e = self.record("gemini-4-hydrogen", **all3)   # stock 1.4: a strong critic's all-3 awaits another family
-        self.assertIn("awaiting a second critic", e["awaiting_confirmation"])
-        e = self.record("claude-haiku-4-5", **all3)    # another family, but weak: it does not confirm
-        self.assertIsNone(e["stop"])
-        self.assertIn("awaiting_confirmation", rounds.state(self.folder))
-        e = self.record("claude-opus-5-5", **all3)
-        self.assertTrue(e["stop"].startswith("every criterion at 3, confirmed"))
-        # the scene carries the model the round recorded; check names a weak or unrecorded one
+        self.assertIn("STOP: every criterion at 3 (critic: claude-opus-5-5)", rounds.summary(e))
+        self.assertIn("The critic (claude-opus-5-5) asks", rounds.summary(e))
+        log = (self.folder / rounds.LOG).read_text()
+        self.assertIn("Critic: claude-opus-5-5.", log)
+        self.assertIn("**Stopped: every criterion at 3 (critic: claude-opus-5-5).**", log)
+
+    def test_a_weak_critics_winning_all_3_stops_with_the_warning_recorded(self):
+        self.record("claude-opus-5-5")
+        e = self.record("gemini-2.5-flash", **self.all3())
+        self.assertEqual(e["stop"], "every criterion at 3 (critic: gemini-2.5-flash)")
+        self.assertEqual(e["critic_strength"], "weak")
+        self.assertIn("small or free model, on the weak list: a warning only", e["critic_note"])
+        self.assertIn("Note: the critic (gemini-2.5-flash) is a small or free model", rounds.summary(e))
+        self.assertIn("Critic: gemini-2.5-flash (the critic (gemini-2.5-flash) is a small or free model",
+                      (self.folder / rounds.LOG).read_text())
+        # the scene carries the model the round recorded; check warns on a weak or unrecorded one, never blocks
         from . import audit as audit_mod
         sc = json.loads(self.path.read_text())
-        self.assertEqual(sc["authoring"]["critic"]["model"], "claude-opus-5-5")
+        self.assertEqual(sc["authoring"]["critic"]["model"], "gemini-2.5-flash")
         codes = lambda s: [w["code"] for w in audit_mod.audit(s, scene.compile_scene(s))["warnings"]]
-        self.assertNotIn("critic-weak", codes(sc))
-        sc["authoring"]["critic"]["model"] = "gpt-4o-mini"
         self.assertIn("critic-weak", codes(sc))
+        sc["authoring"]["critic"]["model"] = "claude-opus-5-5"
+        self.assertNotIn("critic-weak", codes(sc))
         del sc["authoring"]["critic"]["model"]
         self.assertIn("critic-unknown", codes(sc))
+
+    def test_an_unrecorded_critics_all_3_stops_and_says_so(self):
+        self.record(None)
+        e = self.record(None, **self.all3())
+        self.assertEqual(e["stop"], "every criterion at 3 (critic: not recorded)")
+        self.assertEqual(e["critic_strength"], "unknown")
+        self.assertIn("Note: the critic's model is not recorded", rounds.summary(e))
+
+    def test_a_wait_saved_by_an_earlier_build_is_released(self):
+        self.record("claude-opus-5-5")
+        st = rounds.state(self.folder)   # what the old rule saved after an all-3, in a run that never asked for it
+        st["awaiting_confirmation"] = {"round": 1, "families": ["anthropic"]}
+        rounds._save(self.folder, rounds.STATE, st)
+        self.assertIn("the next recorded round settles it", rounds.status(self.folder))
+        e = self.record("claude-opus-5-5", **self.all3())   # the same family again: under the old rule, a wait
+        self.assertEqual(e["stop"], "every criterion at 3 (critic: claude-opus-5-5)")
+        self.assertTrue(e["released"])
+        self.assertNotIn("awaiting_confirmation", rounds.state(self.folder))
+        self.assertIn("was released", rounds.summary(e))
