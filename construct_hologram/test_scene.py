@@ -1377,7 +1377,9 @@ def schema_errors(inst, sch, root, path="$"):
         if len(ok) != 1:
             errs.append("%s: matches %d of oneOf" % (path, len(ok)))
     if isinstance(inst, (int, float)) and not isinstance(inst, bool):
-        if "minimum" in sch and inst < sch["minimum"] or "maximum" in sch and inst > sch["maximum"]:
+        if "minimum" in sch and inst < sch["minimum"] or "maximum" in sch and inst > sch["maximum"] or \
+                "exclusiveMinimum" in sch and inst <= sch["exclusiveMinimum"] or \
+                "exclusiveMaximum" in sch and inst >= sch["exclusiveMaximum"]:
             errs.append("%s: %r out of range" % (path, inst))
     if isinstance(inst, str):
         if "maxLength" in sch and len(inst) > sch["maxLength"]:

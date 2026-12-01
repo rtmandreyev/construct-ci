@@ -1527,7 +1527,8 @@ void main() {
   Hologram.prototype.cameraFor = function (id, overrides) {
     // fit the silhouette as seen from this direction: project every box corner onto the camera's
     // axes and solve the distance that keeps all of them inside both fields of view, with margin
-    const v = Object.assign({}, this.viewSpec(id), overrides), fr = this.geo.presentation.framing, fov = 34;
+    // a view's own lens (`fov`, vertical degrees), else the house lens of 34 degrees every view had before 1.4
+    const v = Object.assign({}, this.viewSpec(id), overrides), fr = this.geo.presentation.framing, fov = v.fov || 34;
     if (Array.isArray(v.target) && v.distance_m) {   // a camera saved where someone left it
       return { target: v.target.slice(), yaw: v.yaw || 0, pitch: v.pitch || 0, dist: v.distance_m, fov, focus: v.distance_m * 0.5,
                cut: this.cutaway(v, v.target, v.distance_m, null) };
@@ -1592,7 +1593,8 @@ void main() {
         let dy = next.yaw - prev.yaw; while (dy > 180) dy -= 360; while (dy < -180) dy += 360;
         cam = { target: V.lerp(prev.target, next.target, e), yaw: prev.yaw + dy * e,
                 pitch: prev.pitch + (next.pitch - prev.pitch) * e + 8 * Math.sin(Math.PI * e),
-                dist: prev.dist * Math.pow(next.dist / prev.dist, e) * (1 + 0.12 * Math.sin(Math.PI * e)), fov: base.fov };
+                dist: prev.dist * Math.pow(next.dist / prev.dist, e) * (1 + 0.12 * Math.sin(Math.PI * e)),
+                fov: prev.fov + (next.fov - prev.fov) * e };   // from one view's lens to the next's
       }
       const start = this.assemblyTimes().end * 0.5;
       const tt = Math.max(0, t - start);
@@ -2744,7 +2746,7 @@ void main() {
         if (o.text !== undefined) opt.text = !!o.text;
         ["build", "highlight", "fly", "reveal", "from"].forEach((k) => { if (o[k] !== undefined) holo.opt[k === "build" ? "buildTo" : k] = o[k]; });
         frame(); return true; },
-      camera() { const c = holo.lastCamera; return c ? { target: c.target, yaw: c.yaw, pitch: c.pitch, dist: c.dist, focus: c.focus, mode: opt.mode, solid: !!opt.solid } : null; },
+      camera() { const c = holo.lastCamera; return c ? { target: c.target, yaw: c.yaw, pitch: c.pitch, dist: c.dist, fov: c.fov, focus: c.focus, mode: opt.mode, solid: !!opt.solid } : null; },
       project(p) { const c = holo.lastVP && project(holo.lastVP, p); const r = canvas.getBoundingClientRect();
         return c ? [(c[0] * 0.5 + 0.5) * r.width, (0.5 - c[1] * 0.5) * r.height] : null; },
       fitted(view) { const c = holo.cameraFor(view || "hero"); return { target: c.target, yaw: c.yaw, pitch: c.pitch, dist: c.dist }; },

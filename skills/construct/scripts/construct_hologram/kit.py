@@ -1881,9 +1881,9 @@ ASSEMBLY_JS = r"""
       if (u < 1 || !H.userCamera) {
         H.userCamera = { target: [0, 1, 2].map(function (a) { return camFrom.target[a] + (focus.target[a] - camFrom.target[a]) * e; }),
                          yaw: camFrom.yaw, pitch: camFrom.pitch + (focus.pitch - camFrom.pitch) * e,
-                         dist: camFrom.dist + (focus.dist - camFrom.dist) * e, fov: 34 };
+                         dist: camFrom.dist + (focus.dist - camFrom.dist) * e, fov: focus.fov };   // the view's own lens
         if (u >= 1) camFrom = { target: focus.target.slice(), yaw: H.userCamera.yaw, pitch: H.userCamera.pitch, dist: focus.dist,
-                                fov: 34 };
+                                fov: focus.fov };
         if (!startAt) HOLO.renderAt(T, { solid: true, open: 0, build: to, highlight: K.steps[at].window, fly: 0, reveal: K.reveal,
                                          from: K.steps[at].from });
       }

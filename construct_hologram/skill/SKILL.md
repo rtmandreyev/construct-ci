@@ -344,7 +344,8 @@ first version made and checked by software, not yet built by a person; print one
 A world places whole constructs in one scene (a chair in a house, buildings on a terrain); it never merges them.
 `construct world new <folder> --title T --construct <the construct that holds the rest>`, then `world place
 <folder> --construct <scene> --on <host/part> --at x,y,z --yaw d` (or `--batch file.json` for many at once),
-`world move|remove <folder> --id ID`, `world list <folder> --id ID` (the surfaces to stand on), `world view`,
+`world move|remove <folder> --id ID`, `world list <folder> --id ID` (the surfaces to stand on), `world view`
+(a camera given as eye, target and lens: `--eye=x,y,z --target x,y,z --fov 70`; without `--fov` the page's 34),
 `world record` (approach and sources), `world refresh`, `world undo`. Each change is checked before it is written;
 fix every `overlap`, `collides`, `blocks` and `unsupported` warning with `world move`. Then `build
 <folder>/world.json`. A historical member follows the world's period (`--period-map` to choose). Build its members'

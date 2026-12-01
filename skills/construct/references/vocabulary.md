@@ -194,7 +194,11 @@ object without one), so a small target with `distance: 1` is already a close-up 
 (1.5–3) to keep context. In the solid view a close view cuts away what stands in front of its
 target (a wall in front of a room); `"cutaway": false` keeps it. `review` captures each of your views as `view-<id>.png`. A view named
 `open` is the one that best shows the opened pose; give one whenever the object has
-articulations. `projector` draws an emitter with
+articulations. A view's `fov` is its lens, the vertical field of view in degrees (more than 0,
+less than 180); without it every view has the page's 34. A camera given as where the eye
+stands, what it looks at and its lens is a view of its own: `{"id": "door", "eye": [0, 1.7, 6],
+"target": [0, 1.2, 0], "fov": 60}` (points in metres; it takes no yaw, pitch, distance or fit,
+and the eye stays within 88 degrees of the horizon). `projector` draws an emitter with
 light rays and rising motes under small objects; `float` drops the survey ground below a
 hovering subject; `certainty_style: "explicit"` dashes everything inferred.
 

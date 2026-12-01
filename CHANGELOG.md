@@ -147,6 +147,13 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   warns `principle-unquoted`; a measured entry naming a requirement meets it (`requirement-unmet`). The legend (P)
   counts the parts designed from each kind and the evidence board lists them under the part. KESTREL passes as it was.
 
+**A lens per view.** A view (a scene's or a world's) may carry `fov`, its vertical field of view in degrees (more than 0,
+less than 180: where the projection exists). The page and everything drawn from a view use it (review stills, sheet
+cells, boards, kit guides, Hermes stills and saved views, films), and a tour flies from one lens to the next. A view
+without it keeps the 34-degree lens, pixel for pixel. A camera given as eye, target and lens is a view of its own
+(`eye` with a point `target`, compiled to the saved-camera form): `construct world view --eye --target --fov`, Hermes
+`construct_world` op `view`, or a scene's `presentation.views` (MCP's `construct_compile` and `construct_review` too).
+
 **The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
 dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its
 sources; `construct_edit` sets `analogy`. When the gateway still runs an older plugin than the files on disk, every

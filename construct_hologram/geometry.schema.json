@@ -1409,6 +1409,12 @@
         "type": "boolean",
         "description": "Optional: whether the solid view cuts away what stands between the eye and the view's target. Without it a construct's view cuts (when its target is small beside the whole), and a world's view only when it looks into something (its target or its camera stands under another placement's part)."
        },
+       "fov": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "exclusiveMaximum": 180,
+        "description": "Optional: the view's lens, its vertical field of view in degrees. Without it the view is drawn with the house lens of 34 degrees. The projection 1/tan(fov/2) exists only strictly between 0 and 180. A view authored as a camera (eye and a point target) is compiled to a point target with yaw, pitch and distance_m (metres from the target to the eye), which a renderer draws from exactly there."
+       },
        "fit": {
         "enum": ["current-period"],
         "description": "Optional explicit framing: fit only parts present in the selected period and hypothesis, excluding ghosts. In worlds, placement periods and each child's default period/hypothesis apply. A string target restricts the fit; saved point cameras cannot use fit. Period changes keep the camera unchanged until another explicit framing action."

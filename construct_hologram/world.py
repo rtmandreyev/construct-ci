@@ -50,7 +50,7 @@ TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "p
 PLACEMENT = {"id", "construct", "label", "at", "yaw", "rotate", "scale", "on", "floating", "sky", "note",
              "provenance", "periods", "period_map", "ground"}
 SKY = {"diameter_m", "distance_m", "azimuth", "elevation", "spin", "of"}
-VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway", "fit"}
+VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway", "fit", "fov", "eye"}
 MAX_VIEWS = 48
 
 
@@ -193,7 +193,8 @@ def validate(doc):
             for i, v in enumerate(views):
                 vw = "world.presentation.views[%d]" % i
                 if not isinstance(v, dict) or set(v) - VIEW or not _ident(v.get("id")):
-                    err(vw, "expected {id, label?, target?, yaw?, pitch?, distance?, cutaway?, fit?} with a lowercase id")
+                    err(vw, "expected {id, label?, target?, yaw?, pitch?, distance?, cutaway?, fit?, fov?} or a camera "
+                            "{id, label?, eye, target, fov?, cutaway?}, with a lowercase id")
                     continue
                 if v["id"] in vids:
                     err(vw + ".id", "%r is named twice" % v["id"])
@@ -201,9 +202,13 @@ def validate(doc):
                 if "label" in v and not (isinstance(v["label"], str) and 0 < len(v["label"]) <= 48):
                     err(vw + ".label", "expected a short name (at most 48 characters)")
                 t = v.get("target")
-                if isinstance(t, list):   # a camera saved where someone left it: the point it looked at, its distance
+                if "fov" in v:
+                    scene_mod.fov_check(v["fov"], vw + ".fov", err)
+                if "eye" in v:   # a camera given as where the eye stands and the point it looks at
+                    scene_mod.eye_check(v, vw, WORLD_EXTENT, err)
+                elif isinstance(t, list):   # a camera saved where someone left it: the point it looked at, its distance
                     if not _vec(t, WORLD_EXTENT) or not _num(v.get("distance_m"), 0.01, 2 * WORLD_EXTENT):
-                        err(vw + ".target", "a saved camera is a point [x, y, z] with distance_m")
+                        err(vw + ".target", "a saved camera is a point [x, y, z] with distance_m (or with eye)")
                 elif t is not None and not (isinstance(t, str) and t.split("/", 1)[0] in seen):
                     err(vw + ".target", "expected a placement id, `placement/part-id` or a point [x, y, z]")
                 for k, lo, hi in (("yaw", -3600, 3600), ("pitch", -89, 89), ("distance", 0.01, 100)):
@@ -792,7 +797,7 @@ def _finish(doc, out, records, n, solid):
     pr["framing"] = dict({"yaw": 30, "pitch": 18, "fit": 1.0}, **wp.get("framing", {}))
     views = []
     for v in wp.get("views", []):
-        views.append(dict(v))
+        views.append(scene_mod.compiled_view(v))
     for r in records:   # a view of each placement, unless the world names its own
         if len(views) >= 48:
             break

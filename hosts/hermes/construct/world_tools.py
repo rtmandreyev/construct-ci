@@ -17,7 +17,8 @@ from .runtime import ConstructError
 
 OPS = ("new", "place", "move", "remove", "list", "view", "tidy", "refresh", "record")
 MAX_BATCH = 64
-VIEW_KEYS = ("label", "target", "yaw", "pitch", "distance")
+VIEW_KEYS = ("label", "target", "yaw", "pitch", "distance", "eye", "fov")
+HOUSE_LENS = 34   # a view's lens without fov (construct_hologram.scene.VIEW_FOV: this process never imports the engine)
 NAME = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
 
 
@@ -505,6 +506,9 @@ def world(args):
             for k in VIEW_KEYS:
                 if args.get(k) is not None:
                     v[k] = args[k]
+            t = v.get("target")
+            if isinstance(t, str) and re.fullmatch(r"\s*-?[\d.]+\s*,\s*-?[\d.]+\s*,\s*-?[\d.]+\s*", t):
+                v["target"] = [float(x) for x in t.split(",")]   # a point, written "x,y,z" as the command line does
             views.append(v)
         pr["views"] = views
         if not views:
@@ -848,6 +852,11 @@ def duplicate_by_hand(slug, pid):
     return dict(_summary(checked), world=slug, placed=new_id, build=build, job_id=job_id, undo="edits/%s-before.json" % stamp)
 
 
+def _lens(fov):
+    """A vertical field of view the page can draw: degrees strictly between 0 and 180 (scene.VIEW_FOV_RANGE)."""
+    return isinstance(fov, (int, float)) and not isinstance(fov, bool) and 0 < fov < 180
+
+
 def still(slug, build, camera):
     """A picture of a project's build from the given camera: <project>/stills/<id>.png, listed with its files."""
     if not re.match(r"^\d{8}-\d{6}-[0-9a-f]{4}$", str(build)):
@@ -856,9 +865,11 @@ def still(slug, build, camera):
     page = runtime.shown_root() / slug / build / "construct.html"
     if not page.is_file():
         raise ConstructError("no build %s of %s" % (build, slug))
-    cam = {k: camera.get(k) for k in ("target", "yaw", "pitch", "dist", "focus") if isinstance(camera, dict) and k in camera}
+    cam = {k: camera.get(k) for k in ("target", "yaw", "pitch", "dist", "fov", "focus") if isinstance(camera, dict) and k in camera}
     if cam and not (isinstance(cam.get("target"), list) and len(cam["target"]) == 3 and all(isinstance(v, (int, float)) for v in cam["target"])):
         raise ConstructError("the camera is {target: [x, y, z], yaw, pitch, dist}")
+    if "fov" in cam and not _lens(cam["fov"]):
+        raise ConstructError("the camera's fov is its vertical field of view in degrees, more than 0 and less than 180")
     out = folder / "stills" / ("%s.png" % runtime.new_id())
     out.parent.mkdir(parents=True, exist_ok=True)
     spec = _temp_json(folder, ".still-")
@@ -889,6 +900,9 @@ def save_view(slug, name, camera):
     views.append({"id": vid, "label": label.capitalize(), "target": [round(float(x), 3) for x in camera["target"]],
                   "yaw": round(float(camera.get("yaw", 0)) % 360, 2), "pitch": max(-89, min(89, round(float(camera.get("pitch", 15)), 2))),
                   "distance_m": max(0.05, round(float(camera.get("dist", 10)), 3))})
+    fov = camera.get("fov")
+    if _lens(fov) and fov != HOUSE_LENS:
+        views[-1]["fov"] = round(float(fov), 2)   # a view's own lens goes with it; the house lens is the default
     pr["views"] = views
     before = json.loads(path.read_text(encoding="utf-8"))
     _save_checked(path, doc, folder)

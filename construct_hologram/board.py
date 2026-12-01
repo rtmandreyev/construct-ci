@@ -678,7 +678,7 @@ def _photo_period(year, periods):
 
 # ---------------------------------------------------------------------------- where a photograph was taken
 
-VIEW_FOV = 34   # the construct page's vertical field of view (viewer/hologram.js cameraFor)
+VIEW_FOV = 34   # the construct page's vertical field of view for a view without its own `fov` (scene.VIEW_FOV)
 
 
 def focal35(path):
@@ -769,8 +769,11 @@ def photo_cameras(loc, scene, boxes, periods):
     builder matched the photograph to in the rounds (`references`: view=file, Construct's own record); else a scene
     view its viewpoint words name (a compass direction in the view's id or label, the photograph's period first);
     else, for a plan seen from above, a view looking down. Nothing is guessed beyond that."""
-    views = [v for v in ((scene.get("presentation") or {}).get("views") or [])
-             if isinstance(v, dict) and v.get("id") and "yaw" in v and not v.get("distance_m")]
+    from . import scene as scene_mod
+    views = [v if "eye" not in v else dict(v, pitch=scene_mod.eye_camera(v["eye"], v["target"])["pitch"])
+             for v in ((scene.get("presentation") or {}).get("views") or [])
+             if isinstance(v, dict) and v.get("id") and ("yaw" in v and not v.get("distance_m") or
+                                                         isinstance(v.get("eye"), list) and isinstance(v.get("target"), list))]
     part_boxes = boxes.get("parts") or {}
     refs = {}
     for cand in (loc["folder"] / "rounds" / "state.json", loc["folder"] / "state.json",
@@ -804,6 +807,16 @@ def photo_cameras(loc, scene, boxes, periods):
                     view, how = tops[0], "the view looking down on it"
         if not view:
             return None
+        fov = round(math.degrees(2 * math.atan(12.0 / focal)), 2) if focal else view.get("fov") or VIEW_FOV
+        lens = ("%d mm (35 mm equivalent) from the photograph's own record" % focal) if focal else None
+        if "eye" in view:   # a view given as a camera stands where it says, looking where it says
+            box = boxes.get(_view_period(view["id"], periods) or period) or boxes.get(period) or boxes.get(None)
+            cam = {"pos": [round(float(x), 3) for x in view["eye"]], "aim": [round(float(x), 3) for x in view["target"]],
+                   "fov": round(fov, 2), "ground": [round(float(view["eye"][0]), 3), round(box["min"][1], 3) if box else 0.0,
+                                                    round(float(view["eye"][2]), 3)]}
+            cam.update(how=how, view=view["id"], view_label=view.get("label") or view["id"], lens=lens,
+                       recorded=how.startswith("the view the builder"))
+            return cam
         if view.get("target"):   # a view of one part frames that part (or a placement's), as the page does
             tid = view["target"]
             box = _union([b for pid, b in part_boxes.items() if pid == tid or pid.startswith(tid + "/")])
@@ -811,10 +824,8 @@ def photo_cameras(loc, scene, boxes, periods):
             box = boxes.get(_view_period(view["id"], periods) or period) or boxes.get(period) or boxes.get(None)
         if not box:
             return None
-        fov = VIEW_FOV if not focal else round(math.degrees(2 * math.atan(12.0 / focal)), 2)
         cam = _view_camera(view, box, 1.5, fov)
-        cam.update(how=how, view=view["id"], view_label=view.get("label") or view["id"],
-                   lens=("%d mm (35 mm equivalent) from the photograph's own record" % focal) if focal else None,
+        cam.update(how=how, view=view["id"], view_label=view.get("label") or view["id"], lens=lens,
                    recorded=how.startswith("the view the builder"))
         return cam
     return camera

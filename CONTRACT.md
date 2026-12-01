@@ -221,8 +221,17 @@ camera movement.
 
 `bounds` (and `open_min/open_max`); `presentation.framing {yaw, pitch, fit, target}`;
 `presentation.views[] {id, label, yaw, pitch, distance (× the distance fitted to the view's
-target, or to the whole object), target}`; built-in views `hero, front, side, back, top,
+target, or to the whole object), target, fov}`; built-in views `hero, front, side, back, top,
 three-quarter`; yaw 0 looks at the front, pitch is elevation.
+
+**A view's lens** (minor addition to 0.2, Construct 1.4): `fov` is the view's vertical field of
+view in degrees, more than 0 and less than 180 (the projection 1/tan(fov/2) exists only between
+them). A view without it, and every built-in view, is drawn with 34 degrees, as before. A view
+whose `target` is a point `[x, y, z]` carries `distance_m` (metres) and is a camera: the eye
+stands at target + distance_m × (sin yaw cos pitch, sin pitch, cos yaw cos pitch), with no fitting.
+A scene or world may author such a camera as `eye` and a point `target`; the compiler writes it in
+this form, so a renderer never sees `eye`. A host honours `fov` for the view it shows and flies
+from one lens to the next with the camera.
 
 **The `open` view** (minor addition to 0.2): `views[id="open"]` is the view that best shows
 the opened pose (the title page, the lifted disc beside its booklet). A host arrives at the

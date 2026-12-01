@@ -152,7 +152,7 @@ def still(spec):
         end = b.evaluate("HOLO.hologram.assemblyTimes().end + 0.6")
         mode = "provenance" if spec.get("mode") == "provenance" else "light"
         b.evaluate("(() => { HOLO.renderAt(%f, {mode: %s, solid: %s}); const c = %s; if (c && c.target) { HOLO.hologram.userCamera = "
-                   "{target: c.target, yaw: c.yaw, pitch: c.pitch, dist: c.dist, fov: 34, focus: c.focus || c.dist}; } "
+                   "{target: c.target, yaw: c.yaw, pitch: c.pitch, dist: c.dist, fov: c.fov || 34, focus: c.focus || c.dist}; } "
                    "HOLO.renderAt(%f); return true; })()" % (end, json.dumps(mode), "true" if spec.get("solid") else "false",
                                                            json.dumps(cam), end))
         b.shot(spec["out"])

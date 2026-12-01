@@ -55,7 +55,12 @@ constructs and artwork with them. In Hermes, `construct_world` with `op: new` an
 | `note` | why it is there |
 
 A world's `presentation.views` name its own views (`{id, label, target, yaw, pitch, distance, cutaway}`; `target` is a
-placement or `placement/part-id`, such as a room's floor). The page lists them (in Hermes, the card's **Views…**) after the
+placement or `placement/part-id`, such as a room's floor). `fov` is a view's lens, its vertical field of view in
+degrees (more than 0, less than 180: the projection 1/tan(fov/2) exists only between them); without it a view has the
+page's 34. A camera given as where the eye stands, the point it looks at and its lens (a review camera, a photograph's
+viewpoint) is a view `{id, label, eye: [x, y, z], target: [x, y, z], fov}`: drawn from exactly there, with no
+fitting, in the page, `review`, stills, sheets, boards and films; it takes no yaw, pitch, distance or fit, and its eye
+stays within 88 degrees of the horizon (past that the page turns the picture north-up). The page lists them (in Hermes, the card's **Views…**) after the
 whole world and before each placement. A view whose id is a period's (`now`, or `now-west`) shows that period too,
 on the page, from a host and in `review`, stills and films (a `--period` given to a capture holds it).
 
@@ -106,6 +111,7 @@ construct world place yard --batch placements.json      # several at once: [{con
 construct world move yard --id chair --at 1.4,0,-0.1
 construct world list yard --id garden-shed               # the placements, the audit, and where things can stand
 construct world view yard --label "By the door" --target chair --distance 3
+construct world view yard --label "From the gate" --eye=-4,1.7,9 --target 0,1,0 --fov 70   # a camera: eye, target, lens
 construct world record yard --approach '{"mode": "measured", "place": "Athens"}' --sources sources.json
 construct world refresh yard                              # the placed constructs copied in again from their sources
 construct world undo yard

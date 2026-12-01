@@ -261,8 +261,9 @@ WORLD = _tool(
     "change is checked, rebuilt and shown (a MEDIA line, as construct_build), with the placements' sizes, what each "
     "stands on and warnings (overlaps, a thing running into the house it is in, things standing on nothing). place "
     "several at once with placements: [{construct, id?, on?, at?, yaw?, ...}, ...] (one check, one rebuild). view {world, "
-    "id or label, target?, yaw?, pitch?, distance?, remove?}: a named view of the world (a room: target a floor part; "
-    "one placement: its id), shown as a button on the page beside one for each placement. tidy {world, projects}: archive the "
+    "id or label, target?, yaw?, pitch?, distance?, fov?, remove?}: a named view of the world (a room: target a floor part; "
+    "one placement: its id), shown as a button on the page beside one for each placement; a camera given as eye, "
+    "target and lens is {eye: [x, y, z], target: \"x,y,z\", fov} (fov: vertical degrees, default 34). tidy {world, projects}: archive the "
     "scratch projects made on the way (nothing is deleted). refresh {world, id?}: copy the placed constructs (one "
     "placement's, or all) in again from their own projects as they are now, after improving them, and rebuild; each "
     "placed construct is a copy, so a change to its project shows only after refresh. record {world, approach?, "
@@ -318,7 +319,13 @@ WORLD = _tool(
                     "description": "place: several placements at once, each {construct, id?, on?, at?, yaw?, rotate?, "
                                    "scale?, floating?, sky?, note?, label?}."},
      "label": {"type": "string", "description": "A display name for the placement, or view: the view's button."},
-     "target": {"type": "string", "description": "view: what it frames, a placement id or placement/part-id."},
+     "target": {"type": "string", "description": "view: what it frames, a placement id or placement/part-id; with eye, "
+                                                 "the point the camera looks at, \"x,y,z\" in metres."},
+     "eye": {"type": "array", "items": {"type": "number"},
+             "description": "view: a camera, where the eye stands, [x, y, z] metres, looking at target (yaw, pitch and "
+                            "distance then come from the two points)."},
+     "fov": {"type": "number", "description": "view: its lens, the vertical field of view in degrees (more than 0, "
+                                              "less than 180); without it the page's 34."},
      "pitch": {"type": "number", "description": "view: degrees above the horizon."},
      "distance": {"type": "number", "description": "view: 1 frames the target; less is closer."},
      "remove": {"type": "boolean", "description": "view: remove the named view."},

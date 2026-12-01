@@ -245,6 +245,7 @@ class Plugin(unittest.TestCase):
         self.assertEqual(tuple(s.PALETTES), scene_mod.PALETTES)
         self.assertEqual(tuple(s.IDENTITIES), scene_mod.IDENTITIES)
         self.assertEqual(tuple(s.SHEETS), render.SHEETS)
+        self.assertEqual(self.mod.world_tools.HOUSE_LENS, scene_mod.VIEW_FOV)
         for t in s.TOOLS:
             self.assertTrue(t["name"].startswith("construct_"))
             self.assertGreater(len(t["description"]), 80, t["name"])
@@ -1060,6 +1061,20 @@ class Plugin(unittest.TestCase):
         world = json.loads((self.data / "projects" / w / "world.json").read_text())
         self.assertEqual([v["id"] for v in world["presentation"]["views"]], ["knobs", "both-knobs"])
         self.assertIn("error", self.call("construct_world", {"op": "view", "world": w, "target": "knob-b"}))
+        # a camera given as eye, target and lens (an approved review camera), kept as given; a lens past the
+        # projection, or an eye straight above, is refused
+        r = self.until_done(self.call("construct_world", {"op": "view", "world": w, "id": "gate", "eye": [-3, 1.7, 4],
+                                                          "target": "0,0.5,0", "fov": 78}))
+        self.assertTrue(r.get("success"), r)
+        world = json.loads((self.data / "projects" / w / "world.json").read_text())
+        self.assertEqual(world["presentation"]["views"][-1], {"id": "gate", "target": [0.0, 0.5, 0.0], "eye": [-3, 1.7, 4],
+                                                              "fov": 78})
+        r = self.until_done(self.call("construct_world", {"op": "view", "world": w, "id": "wide", "target": "knob-b", "fov": 70}))
+        self.assertTrue(r.get("success"), r)
+        self.assertIn("more than 0 and less than 180", self.call("construct_world", {"op": "view", "world": w, "id": "x",
+                                                                                      "target": "knob-b", "fov": 180})["error"])
+        self.assertIn("88 degrees", self.call("construct_world", {"op": "view", "world": w, "id": "x", "eye": [0, 9, 0],
+                                                                   "target": [0, 0, 0]})["error"])
         # a world that ships with the plugin, as the user's own (its constructs brought in)
         menu = self.call("construct_start")
         self.assertIn("the-shed", [x["name"] for x in menu["worlds"]])
@@ -1138,6 +1153,10 @@ class Plugin(unittest.TestCase):
         self.assertRegex(out, r"^Saved the view by-the-door in %s\." % sw)
         views = json.loads((self.data / "projects" / sw / "world.json").read_text())["presentation"]["views"]
         self.assertEqual([v for v in views if v["id"] == "by-the-door"][0]["distance_m"], 6.0)
+        self.assertNotIn("fov", [v for v in views if v["id"] == "by-the-door"][0])   # the house lens is the default
+        handle('save-view %s through-the-wide {"target": [0, 1, 2], "yaw": 30, "pitch": 12, "dist": 6, "fov": 78}' % sw)
+        views = json.loads((self.data / "projects" / sw / "world.json").read_text())["presentation"]["views"]
+        self.assertEqual([v for v in views if v["id"] == "through-the-wide"][0]["fov"], 78)   # the lens it was seen with
         # a world's own settings edit like a scene's, checked as a world (its assembly time, here)
         r = self.call("construct_edit", {"project": sw, "operations": [{"op": "set", "path": "animation.assembly.seconds", "value": 18}]})
         self.assertTrue(r["written"], r)

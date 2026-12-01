@@ -459,7 +459,9 @@ def run(args):
                 v["label"] = args.label
             if args.target is not None:
                 v["target"] = args.target if not re.fullmatch(r"[-\d., ]+", args.target) else _vec(args.target, "--target")
-            for k in ("yaw", "pitch", "distance"):
+            if args.eye is not None:   # a camera: where the eye stands, looking at the point --target
+                v["eye"] = _vec(args.eye, "--eye")
+            for k in ("yaw", "pitch", "distance", "fov"):
                 if getattr(args, k) is not None:
                     v[k] = float(getattr(args, k))
             views.append(v)
@@ -567,6 +569,10 @@ def add_parser(sub):
     p.add_argument("--target", help="view: a placement id, or x,y,z")
     p.add_argument("--pitch", type=float, help="view: degrees")
     p.add_argument("--distance", type=float, help="view: metres")
+    p.add_argument("--eye", help="view: a camera, where the eye stands (x,y,z), looking at --target x,y,z; write "
+                                 "--eye=-54,1.7,58 when it starts with a minus")
+    p.add_argument("--fov", type=float, help="view: its lens, the vertical field of view in degrees (more than 0, "
+                                             "less than 180; default 34)")
     p.add_argument("--remove", action="store_true", help="view: remove it")
     p.add_argument("--runs", action="append", help="schedule: the members' run folders (globs, relative to the world's "
                                                      "folder, comma separated or repeated): each holds a state.json")

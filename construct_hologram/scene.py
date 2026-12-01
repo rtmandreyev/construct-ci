@@ -56,6 +56,16 @@ MAX_PATHS = 4000         # polylines in one `paths` shape
 MAX_PATH_POINTS = 30000  # points in all of them
 MAX_EXTENT = 500.0          # metres from the origin: from a ring to a cathedral
 MIN_SIZE = 1e-4             # 0.1 mm
+# A view's lens: `fov`, its vertical field of view in degrees. Without one a view is drawn with the house lens, 34
+# degrees, as every view was before 1.4. The viewer's projection is 1/tan(fov/2) (viewer/hologram.js perspective,
+# three.js's the same): it exists only strictly between 0 and 180 degrees (infinite at 0, zero at 180, the picture
+# turned over past it), and every value between is drawn, so those two are the bounds, both open.
+VIEW_FOV = 34
+VIEW_FOV_RANGE = (0, 180)
+# A view given as a camera, `eye` and a point `target`, is drawn from there exactly while its eye is at most 88 degrees
+# above or below its target: past that the viewer turns the picture so north is up instead of +Y (hologram.js
+# matrices: `Math.abs(cam.pitch) > 88`), and it would not be the camera given.
+EYE_MAX_PITCH = 88
 
 # ---------------------------------------------------------------------------- vocabularies
 CATEGORIES = ("architecture", "object", "machine", "vehicle", "organism", "fictional",
@@ -1267,19 +1277,27 @@ def _presentation_check(c, pr, part_ids):
         views = []
     for i, v in enumerate(views):
         vw = "%s.views[%d]" % (w, i)
-        if c.keys(v, {"id", "label", "yaw", "pitch", "distance", "target", "cutaway", "fit"}, {"id", "yaw", "pitch"}, vw):
+        camera = isinstance(v, dict) and "eye" in v   # a camera: where the eye stands and the point it looks at
+        if c.keys(v, {"id", "label", "yaw", "pitch", "distance", "target", "cutaway", "fit", "fov", "eye"},
+                  {"id", "eye", "target"} if camera else {"id", "yaw", "pitch"}, vw):
             if c.ident(v.get("id"), vw + ".id"):
                 if v["id"] in seen:
                     c.err(vw + ".id", "duplicate %r" % v["id"])
                 seen.add(v["id"])
             if "label" in v:
                 c.text(v["label"], vw + ".label", 40)
-            c.num(v.get("yaw"), vw + ".yaw", -360, 360)
-            c.num(v.get("pitch"), vw + ".pitch", -89, 89)
-            if "distance" in v:
-                c.num(v["distance"], vw + ".distance", 0.1, 5)
-            if "target" in v and v["target"] not in part_ids:
-                c.err(vw + ".target", "unknown part %r" % v["target"])
+            if "fov" in v:
+                fov_check(v["fov"], vw + ".fov", c.err)
+            if camera:
+                eye_check(v, vw, MAX_EXTENT, c.err)
+            else:
+                c.num(v.get("yaw"), vw + ".yaw", -360, 360)
+                c.num(v.get("pitch"), vw + ".pitch", -89, 89)
+                if "distance" in v:
+                    c.num(v["distance"], vw + ".distance", 0.1, 5)
+                if "target" in v and v["target"] not in part_ids:
+                    c.err(vw + ".target", "unknown part %r" % (v["target"],)
+                          + (" (a point target is a camera: give it with eye)" if isinstance(v["target"], list) else ""))
             if "fit" in v:
                 c.choice(v["fit"], ("current-period",), vw + ".fit")
             if "cutaway" in v and not isinstance(v["cutaway"], bool):
@@ -2354,6 +2372,70 @@ def reference_hidden(scene):
     return {pid for pid, share in audit.reference_cover(scene).items() if share >= REFERENCE_COVER}
 
 
+def fov_check(fov, where, err):
+    """A view's lens: a number of degrees strictly between 0 and 180 (VIEW_FOV_RANGE)."""
+    lo, hi = VIEW_FOV_RANGE
+    if not (isinstance(fov, (int, float)) and not isinstance(fov, bool) and math.isfinite(fov) and lo < fov < hi):
+        err(where, "expected the vertical field of view in degrees, more than %g and less than %g (the viewer's "
+                   "projection exists only between them); without fov a view has the %g-degree lens"
+                   % (lo, hi, VIEW_FOV))
+        return False
+    return True
+
+
+def eye_check(v, where, extent, err):
+    """A view given as a camera: `eye` and a point `target` ([x, y, z] metres), the eye within 88 degrees of the
+    target's horizon (EYE_MAX_PITCH) and as far from it as a saved camera may be (0.01 m to twice the extent). Its
+    direction and distance come from the two points, so yaw, pitch, distance, distance_m and fit do not go with it."""
+    ok = True
+    clash = sorted({"yaw", "pitch", "distance", "distance_m", "fit"} & set(v))
+    if clash:
+        err(where + "." + clash[0], "a view with eye takes its direction and distance from eye and target: leave out "
+                                    + ", ".join(clash))
+        ok = False
+    pts = {}
+    for k, lim in (("target", extent), ("eye", 3 * extent)):
+        p = v.get(k)
+        if not (isinstance(p, list) and len(p) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
+                                                            and math.isfinite(x) and abs(x) <= lim for x in p)):
+            err(where + "." + k, "a view with eye is a camera: eye and target are points [x, y, z] in metres"
+                                 + (" (within %g of the origin)" % lim))
+            ok = False
+        else:
+            pts[k] = p
+    if len(pts) == 2:
+        cam = eye_camera(pts["eye"], pts["target"])
+        if not 0.01 <= cam["distance_m"] <= 2 * extent:
+            err(where + ".eye", "the eye must stand 0.01 to %g m from its target (it is %g m)" % (2 * extent, cam["distance_m"]))
+            ok = False
+        elif abs(cam["pitch"]) > EYE_MAX_PITCH:
+            err(where + ".eye", "the eye is %.1f degrees %s its target: a camera stays within %d degrees of the "
+                                "horizon (past that the viewer turns the picture to north-up); move the eye sideways"
+                                % (abs(cam["pitch"]), "above" if cam["pitch"] > 0 else "below", EYE_MAX_PITCH))
+            ok = False
+    return ok
+
+
+def eye_camera(eye, target):
+    """A camera given as an eye and the point it looks at, in the viewer's own terms: {yaw, pitch, distance_m} (the
+    viewer puts the eye at target + distance_m * (sin yaw cos pitch, sin pitch, cos yaw cos pitch))."""
+    d = [float(eye[k]) - float(target[k]) for k in range(3)]
+    dist = math.sqrt(sum(x * x for x in d))
+    if dist == 0:
+        return {"yaw": 0.0, "pitch": 0.0, "distance_m": 0.0}
+    return {"yaw": math.degrees(math.atan2(d[0], d[2])), "pitch": math.degrees(math.asin(max(-1.0, min(1.0, d[1] / dist)))),
+            "distance_m": dist}
+
+
+def compiled_view(v):
+    """A view as the compiled geometry carries it: one given with eye becomes the camera the viewer already draws
+    (a point target with yaw, pitch and distance_m); every other view is copied as it is."""
+    out = dict(v)
+    if "eye" in out:
+        out.update(eye_camera(out.pop("eye"), out["target"]))
+    return out
+
+
 def _normal_presentation(scene):
     pr = scene.get("presentation", {})
     at = pr.get("atmosphere", {})
@@ -2361,7 +2443,7 @@ def _normal_presentation(scene):
     out = {
         "framing": {"yaw": fr.get("yaw", 35.0), "pitch": fr.get("pitch", 18.0), "fit": fr.get("fit", 1.0),
                     "target": fr.get("target")},
-        "views": [dict(v) for v in pr.get("views", [])],
+        "views": [compiled_view(v) for v in pr.get("views", [])],
         "atmosphere": {"haze": at.get("haze", 0.7), "scanlines": at.get("scanlines", True),
                        "vignette": at.get("vignette", True), "grid": at.get("grid", True),
                        "projector": at.get("projector", False), "motes": at.get("motes", 0.4)},

@@ -449,7 +449,9 @@ and by the area the user picks in the plan, never by lowering the standard.
    it stops goes in the reply as the critic wrote it. The background carries a picture as much as its hero:
    plan enough distinct masses (heights, depths, setbacks) that a repeated building does not read as a copy.
    Frame each named view so its subject fills the picture: the picture's own shot matches its camera (height,
-   direction, what is in frame), and no view is half empty ground or sky.
+   direction, what is in frame), and no view is half empty ground or sky. A camera given as eye, target and lens
+   (an approved review camera) is a view of its own: `construct_world` op `view` with `eye: [x, y, z]`, `target:
+   "x,y,z"` and `fov` (its vertical degrees; without it the page's 34), drawn from exactly there.
 6. **Deliver the world, not a pipeline.** End with your own `construct_build` of the final `world.json` and its
    MEDIA line, so the world opens live in the chat (a subagent's MEDIA line would show only as a file).
    "Usable in a game" or "for a video" means the world is clean enough to
