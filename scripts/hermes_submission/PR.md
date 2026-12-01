@@ -61,8 +61,10 @@ them it still checks and builds the construct's HTML page.
 verdict **safe**. Its notices, all informational:
 
 - `python_subprocess` ×3: the scripts start a local headless browser (DevTools on 127.0.0.1) for
-  review stills and call ffmpeg for video and film audio. They make no other network calls, read
-  no secrets and bind no public ports.
+  review stills and call ffmpeg for video and film audio. They read no secrets and bind no public
+  ports. The one network call is `construct fetch` (a GET of the addresses the agent gives it at
+  research, at most 20 MB each, into the project's `dossier/`, with a generic User-Agent, nothing
+  sent); the critic over the network (`--base-url`, `--key-env`) runs only when the user asks.
 - `shell_rc_mod` ×4: the word "profile" in scene-validation messages (a lathe's profile), not a
   shell startup file.
 - `python_environ_get_secret` ×1: the optional critic reads the name of an API-key variable the

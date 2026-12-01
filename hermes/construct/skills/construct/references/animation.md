@@ -18,6 +18,14 @@ Stage rules: foundation and ground first; then the primary mass; then structure 
 landmarks and identity; detail; light, data and decorative effects last. Nothing should
 appear before what holds it up (the audit warns: `stage-order`).
 
+Order (`assembly.order`): every scene builds in its authored stages (`build`, the default) unless it
+says otherwise. A then-and-now scene (one with a `history`) defaults to another order: a building to
+`structural` (bottom-up tiers by each part's base, a part hung from a higher support right after its
+support, so nothing shows before what holds it; certainty and authored stages do not move it), any
+other subject to `evidence` (the epistemic narrative). Any scene may ask for `structural`, `evidence`
+or `build`. `stage-order` always judges the authored stages, and the glTF and FreeCAD `stage-N`
+groups are always the authored stages.
+
 ## Articulations (opening once)
 
 After assembly the object opens, one `order` group after another, and holds: a lid hinges

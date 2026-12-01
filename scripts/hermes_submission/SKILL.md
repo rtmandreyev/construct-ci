@@ -1,7 +1,7 @@
 ---
 name: construct
 description: Turn a description into a hologram and a 3D model.
-version: 1.3.2
+version: 1.4.0.dev0
 author: Artyom Andreyev (rtmandreyev)
 license: Apache-2.0
 platforms: [macos, linux]
@@ -109,7 +109,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    - **fast:** one pass with self-review, no rounds loop: at most 10 minutes, 2 review rounds,
      5 searches, 3 sources, 3 reference images (30 minutes and 4 reviews for a richer
      subject). Generic subjects, simple objects, quick asks; DeepSeek V4.1 Flash is fine here.
-   - **masterpiece:** judged rounds (below), stopping after 2 rounds without a win, at every
+   - **masterpiece:** judged rounds (below), stopping after 2 rounds without a win (not while a major axis is below 3 or a major defect is open: the masterpiece floor), at every
      criterion 3, at 12 rounds or at 2 hours of active work. A named subject whose likeness
      matters. Frontier-model token cost.
    - **timeboxed:** masterpiece in 2 hours in all: the same rounds and stop rules, but the
@@ -206,7 +206,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    `--request` the critic gets no request), with ONE delegated critic a round (or
    `rounds run --base-url ...`), and `rounds record answer.json`. A version is kept only when
    it beats the best so far, and its regressions lead the next round. After every round,
-   report its summary in chat. Stop when `record` says STOP: two rounds without a win, every
+   report its summary in chat. Stop when `record` says STOP: two rounds without a win (not while a major axis is below 3 or a major defect is open: the masterpiece floor), every
    criterion at 3 (whatever the critic's model; record it with `--critic-model`, and the stop names it), or, in
    masterpiece, 12 rounds or 2 hours of active work. Only when the user asks, `rounds start --confirm-family` makes
    an all-3 verdict wait for a critic of another model family first. After an interruption run
@@ -335,7 +335,8 @@ to a fresh critic on the unchanged sealed packet with no earlier answer or autho
   (14 covers a masterpiece run; `0` means no limit), to run interactively, or use a second model
   as the critic (`rounds run --base-url ... --model ... --key-env ...`).
 - **Ending the rounds before the loop does.** A one-shot session can run out before the masterpiece loop's
-  stop rules (the critic's all-3, two rounds in a row without a win, 12 rounds, 2 active hours). Then `rounds
+  stop rules (the critic's all-3, two rounds in a row without a win past the masterpiece floor, 12 rounds, 2 active
+  hours). Then `rounds
   pause` and tell the user the run can be resumed (`rounds status`); do not record the outcome as `limit`,
   which means a stop rule ended it.
 - **Messages that are too large.** A message larger than about 8 MB stops the run. Do not attach

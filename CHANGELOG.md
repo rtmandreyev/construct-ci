@@ -16,6 +16,11 @@ how it is known, and the result checked against a source held back. [docs/HISTOR
 - **The page.** THEN, NOW and the periods between as buttons (lost parts sink and return; the camera stays), the
   grade as bars, ghosts of what is lost, the source lens, one-line hovers; the light view keeps its standard look,
   and line types show only in the provenance view. Exports take a period and a hypothesis.
+- **Assembly order.** A then-and-now building assembles structurally: bottom-up tiers by each part's base, a part
+  hung from a higher support right after its support, so nothing shows before what holds it; a then-and-now subject
+  that is not a building assembles by its evidence. Every scene without a history keeps its authored stages, as in
+  1.3 (`animation.assembly.order`: `build`, `structural` or `evidence` asks for one). `stage-order` judges the
+  authored stages, and the glTF and FreeCAD `stage-N` groups are always the authored stages.
 - **From research to a build.** `construct dossier import` re-grades every fact of a research dossier by rule (a
   survey is verified; a plan reading or a secondhand figure traced; a scholar's reconstruction analogy; a figure
   worked out from others inferred), keeps what the dossier said, sets bands from the spread between sources, gives
@@ -48,8 +53,9 @@ pull request's check (`.github/workflows/database.yml`, `scripts/database.py che
 `construct_hologram/database-entry.schema.json`, requires a licence, a unique id, the size limits, and applies the
 licence filter (a reference file is published only under public domain, CC0, CC BY or CC BY-SA with its attribution;
 any other stays a cited source, with why it was withheld; `scripts/database.py licences` reports both), and runs `construct check` and the solid-view gate (each warning fixed or given a reason in
-`defects.md`). Entries are under CC BY 4.0 and may be used to train models; the NetLogo-derived ones keep CC BY-NC-SA
-3.0 and are marked not for training. Every commit carries a `Signed-off-by:` line (the Developer Certificate of
+`defects.md`). Entries are under CC BY 4.0 and may be used to train models; those that cannot be CC BY keep their own
+licence and are marked not for training: the seven NetLogo-derived ones (CC BY-NC-SA 3.0) and the Stortorget world
+with its members (CC BY-SA 4.0, as the photograph it was made to match). Every commit carries a `Signed-off-by:` line (the Developer Certificate of
 Origin). It holds finished, original constructs, each once (the check refuses the same scene twice). Worlds made as
 worlds stay worlds (`database/worlds/<id>/`, the constructs built for them as members); a world that only arranges
 constructs already there is not an entry. `scripts/database.py site` writes a browsable copy: constructs as cards,
@@ -169,8 +175,9 @@ Desktop bundle's Output folder): then exports are written there, and `construct_
 `construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
 
 **A second critic for the quality stop, when asked for.** The quality stop is 1.3's: a round that wins and scores
-every criterion at 3 stops the run, whatever the critic's model, family or strength (the solid-view gate, the
-outline lock and the masterpiece floor still hold it back as before). `rounds record` keeps each critic's model
+every criterion at 3 stops the run, whatever the critic's model, family or strength, even while a major defect is
+open (the solid-view gate and the outline lock still hold it back; the masterpiece floor holds back only the stop
+after two rounds without a win). `rounds record` keeps each critic's model
 (the answer's `model`, or `--critic-model`), and the stop and the round's summary name it, "every criterion at 3
 (critic: claude-opus-5-5)", or say it was not recorded. Critics do differ in leniency by model family (on the same
 Parthenon bundles Gemini 4 Hydrogen gave a round eight 3s where Claude Opus gave all 2s), so a run can ask for a
@@ -269,12 +276,13 @@ and triangles cost about 115 and 130 bytes each and a little frame time. A const
 (48,000) and the scene file (1 MiB) are as they were. The skill says what to do at the part limit: a row of like
 elements is one part with `repeat`, a symmetric front a `mirror`, elements never seen apart one part.
 
-**A world of full-detail buildings: an overview.** A world whose constructs, whole, would exceed its page's budget
-is drawn as an overview: each construct without its `detail` parts (identity-toned parts stay), counted so by the
-world's budget and audit, each construct still compiled and checked whole and given its own page beside the world's
-(`members/`). A double-click opens a construct whole over the world (in Hermes, in the card, with Back to the world).
-Ten 4,096-copy houses: a 27 MB page instead of 104 MB, 60 fps instead of 48. `presentation.world_detail` (auto, full,
-overview) or `construct build --world-detail`; a world that fits is written exactly as before; exports stay whole.
+**A world of full-detail buildings: an overview, when asked for.** `presentation.world_detail: overview` (or
+`construct build --world-detail overview`) draws each construct without its `detail` parts (identity-toned parts
+stay), counted so by the world's budget and audit, each construct still compiled and checked whole and given its own
+page beside the world's (`members/`). A double-click opens a construct whole over the world (in Hermes, in the card,
+with Back to the world). Ten 4,096-copy houses: a 27 MB page instead of 104 MB, 60 fps instead of 48. `auto` (the
+default) and `full` draw every construct whole (an earlier 1.4 build made `auto` an overview over a budget; see
+below), and exports stay whole.
 
 **From Prague: what the solid view draws see-through.** The solid view took any part whose id said window, glass or
 canopy for glass, even when its finish map said copper or stone: the Old Town Hall's façade rectangles, mullions,
@@ -284,10 +292,13 @@ lintels and the Orloj's canopy were drawn clear. A rule of the finish map that n
 glass: the last word that says either decides (a transom's glazing is glass, a glazing's transoms are not). The
 shipped Villa Savoye, garden shed, Duomo, Sainte-Chapelle and Serum now draw their frames solid.
 
-**From Prague: a tube keeps its corners.** A smoothed tube was swept through every point as one curve, so a ridge
-or a downpipe with a corner bowed off its points (0.75 m on a 3-point ridge, 1.86 m on another). A tube is now
-smoothed only between corners: where its path turns by more than 45°, it bends there. The Sagrada Família's pointed
-archivolts are pointed again (two sculpture clusters that rested on the old rounding moved onto their arches).
+**From Prague: a tube keeps the corners it is given.** A smoothed tube was swept through every point as one curve,
+so a ridge or a downpipe with a corner bowed off its points (0.75 m on a 3-point ridge, 1.86 m on another). A tube
+now takes `corners`, the indices of the path points where it turns sharply, and is smoothed only between them, so it
+bends there; without `corners` it is smoothed as in 1.3. No turn angle decides it: a curve sampled coarsely turns as
+sharply at its points as a corner does (Saturn's plume jets 54°, a power loom 70°, both meant smooth), so a corner
+rule by angle (45°, in earlier 1.4 builds) kinked them. The Sagrada Família's pointed archivolts mark their corners
+and are pointed again (two sculpture clusters that rested on the old rounding moved onto their arches).
 
 **From Prague: what the solid view shows, named.** Four new audit warnings, each naming the part, what was
 measured and the fix: `see-through-by-name` (a building's mass or structure part the solid view draws clear because its id says
@@ -535,8 +546,11 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   draws from a recording (tracks, links, fronts, walls, landmark frames, the time axis) `"data_line": true`, under
   the data lock, and `no-surface` does not ask them for a solid: they are the data's drawing, not objects. The mark
   holds only on a part from the recording's own `dataset` source with the lock intact; on an art layer's part, a
-  hand-built lamp post or after the lock breaks it excuses nothing, and the warning says so. Backward compatible:
-  a scene without the key is read as before (`docs/NETLOGO.md`, vocabulary).
+  hand-built lamp post or after the lock breaks it excuses nothing, and the warning says so. A scene without the
+  key is read as before, but a NetLogo construct made on 1.3 (locked, no marks) now gets `no-surface` warnings on
+  its recorded lines (4 to 7 on each of the six shipped examples, re-marked since): `construct netlogo-remark
+  scene.json --force` (Hermes: `construct_command netlogo-remark`) marks the recording's lines and recomputes the
+  lock over them, refusing a broken lock, and the warning names it (`docs/NETLOGO.md`, vocabulary).
 
 **Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
 workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
@@ -607,6 +621,34 @@ the previous critic's top requests). A packet now holds no timeline picture, and
 scene without its rounds, verdicts and next steps, so no still can show them; the author's own review keeps it.
 The renderer's headless browser removes its profile folder when it closes, and sweeps the ones killed
 runs left behind (64 folders, 103 MB, were found in one temporary folder).
+
+**Before release: the 1.4 audit's fixes** (1.4 against 1.3.2, on 189 real projects and 36 runs). This branch is
+`1.4.0.dev0` (product, pyproject, the Hermes plugin and skill), so runs, packs and exports made on it say so (the
+Blender manifest takes it as `1.4.0-dev0`).
+- **1.3's assembly and quality stop are back** (the owner's decisions): see Assembly order and the second critic
+  above. A round summary says why the floor holds a run back ("Not stopped: the masterpiece floor: ..."), and the
+  status and report name the floor once ("Masterpiece floor: NOT MET — round 2 is below 3 on proportions; open major
+  defects: D1"), the report with its blank lines. `rounds report` no longer stops on a checkpoint's missing
+  `round.json`: it says it is missing.
+- **Worlds.** `construct footprints` gave a near-square footprint an inferred orientation citing the dataset, which
+  its own check refused (an under-claim): it now cites nothing there. It reads the world as written, so it no longer
+  writes the run's round history into it. The hints for measured worlds name `construct footprints` (in Hermes,
+  `construct_command footprints`). The WORLDS.md walkthrough runs as written (`--id chair`).
+- **The schema and the contract.** `geometry.schema.json` describes a then-and-now construct's `history` (the
+  geometry's and each part's) and `analogy`, CONTRACT.md says them (Then and now), and every shipped example's
+  geometry is held to the schema. The two then-and-now examples ship their dossier import (`build/`), so their
+  boards show what was checked in a fresh clone.
+- **Hermes.** Its README and the submission notes said that nothing but gallery scenes was fetched, but
+  `construct_command fetch` downloads what the agent cites (as SECURITY.md says): now they say so. `construct_inspect`'s legend key
+  is "designed to a requirement" (it was "designed · to a requirement").
+- **MCP.** `construct_compile` and `construct_export` are no longer labelled read-only (with an output folder they
+  write); an output folder that does not exist no longer fails a compile or an export: they answer in the reply, as
+  1.3 did, and say why nothing was written. `construct_rounds` takes `builder_model`, `critic_session_model`,
+  `rounds` (extend by rounds), and the actions `brief` and `parts`.
+- **Smaller.** `--confirm-family` counts OpenAI's bare `o1`, `o3` and `o4` ids as OpenAI. `trace-image` records the
+  photo as the project names it, not as it was typed. The headless browser runs with `--use-mock-keychain` and
+  `--password-store=basic`, so a capture never asks the keychain. The historical guide's links work from a skill's
+  copy, and the Hermes optional skill runs its commands through its own script.
 
 ## 1.3.2 — 2026-11-13
 

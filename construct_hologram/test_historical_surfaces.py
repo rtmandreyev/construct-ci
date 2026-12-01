@@ -81,11 +81,13 @@ class HistoricalSurfaces(unittest.TestCase):
         self.assertEqual(text("construct_hologram/skill/references/historical.md"), canonical)
         submission = script("hermes_submission")
         plugin = script("hermes_plugin")
-        hub_text = canonical.replace("`examples/", "`assets/examples/")
-        hub_text = hub_text.replace("<!--network-->", "").replace("<!--/network-->", "")
-        hub_text = hub_text.replace("`prompts/trace.md`", "`references/trace-prompt.md`")
-        hub_text = hub_text.replace("python3 TOOLS", "python3 ${HERMES_SKILL_DIR}/scripts/cli.py")
+        hub_text = submission.reference_text(canonical)
         self.assertEqual(text("skills/construct/references/historical.md"), hub_text)
+        # the hub skill runs its own script: no bare `construct <subcommand>` it could not run (audit 1.4)
+        self.assertNotRegex(hub_text, r"(?m)(^|`)construct (check|build|board|dossier|calibrate|explain|footprints)\b")
+        self.assertIn("`python3 ${HERMES_SKILL_DIR}/scripts/cli.py check scene.json`", hub_text)
+        # and no link relative to docs/, dead in a skill's copy
+        self.assertEqual(re.findall(r"\]\((?!https?://|#)[^)]*\)", canonical), [])
         self.assertEqual(text("hermes/construct/skills/construct/references/historical.md"), plugin.reference_text(canonical))
         self.assertEqual(text("skills/construct/SKILL.md"), (submission.HERE / "SKILL.md").read_text())
         self.assertEqual(text("hermes/construct/skills/construct/SKILL.md"),

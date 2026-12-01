@@ -371,6 +371,8 @@ class Browser:
                 "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
                 "--disable-component-update", "--disable-sync", "--mute-audio", "--hide-scrollbars",
                 "--allow-file-access-from-files", "--enable-webgl", "--ignore-gpu-blocklist",
+                # never the system's keychain or password store: no prompt can appear over a headless capture
+                "--use-mock-keychain", "--password-store=basic",
                 "--window-size=%d,%d" % (width, height), "about:blank"]
         if not gpu:  # software WebGL: slower, but works without a GPU (CI, servers)
             args[-2:-2] = ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]

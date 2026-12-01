@@ -66,7 +66,8 @@ AUDIT_HINTS = {
                       "modelled face, each the source that shows it or \"inferred\".",
     "see-through-by-name": "Rename the part for what it is (a frame, a mullion, a facade), or name it in the finish map: "
                            "a rule naming a part wins over its name in the solid view.",
-    "curve-bulge": "Add points along the bend where the tube should curve, or set \"smooth\": false.",
+    "curve-bulge": "Add points along the bend where the tube should curve, list the points where it turns sharply in "
+                   "\"corners\" (their indices in the path), or set \"smooth\": false.",
     "open-roof": "Close each gable end with a wall (an extruded triangle under the roof), or make the roof one extruded prism.",
     "rides-unmoved": "Add the part to the articulation's \"parts\" so it moves with what it is drawn on (a joint on a door "
                      "leaf, a seam on a lid).",
@@ -90,7 +91,7 @@ AUDIT_HINTS = {
                     "fitted to a measured drawing traced; inferred only where nothing was measured.",
     "survivors-unmeasured": "A surviving part a survey measured: put that dimension in its basis and grade its size "
                             "verified ({\"size\": \"verified\", \"shape\": ...}); analogy is for what is lost.",
-    "measured-no-data": "Record the open data used (construct_command footprints adds its source), or set "
+    "measured-no-data": "Record the open data used (`construct footprints` adds its source; in Hermes, construct_command footprints), or set "
                           "authoring.approach.data to \"none\" and say so in the report.",
     "date": "Leave the placement out of the period it postdates (its periods), or correct the date.",
     "no-provenance": "Give the placement provenance: its tier and its position's certainty, source and band_m.",

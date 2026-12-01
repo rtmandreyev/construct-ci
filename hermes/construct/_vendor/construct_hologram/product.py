@@ -8,11 +8,14 @@ contract and format ids version the documents agents write and apps read; the LE
 (from the toolkit's first home in Tessera) are still accepted for one release.
 """
 
+import re
+
 NAME = "construct"                       # skill, MCP server and command name
 TITLE = "Construct"                      # the product, in prose
 DIST = "construct-hologram"              # the Python distribution (PyPI "construct" is another project)
 TAGLINE = "Holographic constructs any agent can build — from a description, honestly."
-VERSION = "1.3.2"
+VERSION = "1.4.0.dev0"                   # PEP 440; a development build says so (runs, packs, exports)
+SEMVER = re.sub(r"\.dev(\d+)$", r"-dev\1", VERSION)   # the same as a semantic version (Blender's manifest asks for one)
 LICENSE = "Apache-2.0"
 AUTHORS = "The Construct authors"
 REPO = "https://github.com/rtmandreyev/construct"

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "request",
+    "kind": "user_request",
+    "title": "Rebuild the Temple of Apollo at Corinth as built and today",
+    "rights": "user_private",
+    "date": "2026"
+  },
+  {
+    "id": "andrikou-measure",
+    "kind": "report",
+    "title": "Dimitra Andrikou (2019), The Temple of Apollo at Corinth. Observations on the Architectural Design, pp.22–35; field observations 2007",
+    "rights": "reference_only",
+    "ref": "https://doi.org/10.1007/978-3-030-12960-6_2",
+    "date": "2007 survey, published 2019"
+  },
+  {
+    "id": "andrikou-reconstruction",
+    "kind": "reconstruction",
+    "title": "Andrikou 2019, proposed reconstruction, Figs.1–7; not surviving measurements",
+    "rights": "reference_only",
+    "ref": "https://doi.org/10.1007/978-3-030-12960-6_2",
+    "date": "2019 interpretation of Archaic state"
+  },
+  {
+    "id": "andrikou-elevation",
+    "kind": "drawing",
+    "title": "Andrikou 2019, Figs.1–2, reconstructed facade and longitudinal section; interpreted, not a measured surviving elevation",
+    "rights": "reference_only",
+    "ref": "https://doi.org/10.1007/978-3-030-12960-6_2",
+    "date": "2019"
+  },
+  {
+    "id": "ccp",
+    "kind": "document",
+    "title": "David Gilman Romano, Corinth Computer Project, Temple of Apollo",
+    "rights": "reference_only",
+    "ref": "https://www.corinthcomputerproject.org/records/temple-apollo/",
+    "date": "undated modern synthesis; accessed 2026-11-14"
+  },
+  {
+    "id": "werner",
+    "kind": "reference_image",
+    "title": "Berthold Werner, southwest view, 10 October 2017; CC BY-SA 3.0",
+    "rights": "permitted",
+    "ref": "https://commons.wikimedia.org/wiki/File:Korinth_BW_2017-10-10_10-55-28.jpg",
+    "date": "2017-10-10"
+  },
+  {
+    "id": "koronaios",
+    "kind": "reference_image",
+    "title": "George E. Koronaios, north-side view, 3 June 2018; CC0",
+    "rights": "public_domain",
+    "ref": "https://commons.wikimedia.org/wiki/File:The_Temple_of_Apollo_(6th_century_B.C.)_in_Corinth_on_3_June_2018.jpg",
+    "date": "2018-06-03"
+  },
+  {
+    "id": "delphi-analogy",
+    "kind": "analogy",
+    "title": "Archaic Temple of Apollo at Delphi, architectural analogy as discussed by Andrikou 2019, pp.26–27",
+    "rights": "reference_only",
+    "ref": "https://doi.org/10.1007/978-3-030-12960-6_2",
+    "date": "Archaic comparator, discussed 2019"
+  }
+]

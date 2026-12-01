@@ -167,6 +167,16 @@ NOT_GLASS_WORDS = ("frame", "surround", "seal", "rim", "trim", "bezel", "pillar"
 MAP_NAMES = ("{stem}.materials.json", "scene.materials.json", "maps/finish.json", "materials.json")
 
 
+def authored_stages(scene, g):
+    """The stage groups follow the stages the author wrote, as in 1.3: a then-and-now building's page assembles in
+    structural tiers (its vertices' build phase still does), but its `stage-N` groups are the authored stages."""
+    authored = {p["id"]: p["stage"] for p in scene["parts"]}
+    for p in g["parts"]:
+        p["stage"] = authored.get(p["id"], p["stage"])
+    g["stages"] = [{"stage": s, "index": i} for i, s in enumerate(sorted({p["stage"] for p in g["parts"]}))]
+    return g
+
+
 def map_beside(scene_path):
     """A construct's own finish map, where Construct keeps one: `<scene>.materials.json` or `scene.materials.json`
     beside the scene (what the Hermes plugin writes), `maps/finish.json` (the gallery's), or `materials.json`.
@@ -1580,7 +1590,7 @@ def render(scene, fmt="glb", wire="edges", pose="closed", materials=None, frame=
         raise ExportError("frame: one of %s" % ", ".join(FRAMES))
     if fmt == "glb" and frame != "y-up":
         raise ExportError("glTF is Y up by definition; --frame z-up is for OBJ")
-    g = scene_mod.compile_scene(scene, solid=True)
+    g = authored_stages(scene, scene_mod.compile_scene(scene, solid=True))
     art = scene_artwork(scene, g, asset_root)
     if fmt == "glb":
         doc, binary, summary = to_gltf(g, wire, pose, materials, wire_radius, merge, colliders, pieces, quality, art)

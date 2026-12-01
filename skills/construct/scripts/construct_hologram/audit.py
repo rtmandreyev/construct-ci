@@ -84,6 +84,36 @@ def _box_neighbours(boxes, tol):
     return near
 
 
+def _before_holders(parts, inst, near, at, ground, tol, stage):
+    """(part id, its stage, its holders' stages) for every part with a copy off the ground that comes, by `stage`
+    ({part id: stage}), before everything that copy touches: it would float while it assembles."""
+    out = []
+    for p in parts:
+        if p["floating"]:
+            continue
+        for i, b in enumerate(p["instances"]):
+            if b["min"][1] <= ground + tol:
+                continue
+            holders = [inst[m][0] for m in near[at[(p["id"], i)]] if inst[m][0] != p["id"]]
+            if holders and all(stage[h] > stage[p["id"]] for h in holders):
+                out.append((p["id"], stage[p["id"]], [stage[h] for h in holders]))
+                break
+    return out
+
+
+def before_holders(geometry, stage=None):
+    """The stage-order check on its own, for a compiled geometry: by default on the stages the geometry assembles
+    in (a then-and-now building's structural tiers), or on `stage` ({part id: stage})."""
+    parts = geometry["parts"]
+    by_id = {p["id"]: p for p in parts}
+    tol = max(0.001, 0.004 * max(geometry["bounds"]["radius"], 1e-6))
+    inst = [(p["id"], i, b) for p in parts for i, b in enumerate(p["instances"])]
+    ground = min((b["min"][1] for pid, _, b in inst if not by_id[pid]["floating"]), default=0.0)
+    near = _box_neighbours([b for _, _, b in inst], tol)
+    at = {(pid, i): n for n, (pid, i, _) in enumerate(inst)}
+    return _before_holders(parts, inst, near, at, ground, tol, stage or {p["id"]: p["stage"] for p in parts})
+
+
 def audit(scene, geometry, base=None, verify_traces=False):
     errors, warnings, info = [], [], {}
 
@@ -133,19 +163,16 @@ def audit(scene, geometry, base=None, verify_traces=False):
                 "or declare \"floating\": true if they truly hover (a halo, a beam, particles)."
                 % (len(loose), len(p["instances"])))
 
-    # ---- assembly order: nothing should appear before what holds it up
-    for p in parts:
-        if p["floating"]:
-            continue
-        for i, b in enumerate(p["instances"]):
-            if b["min"][1] <= ground + tol:
-                continue
-            holders = [by_id[inst[m][0]] for m in near[at[(p["id"], i)]] if inst[m][0] != p["id"]]
-            if holders and all(h["stage"] > p["stage"] for h in holders):
-                add(warnings, "stage-order", p["id"],
-                    "appears (stage %d) before everything it rests on (stages %s): it will float during assembly."
-                    % (p["stage"], ", ".join(sorted({str(h["stage"]) for h in holders}))))
-                break
+    # ---- assembly order: nothing should appear before what holds it up. This judges the stages the author
+    # wrote (the page's default order, and the glTF and FreeCAD groups); a then-and-now building's structural
+    # order is built so it never shows a part before its holders (scene._held_levels).
+    stage = {pid: scene_parts[pid]["stage"] if pid in scene_parts else by_id[pid]["stage"] for pid in by_id}
+    after = "it will float during assembly." if (geometry.get("animation") or {}).get("assembly", {}).get(
+        "order", "build") == "build" else ("it floats in the authored stages (the glTF and FreeCAD stage groups); "
+                                           "the page's structural assembly is not affected.")
+    for pid, own, held in _before_holders(parts, inst, near, at, ground, tol, stage):
+        add(warnings, "stage-order", pid, "appears (stage %d) before everything it rests on (stages %s): %s"
+            % (own, ", ".join(sorted({str(s) for s in held})), after))
 
     # ---- provenance: a part never claims more than its evidence
     facts = {f["key"]: f for f in scene["facts"]}
@@ -268,6 +295,7 @@ def audit(scene, geometry, base=None, verify_traces=False):
     carriers = {x["part"] for x in geometry.get("labels", []) + geometry.get("artwork", [])}
     carriers |= {a["part"] for a in geometry.get("anchors", {}).values() if isinstance(a, dict) and a.get("part")}
     data_lines = drawn_data(scene)   # lines a generator drew from recorded data: not objects, no surface owed
+    unmarked = unmarked_data(scene)   # ... and those a 1.3 NetLogo construct drew before the mark existed
     drawn = {int(s[6]) for s in styles}   # the parts (by index) that some style draws
     for n_p, p in enumerate(parts):
         b = p["instances"][0]
@@ -298,7 +326,8 @@ def audit(scene, geometry, base=None, verify_traces=False):
                 "is an object, give it a solid shape: a tube, a lathe or a box. If it is a mark drawn on a surface "
                 "(a belt, a seam, a course) rather than the part that carries the load, give it a mark's role "
                 "(detail or identity) and lay it on the surface it marks.%s"
-                % (p["role"], p["shape"], DATA_LINE_UNHELD if scene_parts[p["id"]].get("data_line") else ""),
+                % (p["role"], p["shape"], DATA_LINE_UNHELD if scene_parts[p["id"]].get("data_line") else
+                   REMARK if p["id"] in unmarked else ""),
                 measured={"role": p["role"], "shape": p["shape"]}, fix=NO_SURFACE_FIX)
 
     kept = {}
@@ -577,6 +606,7 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=Non
     surfaced = {qid for qid, (_, prims) in geo.items() if any(len(pr) == 3 for pr in prims)}
     boxes = {}   # each surface's box, worked out when a part is first found clear
     data_lines = drawn_data(scene)
+    unmarked = unmarked_data(scene)
     for pid, (samples, prims) in geo.items():
         p = parts[pid]
         if not samples or p["role"] in ("mass", "structure") or pid in data_lines or any(len(pr) == 3 for pr in prims):
@@ -596,7 +626,7 @@ def _contact_and_thickness(scene, geometry, add, warnings, errors=None, keep=Non
                 "surface, or the surface to it where the line is the truer drawing. If it is an object (a mast, a "
                 "wire, a rail, a post, a bench), give it a solid shape: a tube, a lathe or a box.%s"
                 % (p["shape"]["type"], "[%s]" % ", ".join("%.3g" % c for c in clear), gap, where,
-                   DATA_LINE_UNHELD if p.get("data_line") else ""),
+                   DATA_LINE_UNHELD if p.get("data_line") else REMARK if pid in unmarked else ""),
                 measured=measured, fix=NO_SURFACE_FIX)
 
     connected = {pid for pid in geo if touches(pid)}
@@ -1049,13 +1079,15 @@ def _solid_view(scene, geometry, add, warnings, geo=None):
             r = p["shape"]["radius"]
             r = max(r) if isinstance(r, list) else r
             from . import shapes
-            off, span = _off_polyline(shapes.corner_smooth(path, p["shape"].get("samples", 8)), path, spans=True)
+            off, span = _off_polyline(shapes.corner_smooth(path, p["shape"].get("samples", 8), p["shape"].get("corners", ())),
+                                      path, spans=True)
             # an arc through its points sits inside them by a tenth of a span at most (a 45 degree turn); more is a
             # swing past them
             if r > 0 and off > BULGE_RADII * r and off > BULGE_SPAN * span:
                 add(warnings, "curve-bulge", pid,
                     "bows %.2f m off its own points where it is smoothed (%.1f times its %.3g m radius): add points "
-                    "along the bend where it should curve, or set \"smooth\": false to keep it straight between them."
+                    "along the bend where it should curve, list the points where it turns sharply in \"corners\" "
+                    "(their indices in the path), or set \"smooth\": false to keep it straight between them."
                     % (off, off / r, r), measured={"bow_m": round(off, 3), "radius_m": r, "span_m": round(span, 3)},
                     fix={"shape": {"smooth": False}, "or": "add points along the bend"})
     if not building:
@@ -1514,8 +1546,18 @@ def _nearest(pid, geo, among=None, most=400):
     return best, math.sqrt(best_d)
 
 
+REMARK = (" It is a line the recording drew, in a NetLogo construct locked before the data_line mark (1.3): "
+          "`construct netlogo-remark` marks the recording's lines as drawn data, under the same lock.")
 DATA_LINE_UNHELD = (" Its data_line mark does not excuse it: the mark holds only on a line a generator drew from a "
                     "recording (construct netlogo), under an intact data lock.")
+
+
+def unmarked_data(scene):
+    """A NetLogo construct locked before the data_line mark (1.3): the recording's lines left unmarked."""
+    if not any(f.get("key") == "data_lock" for f in scene.get("facts", [])):
+        return set()
+    from . import netlogo
+    return netlogo.unmarked_lines(scene)
 
 
 def drawn_data(scene):

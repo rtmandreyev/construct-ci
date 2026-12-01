@@ -1,0 +1,228 @@
+{
+  "facts": 29,
+  "imported": 29,
+  "held_out": 0,
+  "grades": {
+    "verified": 12,
+    "traced": 5,
+    "analogy": 12,
+    "inferred": 0
+  },
+  "dossier_verified": 29,
+  "rows": [
+    {
+      "key": "column-height",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "a survey or excavation measurement",
+      "held_out": false
+    },
+    {
+      "key": "lower-diameter",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "printed in the excavation report",
+      "held_out": false
+    },
+    {
+      "key": "west-central-first-now",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "a survey or excavation measurement",
+      "held_out": false
+    },
+    {
+      "key": "west-central-second-now",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "a survey or excavation measurement",
+      "held_out": false
+    },
+    {
+      "key": "west-central-third-now",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "a survey or excavation measurement",
+      "held_out": false
+    },
+    {
+      "key": "west-corner-now",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "printed in the excavation report",
+      "held_out": false
+    },
+    {
+      "key": "south-corner-now",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "printed in the excavation report",
+      "held_out": false
+    },
+    {
+      "key": "south-second-now",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "printed in the excavation report",
+      "held_out": false
+    },
+    {
+      "key": "stylobate-width-andrikou-reconstruction",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a bound from a reconstruction",
+      "held_out": false,
+      "dossier_key": "stylobate-width"
+    },
+    {
+      "key": "stylobate-length-andrikou-reconstruction",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false,
+      "dossier_key": "stylobate-length"
+    },
+    {
+      "key": "stylobate-width-ccp",
+      "from": "verified",
+      "grade": "traced",
+      "reason": "a secondary compilation",
+      "held_out": false,
+      "dossier_key": "stylobate-width"
+    },
+    {
+      "key": "stylobate-length-ccp",
+      "from": "verified",
+      "grade": "traced",
+      "reason": "a secondary compilation",
+      "held_out": false,
+      "dossier_key": "stylobate-length"
+    },
+    {
+      "key": "short-columns",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "a count printed in its source",
+      "held_out": false
+    },
+    {
+      "key": "long-columns",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "a count printed in its source",
+      "held_out": false
+    },
+    {
+      "key": "standing-shafts",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "a count printed in its source",
+      "held_out": false
+    },
+    {
+      "key": "upper-lower-ratio",
+      "from": "verified",
+      "grade": "traced",
+      "reason": "printed in a reconstruction study",
+      "held_out": false
+    },
+    {
+      "key": "epistyle-height",
+      "from": "verified",
+      "grade": "traced",
+      "reason": "reported secondhand",
+      "held_out": false
+    },
+    {
+      "key": "frieze-height",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "cornice-height",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "roof-pitch",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "wall-thickness",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "porch-lift",
+      "from": "verified",
+      "grade": "traced",
+      "reason": "printed in a reconstruction study",
+      "held_out": false
+    },
+    {
+      "key": "internal-height",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "internal-diameter",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "a survey or excavation measurement",
+      "held_out": false
+    },
+    {
+      "key": "east-internal-count",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "west-internal-count",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "krepis-height",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "door-width",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    },
+    {
+      "key": "door-height",
+      "from": "verified",
+      "grade": "analogy",
+      "reason": "a reconstruction by a scholar",
+      "held_out": false
+    }
+  ],
+  "holdout_rule": {},
+  "truth_checks": 0,
+  "renamed": 4,
+  "no_holdout": "No independent blind source: synthesis repeats excavation scholarship; figures visible during discovery. Consistency checks only.",
+  "warnings": [
+    "NOTHING IS HELD OUT: the result cannot be checked against an independent source (No independent blind source: synthesis repeats excavation scholarship; figures visible during discovery. Consistency checks only.)"
+  ]
+}

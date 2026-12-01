@@ -8,7 +8,7 @@ minutes. What wasted rounds there:
 - bundling 5–10 edits, so nobody could tell which one hurt;
 - retiring defects as "known limits" while they were still being fixed.
 
-`construct rounds` keeps the run on disk, so it can be read, steered and resumed. It is the
+`python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds` keeps the run on disk, so it can be read, steered and resumed. It is the
 masterpiece and unbounded modes; fast mode is one pass without it.
 
 ## Start
@@ -32,7 +32,7 @@ step:
 | `checkpoints/references/` | the reference pictures, kept for every later packet |
 | `packets/round-NN/` | that round's packet, kept after `record` (its renders as small previews once recorded; gone once it is neither the best nor the newest round, its text and JSON kept) |
 | `metrics.json` | the run's time and rounds, for the project |
-| `compacted.json` | each render turned into a preview or removed: its original size and sha256 (renders stay for at most three rounds: the best whole, the newest recorded as previews, one not yet recorded; every other round's images go, listed under `rounds` with their bytes, and `construct review checkpoints/round-NN/scene.json --out <folder>` draws them again; texts, scenes, answers and references are never touched; `rounds record --keep-renders` keeps all; `construct compact --dry-run <folder>` sizes an older run first) |
+| `compacted.json` | each render turned into a preview or removed: its original size and sha256 (renders stay for at most three rounds: the best whole, the newest recorded as previews, one not yet recorded; every other round's images go, listed under `rounds` with their bytes, and `python3 ${HERMES_SKILL_DIR}/scripts/cli.py review checkpoints/round-NN/scene.json --out <folder>` draws them again; texts, scenes, answers and references are never touched; `rounds record --keep-renders` keeps all; `python3 ${HERMES_SKILL_DIR}/scripts/cli.py compact --dry-run <folder>` sizes an older run first) |
 
 ## One round
 
@@ -68,7 +68,7 @@ step:
    reported every round and gates nothing. Once set, a round that meets the mark locks the outline:
    a later round that loses more shape than the lock allows is recorded but not accepted as best.
    Detail rounds must not undo the shape. Build and
-   keep outlines from the trace's own points, resampled smoothly (`construct trace` keeps up to
+   keep outlines from the trace's own points, resampled smoothly (`python3 ${HERMES_SKILL_DIR}/scripts/cli.py trace` keeps up to
    128), never cut to a few dozen: `check` warns `outline-coarse` when an outline has under half
    its trace's points (corners the trace lacks are not checked: that cannot be told reliably
    cheaply).
@@ -221,7 +221,9 @@ section says why it went on. The floor is a quality condition, not permission to
 stop below the floor is reported **NOT MET; budget exhausted, not masterpiece completion**, with the best
 round and its open defects. `rounds extend MINUTES`, only at the person's request, can resume a legacy
 no-gain stop below this floor as well as a time-ceiling stop. It never raises the round cap, overrides a
-true all-3/no-gain quality stop, or resumes without time left in the extended budget. The log and status
+true all-3/no-gain quality stop, or resumes without time left in the extended budget. A winning round with every
+criterion at 3 stops the run even while a major defect is open (1.3's quality stop; the solid-view gate and the
+likeness mark above still apply). The log and status
 explain a legacy resumption. When a version loses the pick although it scored clearly higher (2 or more
 in all, no major axis lower), the log and the final report say the pick contradicted the scores.
 

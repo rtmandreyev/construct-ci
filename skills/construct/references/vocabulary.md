@@ -24,7 +24,7 @@ errors: the closed vocabulary is the safety boundary.
 ```
 
 - `subject.category`: `architecture, object, machine, vehicle, organism, fictional, cd, book, artwork-carrier, other`.
-- `subject.accuracy`: `generic` (a typical example), `approximate` (based on this particular thing, imprecise), `documented` (its key parts cite evidence; the audit enforces it), `original` (a new design: nothing real to reconstruct; the caption says ORIGINAL DESIGN), `recorded` (a run of a model, drawn from its recording: `construct netlogo` sets it; the caption says RECORDED RUN). `check` prints "evidence-backed key parts: n of m": how many key parts (mass and identity) are themselves verified or user-supplied; 0 is normal for a generic reconstruction.
+- `subject.accuracy`: `generic` (a typical example), `approximate` (based on this particular thing, imprecise), `documented` (its key parts cite evidence; the audit enforces it), `original` (a new design: nothing real to reconstruct; the caption says ORIGINAL DESIGN), `recorded` (a run of a model, drawn from its recording: `python3 ${HERMES_SKILL_DIR}/scripts/cli.py netlogo` sets it; the caption says RECORDED RUN). `check` prints "evidence-backed key parts: n of m": how many key parts (mass and identity) are themselves verified or user-supplied; 0 is normal for a generic reconstruction.
 - `subject.synthetic`: `true` only for examples and demonstrations; a real request is `false`, its `request` source `user_private`.
 - Facts hold known values only. **An unknown fact is absent**: never `null`, never a guess.
 - A `verified` fact carries `"quote"`, the exact sentence or table row of its source's saved
@@ -52,11 +52,11 @@ errors: the closed vocabulary is the safety boundary.
 |---|---|
 | `role` | `mass` silhouette/primary volume · `structure` supporting construction · `detail` small/repeated (fades first) · `identity` the recognisable features (identity tint, glow) · `data` emphasised point/light (accent, strong glow) · `ornament` atmosphere (motes, sparkle) · `ground` survey/base lines · `artwork` a face carrying an image |
 | `certainty` | `verified` (needs `source` or a verified basis fact) · `user_supplied` · `traced` (fitted to an orthographic reference cited as `source`) · `inferred` · `decorative`; or `{"size": .., "shape": ..}` when they differ (a body whose length is verified and whose outline is traced). A feature the user asked for whose size you chose: a `user_supplied` fact ("three blades") as `basis`, the part `inferred` |
-| `stage` | 0–7, assembly order (foundation first) |
+| `stage` | 0–7, assembly order (foundation first); a then-and-now building assembles structurally instead ([animation](animation.md)) |
 | `basis` | fact keys the part's dimensions come from; an entry may instead be `{"kind": "trace", "file": "traces/body.json"}`, the trace its outline was read into (a traced outline, a shape drawn from points (a profile, a path, a curve, a loft's sections), needs one: `check` warns `traced-no-trace`; a traced box or cylinder sized from a drawing needs none); in a new design also `{"kind": "measured", "fact", "scale"?}`, `{"kind": "principle", "source", "note", "quote"}` or `{"kind": "decision", "note"}` (provenance: what a design rests on) |
 | `look` | `tone` (`accent, bright, hairline, structure, dust, identity, data, faint`), `line` (`auto, solid, dashed, dotted, none`), `fill` (`auto, none, glass, dark`), `glow` 0–1, `weight` 0.25–3, `alpha` 0.05–1 — use sparingly: role and certainty already set the look. `fill: glass` is only how the light draws a part: real glass (a pane, a window, a crystal) also says glass, glazing or window in its id (`hood-door-glass`), which the solid view, exports, prints and kits go by |
 | `floating` | `true` for things that truly hover (a beam of light, a halo, a creature's bell, motes); everything else must rest on something |
-| `data_line` | `true` on a line a generator drew from recorded data (`construct netlogo` marks its tracks, fronts and axes): it is the data's drawing, not an object, and `no-surface` does not ask it for a surface. It holds only on a part from the recording's own `dataset` source under an intact data lock; written by hand, it excuses nothing |
+| `data_line` | `true` on a line a generator drew from recorded data (`python3 ${HERMES_SKILL_DIR}/scripts/cli.py netlogo` marks its tracks, fronts and axes): it is the data's drawing, not an object, and `no-surface` does not ask it for a surface. It holds only on a part from the recording's own `dataset` source under an intact data lock; written by hand, it excuses nothing |
 | `reference` | `true` for survey or GIS geometry kept as evidence (a city's roof planes, a cadastral footprint, a scanned outline): it stays in the scene for the checks and the provenance, is drawn only as a faint line, and is left out of the solid view and exports once the modelled parts cover it (60% of its surface within 3 m of a modelled surface). `presentation.references`: `auto` (that rule, the default), `show` or `hide` |
 | `anchor` (box, sphere) | `center` (default) or `base` (sits on `at`) |
 | `artwork` | `{"slot": "cover-front", "asset": "cover", "face": "front", "mask": "rect"}` — see Artwork |
@@ -80,7 +80,7 @@ errors: the closed vocabulary is the safety boundary.
 | `buttress` | `width, depth, height, steps` (against z = 0, out along +Z) | cathedral and castle walls (with `repeat`) |
 | `loft` | `sections [[z, half_width, y_bottom, y_top(, half_width_top)], ...]` back to front along +Z, `round` 0–1 | car bodies and glasshouses, hulls, fuselages: the plan (half-widths) and side profile (bottoms, tops) together |
 | `extrude` | `profile [[u,v], ...]` (simple polygon), `height`, `axis` `y` (footprint in XZ, rises) · `z` (front elevation in XY, runs back) · `x`, `ribs` | building plans, gabled houses, book spines, brackets |
-| `tube` | `path [[x,y,z], ...]` (Catmull-Rom smoothed), `radius` or one per point (taper), `sides` 3–24, `samples`, `longitudinal`, `ring_every`, `caps` | limbs, tentacles, tonearms, pipes, cables, branches |
+| `tube` | `path [[x,y,z], ...]` (Catmull-Rom smoothed), `corners` (indices of path points it keeps as corners: a ridge, an elbow, a pointed arch), `radius` or one per point (taper), `sides` 3–24, `samples`, `longitudinal`, `ring_every`, `caps` | limbs, tentacles, tonearms, pipes, cables, branches |
 | `curve` | `points`, `smooth`, `closed` | edges, paths, outlines, shine strokes |
 | `paths` | `paths` (up to 4,000 polylines of `[x, y, z]` points, 30,000 points in all), `detail` | many lines in one part: agent tracks, network edges, measured curves (the NetLogo bridge writes them) |
 | `plane` | `size [w,h]` facing +Z, `divisions` | doors, windows, signs, artwork faces |
@@ -202,7 +202,7 @@ hovering subject; `certainty_style: "explicit"` dashes everything inferred.
 
 ```json
 "animation": {
-  "assembly": {"style": "ceremony", "seconds": 6, "interference": true},
+  "assembly": {"style": "ceremony", "seconds": 6, "interference": true, "order": "build"},
   "idle": {"life": "alive", "events": ["scan", "sweep", "shimmer"], "cadence": [5, 11], "strength": 0.6},
   "camera": {"drift": 6, "breathe": 0.03, "tour": [{"view": "detail", "at": 14, "fly": 3}, {"view": "hero", "at": 22, "fly": 3.5}]},
   "reduced_motion": "still"

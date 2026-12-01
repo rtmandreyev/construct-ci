@@ -73,26 +73,17 @@ def catmull_rom(points, samples_per_span):
     return out
 
 
-CORNER_DEG = 45.0   # a path that turns more than this at a point has a corner there: a tube is never smoothed through it
-
-
-def corner_smooth(points, samples_per_span, corner_deg=CORNER_DEG):
-    """A smooth curve through the points that keeps their corners: each run between points where the path turns by
-    more than `corner_deg` is smoothed on its own (Catmull-Rom), so a ridge or a downpipe bends where it bends and
-    never bulges off its points (a 3-point ridge swept through its corner bowed 0.75 m)."""
+def corner_smooth(points, samples_per_span, corners=()):
+    """A smooth curve through the points (Catmull-Rom, as 1.3 drew every tube) that keeps the corners it is given:
+    `corners` are the indices of interior points where the path turns sharply (a ridge, a downpipe's elbow, a pointed
+    arch). Each run between them is smoothed on its own, so it bends there and never bulges off its points (a 3-point
+    ridge swept through its corner bowed 0.75 m). Which points are corners is the author's to say (a tube's
+    `corners`): no turn angle can decide it, for a curve sampled coarsely turns as sharply at its points as some
+    corners do (measured: Saturn's plume jets 54 degrees, a power loom 70, both meant smooth)."""
     pts = [tuple(p) for p in points]
     if len(pts) < 3:
         return pts
-    cut = [0]
-    for i in range(1, len(pts) - 1):
-        a, b = _sub(pts[i], pts[i - 1]), _sub(pts[i + 1], pts[i])
-        la, lb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(x * x for x in b))
-        if la < 1e-12 or lb < 1e-12:
-            continue
-        cos = max(-1.0, min(1.0, sum(a[k] * b[k] for k in range(3)) / (la * lb)))
-        if math.degrees(math.acos(cos)) > corner_deg:
-            cut.append(i)
-    cut.append(len(pts) - 1)
+    cut = [0] + sorted({int(i) for i in corners if 0 < int(i) < len(pts) - 1}) + [len(pts) - 1]
     if len(cut) == 2:
         return catmull_rom(pts, samples_per_span)
     out = []
@@ -488,11 +479,11 @@ def _frames(path):
     return frames
 
 
-def tube(path, radii, sides=8, smooth=True, samples=8, ring_every=2, longitudinal=4, caps=False):
+def tube(path, radii, sides=8, smooth=True, samples=8, ring_every=2, longitudinal=4, caps=False, corners=()):
     """Sweep a circle along a 3-D path: limbs, tentacles, cables, branches, pipes.
-    `radii` is one radius or one per path point (tapered between them). Smoothed, it bends round its points but
-    keeps its corners (more than CORNER_DEG): see corner_smooth."""
-    pts = corner_smooth(path, samples) if smooth and len(path) >= 3 else [tuple(p) for p in path]
+    `radii` is one radius or one per path point (tapered between them). Smoothed, it bends round its points and
+    keeps the corners it is given (`corners`, indices of path points): see corner_smooth."""
+    pts = corner_smooth(path, samples, corners) if smooth and len(path) >= 3 else [tuple(p) for p in path]
     n = len(pts)
     if isinstance(radii, (int, float)):
         rad = [float(radii)] * n

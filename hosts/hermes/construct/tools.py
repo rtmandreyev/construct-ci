@@ -946,7 +946,7 @@ def job(args):
 
 COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "print", "kit", "freecad", "trace",
             "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "audio", "video", "netlogo",
-            "netlogo-instrument", "netlogo-compare", "netlogo-plates", "netlogo-film", "prompts",
+            "netlogo-instrument", "netlogo-compare", "netlogo-plates", "netlogo-film", "netlogo-remark", "prompts",
             # historical mode (docs/HISTORICAL.md): one period as a plain construct, a dossier into build input, the
             # check against a held-out source, a world placed on surveyed footprints
             "period", "dossier", "calibrate", "footprints", "explain",
@@ -1110,6 +1110,8 @@ def command(args):
         scene_arg = values["args"][0]
     if sub == "footprints":   # it writes the world it places (with --force, in place): that world is a project's
         scene_arg = values.get("out") or values.get("world")
+    if sub == "netlogo-remark":   # it rewrites the scene (with --force, in place): that scene is a project's
+        scene_arg = values.get("out") or values.get("scene")
     if sub in ("dossier", "footprints"):   # the dossier, the footprint data: read from inside the project
         for v in ([values.get("data")] if sub == "footprints" else (values.get("paths") or [])):
             if isinstance(v, str) and v and not runtime.inside(where(v), roots):

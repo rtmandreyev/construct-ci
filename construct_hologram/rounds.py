@@ -1261,7 +1261,7 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     floor = _floor(st, led) if st["tier"] in FLOOR_TIERS else None
     if floor:
         entry["floor"] = floor
-    quality = all(v == 3 for v in scores.values()) and not floor
+    quality = all(v == 3 for v in scores.values())   # 1.3's rule: the floor holds back only the no-gain stop
     if quality and lk_views and any(v["mark"] is False for v in lk_views):   # a masterpiece meets the likeness mark
         from . import compare as compare_mod
         quality = False
@@ -1435,17 +1435,23 @@ def _summary_line(h):
     return (top or "no requests (verdict: %s)" % (h.get("verdict") or "not given"))[:140]
 
 
-def _floor(st, led):
-    """Why a masterpiece run goes on after two rounds without a win, or None: the best round below 3 on a major
-    axis, or a critical or major defect open (the cap and the time ceilings still end it)."""
+def _floor_why(st, led):
+    """Why the masterpiece floor is not met, or None: the best round below 3 on a major axis, or a critical or
+    major defect open."""
     best = next((h for h in st.get("history", []) if h["round"] == st.get("best_round")), None)
     low = [k for k in FLOOR_AXES if best and best.get("scores", {}).get(k, 3) < 3]
     open_major = [i["id"] for i in led["items"] if i["status"] in ("open", "regressed")
                   and i.get("severity") in ("critical", "major") and not i.get("medium")]
-    if not low and not open_major:
-        return None
-    return "the masterpiece floor: round %s is below 3 on %s%s" % (
-        st.get("best_round"), ", ".join(low) or "no major axis", ("; open major defects: " + ", ".join(open_major[:6])) if open_major else "")
+    why = (["round %s is below 3 on %s" % (st.get("best_round"), ", ".join(low))] if low else []) + (
+        ["open major defects: " + ", ".join(open_major[:6])] if open_major else [])
+    return "; ".join(why) or None
+
+
+def _floor(st, led):
+    """Why a masterpiece run goes on after two rounds without a win, or None (the cap and the time ceilings still
+    end it; a winning all-3 round stops it whatever the floor, 1.3's quality stop)."""
+    why = _floor_why(st, led)
+    return "the masterpiece floor: " + why if why else None
 
 
 def _floor_report(st, led):
@@ -1454,7 +1460,7 @@ def _floor_report(st, led):
         return None
     if not st.get("best_round"):
         return "Masterpiece floor: not assessed (no judged best round)."
-    floor = _floor(st, led)
+    floor = _floor_why(st, led)
     if not floor:
         return "Masterpiece floor: met."
     stop = str(st.get("stop", ""))
@@ -1632,16 +1638,21 @@ def report(folder):
              "| round | result | minutes | min score | sum |", "|---|---|---|---|---|"]
     floor_report = _floor_report(st, led)
     if floor_report:
-        lines[3:3] = [floor_report, ""]
+        lines[4:4] = [floor_report, ""]
     for h in st["history"]:
         lines.append("| %d | %s | %.1f | %d | %d |" % (h["round"], "baseline" if h["baseline"] else "kept" if h["kept"]
                                                     else "reverted", h["minutes"], min(h["scores"].values()),
                                                     sum(h["scores"].values())))
-    edited = [h["round"] for h in st["history"] if h.get("answer_sha256") and hashlib.sha256(
-        (_round_dir(folder, h["round"]) / "round.json").read_bytes()).hexdigest() != h["answer_sha256"]]
+    answers = {h["round"]: _round_dir(folder, h["round"]) / "round.json" for h in st["history"] if h.get("answer_sha256")}
+    missing = [r for r, f in answers.items() if not f.is_file()]   # a checkpoint deleted or never copied: said, not fatal
+    edited = [h["round"] for h in st["history"] if h["round"] in answers and h["round"] not in missing and
+              hashlib.sha256(answers[h["round"]].read_bytes()).hexdigest() != h["answer_sha256"]]
     if edited:   # a recorded verdict is not rewritten; the decision stands on what was recorded
         lines += ["", "Edited after recording (the run kept the answer as recorded): round %s"
                   % ", ".join(str(n) for n in edited)]
+    if missing:
+        lines += ["", "Missing since recording (the run kept the answer as recorded): round %s's round.json"
+                  % ", ".join(str(n) for n in missing)]
     held = ["round %d: %s" % (h["round"], h["gate"]) for h in st["history"] if h.get("gate")]
     if held:   # a quality stop held back by open solid-view warnings, said plainly
         lines += ["", "Held back from a quality stop: " + " | ".join(held[-3:])]

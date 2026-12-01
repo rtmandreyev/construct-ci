@@ -16,8 +16,8 @@ basis, each placement its source, and every number carries its error band.
 as Measured Light and solid, exports to glTF, OBJ, print, kit and FreeCAD, and places in worlds. Every export is
 made of one period (by default the construct's default period, usually THEN): `--period now` makes the ruin.
 
-**Try it on the two that ship.** [The Parthenon](../examples/parthenon-then-and-now/) and [the Temple of Apollo at
-Corinth](../examples/apollo-at-corinth-then-and-now/) are finished then-and-nows with what their evidence boards read
+**Try it on the two that ship.** [The Parthenon](https://github.com/rtmandreyev/construct/tree/main/examples/parthenon-then-and-now) and [the Temple of Apollo at
+Corinth](https://github.com/rtmandreyev/construct/tree/main/examples/apollo-at-corinth-then-and-now) are finished then-and-nows with what their evidence boards read
 (the build input, the reported check, the open questions and the openly licensed photographs):
 
 ```sh
@@ -27,7 +27,7 @@ construct board examples/parthenon-then-and-now --out out/parthenon-board.html
 
 In Hermes: the Constructs page, **Shipped constructs to start from**, **Open** on either (marked **Then & Now**),
 then **Evidence board**, **Check** and **Report** in its project view. The walkthrough, on the command line and in
-Hermes: [What's new in 1.4](NEW-IN-1.4.md#then-and-now-with-the-shipped-examples).
+Hermes: [What's new in 1.4](https://github.com/rtmandreyev/construct/blob/main/docs/NEW-IN-1.4.md#then-and-now-with-the-shipped-examples).
 
 ## Then-and-now checklist (all hosts, including film)
 
@@ -226,7 +226,7 @@ Historical evidence adds three source kinds to Construct's own: `report` (an arc
 `reconstruction` (a scholar's reconstruction: cited as an interpretation, never proof) and `analogy` (a surviving
 comparable). A source may carry its `date`, its `licence`, a `credit` line and its short citation `cite` ("Powell
 1905"). A fact may carry its `tolerance` (in its unit: the stated precision, or half the spread between sources), its
-`date`, and the research step's plain words for the [evidence board](BOARD.md): `label`, what is measured, the same
+`date`, and the research step's plain words for the [evidence board](https://github.com/rtmandreyev/construct/blob/main/docs/BOARD.md): `label`, what is measured, the same
 for every publication of it ("Stylobate length"), and `about`, the part or group it is about ("platform"). The
 research dossiers are written in exactly this format, so they drop into a construct unchanged. Each line of
 `dossier/open_questions.md` is written `- [about] A plain question? Where it stands, naming the sources.`
@@ -248,9 +248,13 @@ Each part's rank, from its state, certainty, sources and band:
 6. lower-confidence inference (inferred, from one source or a stated fact);
 7. illustrative or design-dependent (decorative, or designed with nothing cited).
 
-Buildings default to structural assembly: bottom-up part-base tiers finish columns before starting their
-entablature, independent of certainty. Set `animation.assembly.order` to `structural`, `evidence` (the epistemic
-narrative), or `build` (authored stages). Evidence ranks remain visible in provenance regardless of build order.
+A then-and-now building (a scene with a `history`) defaults to structural assembly: bottom-up part-base tiers
+finish columns before starting their entablature, independent of certainty, and a part hung from a higher support
+comes right after its support, so nothing shows before what holds it. Every scene without a history keeps its
+authored stages (`build`, as in 1.3), and a then-and-now subject that is not a building defaults to `evidence`. Set
+`animation.assembly.order` to `structural`, `evidence` (the epistemic narrative), or `build` (authored stages).
+`stage-order` judges the authored stages, and the glTF and FreeCAD stage groups are the authored stages, whatever the
+order. Evidence ranks remain visible in provenance regardless of build order.
 `geometry.history.parts[id]` carries each part's state, periods, rank and sources.
 
 ### The evidence measure and its grade
@@ -386,7 +390,7 @@ dossier is never passed through; `construct dossier import` re-grades every fact
   carries `quote`, the exact sentence or table row that prints it, from the page or text saved with `construct
   fetch` in `dossier/pages/` (the source's `ref` or `url` its address); `import-report.json`'s `quotes` lists
   every one with no quote, a quote not in the saved text, or a value not in its quote, and the scene's `check`
-  warns the same for its verified facts ([Quoted facts](PROVENANCE.md#facts-not-only-parts)).
+  warns the same for its verified facts ([Quoted facts](https://github.com/rtmandreyev/construct/blob/main/docs/PROVENANCE.md#facts-not-only-parts)).
 - **Bands** use the build-source spread (half the range), never narrower than the stated `reading_tolerance`
   (or `tolerance`) and any survey precision in the note. Tolerances use the fact's unit; `band_m` uses metres.
   Assumed grade bands (0.5%, 1%, 3% or 5%, more for rounded readings) are only a fallback when precision is absent.
@@ -669,7 +673,7 @@ allows; the world audit warns `all-inferred` when it holds measured data that no
 `measured-no-data` when it records no data and does not say so (`data: "none"`). A then and now of a place is
 always a measured world. Each measured construct's check prints its evidence measure, and
 `construct explain world.json` writes the world's report: how it was made, the world's measure, each building's
-grade, the check, what is unknown, the sources and licences. See [Worlds](WORLDS.md).
+grade, the check, what is unknown, the sources and licences. See [Worlds](https://github.com/rtmandreyev/construct/blob/main/docs/WORLDS.md).
 
 **Photographs in either kind of world.** Research looks for photographs, drawings, postcards and street-level
 images of every building as an ordinary step, asks nothing and filters no licence; each is saved with
@@ -753,7 +757,7 @@ hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on 
 - URL parameters: `period`, `hypothesis`, `order=evidence|build`, `ghosts=1`. A host drives it through
   `HOLO.history` (`period`, `hypothesis`, `ghosts`, `order`, `lens`, `measure`, `state`).
 
-**The evidence board** (`construct board`, [BOARD.md](BOARD.md); in Hermes `construct_inspect` with `board=true`)
+**The evidence board** (`construct board`, [BOARD.md](https://github.com/rtmandreyev/construct/blob/main/docs/BOARD.md); in Hermes `construct_inspect` with `board=true`)
 is the same construct as a drawing sheet: sources as numbered balloons, facts as dimensions, line types for how each
 part is known, then and now with a date bar, the figures by publication, the photographs standing where they were
 taken (laid over the drawing), plans and open data with what each licence allows, the open questions, and the check,
@@ -775,7 +779,7 @@ rank. A construct without a history is exactly as it was.
 | `construct dossier import dossier/ --config import.json --build build/ --holdout heldout/holdout.json` | a research dossier into build input, re-graded, the ground truth held out |
 | `construct dossier check build/ --holdout heldout/holdout.json` | fails if a held-out fact reached the build |
 | `construct calibrate scene.json --holdout ... --map ...` | the held-out checks against the bands |
-| `construct board <project>` | the evidence board: one page of what the construct, world or dossier stands on ([BOARD.md](BOARD.md)) |
+| `construct board <project>` | the evidence board: one page of what the construct, world or dossier stands on ([BOARD.md](https://github.com/rtmandreyev/construct/blob/main/docs/BOARD.md)) |
 
 ## Not in 1.4.0
 

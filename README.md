@@ -283,8 +283,9 @@ flowchart LR
   are reported, with fixes, before anything is built.
 - **The critic is independent.** It is a fresh model that compares each new version with the best
   so far without knowing which is which. Only a better version is kept.
-- **Masterpiece stops when it stops improving:** after two rounds without a better version, after
-  12 rounds, or after two hours. In the author's own blind comparisons, on two subjects, there was
+- **Masterpiece stops when it stops improving:** after two rounds without a better version (not
+  while a major axis is below 3 or a major defect is open: the masterpiece floor), when a winning
+  round scores every criterion 3, after 12 rounds, or after two hours. In the author's own blind comparisons, on two subjects, there was
   no visible improvement after about round 12, so more rounds mostly cost time.
 
 <p align="center"><img src="docs/media/rounds-sainte-chapelle.jpg" alt="The Sainte-Chapelle at round 1, round 8 and round 15 of a long run: the flèche gains its tiers, and the window tracery, buttresses and pinnacles fill in"></p>

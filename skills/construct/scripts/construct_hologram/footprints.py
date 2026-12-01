@@ -311,7 +311,10 @@ def place(doc, base_dir, data, matches, source, band, certainty="verified", orig
             rep["notes"].append("%s: tier set to fabric (the default); a landmark says so" % pid)
         pv["position"] = {"certainty": certainty, "source": source, "band_m": band,
                           "note": "the centre of footprint %s" % fname}
-        pv["orientation"] = {"certainty": certainty if not square else "inferred", "source": source,
+        # a near-square footprint fixes no axis: the facing is inferred, and an inferred axis cites no dataset (check
+        # would call that an under-claim)
+        pv["orientation"] = {"certainty": certainty if not square else "inferred",
+                             **({"source": source} if not square else {}),
                              "band_deg": band_deg if not square else 45.0,
                              "note": ("the footprint's long axis; the facing along it from the earlier yaw" if not square
                                       else "a near-square footprint fixes no axis: the facing is the earlier yaw's")}
@@ -359,7 +362,9 @@ def place_file(world_path, data_path, matches, key=None, source=None, band=None,
                yaw_offset=0.0, source_title=None, source_ref=None, rights="permitted", licence=None, resolver=None,
                ground=None):
     from . import world as world_mod
-    doc = world_mod.load(world_path)
+    # the world file as written, never world.load's view of it: that adds the run's round history (rounds.with_history),
+    # which would then be baked into the world written back
+    doc = json.loads(Path(world_path).read_text(encoding="utf-8"))
     if not matches:
         raise FootprintError("say which footprint each placement stands on: --match placement=feature")
     if source_title:

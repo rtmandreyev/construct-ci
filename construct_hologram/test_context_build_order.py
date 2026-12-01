@@ -202,7 +202,43 @@ class StructuralOrder(unittest.TestCase):
             self.assertLess(max(phase["columns-lost"]), min(phase["entablature"]))
         self.assertEqual(next(p for p in s["parts"] if p["id"] == "columns-lost")["stage"], 3)
         self.assertEqual(next(p for p in g["parts"] if p["id"] == "columns-lost")["stage"], 1)
-        self.assertFalse(any(w["code"] == "stage-order" for w in audit.audit(s, g)["warnings"]))
+        self.assertEqual(audit.before_holders(g), [], "the structural tiers never show a part before its holder")
+        # stage-order judges the stages the author wrote (the glTF and FreeCAD groups), not the engine's tiers
+        rows = [w for w in audit.audit(s, g)["warnings"] if w["code"] == "stage-order"]
+        self.assertEqual([w["part"] for w in rows], ["entablature"])
+        self.assertIn("structural assembly is not affected", rows[0]["message"])
+
+    def test_a_hung_part_follows_its_support_in_the_structural_order(self):
+        s = temple()   # a lamp hangs under the entablature: by base height alone it would come first
+        s["parts"].append({"id": "lamp", "role": "detail", "shape": {"type": "box", "size": [0.4, 1, 0.4]},
+                           "at": [2, 5.7, 0], "certainty": "inferred", "stage": 2,
+                           "history": {"state": "lost", "band_m": 0.1}})
+        g = scene.compile_scene(s)
+        tier = {p["id"]: p["stage"] for p in g["parts"]}
+        self.assertGreater(tier["lamp"], tier["entablature"])
+        self.assertLess(max(phases(g)["entablature"]), min(phases(g)["lamp"]))
+        self.assertEqual(audit.before_holders(g), [])
+
+    def test_buildings_without_a_history_keep_their_authored_stages(self):
+        s = temple()   # 1.3's order: a building without a history is not re-tiered
+        s.pop("history")
+        for p in s["parts"]:
+            p.pop("history")
+        g = scene.compile_scene(s)
+        self.assertEqual(g["animation"]["assembly"]["order"], "build")
+        self.assertEqual({p["id"]: p["stage"] for p in g["parts"]}, {p["id"]: p["stage"] for p in s["parts"]})
+        self.assertEqual([x["stage"] for x in g["stages"]], [0, 1, 3])
+
+    def test_gltf_and_freecad_groups_follow_the_authored_stages(self):
+        from construct_hologram import export, freecad
+        s = temple()
+        self.assertEqual(scene.compile_scene(s)["animation"]["assembly"]["order"], "structural")
+        out, _ = export.render(s, "glb")
+        doc = json.loads(out["glb"][20:20 + int.from_bytes(out["glb"][12:16], "little")])
+        groups = {n["name"] for n in doc["nodes"] if n["name"].startswith("stage-")}
+        self.assertEqual(groups, {"stage-0", "stage-1", "stage-3"})
+        self.assertEqual({p["id"]: p["stage"] for p in freecad.payload(s, exact=False)["parts"]},
+                         {p["id"]: p["stage"] for p in s["parts"]})
 
     def test_explicit_authored_build_order_remains_available(self):
         s = temple()

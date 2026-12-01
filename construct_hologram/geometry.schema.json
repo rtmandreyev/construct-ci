@@ -722,6 +722,7 @@
        "verified",
        "user_supplied",
        "traced",
+       "analogy",
        "inferred",
        "decorative"
       ]
@@ -826,6 +827,7 @@
          "verified",
          "user_supplied",
          "traced",
+         "analogy",
          "inferred",
          "decorative"
         ]
@@ -835,6 +837,7 @@
          "verified",
          "user_supplied",
          "traced",
+         "analogy",
          "inferred",
          "decorative"
         ]
@@ -851,6 +854,26 @@
        "ghost": {"type": "boolean"},
        "periods": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false,
                    "required": ["present", "ghost"], "properties": {"present": {"type": "boolean"}, "ghost": {"type": "boolean"}}}}
+      }
+     },
+     "analogy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["of", "strength"],
+      "description": "a then-and-now part modelled on another (certainty `analogy` on an axis): the part it is modelled on and how close that is, strongest first",
+      "properties": {"of": {"type": "string"}, "strength": {"enum": ["same_building", "same_site", "type"]}}
+     },
+     "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "periods"],
+      "description": "a then-and-now part's state, the periods it is present in, its hypothesis (when it belongs to one), its error band in metres and its alternatives (docs/HISTORICAL.md)",
+      "properties": {
+       "state": {"enum": ["surviving", "lost", "restored", "later"]},
+       "periods": {"type": "array", "items": {"type": "string"}},
+       "hypothesis": {"type": "string"},
+       "band_m": {"type": "number", "minimum": 0, "maximum": 100},
+       "alternatives": {"type": "array", "items": {"type": "object"}}
       }
      },
      "evidence": {
@@ -1190,6 +1213,7 @@
        "verified",
        "user_supplied",
        "traced",
+       "analogy",
        "inferred",
        "decorative"
       ]
@@ -1341,6 +1365,7 @@
        "verified",
        "user_supplied",
        "traced",
+       "analogy",
        "inferred",
        "decorative"
       ]
@@ -1460,6 +1485,20 @@
      "type": "integer",
      "maximum": 8192
     }
+   }
+  },
+  "history": {
+   "type": "object",
+   "required": ["periods", "default", "parts", "measure"],
+   "description": "a then-and-now construct's history (docs/HISTORICAL.md): its periods and default period, its hypotheses, each part's state, periods, evidence rank and sources (parts), and the evidence measure per period (measure; context_measure when it has context parts)",
+   "properties": {
+    "periods": {"type": "array", "items": {"type": "object"}},
+    "default": {"type": ["string", "null"]},
+    "hypotheses": {"type": "array", "items": {"type": "object"}},
+    "default_hypothesis": {"type": ["string", "null"]},
+    "parts": {"type": "object"},
+    "measure": {"type": "object"},
+    "context_measure": {"type": "object"}
    }
   },
   "reading": {

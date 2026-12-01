@@ -52,7 +52,7 @@ errors: the closed vocabulary is the safety boundary.
 |---|---|
 | `role` | `mass` silhouette/primary volume · `structure` supporting construction · `detail` small/repeated (fades first) · `identity` the recognisable features (identity tint, glow) · `data` emphasised point/light (accent, strong glow) · `ornament` atmosphere (motes, sparkle) · `ground` survey/base lines · `artwork` a face carrying an image |
 | `certainty` | `verified` (needs `source` or a verified basis fact) · `user_supplied` · `traced` (fitted to an orthographic reference cited as `source`) · `inferred` · `decorative`; or `{"size": .., "shape": ..}` when they differ (a body whose length is verified and whose outline is traced). A feature the user asked for whose size you chose: a `user_supplied` fact ("three blades") as `basis`, the part `inferred` |
-| `stage` | 0–7, assembly order (foundation first) |
+| `stage` | 0–7, assembly order (foundation first); a then-and-now building assembles structurally instead ([animation](animation.md)) |
 | `basis` | fact keys the part's dimensions come from; an entry may instead be `{"kind": "trace", "file": "traces/body.json"}`, the trace its outline was read into (a traced outline, a shape drawn from points (a profile, a path, a curve, a loft's sections), needs one: `check` warns `traced-no-trace`; a traced box or cylinder sized from a drawing needs none); in a new design also `{"kind": "measured", "fact", "scale"?}`, `{"kind": "principle", "source", "note", "quote"}` or `{"kind": "decision", "note"}` (provenance: what a design rests on) |
 | `look` | `tone` (`accent, bright, hairline, structure, dust, identity, data, faint`), `line` (`auto, solid, dashed, dotted, none`), `fill` (`auto, none, glass, dark`), `glow` 0–1, `weight` 0.25–3, `alpha` 0.05–1 — use sparingly: role and certainty already set the look. `fill: glass` is only how the light draws a part: real glass (a pane, a window, a crystal) also says glass, glazing or window in its id (`hood-door-glass`), which the solid view, exports, prints and kits go by |
 | `floating` | `true` for things that truly hover (a beam of light, a halo, a creature's bell, motes); everything else must rest on something |
@@ -80,7 +80,7 @@ errors: the closed vocabulary is the safety boundary.
 | `buttress` | `width, depth, height, steps` (against z = 0, out along +Z) | cathedral and castle walls (with `repeat`) |
 | `loft` | `sections [[z, half_width, y_bottom, y_top(, half_width_top)], ...]` back to front along +Z, `round` 0–1 | car bodies and glasshouses, hulls, fuselages: the plan (half-widths) and side profile (bottoms, tops) together |
 | `extrude` | `profile [[u,v], ...]` (simple polygon), `height`, `axis` `y` (footprint in XZ, rises) · `z` (front elevation in XY, runs back) · `x`, `ribs` | building plans, gabled houses, book spines, brackets |
-| `tube` | `path [[x,y,z], ...]` (Catmull-Rom smoothed), `radius` or one per point (taper), `sides` 3–24, `samples`, `longitudinal`, `ring_every`, `caps` | limbs, tentacles, tonearms, pipes, cables, branches |
+| `tube` | `path [[x,y,z], ...]` (Catmull-Rom smoothed), `corners` (indices of path points it keeps as corners: a ridge, an elbow, a pointed arch), `radius` or one per point (taper), `sides` 3–24, `samples`, `longitudinal`, `ring_every`, `caps` | limbs, tentacles, tonearms, pipes, cables, branches |
 | `curve` | `points`, `smooth`, `closed` | edges, paths, outlines, shine strokes |
 | `paths` | `paths` (up to 4,000 polylines of `[x, y, z]` points, 30,000 points in all), `detail` | many lines in one part: agent tracks, network edges, measured curves (the NetLogo bridge writes them) |
 | `plane` | `size [w,h]` facing +Z, `divisions` | doors, windows, signs, artwork faces |
@@ -202,7 +202,7 @@ hovering subject; `certainty_style: "explicit"` dashes everything inferred.
 
 ```json
 "animation": {
-  "assembly": {"style": "ceremony", "seconds": 6, "interference": true},
+  "assembly": {"style": "ceremony", "seconds": 6, "interference": true, "order": "build"},
   "idle": {"life": "alive", "events": ["scan", "sweep", "shimmer"], "cadence": [5, 11], "strength": 0.6},
   "camera": {"drift": 6, "breathe": 0.03, "tour": [{"view": "detail", "at": 14, "fly": 3}, {"view": "hero", "at": 22, "fly": 3.5}]},
   "reduced_motion": "still"

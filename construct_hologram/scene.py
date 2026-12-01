@@ -13,6 +13,7 @@ structure and detail support them.
 """
 
 import hashlib
+import heapq
 import json
 import math
 import re
@@ -519,6 +520,12 @@ def _shape_check(c, shape, where):
         for k in ("smooth", "caps"):
             if k in shape and not isinstance(shape[k], bool):
                 c.err("%s.%s" % (where, k), "expected true or false")
+        if "corners" in shape:   # the path points it keeps as corners when smoothed (a ridge, an elbow, a pointed arch)
+            cs = shape["corners"]
+            inner = len(path) - 2 if path is not None else MAX_PATH
+            if not isinstance(cs, list) or not all(isinstance(i, int) and not isinstance(i, bool) and 1 <= i <= inner
+                                                   for i in cs) or len(set(cs)) != len(cs):
+                c.err(where + ".corners", "expected distinct indices of the path's inner points (1..%d)" % max(inner, 0))
     elif t == "curve":
         pts = shape.get("points")
         if not isinstance(pts, list) or not 2 <= len(pts) <= MAX_CURVE:
@@ -727,7 +734,7 @@ _SHAPE_KEYS = {
     "torus": {"type", "major", "minor", "segments", "sides", "rings"},
     "lathe": {"type", "profile", "segments", "meridians"},
     "extrude": {"type", "profile", "height", "axis", "ribs"},
-    "tube": {"type", "path", "radius", "sides", "smooth", "samples", "longitudinal", "ring_every", "caps"},
+    "tube": {"type", "path", "radius", "sides", "smooth", "samples", "longitudinal", "ring_every", "caps", "corners"},
     "curve": {"type", "points", "smooth", "closed"},
     "paths": {"type", "paths", "detail"},
     "plane": {"type", "size", "divisions"},
@@ -1674,7 +1681,7 @@ def _local_mesh(shape, seed, fine=False):
         sides = shape.get("sides", 8)
         return shapes.tube([tuple(p) for p in shape["path"]], shape["radius"], sides * 2 if fine and sides >= 8 else sides,
                            shape.get("smooth", True), shape.get("samples", 8), shape.get("ring_every", 2),
-                           shape.get("longitudinal", 4), shape.get("caps", False))
+                           shape.get("longitudinal", 4), shape.get("caps", False), shape.get("corners", ()))
     if t == "curve":
         return shapes.curve([tuple(p) for p in shape["points"]], shape.get("smooth", False), shape.get("closed", False))
     if t == "paths":
@@ -1863,11 +1870,59 @@ def part_bounds(parts):
 
 
 def assembly_order(scene):
-    """Buildings assemble structurally; other historical subjects retain the optional evidence narrative.
-    `build` explicitly preserves authored stages. Evidence ranks never change the structural geometry phases."""
-    default = "structural" if scene["subject"]["category"] == "architecture" else (
-        "evidence" if isinstance(scene.get("history"), dict) else "build")
+    """Every scene assembles in its authored stages (`build`, 1.3's order) unless it asks otherwise. Only a
+    then-and-now scene (one with a history) defaults to another: a building assembles structurally, any other
+    subject by its evidence. Evidence ranks never change the structural geometry phases."""
+    default = "build" if not isinstance(scene.get("history"), dict) else (
+        "structural" if scene["subject"]["category"] == "architecture" else "evidence")
     return ((scene.get("animation") or {}).get("assembly") or {}).get("order", default)
+
+
+def _held_levels(part_out, levels):
+    """Structural levels (kind, base height, hops) with every hung part moved to just after its holder, so the
+    structural order never shows a part before what holds it (a fascia under its rafters, a lamp under its beam;
+    by base height alone they would come first). Holders, the ground and the touching tolerance are exactly those
+    of `check`'s support and stage-order checks (audit.py), so what passes here passes there. Parts settle in
+    level order (a shortest-path sweep from what stands on the ground), so two hung parts that touch each other
+    follow their real support instead of ratcheting each other up; a part nothing holds keeps its own level
+    (`check` reports it floating)."""
+    from . import audit   # audit imports this module
+    inst = [(p["id"], b) for p in part_out for b in p["instances"]]
+    if not inst:
+        return levels
+    lo = [min(b["min"][k] for _, b in inst) for k in range(3)]
+    hi = [max(b["max"][k] for _, b in inst) for k in range(3)]
+    tol = max(0.001, 0.004 * max(_r(0.5 * math.sqrt(sum((hi[k] - lo[k]) ** 2 for k in range(3)))), 1e-6))
+    floating = {p["id"] for p in part_out if p.get("floating")}
+    ground = min((b["min"][1] for pid, b in inst if pid not in floating), default=0.0)
+    near = audit._box_neighbours([b for _, b in inst], tol)
+    need, held_by = {}, {}   # part -> [holders of each hung copy]; holder -> [(part, copy index in need)]
+    for n, (pid, b) in enumerate(inst):
+        holders = {inst[m][0] for m in near[n]} - {pid}
+        if pid in floating or b["min"][1] <= ground + tol or not holders:
+            continue
+        need.setdefault(pid, []).append(holders)
+        for h in holders:
+            held_by.setdefault(h, []).append((pid, len(need[pid]) - 1))
+    waiting = {pid: set(range(len(copies))) for pid, copies in need.items()}
+    best = {pid: levels[pid] for pid in need}
+    heap = [(levels[pid], pid) for pid in levels if pid not in need]
+    heapq.heapify(heap)
+    out = {}
+    while heap:
+        level, pid = heapq.heappop(heap)
+        if pid in out:
+            continue
+        out[pid] = level
+        for q, k in held_by.get(pid, ()):
+            if q in out or k not in waiting[q]:
+                continue
+            waiting[q].discard(k)   # this copy's first holder to appear: the earliest it can show
+            if level > levels[q]:
+                best[q] = max(best[q], level[:2] + (level[2] + 1,))
+            if not waiting[q]:
+                heapq.heappush(heap, (best[q], q))
+    return {pid: out.get(pid, levels[pid]) for pid in levels}
 
 
 def _assembly_heights(scene):
@@ -2028,15 +2083,16 @@ def compile_scene(scene, solid=False):
         part_out.append(pinfo)
 
     # Structural tiers finish lower-based parts before starting higher ones (foundations, shafts, capitals,
-    # entablature, roof), regardless of their certainty or authored stages. This is a deterministic visual
-    # construction order, not an engineering support solver. Explicit `order: build` keeps authored stages.
+    # entablature, roof), regardless of their certainty or authored stages; a part hung from a higher support
+    # follows its support (_held_levels). This is a deterministic visual construction order, not an engineering
+    # support solver. The default `order: build` keeps authored stages.
     order = assembly_order(scene)
     structural = order == "structural" or (order == "evidence" and scene["subject"]["category"] == "architecture")
     build_stage = {p["id"]: p["stage"] for p in scene["parts"]}
     heights = _assembly_heights(scene) if structural else {}
     if structural:
-        levels = {p["id"]: (0, 0.0) if p.get("context") else
-                  (1, heights[p["id"]][0]) for p in part_out}
+        levels = _held_levels(part_out, {p["id"]: (0, 0.0, 0) if p.get("context") else
+                                         (1, heights[p["id"]][0], 0) for p in part_out})
         tier_index = {level: i for i, level in enumerate(sorted(set(levels.values())))}
         build_stage = {pid: tier_index[level] for pid, level in levels.items()}
         stages = sorted(set(build_stage.values()))

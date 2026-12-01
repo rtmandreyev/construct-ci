@@ -482,7 +482,9 @@ def run_trace_image(args, out):
     from . import trace as trace_mod
     local = [i for i in args.image if "://" not in i and Path(i).is_file()]
     if len(local) == 1 and "photo" not in doc:   # the saved photo it was traced on, as check holds a trace to it
-        doc["photo"] = {"file": local[0], "sha256": hashlib.sha256(Path(local[0]).read_bytes()).hexdigest()}
+        from .studio import _project_path   # as the project names it, as trace and trace-photo record it
+        doc["photo"] = {"file": _project_path(local[0], args.out),
+                        "sha256": hashlib.sha256(Path(local[0]).read_bytes()).hexdigest()}
     result = trace_mod.fit(doc, args.fit, args.origin, args.points)
     result["trace"] = doc
     with open(args.out, "w", encoding="utf-8") as fh:

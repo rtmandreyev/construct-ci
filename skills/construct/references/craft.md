@@ -173,13 +173,14 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
 - **A mark lies on what it marks.** A seam, a crease, wood grain, an arris or a body line set off its surface is
   flagged by the same warning: it is not an object, so do not give it a solid. Move it onto the surface (the
   warning names the nearest surface and how far off it stands), or move the surface to it where the line is the
-  truer drawing (a cheek's real edge). The tracks, fronts and axes `construct netlogo` draws from a recording are
+  truer drawing (a cheek's real edge). The tracks, fronts and axes `python3 ${HERMES_SKILL_DIR}/scripts/cli.py netlogo` draws from a recording are
   marked `data_line` under its data lock and owe no surface; the mark excuses nothing in a hand-built scene.
 - **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
   <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
   override, in their words: never use it on your own.
-- **Pipes and ridges with corners stay straight between them.** A tube is smoothed only between corners sharper than
-  45 degrees; points spaced unevenly round a bend still swing past them (`curve-bulge`): add points, or
+- **Pipes and ridges with corners stay straight between them.** List each point where a tube turns sharply in
+  `corners` (its index in the path: `"corners": [2]` for a 3-point ridge); the tube is smoothed only between them.
+  Points spaced unevenly round a bend still swing past them (`curve-bulge`): add points, mark the corner, or
   `"smooth": false`.
 
 ## What does not help

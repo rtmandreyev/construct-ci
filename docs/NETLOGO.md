@@ -247,7 +247,10 @@ surface: the solid view, exports and prints leave them out, and on any other con
 bridge marks each line part it draws from the run `"data_line": true`, and the mark is under the data
 lock. It holds only there: on a part from the recording's own source (a `dataset`), with the lock
 intact. The same mark on an art layer's own part, or on a hand-built scene's lamp post, excuses
-nothing, and the warning says so. For the run as solids, use `--solid` and `--glb` (below).
+nothing, and the warning says so. For the run as solids, use `--solid` and `--glb` (below). A
+construct made before the mark existed (Construct 1.3) warns `no-surface` on its recorded lines:
+`construct netlogo-remark scene.json --force` marks them and recomputes the lock over them (it
+refuses a scene whose lock is broken; `--out` writes a copy instead).
 
 What makes a good pass:
 - **Milestones come from the recording,** computed by a short script over `run.jsonl`, never

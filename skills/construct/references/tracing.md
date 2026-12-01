@@ -109,8 +109,8 @@ Tracing works with any model that can see images: Claude, GPT, Gemini and DeepSe
   or let the agent call `vision_analyze` on the image, with the `trace.md` instructions as its
   question. DeepSeek V4.1 Flash and GPT-6.1 Sol both describe and trace images this way.
 - **Claude Code:** the agent reads image files directly: the photos saved in `dossier/photos/`.
-- **Any OpenAI-compatible vision model:** `construct trace-image photo.jpg --what "the guitar
+- **Any OpenAI-compatible vision model:** `python3 ${HERMES_SKILL_DIR}/scripts/cli.py trace-image photo.jpg --what "the guitar
   body outline, front view" --features nut,bridge --fit nut:bridge=0.648 --base-url ...
   --model ... --key-env ... --out body.json` (local photos are sent as data; an https image is
-  shown by URL and not saved, so fetch it first and give the saved file). `construct author --reference photo.jpg ...` attaches references to a
+  shown by URL and not saved, so fetch it first and give the saved file). `python3 ${HERMES_SKILL_DIR}/scripts/cli.py author --reference photo.jpg ...` attaches references to a
   whole draft.

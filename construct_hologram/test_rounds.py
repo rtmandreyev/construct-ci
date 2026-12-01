@@ -132,18 +132,52 @@ class RoundRegression(unittest.TestCase):
         with self.assertRaises(rounds.RoundsError):
             rounds.extend(self.folder, 60)
 
-    def test_all_three_scores_do_not_bypass_open_major_defect_floor_or_cap(self):
+    def test_a_winning_all_three_stops_even_with_an_open_major_defect_as_in_13(self):
+        # the owner's decision (1 Dec 2026): the quality stop is fully 1.3's; the floor holds back only the
+        # two-rounds-without-a-win stop
         st = rounds.state(self.folder)
         st["max_rounds"] = 2
         rounds._save(self.folder, rounds.STATE, st)
         defects = [{"rank": 1, "severity": "major", "criterion": "assembly", "parts": ["body"],
                     "problem": "A major assembly defect remains", "fix": "Repair the support order"}]
         first = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3), defects=defects)
-        self.assertIsNone(first["stop"])
-        second = self.record(scores=dict.fromkeys(tiers.CRITERIA, 3), defects=defects)
-        self.assertIn("2-round cap", second["stop"])
-        self.assertIn("Masterpiece floor: NOT MET", rounds.summary(second))
-        self.assertIn("Budget exhausted, not masterpiece completion", rounds.summary(second))
+        self.assertEqual(first["stop"], "every criterion at 3 (critic: not recorded)")
+        self.assertEqual(rounds.state(self.folder)["status"], "stopped")
+        text = rounds.summary(first)
+        self.assertIn("Masterpiece floor: NOT MET — open major defects: ", text)
+        self.assertNotIn("Budget exhausted", text)
+        self.assertNotIn("no major axis", text)
+
+    def test_the_floor_is_named_once_and_the_report_keeps_its_blank_lines(self):
+        st = rounds.state(self.folder)
+        st["max_rounds"] = 2
+        rounds._save(self.folder, rounds.STATE, st)
+        self.record()
+        self.record()
+        for text in (rounds.status(self.folder), rounds.report(self.folder), (self.folder / rounds.LOG).read_text()):
+            self.assertIn("Masterpiece floor: NOT MET — round 2 is below 3 on proportions; open major defects: D1", text)
+            self.assertNotIn("NOT MET — the masterpiece floor", text)
+        lines = rounds.report(self.folder).splitlines()
+        at = next(i for i, x in enumerate(lines) if x.startswith("Masterpiece floor:"))
+        self.assertTrue(lines[at - 2].startswith("Best: round"))
+        self.assertEqual((lines[at - 1], lines[at + 1]), ("", ""))
+        self.assertTrue(lines[at + 2].startswith("| round |"))
+
+    def test_report_survives_a_missing_checkpoint(self):
+        self.record()
+        self.record()
+        (rounds._round_dir(self.folder, 1) / "round.json").unlink()
+        text = rounds.report(self.folder)
+        self.assertIn("Missing since recording (the run kept the answer as recorded): round 1's round.json", text)
+
+    def test_the_summary_says_why_the_floor_holds_the_no_gain_stop(self):
+        self.record()
+        e = None
+        for _ in range(2):
+            e = self.record(win=False)
+        self.assertIsNone(e["stop"])
+        self.assertTrue(e["floor_continues"])
+        self.assertIn("Not stopped: the masterpiece floor: round 1 is below 3 on", rounds.summary(e))
 
     def test_no_gain_floor_does_not_override_either_time_ceiling(self):
         for tier in ("masterpiece", "timeboxed"):

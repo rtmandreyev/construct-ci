@@ -2,6 +2,9 @@ __pycache__/
 *.pyc
 .local/
 build/
+# a then-and-now example's dossier import (facts, sources, the import report) is shipped: its board reads it
+!examples/*-then-and-now/build/
+!hermes/construct/examples/*-then-and-now/build/
 dist/
 *.egg-info/
 .DS_Store

@@ -2,6 +2,7 @@
 and the art-direction layer, the `paths` shape, and (with CONSTRUCT_NETLOGO set to NetLogo's folder) a headless run end to end; with CONSTRUCT_JAVAC too, the
 NetLogo extension built, run and checked against the recorder it replaces."""
 
+import contextlib
 import io
 import json
 import os
@@ -14,6 +15,7 @@ import zipfile
 from pathlib import Path
 
 from . import audit, cli, export, netlogo, scene, studio
+from .__main__ import build_parser as main_parser
 
 HERE = Path(__file__).resolve().parent
 NETLOGO = os.environ.get("CONSTRUCT_NETLOGO")
@@ -798,6 +800,36 @@ class ArtDirection(unittest.TestCase):
         compared = netlogo.compare([self.run, self.run], "space-time")   # runs side by side: one lock over both
         self.assertEqual(netlogo.drawn_data(compared), {p["id"] for p in compared["parts"] if p.get("data_line")})
         self.assertTrue(any(i.startswith("b-") for i in netlogo.drawn_data(compared)))
+
+    def test_a_construct_locked_before_the_mark_is_re_marked_by_its_command(self):
+        # audit 1.4: a NetLogo construct made on 1.3 (locked, no data_line marks) warns no-surface on its recorded lines;
+        # the warning names `construct netlogo-remark`, which marks them under the same lock (as the six examples were)
+        for slug in ("netlogo-fire", "netlogo-virus-compare"):
+            with self.subTest(slug):
+                now = json.loads((HERE.parent / "examples" / slug / "scene.json").read_text(encoding="utf-8"))
+                old = json.loads(json.dumps(now))
+                for q in old["parts"]:
+                    q.pop("data_line", None)
+                next(f for f in old["facts"] if f["key"] == netlogo.LOCK)["value"] = netlogo.data_lock(old)
+                lines = netlogo.unmarked_lines(old)
+                self.assertTrue(lines)
+                rows = [w for w in audit.audit(old, scene.compile_scene(old))["warnings"] if w["code"] == "no-surface"]
+                self.assertTrue(any("construct netlogo-remark" in w["message"] for w in rows if w["part"] in lines))
+                with tempfile.TemporaryDirectory() as d:
+                    path = Path(d) / "scene.json"
+                    path.write_text(json.dumps(old), encoding="utf-8")
+                    self.assertEqual(studio.run(main_parser().parse_args(["netlogo-remark", str(path)])), 1)  # --force
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        self.assertEqual(studio.run(main_parser().parse_args(
+                            ["netlogo-remark", str(path), "--force"])), 0)
+                    self.assertIn("%d line parts marked" % len(lines), out.getvalue())
+                    self.assertEqual(json.loads(path.read_text(encoding="utf-8")), now)   # as the example was re-marked
+                broken = json.loads(json.dumps(old))
+                next(q for q in broken["parts"] if q["id"] in lines)["at"] = [9, 9, 9]
+                self.assertIsNotNone(netlogo.lock_problem(broken))
+                with self.assertRaises(netlogo.NetLogoError):
+                    netlogo.remark(broken)   # a broken lock: nothing is blessed
 
     def test_the_data_line_mark_is_no_escape_hatch(self):
         sc = netlogo.scene_from_run(self.run, "space-time")

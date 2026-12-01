@@ -1447,6 +1447,18 @@ class GeometrySchema(unittest.TestCase):
         s["parts"][-1]["repeat"]["count"] = 64
         self.assertIn("8193 instances after repeats and mirrors exceed 8192", " ".join(e["message"] for e in scene.validate_items(s)))
 
+    def test_every_gallery_construct_matches_the_published_schema(self):
+        # the shipped examples, then-and-now ones included (their history and analogy are in the schema: audit 1.4)
+        root = json.loads((HERE / "geometry.schema.json").read_text())
+        found = sorted((HERE.parent / "examples").glob("*/scene.json"))
+        if not found:
+            self.skipTest("the gallery is not beside the package")
+        self.assertIn("parthenon-then-and-now", {f.parent.name for f in found})
+        for path in found:
+            with self.subTest(path.parent.name):
+                g = json.loads(json.dumps(scene.compile_scene(studio.load(str(path)))))
+                self.assertEqual(schema_errors(g, root, root), [])
+
     def test_large_gallery_constructs_match_the_published_schema(self):
         # KESTREL v2 has 498 parts and the R34 nearly 25,000 triangles: over the 1.1 budgets
         root = json.loads((HERE / "geometry.schema.json").read_text())
@@ -1747,6 +1759,46 @@ class McpV2(unittest.TestCase):
             self.assertTrue(o["result"]["isError"])
             self.assertIn("--workdir DIR", o["result"]["structuredContent"]["error"])
         self.assertIn("glb_base64", out[2]["result"]["structuredContent"])   # inline, as before
+
+    def test_a_missing_folder_compiles_and_exports_here_and_the_writers_say_they_write(self):
+        # audit 1.4 F6: a folder that does not exist no longer fails compile (1.3 compiled); tools that write with a
+        # folder are not labelled read-only
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            gone = Path(d) / "not-there"
+            out = self.session([("construct_compile", {"document": doc}), ("construct_export", {"document": doc})],
+                               workdir=gone)
+            self.assertFalse(gone.exists())
+        for o in out:
+            self.assertFalse(o["result"].get("isError"), o)
+            self.assertIn("does not exist", o["result"]["structuredContent"]["folder"])
+        self.assertEqual(out[0]["result"]["structuredContent"]["format"], "construct-geometry-summary")
+        self.assertIn("glb_base64", out[1]["result"]["structuredContent"])
+        from construct_hologram import mcp_server
+        tools = {x["name"]: x for x in mcp_server.TOOLS}
+        for name in ("construct_compile", "construct_export"):
+            self.assertFalse(tools[name]["annotations"]["readOnlyHint"], name)
+
+    def test_rounds_over_mcp_take_the_command_lines_options(self):
+        # audit 1.4 F10/m3: builder_model, the brief, parts, extend by rounds and critic_session_model
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            out = self.session([("construct_rounds", {"action": "start", "project": "disc", "document": doc,
+                                                      "builder_model": "claude-opus-5-5", "confirm_family": True}),
+                                ("construct_rounds", {"action": "brief", "project": "disc"}),
+                                ("construct_rounds", {"action": "parts", "project": "disc", "index": True}),
+                                ("construct_rounds", {"action": "parts", "project": "disc"}),
+                                ("construct_rounds", {"action": "extend", "project": "disc", "rounds": 2})], workdir=d)
+            res = [o["result"]["structuredContent"] for o in out]
+            self.assertEqual(res[0]["exit"], 0, res[0])
+            self.assertEqual(json.loads(Path(d, "disc", "state.json").read_text())["builder_model"], "claude-opus-5-5")
+            self.assertEqual(res[1]["exit"], 0, res[1])
+            self.assertTrue(Path(d, "disc", "brief.md").is_file())
+            self.assertEqual(res[2]["exit"], 0, res[2])
+            self.assertIn(doc["parts"][0]["id"], res[2]["output"])
+            self.assertIn("parts takes item", res[3]["error"])
+            self.assertEqual(res[4]["exit"], 0, res[4])
+            self.assertIn("2 more rounds", res[4]["output"])
 
     def test_with_a_folder_files_are_written_there_and_the_rounds_run(self):
         doc = json.loads((EXAMPLES / "cd.json").read_text())
@@ -3264,6 +3316,14 @@ class Tracing(unittest.TestCase):
                                     "--model", "stub", "--out", "body.json"], cwd=d, capture_output=True, text=True, timeout=60)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 self.assertEqual(json.loads(Path(d, "body.json").read_text())["part"]["certainty"], "inferred")
+                # the photo as the project names it, however it was typed (audit 1.4 F11): no absolute path in a pack
+                Path(d, "traces").mkdir()
+                r = subprocess.run([sys.executable, "-I", str(HERE / "cli.py"), "trace-image", str(Path(d, "photo.png").resolve()),
+                                    "--what", "the guitar body outline, front view", "--features", "nut,bridge",
+                                    "--fit", "nut:bridge=0.648", "--base-url", "http://127.0.0.1:%d/v1" % srv.server_port,
+                                    "--model", "stub", "--out", "traces/body.json"], cwd=d, capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertEqual(json.loads(Path(d, "traces", "body.json").read_text())["trace"]["photo"]["file"], "photo.png")
         finally:
             srv.shutdown()
         parts = seen[0]["messages"][1]["content"]
@@ -3793,6 +3853,23 @@ class BlindPackets(unittest.TestCase):
 
 @unittest.skipUnless(render.find_browser() and os.environ.get("HOLOGRAM_SKIP_CAPTURE") != "1",
                      "no Chromium-family browser (or HOLOGRAM_SKIP_CAPTURE=1)")
+class HeadlessBrowserFlags(unittest.TestCase):
+    def test_the_capture_browser_never_asks_the_keychain(self):
+        # audit 1.4: a headless Chrome must never raise a keychain or password-store prompt on the owner's screen
+        seen = []
+
+        def popen(args, **kw):
+            seen.append(args)
+            return unittest.mock.MagicMock()
+        with unittest.mock.patch.object(render.subprocess, "Popen", popen), \
+                unittest.mock.patch.object(render.Browser, "_connect", side_effect=RuntimeError("not launched")):
+            with self.assertRaises(RuntimeError):
+                render.Browser(browser="/nowhere/chrome")
+        self.assertIn("--use-mock-keychain", seen[0])
+        self.assertIn("--password-store=basic", seen[0])
+        self.assertEqual(seen[0][-1], "about:blank")
+
+
 class Capture(unittest.TestCase):
     def test_a_round_packet_is_blind_and_paired_and_the_timeline_renders(self):
         from . import rounds

@@ -36,7 +36,7 @@ class Package(unittest.TestCase):
                 manifest = z.read("blender_manifest.toml").decode("utf-8")
         self.assertTrue({"__init__.py", "blender_manifest.toml", "LICENSE", "construct_hologram/export.py",
                          "construct_hologram/scene.py"} <= names)
-        self.assertIn('version = "%s"' % product.VERSION, manifest)
+        self.assertIn('version = "%s"' % product.SEMVER, manifest)   # Blender asks for semver
         self.assertIn('blender_version_min = "4.2.0"', manifest)
 
     def test_the_bundled_runtime_compiles_and_exports_alone(self):

@@ -131,6 +131,8 @@ def model_family(model):
     if not isinstance(model, str) or not model.strip():
         return None
     m = model.strip().lower().split("/")[-1]
+    if re.match(r"o[134](?:$|[-_.:\s])", m):   # OpenAI's reasoning models, bare ("o3") or dated ("o3-2025-04-16")
+        return "openai"
     for fam, marks in FAMILIES:
         if any(m.startswith(k) or ("-" + k) in m or (k + "-") in m for k in marks):
             return fam

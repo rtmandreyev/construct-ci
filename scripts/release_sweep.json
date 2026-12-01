@@ -191,8 +191,13 @@
   "warning no-surface ridge-cresting-4"
  ],
  "examples/saturn/scene.json": [],
- "examples/serum-2-61/scene.json": [],
- "examples/state-bench/scene.json": [],
+ "examples/serum-2-61/scene.json": [
+  "warning curve-bulge phones-harness"
+ ],
+ "examples/state-bench/scene.json": [
+  "warning curve-bulge stage-backbone--0.238",
+  "warning curve-bulge stage-backbone-0.238"
+ ],
  "examples/sydney-opera-house/scene.json": [
   "warning no-surface concert-foyer-mullion-0",
   "warning no-surface concert-foyer-mullion-1",
@@ -223,9 +228,14 @@
  "examples/toyota-land-cruiser-fj62/scene.json": [
   "warning no-surface leaf-front"
  ],
- "examples/vespa-gs150/scene.json": [],
+ "examples/vespa-gs150/scene.json": [
+  "warning curve-bulge cowl-access-trim-engine-1",
+  "warning curve-bulge cowl-access-trim-spare-wheel-1"
+ ],
  "examples/villa-savoye/scene.json": [],
- "examples/volkswagen-t1-samba/scene.json": [],
+ "examples/volkswagen-t1-samba/scene.json": [
+  "warning curve-bulge grab-rail"
+ ],
  "examples/worlds/rain-harbour/constructs/auric/scene.json": [],
  "examples/worlds/rain-harbour/constructs/balcony-hotel/scene.json": [
   "warning repeat-anchor r5-entry-door-stiles"

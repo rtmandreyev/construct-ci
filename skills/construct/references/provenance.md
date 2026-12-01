@@ -45,7 +45,7 @@ The construct's look tells the truth about what is known; the scene records why.
 - **Guesses come in shades.** The provenance view deepens an inferred part from designed (cites
   nothing) through described (a document, a basis fact) and seen (read from a picture of it, cited as
   its `source`) to seen and checked (also resting on a verified fact, or passing a silhouette
-  comparison, `construct compare --record`); a traced part deepens once its reference's comparison
+  comparison, `python3 ${HERMES_SKILL_DIR}/scripts/cli.py compare --record`); a traced part deepens once its reference's comparison
   passes. So cite on every part the picture or page you read it from: a part modelled from a photo
   that does not cite it shows as designed.
 - **Designed to a requirement.** A new design (`subject.accuracy: "original"`) or a designed part

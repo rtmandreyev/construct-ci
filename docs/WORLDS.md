@@ -101,11 +101,11 @@ not be valid), and the world as it was is kept in `edits/`, so `undo` takes the 
 
 ```bash
 construct world new yard --title "The yard" --construct examples/garden-shed
-construct world place yard --construct examples/eames-lounge-chair --on garden-shed/floor-deck --at 1,0,0.5 --yaw 30
+construct world place yard --construct examples/eames-lounge-chair --id chair --on garden-shed/floor-deck --at 1,0,0 --yaw 30
 construct world place yard --batch placements.json      # several at once: [{construct, id?, on?, at?, yaw?, ...}]
-construct world move yard --id eames-lounge-chair --at 1.4,0,0.6
+construct world move yard --id chair --at 1.4,0,-0.1
 construct world list yard --id garden-shed               # the placements, the audit, and where things can stand
-construct world view yard --label "By the door" --target eames-lounge-chair --distance 3
+construct world view yard --label "By the door" --target chair --distance 3
 construct world record yard --approach '{"mode": "measured", "place": "Athens"}' --sources sources.json
 construct world refresh yard                              # the placed constructs copied in again from their sources
 construct world undo yard

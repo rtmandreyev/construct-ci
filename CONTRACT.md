@@ -71,10 +71,12 @@ in its source's saved snapshot.
 ## 2. Parts
 
 `parts[]` (index = the part number in styles):
-`{id, label, role, certainty, certainty_axes?, basis[], source, stage, floating, shape, motion, joint, instances[]}`.
-A part's `certainty` is one of `verified | user_supplied | traced | inferred | decorative`; when its size
+`{id, label, role, certainty, certainty_axes?, basis[], source, stage, floating, shape, motion, joint, instances[],
+analogy?, history?}`.
+A part's `certainty` is one of `verified | user_supplied | traced | analogy | inferred | decorative`; when its size
 and its shape are known differently, `certainty_axes` says each and `certainty` is the weaker (see
-[Two-axis certainty](#two-axis-certainty-an-addition-within-02)).
+[Two-axis certainty](#two-axis-certainty-an-addition-within-02)). `analogy` and `history` belong to a then-and-now
+construct (see [Then and now](#then-and-now-an-addition-within-02)).
 `instances` are the copies after repeat/mirror: `{min, max, motion_slot, joint, open_min?,
 open_max?}` — the rest-pose box, the periodic-motion slot (or −1), the articulation joint (or
 −1), and for articulated copies the box they reach fully open.
@@ -339,6 +341,22 @@ part may answer for its size and its shape apart:
 - **Designed to a requirement:** a designed part (inferred, shade 1) whose `basis` names a requirement
   fact is designed to that requirement; the legend counts these apart from free design ("designed · to a
   requirement" and "designed") and names the requirements' sources, as it names the verified ones'.
+
+## Then and now (an addition within 0.2)
+
+A historical construct (docs/HISTORICAL.md) says how each part stands in time and how it is known. The scene carries
+`history` (periods, a default period, named hypotheses, the claimed grade) and each part its own `history`; the
+geometry carries both, and `geometry.schema.json` describes them:
+
+- `certainty` gains `analogy` (between traced and inferred): a part modelled on a surviving or comparable one, on
+  either axis. Such a part carries `analogy: {of, strength}`, the part it is modelled on and how close that is
+  (`same_building | same_site | type`, strongest first).
+- A geometry part's `history`: `{state, periods[], hypothesis?, band_m?, alternatives?}`, its state
+  (`surviving | lost | restored | later`), the periods it is present in, the hypothesis it belongs to, its error band
+  in metres, and its alternatives.
+- The geometry's `history`: `{periods[], default, hypotheses[], default_hypothesis, built, claim, ranks, parts{},
+  measure{}, context_measure?}`: each part's state, periods, evidence rank and sources, and the evidence measure per
+  period. Both are additions: a reader that does not know them may ignore them.
 
 ## Film mode (0.3.0, optional)
 

@@ -170,7 +170,8 @@ TOOLS += [
          "project": {"type": "string", "description": "with an output folder: the project folder to write into "
                                                       "(default: the scene's id)"}},
                      "required": ["document"], "additionalProperties": False},
-     "annotations": _READ_ONLY},
+     # with an output folder it writes (and replaces) the project's scene.json and geometry.json
+     "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False, "idempotentHint": True}},
     {"name": "construct_export",
      "description": "A 3D model of a valid v2 scene or parameter document: glTF 2.0 (base64 .glb: named parts, "
                     "materials by role, the open and idle animations, each vertex's build phase as _PHASE) or OBJ "
@@ -193,7 +194,8 @@ TOOLS += [
                                                       "has one)"},
          "project": {"type": "string", "description": "with an output folder: the project folder (default: the scene's id)"}},
                      "required": ["document"], "additionalProperties": False},
-     "annotations": _READ_ONLY},
+     # with an output folder it writes the model file there
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False, "idempotentHint": True}},
     {"name": "construct_review",
      "description": "Render a scene to look at, as the masterpiece loop's critic sees it: the hero, contact sheets of "
                     "the canonical views (solid and light, open where it opens) and stills, written as PNGs in the "
@@ -225,11 +227,13 @@ TOOLS += [
                     "separate blind/non-blind results. Portable work: pack (the project, or a world with its members, "
                     "packed whole with HANDOFF.md into packs/ for another agent or harness), resume (a pack in the "
                     "output folder, restored there; a run that was going on resumes paused), budget (budget_rounds / "
-                    "budget_tokens, set only when the user asks: the run pauses at it, never stops). Needs the "
+                    "budget_tokens, set only when the user asks: the run pauses at it, never stops). brief writes the "
+                    "round's brief.md (a fresh builder session starts from it); parts lists the parts a ledger item, "
+                    "ids or text name (or index: one line a part). Needs the "
                     "server's output folder (--workdir).",
      "inputSchema": {"type": "object", "properties": {
          "action": {"type": "string", "enum": ["start", "change", "packet", "record", "status", "report", "extend", "pause",
-                                               "pack", "resume", "budget"]},
+                                               "pack", "resume", "budget", "brief", "parts"]},
          "project": {"type": "string", "description": "the project folder (default: the scene's id)"},
          "document": {"type": "object", "description": "start or packet: the scene (written as the project's scene.json)"},
          "mode": {"type": "string", "enum": ["masterpiece", "timeboxed", "unbounded"]},
@@ -238,11 +242,18 @@ TOOLS += [
                         "description": "start or packet: reference pictures, view=path or path, inside the output "
                                        "folder (put them in the project's references/ first)"},
          "request": {"type": "string", "description": "start or packet: the request in plain words, for the critic"},
-         "item": {"type": "string", "description": "change: the ledger item id (D3)"},
+         "item": {"type": "string", "description": "change: the ledger item id (D3); parts: the parts it names"},
+         "part": {"type": "array", "items": {"type": "string"}, "description": "parts: parts by their ids"},
+         "match": {"type": "string", "description": "parts: the parts whose id has this text"},
+         "index": {"type": "boolean", "description": "parts: one short line a part (id, role, shape, copies)"},
          "what": {"type": "string", "description": "change: what changed, in a line"},
          "answer": {"type": "object", "description": "record: the critic's answer (construct-round JSON)"},
          "critic_model": {"type": "string", "description": "record: the critic's model id (recorded with the "
                                                            "round and named with the stop)"},
+         "builder_model": {"type": "string", "description": "start: the builder's model (with confirm_family, its "
+                                                            "family's critic cannot confirm a quality stop)"},
+         "critic_session_model": {"type": "string", "description": "record: the model of critic_session, when its "
+                                                                   "host does not record it (Antigravity)"},
          "confirm_family": {"type": "boolean", "description": "start: an all-3 verdict waits for a critic of another "
                                                               "model family before the run stops (opt-in; by default "
                                                               "a winning all-3 stops the run)"},
@@ -250,6 +261,9 @@ TOOLS += [
                                                              "(antigravity:<conversation id>, claude-code:<session id>), "
                                                              "so its tokens count toward the project"},
          "minutes": {"type": "integer", "minimum": 1, "maximum": 600, "description": "extend: more minutes"},
+         "rounds": {"type": "integer", "minimum": 1, "maximum": 12, "description": "extend: raise the round cap of a "
+                                                                              "run stopped on it by this many rounds "
+                                                                              "(asked for by the person)"},
          "pack": {"type": "string", "description": "resume: the pack (.zip or folder) inside the output folder"},
          "with_projects": {"type": "array", "items": {"type": "string"},
                            "description": "pack, a world: its members built for it and not placed yet (project "
@@ -441,7 +455,8 @@ V2_TOOLS = {"construct_diagnose": ({"text", "document"}, set()),
             "construct_review": ({"project", "document", "size", "show"}, set()),
             "construct_rounds": ({"action", "project", "document", "mode", "max_rounds", "references", "request", "item",
                                   "what", "answer", "minutes", "critic_model", "critic_session", "confirm_family", "pack", "budget_rounds",
-                                  "budget_tokens", "clear_budget", "with_projects", "with_glob"}, {"action"}),
+                                  "budget_tokens", "clear_budget", "with_projects", "with_glob", "builder_model",
+                                  "critic_session_model", "rounds", "part", "match", "index"}, {"action"}),
             "construct_print": ({"document", "format", "size", "scale", "detail", "wall", "join", "lines", "printer", "fit",
                                  "compare_printers", "exact"}, {"document"}),
             "construct_limits": ({"tier", "request", "overrides"}, set()),
@@ -510,7 +525,7 @@ def _call_v2(name, args):
                                          bool(args.get("pieces", False)))
         except (export.ExportError, scene.SceneError) as exc:
             return _tool_result({"error": str(exc)}, is_error=True)
-        wd = None if args.get("inline") else _workdir()
+        wd, missing = (None, None) if args.get("inline") else _workdir_or_missing()
         if wd is not None:   # the file in the user's folder: the answer stays small
             folder = _project(wd, args.get("project"), built)
             stem = folder / ("%s.%s" % (re.sub(r"[^a-z0-9-]+", "-", str(built.get("id", "construct")).lower())[:60] or
@@ -528,7 +543,7 @@ def _call_v2(name, args):
             return _tool_result({"files": files, "summary": summary})
         if "glb" in out:
             out = {"glb_base64": base64.b64encode(out["glb"]).decode("ascii")}
-        result = _tool_result({**out, "summary": summary})
+        result = _tool_result({**out, "summary": summary, **({"folder": missing} if missing else {})})
         if _response_bytes(result) > RESPONSE_BUDGET:
             return _tool_result({"error": "the %s is %.1f MB, too large to send inline. %s Or write it with the command "
                                           "line (construct export), which has no limit." % (
@@ -574,7 +589,9 @@ def _call_v2(name, args):
     if args.get("inline"):
         return _tool_result(g)
     out = _summary(g, report)
-    wd = _workdir()
+    wd, missing = _workdir_or_missing()
+    if missing:
+        out["folder"] = missing
     if wd is not None:
         folder = _project(wd, args.get("project"), built)
         (folder / "scene.json").write_text(json.dumps(built, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -611,6 +628,15 @@ def _workdir():
     if not p.is_dir():
         raise _ToolError("the output folder %s does not exist: create it, or point --workdir / %s at one" % (p, WORKDIR_ENV))
     return p
+
+
+def _workdir_or_missing():
+    """(the output folder or None, None), or (None, why) when the folder given does not exist: compile and export
+    then answer here, as they do without a folder (1.3), and say why nothing was written."""
+    try:
+        return _workdir(), None
+    except _ToolError as exc:
+        return None, "%s; answered here, nothing written" % exc
 
 
 def _project(wd, name, doc=None):
@@ -750,6 +776,19 @@ def _rounds(wd, folder, args):
             argv += ["--max-rounds", str(int(args["max_rounds"]))]
         if args.get("confirm_family") is True:
             argv.append("--confirm-family")
+        if isinstance(args.get("builder_model"), str) and args["builder_model"].strip():
+            argv += ["--builder-model", args["builder_model"].strip()[:120]]
+    elif action == "parts":
+        if not (args.get("item") or args.get("part") or args.get("match") or args.get("index")):
+            raise _ToolError("parts takes item (a ledger id), part (ids), match (text in an id) or index: true")
+        if args.get("item"):
+            argv += ["--item", str(args["item"])]
+        for pid in args.get("part") or []:
+            argv += ["--part", str(pid)]
+        if args.get("match"):
+            argv += ["--match", str(args["match"])]
+        if args.get("index") is True:
+            argv.append("--index")
     elif action == "change":
         if not args.get("item") or not args.get("what"):
             raise _ToolError("change takes item (the ledger id) and what (what changed)")
@@ -766,6 +805,10 @@ def _rounds(wd, folder, args):
             argv += ["--critic-model", args["critic_model"].strip()[:120]]
         if isinstance(args.get("critic_session"), str) and args["critic_session"].strip():
             argv += ["--critic-session", args["critic_session"].strip()[:200]]
+        if isinstance(args.get("critic_session_model"), str) and args["critic_session_model"].strip():
+            argv += ["--critic-session-model", args["critic_session_model"].strip()[:120]]
+    elif action == "extend" and args.get("rounds") is not None:
+        argv += ["--rounds", str(int(args["rounds"]))]
     elif action == "extend":
         argv.append(str(int(args.get("minutes") or 60)))
     code, out, err = _run(folder, argv)

@@ -145,7 +145,7 @@ Then deliver the best version so far, and record how it ended:
 ```
 
 `outcome` is `outstanding` or `good` (an independent critic's verdict, recorded by
-`construct critique`), `self-reviewed` (your own review), `limit` or `unreviewed` (nobody could
+`python3 ${HERMES_SKILL_DIR}/scripts/cli.py critique`), `self-reviewed` (your own review), `limit` or `unreviewed` (nobody could
 look at the captures). `next`
 lists, most valuable first, what the next improvement would be, so the construct can be
 regenerated at a higher tier later. Say the same in the hand-over.
@@ -160,7 +160,7 @@ deliver, and put what you would still improve in `next`.
 
 - **The agent** (any host) follows the tables above; the mode is the user's choice, or yours
   when they name none (announced first, never unbounded).
-- **`construct author`** enforces them itself: `--mode` (or `--tier`), a wall-clock timeout, check and
+- **`python3 ${HERMES_SKILL_DIR}/scripts/cli.py author`** enforces them itself: `--mode` (or `--tier`), a wall-clock timeout, check and
   review round counters (no review round starts after 80% of the time), saving every new best
   valid draft to `--out` at once, a cap on web reference images (`--max-images`; the user's own
   photos are source data, not research), and optional `--max-total-tokens` or `--max-cost`

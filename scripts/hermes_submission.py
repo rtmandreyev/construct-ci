@@ -48,6 +48,20 @@ if __name__ == "__main__":
 '''
 
 
+def reference_text(text):
+    """A skill reference as the optional skill reads it: examples under assets/, the network marks dropped (it runs
+    them itself), and every command run by the skill's own script: `python3 TOOLS <sub>`, and a command the canonical
+    historical reference (docs/HISTORICAL.md) names as `construct <sub>` (in code), both as
+    `python3 ${HERMES_SKILL_DIR}/scripts/cli.py <sub>`."""
+    sys.path.insert(0, str(ROOT))
+    from construct_hologram import studio
+    text = text.replace("`examples/", "`assets/examples/")
+    text = text.replace("<!--network-->", "").replace("<!--/network-->", "")   # the skill runs them itself
+    text = text.replace("`prompts/trace.md`", "`references/trace-prompt.md`").replace("python3 TOOLS", "python3 ${HERMES_SKILL_DIR}/scripts/cli.py")
+    subs = "|".join(sorted((re.escape(c) for c in studio.COMMANDS), key=len, reverse=True))
+    return re.sub(r"(?m)(^|`)construct (?=(?:%s)(?![\w-]))" % subs, r"\1python3 ${HERMES_SKILL_DIR}/scripts/cli.py ", text)
+
+
 def build(out):
     skill = out / "optional-skills" / "creative" / "construct"
     if out.exists():
@@ -55,9 +69,7 @@ def build(out):
     (skill / "references").mkdir(parents=True)
     shutil.copyfile(HERE / "SKILL.md", skill / "SKILL.md")
     for ref in sorted((PKG / "skill" / "references").glob("*.md")):
-        text = ref.read_text(encoding="utf-8").replace("`examples/", "`assets/examples/")
-        text = text.replace("<!--network-->", "").replace("<!--/network-->", "")   # the skill runs them itself
-        text = text.replace("`prompts/trace.md`", "`references/trace-prompt.md`").replace("python3 TOOLS", "python3 ${HERMES_SKILL_DIR}/scripts/cli.py")
+        text = reference_text(ref.read_text(encoding="utf-8"))
         (skill / "references" / ref.name).write_text(text, encoding="utf-8")
     shutil.copyfile(PKG / "prompts" / "trace.md", skill / "references" / "trace-prompt.md")
     rt = skill / "scripts" / "construct_hologram"

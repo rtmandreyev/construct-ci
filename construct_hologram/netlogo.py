@@ -1385,6 +1385,34 @@ def drawn_data(scene):
             and (p.get("shape") or {}).get("type") in LINE_SHAPES}
 
 
+def unmarked_lines(scene):
+    """The recording's line parts a scene locked before the data_line mark existed (1.3) leaves unmarked: under an
+    intact data lock, from a dataset source it covers. remark() marks them."""
+    if not any(f.get("key") == LOCK for f in scene.get("facts", [])) or lock_problem(scene) is not None:
+        return set()
+    srcs = {s.get("id") for s in scene.get("sources", []) if s.get("kind") == "dataset"} & locked_sources(scene)
+    return {p["id"] for p in scene.get("parts", []) if p.get("source") in srcs and p.get(DATA_LINE) is not True
+            and (p.get("shape") or {}).get("type") in LINE_SHAPES}
+
+
+def remark(scene):
+    """A NetLogo scene locked before the data_line mark (1.3): its recording's line parts marked as drawn data and the
+    lock recomputed over them, as lock() and compare() do now; every other field of the lock fact kept. Refused when
+    the lock is broken or absent (nothing is blessed). Returns the ids it marked."""
+    problem = lock_problem(scene)
+    if problem:
+        raise NetLogoError(problem)
+    fact = next((f for f in scene.get("facts", []) if f.get("key") == LOCK), None)
+    if fact is None:
+        raise NetLogoError("the scene has no data lock: only a scene `construct netlogo` drew can be re-marked")
+    marked = unmarked_lines(scene)
+    for p in scene["parts"]:
+        if p["id"] in marked:
+            p[DATA_LINE] = True
+    fact["value"] = data_lock(scene)
+    return sorted(marked)
+
+
 def _locked_source(scene):
     """The source the data lock covers: the lock fact's own (`run` for a NetLogo run, `run-a` for two compared)."""
     fact = next((f for f in scene.get("facts", []) if f.get("key") == LOCK), None)

@@ -189,6 +189,11 @@ class SecondCritic(unittest.TestCase):
         self.assertFalse(tiers.confirms("claude-sonnet-5-5", ["anthropic"]))      # the same family
         self.assertFalse(tiers.confirms("gemini-4-flash", ["anthropic"], "gemini-4-hydrogen"))   # the builder's
         self.assertFalse(tiers.confirms(None, ["anthropic"]))                     # unrecorded
+        # OpenAI's bare reasoning ids are OpenAI's, not families of their own (audit 1.4 F4)
+        self.assertEqual([tiers.model_family(m) for m in ("o1", "o3", "openai/o4-mini", "o3-2025-04-16", "o3.5")],
+                         ["openai"] * 5)
+        self.assertFalse(tiers.confirms("o3", ["openai"]))
+        self.assertNotEqual(tiers.model_family("opus-5"), "openai")
 
     def test_every_surface_says_it(self):
         from . import mcp_server

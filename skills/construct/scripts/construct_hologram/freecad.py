@@ -134,7 +134,8 @@ def payload(scene, exact=True):
             (solids if printing._is_closed(piece) else shells).append([list(map(list, t)) for t in piece])
         out_parts.append({"id": part["id"], "label": part.get("label") or "", "role": part["role"],
                           "certainty": part["certainty"], "source": part.get("source") or "",
-                          "basis": list(part.get("basis") or []), "stage": part["stage"],
+                          "basis": list(part.get("basis") or []),
+                          "stage": scene["parts"][pi]["stage"],   # the authored stage, as in 1.3 (not a tier)
                           "chain": list(g["joints"][part["joint"]]) if part.get("joint", -1) >= 0 else [],
                           "solids": solids, "shells": shells,
                           "exact": _exact_spec(scene["parts"][pi]) if exact else None})

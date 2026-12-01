@@ -178,8 +178,9 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
 - **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
   <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
   override, in their words: never use it on your own.
-- **Pipes and ridges with corners stay straight between them.** A tube is smoothed only between corners sharper than
-  45 degrees; points spaced unevenly round a bend still swing past them (`curve-bulge`): add points, or
+- **Pipes and ridges with corners stay straight between them.** List each point where a tube turns sharply in
+  `corners` (its index in the path: `"corners": [2]` for a 3-point ridge); the tube is smoothed only between them.
+  Points spaced unevenly round a bend still swing past them (`curve-bulge`): add points, mark the corner, or
   `"smooth": false`.
 
 ## What does not help

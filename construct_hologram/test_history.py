@@ -1316,6 +1316,30 @@ class Footprints(unittest.TestCase):
         self.assertNotIn("footprint", doc["placements"][0]["provenance"])
         self.assertEqual(doc["placements"][0]["provenance"]["position"]["certainty"], "verified")
 
+    def test_a_near_square_footprint_places_a_world_its_check_accepts(self):
+        # audit 1.4 F3: the facing of a near-square footprint is inferred, so it cites no dataset (an under-claim)
+        (self.d / "shed.json").write_text(json.dumps(box_scene("shed", 4, 3, 4)))
+        fc = {"type": "FeatureCollection", "features": [{"type": "Feature", "id": "sq",
+              "geometry": {"type": "Polygon", "coordinates": [[list(q) for q in self.lonlat(self.rect(3, 2, 4, 4, 10))]]}}]}
+        (self.d / "fp.geojson").write_text(json.dumps(fc))
+        doc = self.world_doc()
+        doc["placements"][0]["construct"] = "shed.json"
+        doc["sources"] = [{"id": "osm", "kind": "dataset", "title": "OSM", "rights": "permitted"}]
+        (self.d / "w.json").write_text(json.dumps(doc))
+        # a round history beside the world is the run's, never baked into the world written back (audit 1.4 F7)
+        (self.d / "w.rounds.json").write_text(json.dumps({"format": "construct-round-history", "version": 1,
+                                                           "tier": "masterpiece", "rounds": []}))
+        doc, rep = footprints.place_file(str(self.d / "w.json"), str(self.d / "fp.geojson"), {"church": "sq"},
+                                         source="osm", band=0.3)
+        self.assertTrue(rep["placed"][0]["fits"])
+        orient = doc["placements"][0]["provenance"]["orientation"]
+        self.assertEqual(orient["certainty"], "inferred")
+        self.assertNotIn("source", orient)
+        self.assertNotIn("authoring", doc)
+        found = []
+        history.world_audit(doc, world.compile_world(doc, self.d), lambda *row: found.append(row))
+        self.assertEqual([r for r in found if r[3]], [], "no error from the world's own check")
+
     def test_unknown_names(self):
         (self.d / "w.json").write_text(json.dumps(self.world_doc()))
         (self.d / "fp.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": []}))

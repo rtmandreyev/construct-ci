@@ -986,6 +986,9 @@ class Instancing(unittest.TestCase):
                     # the projector's motes are scattered from the world's hash, and the two worlds differ in their
                     # instancing flag: leave them out of the comparison
                     b.evaluate("HOLO.hologram.geo.presentation.atmosphere.motes = 0")
+                    # likewise the idle life's events (its schedule is seeded from the scene's hash, which holds the
+                    # folder the test runs in): none, so the comparison is the same from any folder
+                    b.evaluate("HOLO.hologram.schedule = []")
                     shots[on] = []
                     for t, o in ((60, "{open: 1}"), (60, "{open: 0, mode: 'provenance'}"), (1.5, "{open: 0, mode: 'light'}"),
                                  (60, "{solid: true}"), (60, "{solid: true, open: 1, mode: 'provenance'}")):

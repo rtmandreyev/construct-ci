@@ -939,11 +939,11 @@ def approach_findings(doc, recs):
     if not data and not measured:
         return [("measured-no-data", "the world is a measured world, but it records no measured data: no footprint, height "
                  "or city dataset among its sources, no placement on a measured position. Record what you used "
-                 "(construct_command footprints places constructs on open footprints), or, if none exists, set "
+                 "(`construct footprints`, in Hermes construct_command footprints, places constructs on open footprints), or, if none exists, set "
                  "authoring.approach.data to \"none\" and say so in the report")]
     if data and placed and not measured:
         return [("all-inferred", "the world is a measured world and holds measured data (%s), but no placement stands on it: "
-                 "place each building on its footprint (construct_command footprints), with its position verified or "
+                 "place each building on its footprint (`construct footprints`; in Hermes, construct_command footprints), with its position verified or "
                  "traced" % ", ".join(data[:4]))]
     return []
 

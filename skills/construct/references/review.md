@@ -64,7 +64,7 @@ checklist, the scene's hash) and renders from the views of your references besid
   Do not give it your conversation.
 - **Hermes**: delegate the same task (the delegation toolset), or run the critic as a
   second model call: add `--base-url`, `--model` and `--key-env` to the command above.
-- **`construct author --critic`** (or `--tier masterpiece`) runs it for you every round.
+- **`python3 ${HERMES_SKILL_DIR}/scripts/cli.py author --critic`** (or `--tier masterpiece`) runs it for you every round.
 - **Masterpiece rounds** (`rounds packet` / `rounds record`, [rounds](rounds.md)) use one critic
   per round in three parts: this version blind, then against the best so far (A/B), then the
   defect ledger. The pairwise pick decides; scores are recorded, and every score below 3 must
@@ -138,7 +138,7 @@ again.
 | `no-surface`: a mast, a wire, a lamp post or a bench missing from `solid.png`, or a seam, crease or body line standing off its surface | it is drawn only as lines, clear of every surface. A mark that belongs on a surface (a seam, a crease, grain, a body line): move it onto that surface (the warning names the nearest one and how far off it stands), or the surface to it where the line is the truer drawing. An object: make it a tube, a lathe or a box at its real size (lines lying on a surface stay lines) |
 | `see-through-by-name`: a wall, a front or a roof drawn clear in the solid view | its id says window, glass or canopy: rename it for what it is (a frame, a facade), or name it in the finish map (a rule naming it wins over its name) |
 | `open-roof`: a pitched sheet whose underside the open air sees sideways | close each gable with a wall (an extruded triangle under the roof), or make the roof one extruded prism |
-| `curve-bulge`: a tube bowed off its own points | its points are spaced unevenly round a bend: add points along the bend, or `"smooth": false` (a tube keeps its corners over 45 degrees) |
+| `curve-bulge`: a tube bowed off its own points | its points are spaced unevenly round a bend: add points along the bend, mark its sharp turns in `corners` (their indices in the path), or `"smooth": false` |
 | `repeat-anchor`: a repeated group sitting (count - 1) / 2 x step off the middle of what holds it | `at` is the first copy, not the middle: paste the corrected `at` the message gives |
 | `off-centre-opening` / `lopsided-gable`: openings off a gable's or arch's axis, or a gable whose apex is off its base centre over centred openings | set the openings from the host's axis; make a traced gable outline symmetric if the building is |
 | `source-skin`: a surveyed or GIS outline 0.3 to 3 m outside the modelled wall or roof | keep it as evidence out of the drawing (`context`, or role `ground`), or trim it onto the modelled surface |
@@ -148,7 +148,7 @@ Fix, `check`, `review` again, within the tier's review rounds.
 ## Refining the solid
 
 The light forgives what a solid, a print or a kit does not. When a construct will be printed, made a kit or
-exported for an engine, refine its solid: open the page and press **S**, run `construct check scene.json --fit`
+exported for an engine, refine its solid: open the page and press **S**, run `python3 ${HERMES_SKILL_DIR}/scripts/cli.py check scene.json --fit`
 (the parts that poke through others where it shows, and the parts buried in others, the most visible first;
 some are meant, a part set through another by design), fix the scene so parts meet at faces, and `review`
 again: `solid.png` shows the result, and the critic sees it too. Proportions are checked as before, against the

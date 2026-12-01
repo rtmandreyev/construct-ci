@@ -469,22 +469,28 @@ class Versions(unittest.TestCase):
         if not (root / "PUBLISHING.md").exists():
             self.skipTest("not a checkout")
         v = re.escape(product.VERSION)
+        # a development build (1.4.0.dev0) keeps its version in the hand-kept fields; what names the latest release
+        # (PUBLISHING.md, the upstream tag) still names it: the newest dated release in the CHANGELOG
+        released = product.VERSION if ".dev" not in product.VERSION else re.search(
+            r"(?m)^## (\d+\.\d+\.\d+) — \d{4}-\d\d-\d\d$", (root / "CHANGELOG.md").read_text(encoding="utf-8")).group(1)
+        r = re.escape(released)
 
-        def found(path, *patterns):
+        def found(path, *patterns, version=v):
             text = (root / path).read_text(encoding="utf-8")
             for pattern in patterns:
-                self.assertRegex(text, pattern % v, "%s: release checklist in PUBLISHING.md" % path)
+                self.assertRegex(text, pattern % version, "%s: release checklist in PUBLISHING.md" % path)
 
         found("pyproject.toml", r'(?m)^version = "%s"$')
-        found("scripts/hermes_submission/SKILL.md", r"(?m)^version: %s$", r"(?m)^    upstream: \S+ \(v%s\)$")
-        found("scripts/hermes_submission/PR.md", r"\(Apache-2\.0, v%s\)")
+        found("scripts/hermes_submission/SKILL.md", r"(?m)^version: %s$")
+        found("scripts/hermes_submission/SKILL.md", r"(?m)^    upstream: \S+ \(v%s\)$", version=r)
+        found("scripts/hermes_submission/PR.md", r"\(Apache-2\.0, v%s\)", version=r)
         found("hosts/hermes/construct/plugin.yaml", r'(?m)^version: "%s"$')
         found("PUBLISHING.md", r"the latest is `v%s`", r"git push origin v%s\n", r"tag `v%s`",
-              r"`construct-blender-%s\.zip`", r"`construct-%s\.zip`")
+              r"`construct-blender-%s\.zip`", r"`construct-%s\.zip`", version=r)
         # and nothing names another version where the release's own belongs
         text = (root / "PUBLISHING.md").read_text(encoding="utf-8")
         self.assertEqual(sorted(set(re.findall(r"git push origin v([\d.]+)|construct(?:-blender)?-(\d[\d.]*\d)\.zip", text))
-                                - {(product.VERSION, ""), ("", product.VERSION)}), [])
+                                - {(released, ""), ("", released)}), [])
 
 
 class HermesPlugin(unittest.TestCase):

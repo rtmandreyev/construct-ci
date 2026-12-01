@@ -749,6 +749,11 @@ def add_commands(sub):
     p.add_argument("--title")
     p.add_argument("--out", required=True)
     p.add_argument("--force", action="store_true")
+    p = sub.add_parser("netlogo-remark", help="a NetLogo construct locked before 1.4: mark the recording's lines as "
+                                              "drawn data under the same lock (no more no-surface warnings for them)")
+    p.add_argument("scene", help="the scene (`construct netlogo` or `netlogo-compare` drew it, its data lock intact)")
+    p.add_argument("--out", help="write it here (default: the scene itself, with --force)")
+    p.add_argument("--force", action="store_true")
     p = sub.add_parser("netlogo-film", help="a NetLogo run as a film in Blender: every turtle as moving light "
                                             "(needs Blender; docs/NETLOGO.md)")
     p.add_argument("run", help="the recording (.jsonl)")
@@ -978,6 +983,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
+            "netlogo-remark",
             "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics",
             "pack", "resume", "budget", "fetch", "trace-photo")
 
@@ -1480,6 +1486,18 @@ def run(args):
                 return 1
             _write(args.out, json.dumps(sc, separators=(",", ":"), ensure_ascii=False) + "\n", args.force)
             sys.stdout.write("wrote %s: %d runs side by side; build it as any scene\n" % (args.out, len(args.runs)))
+            return 0
+        if args.command == "netlogo-remark":
+            from . import netlogo as nl
+            try:
+                sc = json.loads(Path(args.scene).read_text(encoding="utf-8"))
+                marked = nl.remark(sc)
+            except (OSError, ValueError, nl.NetLogoError) as exc:
+                sys.stderr.write("netlogo-remark: %s\n" % exc)
+                return 1
+            _write(args.out or args.scene, json.dumps(sc, separators=(",", ":"), ensure_ascii=False) + "\n", args.force)
+            sys.stdout.write("wrote %s: %d line part%s marked as drawn data, the data lock recomputed over them\n"
+                             % (args.out or args.scene, len(marked), "" if len(marked) == 1 else "s"))
             return 0
         if args.command == "netlogo-plates":
             from . import netlogo as netlogo_mod, plates

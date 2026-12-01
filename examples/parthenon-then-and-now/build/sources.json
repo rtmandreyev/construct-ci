@@ -1,0 +1,47 @@
+[
+  {
+    "id": "penrose1888",
+    "title": "An Investigation of the Principles of Athenian Architecture (2nd ed., London 1888; 1846-47 fieldwork)",
+    "author": "Francis Cranmer Penrose",
+    "year": 1888,
+    "kind": "measurement",
+    "url": "https://archive.org/download/penrose1888/penrose1888.pdf",
+    "note": "Primary 19th-century architectural survey conducted 1846-1847 with brass standards, spirit level, and plumb-line; measurements reported in English feet (1 E.F. = 0.3048 m). Chapters I-V and Plates III-XVI document plan, elevation, entasis, inclination, curvature, ceiling beams, and roof construction."
+  },
+  {
+    "id": "stuartrevett1787",
+    "title": "The Antiquities of Athens, Measured and Delineated, Vol. II (London 1787 [1789]; 1751-53 fieldwork)",
+    "author": "James Stuart and Nicholas Revett",
+    "year": 1787,
+    "kind": "measurement",
+    "url": "https://archive.org/download/antiqvitiesAthe2Stua/antiqvitiesAthe2Stua_djvu.txt",
+    "note": "Independent 18th-century field survey (1751-1753) providing independent check dimensions for stylobate breadth/length, interior frieze height, and sculptural remains prior to Lord Elgin and 19th-century clearances."
+  },
+  {
+    "id": "michaelis1871",
+    "title": "Der Parthenon (Leipzig 1871)",
+    "author": "Adolf Michaelis",
+    "year": 1871,
+    "kind": "reconstruction",
+    "url": "https://archive.org/download/bub_gb_uHkBAAAAMAAJ_2/bub_gb_uHkBAAAAMAAJ_djvu.txt",
+    "note": "19th-century synthesis of doorway dimensions (~4.92 m wide, ~10 m tall), upper grille transom, bronze doors, interior two-tiered Naos colonnade, and sculpture context; architectural dimensions partly draw on Penrose (traced/secondary except doorway & sculptural synthesis)."
+  },
+  {
+    "id": "wikimedia_plan",
+    "title": "Wikimedia Commons Parthenon Plan and Section Diagrams",
+    "author": "Io Herodotus / Argento / cmglee after Luckenbach",
+    "year": 2020,
+    "kind": "drawing",
+    "url": "https://commons.wikimedia.org/wiki/File:Parthenon-Plan.png",
+    "note": "Schematic plan & section reference images (CC BY-SA 4.0 / PD) downloaded to dossier/photos/ for column layout verification."
+  },
+  {
+    "id": "ysma_qualitative",
+    "title": "Acropolis Restoration Service (YSMA) Qualitative Conservation Record & Commons NOW Photography (2004-2021)",
+    "author": "YSMA / Wikimedia Commons contributors",
+    "year": 2021,
+    "kind": "reference_image",
+    "url": "https://www.ysma.gr/en/",
+    "note": "Qualitative identification of 1687 explosion damage, Balanos (1902-1933) and YSMA (1992-2009) column restorations (north flank, pronaos 4th-5th complete & 1st-3rd partial from north, cella walls), paired with timestamped open-license Wikimedia photographs (2006-2021) for visually verified NOW states."
+  }
+]

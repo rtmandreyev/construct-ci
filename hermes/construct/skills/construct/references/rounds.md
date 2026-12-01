@@ -219,7 +219,9 @@ section says why it went on. The floor is a quality condition, not permission to
 stop below the floor is reported **NOT MET; budget exhausted, not masterpiece completion**, with the best
 round and its open defects. `rounds extend MINUTES`, only at the person's request, can resume a legacy
 no-gain stop below this floor as well as a time-ceiling stop. It never raises the round cap, overrides a
-true all-3/no-gain quality stop, or resumes without time left in the extended budget. The log and status
+true all-3/no-gain quality stop, or resumes without time left in the extended budget. A winning round with every
+criterion at 3 stops the run even while a major defect is open (1.3's quality stop; the solid-view gate and the
+likeness mark above still apply). The log and status
 explain a legacy resumption. When a version loses the pick although it scored clearly higher (2 or more
 in all, no major axis lower), the log and the final report say the pick contradicted the scores.
 

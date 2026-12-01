@@ -8633,7 +8633,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -8695,7 +8698,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -8994,7 +9000,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -9056,7 +9065,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -9355,7 +9367,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -9417,7 +9432,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,

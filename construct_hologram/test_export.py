@@ -3,6 +3,7 @@ OBJ is well formed, and the hologram's own compile is unchanged."""
 
 import base64
 import csv
+import inspect
 import json
 import math
 import os
@@ -965,7 +966,9 @@ class ThroughBlender(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d, "cd.fbx")
             r = subprocess.run([sys.executable, "-m", "construct_hologram", "export", str(EXAMPLES / "cd.json"), "--out", str(out)],
-                               cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+                               # past the engine's own limit on Blender (a busy Blender is slow, not broken)
+                               cwd=str(ROOT), capture_output=True, text=True,
+                               timeout=inspect.signature(export.via_blender).parameters["timeout"].default + 60)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertTrue(out.is_file())
             self.assertEqual(out.read_bytes()[:18], b"Kaydara FBX Binary")
