@@ -13,6 +13,9 @@ Only what shows from outside is reported as poking: a shaft through a floor insi
 confirmed on its two parts alone at finer voxels: a thin part that only touches another is cut in two by coarse ones.
 - "crosses-glass": a solid part passing through a pane (a pillar through a quarter window). What holds the pane's
   edge (a frame, a rail, the wall it is set in) is not reported; otherwise glass is left out of "pokes" and "buried".
+- "glass-gap": a pane whose edge stands clear of everything over a stretch (a side window beside a cabin that narrows
+  in plan, its rear end in the air): a gap beside the glass that the solid view, the path-traced page and an export
+  show. A point of the edge meets what holds it within one voxel of another part's surface or inside it.
 - "open": a solid shape left open where it shows (an uncapped tube end, a lathe whose profile stops short of its
   axis): a solid, an export or a print shows into it.
 
@@ -274,10 +277,137 @@ def check(scene, cells=CELLS):
                                               "Trim it to end at %s's face" % (small, big, max(1, round(k / size[small] * 100)),
                                                                              small, at, big)})
                     break
+    issues += _glass_gaps(grid, vox, glassy, [(pid, piece, pc) for pc, group in ((True, closed), (False, open_))
+                                              for pid, piece in group if pid in glassy], tris)
     issues += _open_shells(scene, grid, vox, open_)
-    order = {"crosses-glass": 0, "pokes": 0, "open": 1, "buried": 2}
+    order = {"crosses-glass": 0, "pokes": 0, "glass-gap": 1, "open": 1, "buried": 2}
     issues.sort(key=lambda x: (order[x["code"]], -x.get("shows", 0), -x["share"]))   # what shows most first
     return {"issues": issues, "parts": len(vox)}
+
+
+def _sheet_edge(piece, closed, h):
+    """Points along a pane's edge (the print frame), h/2 apart: an open sheet's border, or a closed pane's rim, the
+    narrow band between its faces (its triangles that face across the sheet, not out of it). None for glass the lattice
+    sees as a block (thicker than two voxels: a glasshouse, a crystal), whose skin is all edge."""
+    pts = [p for t in piece for p in t]
+    n = float(len(pts))
+    c = [sum(p[a] for p in pts) / n for a in range(3)]
+    cov = [[sum((p[i] - c[i]) * (p[j] - c[j]) for p in pts) / n for j in range(3)] for i in range(3)]
+    vals, vecs = printing._eigen3(cov)
+    axis = vecs[min(range(3), key=lambda i: vals[i])]
+    if closed:
+        depth = [sum(p[a] * axis[a] for a in range(3)) for p in pts]
+        if max(depth) - min(depth) > 2 * h:
+            return None
+    out = []
+
+    def along(a, b):
+        k = max(1, int(math.ceil(math.dist(a, b) / (h / 2))))
+        out.extend(tuple(a[x] + (b[x] - a[x]) * i / k for x in range(3)) for i in range(k + 1))
+    if not closed:   # an edge only one triangle uses is the sheet's border
+        uses = {}
+        for t in piece:
+            for u, w in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                key = tuple(sorted((printing._key(u), printing._key(w))))
+                uses[key] = (uses.get(key, (0, u, w))[0] + 1, u, w)
+        for k, u, w in uses.values():
+            if k == 1:
+                along(u, w)
+        return out
+    for a, b, c3 in piece:
+        nrm = [(b[1] - a[1]) * (c3[2] - a[2]) - (b[2] - a[2]) * (c3[1] - a[1]),
+               (b[2] - a[2]) * (c3[0] - a[0]) - (b[0] - a[0]) * (c3[2] - a[2]),
+               (b[0] - a[0]) * (c3[1] - a[1]) - (b[1] - a[1]) * (c3[0] - a[0])]
+        ln = math.sqrt(sum(x * x for x in nrm))
+        if ln and abs(sum(nrm[x] * axis[x] for x in range(3))) < 0.5 * ln:
+            for u, w in ((a, b), (b, c3), (c3, a)):
+                along(u, w)
+    return out
+
+
+def _glass_gaps(grid, vox, glassy, pieces, tris):
+    """A pane whose edge stands clear of everything over a stretch: a gap beside the glass that the solid view, the
+    path-traced page, an export and a print show, and the light forgives (found on the Kagero, the F40 and the 911:
+    a flat side window set beside a cabin that narrows in plan meets it along one line, and its ends stand off).
+    `pieces` are the glass's surfaces, (part id, triangles, closed); `tris` every part's triangles. A point of the
+    pane's edge meets what holds it when another part's surface (a frame, the body, the next pane) is within one
+    voxel of it, what the fit calls touching; a stretch of the edge two voxels or more long that meets nothing is
+    named, with how far it stands off (on the voxels)."""
+    out = []
+    h = grid.h
+    edge = {}
+    for pid, piece, closed in pieces:
+        edge.setdefault(pid, []).extend(_sheet_edge(piece, closed, h) or ())
+    solid = {}
+    for pid, v in vox.items():
+        if pid not in glassy:
+            for c, m in v.items():
+                solid[c] = solid.get(c, 0) | m
+
+    def cell(p):
+        return tuple(int(math.floor(x)) for x in grid.to_cell(p))
+    for pane in sorted(pid for pid, pts in edge.items() if pts):
+        pts = edge[pane]
+        lo = [min(p[a] for p in pts) - 2 * h for a in range(3)]
+        hi = [max(p[a] for p in pts) + 2 * h for a in range(3)]
+        buckets = {}   # the other parts' triangles near the pane, by the voxels their boxes cover
+        for pid, ts in tris.items():
+            if pid == pane:
+                continue
+            for t in ts:
+                tlo = [max(min(q[a] for q in t), lo[a]) for a in range(3)]
+                thi = [min(max(q[a] for q in t), hi[a]) for a in range(3)]
+                if any(tlo[a] > thi[a] for a in range(3)):
+                    continue
+                c0, c1 = cell(tlo), cell(thi)
+                for i in range(c0[0], c1[0] + 1):
+                    for j in range(c0[1], c1[1] + 1):
+                        for k in range(c0[2], c1[2] + 1):
+                            buckets.setdefault((i, j, k), []).append(t)
+        panes = {}
+        for q in glassy:
+            if q != pane:
+                for c, m in vox[q].items():
+                    panes[c] = panes.get(c, 0) | m
+        clear = {}
+        for p in pts:   # set into another part (inside its solid), or within a voxel of its surface
+            c = cell(p)
+            if c[2] < 0 or (solid.get(c[:2], 0) | panes.get(c[:2], 0)) >> c[2] & 1:
+                continue
+            if not any(math.dist(p, printing._closest(p, *t)) <= h
+                       for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
+                       for t in buckets.get((c[0] + dx, c[1] + dy, c[2] + dz), ())):
+                clear[c[:2]] = clear.get(c[:2], 0) | 1 << c[2]
+
+        def near(c, reach):
+            m = 0
+            for dx in range(-reach, reach + 1):
+                for dy in range(-reach, reach + 1):
+                    m |= solid.get((c[0] + dx, c[1] + dy), 0) | panes.get((c[0] + dx, c[1] + dy), 0)
+            g = m
+            for i in range(1, reach + 1):
+                g |= m << i | m >> i
+            return g
+        # a stretch of edge along a slant is a staircase of voxels that meet at their corners: one stretch
+        for group in _components(_grow(clear, 1)) if _count(clear) >= 2 else ():
+            run = {c: m & group.get(c, 0) for c, m in clear.items() if m & group.get(c, 0)}
+            k = _count(run)
+            if k < 2:
+                continue
+            far = 2
+            while far < 8 and any(m & ~near(c, far) for c, m in run.items()):
+                far += 1
+            at = _where(grid, [(c, m, bin(m).count("1")) for c, m in run.items()])
+            out.append({"code": "glass-gap", "parts": [pane], "share": round(k / len({cell(p) for p in pts}), 4), "at": at, "shows": k,
+                        "gap_m": round(far * grid.h, 3),
+                        "message": "the edge of the glass %s stands clear of the body around %s m (about %.2g m of "
+                                   "its edge, up to %s%.2g m off): a gap beside the pane that a solid, the "
+                                   "path-traced page and an export show. Bring the pane's edge to what holds it, or "
+                                   "the body to the pane: a flat pane beside a body that curves in plan or leans in "
+                                   "meets it along one line only, so end it where the opening ends, close the rest "
+                                   "with the body (a sill, a pillar), or split it. A free edge by design (a visor, a "
+                                   "table top) can stay" % (pane, at, k * grid.h, "over " if far == 8 else "", far * grid.h)})
+    return out
 
 
 OPEN_SHAPES = ("tube", "cylinder", "cone", "lathe", "extrude", "loft", "sphere", "torus")

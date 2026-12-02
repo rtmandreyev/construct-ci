@@ -76,6 +76,13 @@ usually more than one usage window), masterpiece rounds with a fresh critic each
   rays cast onto the real surfaces, eaves allowed to overhang), `all-inferred` (everything a guess though measured
   evidence exists; never all inferred, in either kind of world), `survivors-unmeasured` (most of what survives, by volume, graded as a
   guess though it was surveyed), and for a measured world `measured-no-data`.
+- **Glass that meets the body.** `check --fit` names `glass-gap`: a pane whose edge stands clear of every other part
+  over a stretch (a point of the edge meets what holds it within one voxel of another part's surface, or inside it).
+  Found on the Kagero: its flat side windows, beside a canopy and sidepods that narrow toward the tail, stood up to
+  9 cm off the body at their rear ends, and the fit passed them clean; the F40's and the 911's side glass and the
+  AURIC's door glass stand off the same way. The vehicle recipe now says why (a flat pane beside a cabin that
+  narrows in plan meets it along one line) and what to do (end the pane where its opening ends, close the rest with
+  the body, or split it).
 - **Every building to the same bar.** A world places everything first, then brings every building to the
   masterpiece bar as its own construct, seen from the main views or not (a world is a sandbox); blocks are
   scaffolding, counted in the report until none is left, and never lumped into one "context" construct. Cost is met

@@ -682,7 +682,7 @@ class Plugin(unittest.TestCase):
         issues = c["fit"]["issues"]
         self.assertTrue(issues)
         self.assertTrue(all(i["fix"] and (len(i["parts"]) == 2 and i["code"] in ("pokes", "buried", "crosses-glass") or
-                                          len(i["parts"]) == 1 and i["code"] == "open") for i in issues), issues)
+                                          len(i["parts"]) == 1 and i["code"] in ("open", "glass-gap")) for i in issues), issues)
         mirror = [i for i in issues if set(i["parts"]) == {"mirror-arm", "mirror-head"}]
         self.assertTrue(mirror, [i["parts"] for i in issues])
         self.assertIn("mirror-head", mirror[0]["fix"])

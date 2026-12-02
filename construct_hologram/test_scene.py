@@ -1515,7 +1515,7 @@ class Diagnostics(unittest.TestCase):
         self.assertGreater(len(emitted), 30)
         self.assertEqual(sorted(emitted - set(diagnose.AUDIT_HINTS)), [])
         fit_codes = set(re.findall(r'"code": "([a-z-]+)"', (HERE / "fit.py").read_text()))
-        self.assertEqual(fit_codes, {"pokes", "buried", "crosses-glass", "open"})
+        self.assertEqual(fit_codes, {"pokes", "buried", "crosses-glass", "glass-gap", "open"})
         self.assertEqual(sorted(fit_codes - set(diagnose.FIT_HINTS)), [])
         s = base()
         s["authoring"] = {"tier": "quick", "research": "not_needed", "review_rounds": 5}

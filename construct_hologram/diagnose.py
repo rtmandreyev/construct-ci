@@ -167,6 +167,9 @@ FIT_HINTS = {
     "pokes": "Trim the part (or move it) so it ends at the other part's face; if it is meant to pass through, "
              "leave it.",
     "crosses-glass": "Stop the part at the glass, or split the pane around it (a pillar between two panes).",
+    "glass-gap": "Bring the pane's edge to the body or frame that holds it, or the body to the pane: end the pane where "
+                 "the opening ends and close the rest with the body (a sill, a pillar), or split it into panes that "
+                 "each meet it. A flat pane beside a body that curves in plan or leans in meets it along one line only.",
     "open": "Close the shape where it shows: \"caps\": true on a tube, cylinder, cone or extrusion, a lathe's profile "
             "started and ended on its axis (x 0), or end it inside the part it meets.",
     "buried": "Leave it if it is meant to be hidden; otherwise move it out to where it shows, or delete it.",

@@ -261,6 +261,11 @@ def _compact_check(report, scene):
             elif i.get("code") == "open":
                 row["fix"] = ("%s is an open shell (a hole shows in the solid): close it (cap the ends, give the skin a "
                               "back) or, if it is meant to be open and hidden, leave it." % small)
+            elif i.get("code") == "glass-gap":
+                row["fix"] = ("the edge of the glass %s stands clear of the body near %s: bring the pane's edge to the "
+                              "body or frame that holds it, or the body to the pane (end the pane where its opening "
+                              "ends and close the rest with a sill or a pillar); leave it only if it is a free edge by "
+                              "design (a visor)." % (small, i.get("at")))
             elif i.get("code") == "buried":
                 row["fix"] = ("%s is hidden inside %s: if it should show, move it out to sit on %s's surface (or make %s "
                               "thinner); if it is a hidden part by design, leave it or remove it." % (small, big, big, big))
