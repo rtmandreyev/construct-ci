@@ -2,9 +2,15 @@
 mirrored copy wound like its original (seen in Blender's face orientation on the R34: the whole left side of the car
 and every tyre, lamp and wheel were inside out; its fully rounded C-pillar was not a closed surface)."""
 
+import contextlib
+import io
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from . import scene, shapes
+from . import scene, shapes, studio
+from .__main__ import build_parser as main_parser
 
 
 def _volume(tris):
@@ -155,3 +161,34 @@ class TubeCorners(unittest.TestCase):
         self.assertLess(_off_path(pts, [(0, 0, 0), (5, 5, 0), (10, 0, 0)]), 0.05 * 1.5)
         for bad in ([0], [2], [1, 1], ["1"], [True], 1):
             self.assertIn(".corners", "\n".join(scene.validate(self.scene(corners=bad))), bad)
+
+    def test_a_scene_from_the_dev_engines_gets_its_corners_back(self):
+        # 1.4.0.dev (16 Nov to 1 Dec 2026) kept turns over 45 degrees as corners by itself; Dresden's members were
+        # authored on it. migrate-corners writes those corners, so 1.4 draws the scene as that engine did
+        zig = [[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0], [1.05, 2, 0], [1.05, 2, 0], [2, 2, 0], [2, 3, 0]]
+        # 135 and 135 degrees: corners; 3 degrees: smooth; a zero-length span: never; then 90 degrees: a corner
+        self.assertEqual(shapes.dev_turn_corners(zig), [1, 2, 6])
+        zig = zig[:4] + [[1, 2, 0]]
+        sc = self.scene(path=zig)
+        sc["parts"] += [dict(sc["parts"][0], id="marked", shape=dict(sc["parts"][0]["shape"], corners=[2])),
+                        dict(sc["parts"][0], id="straight", shape=dict(sc["parts"][0]["shape"], smooth=False)),
+                        dict(sc["parts"][0], id="gentle", shape=dict(sc["parts"][0]["shape"],
+                                                                     path=[[0, 0, 0], [1, 0.3, 0], [2, 0, 0]]))]
+        before = json.loads(json.dumps(sc))
+        ridge = lambda g: [tuple(g["lines"][i + j:i + j + 3]) for i in range(0, len(g["lines"]), 9) for j in (0, 3)
+                           if g["parts"][g["styles"][int(g["lines"][i + 6])][6]]["id"] == "ridge"]
+        self.assertGreater(_off_path(ridge(scene.compile_scene(sc)), [tuple(p) for p in zig]), 0.1)   # 1.4 unmigrated
+        self.assertEqual(scene.migrate_dev_corners(sc), [("ridge", [1, 2])])
+        self.assertEqual(sc["parts"][0]["shape"]["corners"], [1, 2])
+        self.assertEqual(sc["parts"][1:], before["parts"][1:])   # its own corners, unsmoothed, gentle: untouched
+        self.assertLess(_off_path(ridge(scene.compile_scene(sc)), [tuple(p) for p in zig]), 0.05 * 1.5)   # no bulge off its points
+        self.assertEqual(scene.migrate_dev_corners(sc), [])   # once is enough
+        # the command: in place only with --force, the file's own layout kept, only the corners added
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "scene.json"
+            path.write_text(json.dumps(before, indent=1) + "\n", encoding="utf-8")
+            self.assertEqual(studio.run(main_parser().parse_args(["migrate-corners", str(path)])), 1)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(studio.run(main_parser().parse_args(["migrate-corners", str(path), "--force"])), 0)
+            self.assertIn("corners in 1 tube", out.getvalue())
+            self.assertEqual(path.read_text(encoding="utf-8"), json.dumps(sc, indent=1) + "\n")

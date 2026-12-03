@@ -94,6 +94,24 @@ def corner_smooth(points, samples_per_span, corners=()):
     return out
 
 
+def dev_turn_corners(points, corner_deg=45.0):
+    """The corners a 1.4.0.dev engine (4377ef5, 16 Nov 2026, to 468ba96, 1 Dec) kept by itself: every inner point where
+    the path turns by more than 45 degrees (a zero-length span never does). Not a rule of 1.4 (no angle decides a
+    corner, see corner_smooth): only what reproduces the scenes authored on those engines (`construct
+    migrate-corners`). 45 is that engine's number, kept to reproduce it exactly, not a design choice."""
+    pts = [tuple(p) for p in points]
+    out = []
+    for i in range(1, len(pts) - 1):
+        a, b = _sub(pts[i], pts[i - 1]), _sub(pts[i + 1], pts[i])
+        la, lb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(x * x for x in b))
+        if la < 1e-12 or lb < 1e-12:
+            continue
+        cos = max(-1.0, min(1.0, sum(a[k] * b[k] for k in range(3)) / (la * lb)))
+        if math.degrees(math.acos(cos)) > corner_deg:
+            out.append(i)
+    return out
+
+
 def _sub(a, b):
     return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 

@@ -182,6 +182,9 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
   `corners` (its index in the path: `"corners": [2]` for a 3-point ridge); the tube is smoothed only between them.
   Points spaced unevenly round a bend still swing past them (`curve-bulge`): add points, mark the corner, or
   `"smooth": false`.
+  A scene built on a 1.4.0.dev engine (16 Nov to 1 Dec 2026) had every turn over 45 degrees kept as a corner by the
+  engine: `python3 TOOLS migrate-corners scene.json --force` writes those corners in, so it is drawn as it was built
+  (a 1.3 scene needs nothing: 1.3 smoothed as 1.4 does).
 
 ## What does not help
 

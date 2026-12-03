@@ -313,6 +313,11 @@ bends there; without `corners` it is smoothed as in 1.3. No turn angle decides i
 sharply at its points as a corner does (Saturn's plume jets 54°, a power loom 70°, both meant smooth), so a corner
 rule by angle (45°, in earlier 1.4 builds) kinked them. The Sagrada Família's pointed archivolts mark their corners
 and are pointed again (two sculpture clusters that rested on the old rounding moved onto their arches).
+A scene built on those earlier 1.4 builds (16 Nov to 1 Dec 2026) gets its corners back with `construct
+migrate-corners scene.json --force`: the turns over 45 degrees written in as `corners`, so 1.4 draws it point for
+point as it was built (Dresden's Neumarkt 1, Friedensbrunnen, Friedrich-August-Denkmal and Lutherdenkmal: identical
+lines and triangles; Neumarkt 1 back under the page budget, 47,870 lines). A 1.3 scene needs nothing: the 21 shipped
+examples whose tubes the earlier builds drew differently are drawn by 1.4 exactly as 1.3.2 drew them.
 
 **From Prague: what the solid view shows, named.** Four new audit warnings, each naming the part, what was
 measured and the fix: `see-through-by-name` (a building's mass or structure part the solid view draws clear because its id says

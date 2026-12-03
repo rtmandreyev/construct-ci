@@ -1954,6 +1954,26 @@ def _assembly_heights(scene):
     return heights
 
 
+def migrate_dev_corners(scene):
+    """A scene authored on a 1.4.0.dev engine of 16 Nov to 1 Dec 2026, which kept a smoothed tube's sharp turns
+    (over 45 degrees) as corners by itself: those corners written into each such tube's `corners`, so 1.4 draws it as
+    that engine did, point for point. Only smoothed tubes of three points or more without `corners` of their own
+    are touched. A 1.3 scene needs nothing (1.3 and 1.4 smooth alike): migrating one would change it. Returns
+    [(part id, corners)] it wrote."""
+    if "parts" not in scene:
+        raise SceneError("migrate-corners takes a scene (a parameter document: migrate the scene it expands to)")
+    done = []
+    for p in scene["parts"]:
+        sh = p.get("shape") or {}
+        if sh.get("type") != "tube" or "corners" in sh or not sh.get("smooth", True) or len(sh.get("path") or []) < 3:
+            continue
+        cs = shapes.dev_turn_corners(sh["path"])
+        if cs:
+            sh["corners"] = cs
+            done.append((p["id"], cs))
+    return done
+
+
 def compile_scene(scene, solid=False):
     """Validate and compile; raises SceneError listing every problem.
 

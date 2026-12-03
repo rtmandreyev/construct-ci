@@ -761,6 +761,13 @@ def add_commands(sub):
     p.add_argument("scene", help="the scene (`construct netlogo` or `netlogo-compare` drew it, its data lock intact)")
     p.add_argument("--out", help="write it here (default: the scene itself, with --force)")
     p.add_argument("--force", action="store_true")
+    p = sub.add_parser("migrate-corners", help="a scene authored on a 1.4.0.dev engine (16 Nov to 1 Dec 2026), which "
+                                               "kept a tube's turns over 45 degrees as corners by itself: those "
+                                               "corners written into its tubes, so 1.4 draws it as before (a 1.3 "
+                                               "scene needs nothing)")
+    p.add_argument("scene", help="the scene")
+    p.add_argument("--out", help="write it here (default: the scene itself, with --force)")
+    p.add_argument("--force", action="store_true")
     p = sub.add_parser("netlogo-film", help="a NetLogo run as a film in Blender: every turtle as moving light "
                                             "(needs Blender; docs/NETLOGO.md)")
     p.add_argument("run", help="the recording (.jsonl)")
@@ -990,7 +997,7 @@ def printing_list(ids):
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
             "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
-            "netlogo-remark",
+            "netlogo-remark", "migrate-corners",
             "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics",
             "pack", "resume", "budget", "fetch", "trace-photo")
 
@@ -1505,6 +1512,23 @@ def run(args):
             _write(args.out or args.scene, json.dumps(sc, separators=(",", ":"), ensure_ascii=False) + "\n", args.force)
             sys.stdout.write("wrote %s: %d line part%s marked as drawn data, the data lock recomputed over them\n"
                              % (args.out or args.scene, len(marked), "" if len(marked) == 1 else "s"))
+            return 0
+        if args.command == "migrate-corners":
+            try:
+                text = Path(args.scene).read_text(encoding="utf-8")
+                sc = json.loads(text)
+                done = scene_mod.migrate_dev_corners(sc)
+            except (OSError, ValueError, scene_mod.SceneError) as exc:
+                sys.stderr.write("migrate-corners: %s\n" % exc)
+                return 1
+            # the file's own layout kept (indent, or compact), so the change is only the corners
+            second = text.split("\n", 2)[1] if text.startswith("{\n") else None
+            indent = len(second) - len(second.lstrip(" ")) if second else None
+            out = (json.dumps(sc, indent=indent, ensure_ascii=False) if indent
+                   else json.dumps(sc, separators=(",", ":"), ensure_ascii=False)) + "\n"
+            _write(args.out or args.scene, out, args.force)
+            sys.stdout.write("wrote %s: corners in %d tube%s%s\n" % (args.out or args.scene, len(done),
+                             "" if len(done) == 1 else "s", "".join("\n  %s %s" % (i, c) for i, c in done)))
             return 0
         if args.command == "netlogo-plates":
             from . import netlogo as netlogo_mod, plates
