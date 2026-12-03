@@ -542,8 +542,18 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   it reads anything. The GPU always received Float32, so no pixel changes: Rain Harbour and Stortorget, 48 views each,
   light and solid, none differs. Measured on this Mac (headless Chrome, 1280 x 800 at 2x, five alternating runs): the
   page 27.8 to 24.5 MB (Rain Harbour) and 30.2 to 26.0 MB (Stortorget), first picture 0.52 to 0.49 s and 0.47 to 0.43 s,
-  JS heap 35.3 to 10.9 MB and 41.7 to 21.9 MB. A single construct's page is unchanged. The chunks are decoded all
-  before the first frame; decoding the nearest first, drawing as they come, is not done.
+  JS heap 35.3 to 10.9 MB and 41.7 to 21.9 MB. A single construct's page is unchanged. The single page decodes its
+  chunks all before the first frame; a world in pieces (below) draws them as they come, nearest first.
+- **A world in pieces, for a web host.** `construct build world.json --out build --pieces` also writes `build/site/`:
+  `index.html` (the page's code), the JSON the page carries in `pieces/geometry.json.gz` and `solid.json.gz`, and
+  one gzip piece a placement with its lines, fills, points and share of the solid view (`render.write_pieces`;
+  split before 24 MiB, so every file stays under a static host's 25 MiB). Over http the page draws at once and fills
+  in nearest the camera first, six pieces at a time; the solid view and a world's evidence outlines come with the
+  last piece, and from then on it is the single page byte for byte: no pixel differs (Dresden, 49 views, and Rain
+  Harbour, 48 views, light and solid). Dresden's copy (33 members, 930,958 lines, 1,005,868 triangles): the single
+  page 204.8 MB, first picture 3.4 to 4.0 s; in pieces 0.2 MB of code, 2.3 MB of JSON and 33 pieces of 26.1 MB in
+  all (the largest 1.3 MB), first picture 1.0 to 1.5 s, every piece in by 2.2 to 3.3 s (three alternating runs,
+  headless Chrome on a shared Mac). `construct.html` stays one file, for offline use and small worlds.
 - **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
   stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
   in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear

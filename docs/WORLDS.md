@@ -255,6 +255,7 @@ to the original shows only after `op: refresh`.
 | Joints | 16 | none (the viewer's texture holds them) |
 | Placements | — | 4,096 |
 | Extent | 500 m | 1,000 km |
+| A file of a world in pieces | — | under 25 MiB (a placement's piece is split before 24 MiB) |
 
 A world's page grows with what it holds. The thirteen placements of the Villa Savoye example come to about
 120,000 lines and 125,000 triangles; Stortorget's 53 to about 210,000 lines and 275,000 triangles.
@@ -277,6 +278,28 @@ placement's records (`packed` in the page's geometry), which the viewer turns ba
 draws. Nothing drawn changes (Rain Harbour and Stortorget, 48 views each, light and solid: no pixel differs); the
 page is 12 to 14% smaller and its JS heap a third to a half of what it was (35.3 to 10.9 MB, 41.7 to 21.9 MB),
 first picture 0.52 to 0.49 s and 0.47 to 0.43 s (five alternating runs each on this Mac).
+
+**A world in pieces, for a web host.** `construct build world.json --out build --pieces` also writes the world as a
+folder a static web host serves, `build/site/`: `index.html` (the page's code), `pieces/geometry.json.gz` and
+`pieces/solid.json.gz` (what the page carries, without the bytes its placements own) and one gzip piece a placement
+in `pieces/` (its lines, fills and points and its share of the solid view; split before 24 MiB, so every file stays
+under a host's 25 MiB). Opened over http, the page fetches its JSON, draws at once (the ground, the grid and what no
+placement owns) and fills in nearest the camera first, six pieces at a time, each placement drawn when its piece is
+in; the solid view (S) and a world's evidence outlines come once the last piece is in. Then the page is the single
+page, byte for byte: every piece goes back where the single page holds it, and the environment, buffers and solid
+view are made again as the single page makes them, so no pixel differs (Dresden, 49 views, light and solid; Rain
+Harbour, 48 views, light and solid). `construct.html` stays one file, for offline use and for small worlds: a
+browser does not fetch pieces from a page opened as a file.
+
+Measured on the copy of Dresden (33 members, 930,958 lines, 1,005,868 triangles) on stock 1.4 and in pieces, three
+alternating runs each (headless Chrome, 1280 x 800 at 2x, a shared Mac): the single page is 204.8 MB and draws its
+first picture in 3.4 to 4.0 s; in pieces it is a 0.2 MB `index.html`, 2.3 MB of JSON and 33 pieces of 26.1 MB in
+all (the largest 1.3 MB, gzip), first picture 1.0 to 1.5 s and every piece in by 2.2 to 3.3 s, served from
+this Mac. JS heap after a GC 47.0 MB either way; frame times over the 49 views within the runs' spread.
+
+To publish a world folder: copy `build/site/` as it is to any static host (Cloudflare Pages takes 25 MiB a file
+and 20,000 files; Dresden is 36 files) and open its `index.html`. To look at it on this machine first:
+`python3 -m http.server -d build/site 8000` and open `http://localhost:8000/`.
 
 **An overview of full-detail constructs, when asked.** An **overview** draws each construct without its
 `detail` parts (a part drawn in the `identity` tone stays), so its masses, structure and identity features stand
