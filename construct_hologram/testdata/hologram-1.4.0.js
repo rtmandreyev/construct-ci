@@ -17,18 +17,40 @@
   "use strict";
 
   // a world page carries its lines, fills and points packed (render.packed_page: little-endian Float32 in base64,
-  // one chunk per placement run, in page order): turned back into the arrays before anything reads the geometry
-  (function unpack(g) {
+  // one chunk per placement run, in page order): turned back into the arrays before anything reads the geometry.
+  // A world written as a folder (render.write_pieces) leaves out the chunks its placements own ([placement, null,
+  // bytes]) and its solid view's bytes too ({bytes, inline}): they arrive in pieces (loadPieces), each put back
+  // where the page holds it, so once all are in the arrays are the single page's, byte for byte
+  (function unpack(g, sd) {
     if (!g || !g.packed) return;
-    for (const k of ["lines", "fills", "points"]) {
-      const text = (g.packed[k] || []).map((c) => atob(c[1]));
-      const out = new Float32Array(text.reduce((n, t) => n + (t.length >> 2), 0)), u8 = new Uint8Array(out.buffer);
+    const W = g.pieces ? (window.HOLOGRAM_PIECES = { base: g.pieces.base, files: g.pieces.files, bytes: {}, runs: {},
+                                                     done: false }) : null;
+    const put = (u8, o, b64) => { const t = atob(b64); for (let i = 0; i < t.length; i++) u8[o + i] = t.charCodeAt(i); };
+    const len = (b64) => (b64.length >> 2) * 3 - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
+    for (const [k, stride] of [["lines", 36], ["fills", 20], ["points", 28]]) {
+      const chunks = g.packed[k] || [], u8 = new Uint8Array(chunks.reduce((n, c) => n + (c[1] === null ? c[2] : len(c[1])), 0));
+      const runs = [];
       let o = 0;
-      for (const t of text) { for (let i = 0; i < t.length; i++) u8[o + i] = t.charCodeAt(i); o += t.length; }
-      g[k] = out;
+      for (const c of chunks) {
+        const n = c[1] === null ? c[2] : len(c[1]);
+        if (c[1] !== null) put(u8, o, c[1]);
+        runs.push([c[0] === null ? -1 : c[0], o / stride, n / stride]);
+        o += n;
+      }
+      g[k] = new Float32Array(u8.buffer);
+      if (W) { W.bytes[k] = u8; W.runs[k] = runs; }
     }
     delete g.packed;
-  })(window.HOLOGRAM_GEOMETRY);
+    if (!W) return;
+    W.loaded = new Uint8Array(((g.world || {}).placements || []).length).fill(1);
+    for (const f of W.files) W.loaded[f.placement] = 0;
+    if (sd && sd.pieces) for (const f of ["pos", "nrm", "sty", "pha", "idx"]) {
+      const u8 = new Uint8Array(sd[f].bytes);
+      for (const [o, b64] of sd[f].inline) put(u8, o, b64);
+      sd[f] = W.bytes[f] = u8;
+    }
+  })(window.HOLOGRAM_GEOMETRY, window.HOLOGRAM_SOLID);
+  const piecesPending = () => !!(window.HOLOGRAM_PIECES && !window.HOLOGRAM_PIECES.done);
 
   // ------------------------------------------------------------------------- palettes
   const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -844,6 +866,7 @@ void main() {
     const fb = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, fb);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.fills), gl.STATIC_DRAW);
+    this.fillBuf = fb;
     [[0, 3, 0], [1, 1, 12], [2, 1, 16]].forEach(([loc, n, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 20, off); });
     this.fillCount = g.fills.length / 5;
 
@@ -853,7 +876,7 @@ void main() {
     this.solid = null;
     // a construct placed many times in a world (world.instanced_solid): its surfaces once, in its own frame, and
     // its copies as per-instance attributes, as the lines' (one draw for all its copies)
-    const bytes = (b64) => { const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+    const bytes = (b64) => { if (typeof b64 !== "string") return b64; const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
     const surfaces = (d) => {
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
@@ -914,10 +937,14 @@ void main() {
       return { vao, table: this.instTex(rows, 4, rows.length / 4), bases: this.instTex(bases, 4, Math.max(1, bases.length / 4)),
                opaque: list(draws.opaque), clear: list(draws.clear) };
     };
-    if (sd && (sd.vertices || (sd.instanced || []).length)) {
-      this.solid = { main: sd.vertices ? surfaces(sd) : null, inst: (sd.instanced || []).length ? instSolid(sd.instanced) : null };
-      this.solid.opaque = (this.solid.main ? this.solid.main.opaque : 0) + (this.solid.inst ? this.solid.inst.opaque.total : 0);
-    }
+    const setupSolid = () => {
+      if (sd && (sd.vertices || (sd.instanced || []).length)) {
+        this.solid = { main: sd.vertices ? surfaces(sd) : null, inst: (sd.instanced || []).length ? instSolid(sd.instanced) : null };
+        this.solid.opaque = (this.solid.main ? this.solid.main.opaque : 0) + (this.solid.inst ? this.solid.inst.opaque.total : 0);
+      }
+    };
+    // a world in pieces: its surfaces once every piece is in (loadPieces)
+    if (piecesPending() && sd && sd.pieces) this.solidPending = setupSolid; else setupSolid();
 
     this.pointVao = gl.createVertexArray();
     gl.bindVertexArray(this.pointVao);
@@ -1654,7 +1681,8 @@ void main() {
   Hologram.prototype.pieces = function () {
     const g = this.geo, gl = this.gl;
     this.cull = null; this.lodOn = false; this.drawn = { line: 0, fill: 0, point: 0, solid: 0 };
-    if (!g.world || this.opt.lod === false) return;
+    const W = piecesPending() ? window.HOLOGRAM_PIECES : null;   // pieces still arriving: drawn only once in
+    if (!g.world || (this.opt.lod === false && !W)) return;
     const pl = this.pieceOf(), L = this.allLines, F = g.fills, P = this.allPoints, np = g.world.placements.length;
     const lo = Array.from({ length: np }, () => [Infinity, Infinity, Infinity]), hi = Array.from({ length: np }, () => [-Infinity, -Infinity, -Infinity]);
     const pix = this.placeIndex(), box = new Float32Array(Math.max(1, g.parts.length) * 8);
@@ -1676,18 +1704,75 @@ void main() {
     // how far a line's light reaches past its box, in device pixels: its widest style's width, glow and event flare
     const reach = this.styles.reduce((m, s) => Math.max(m, 0.5 * s[2] + 1.6 * s[3]), 0) + 2.5 * 1.5 + 1.4 + 1;
     this.cull = { boxes: lo.map((a, k) => [a, hi[k]]), reach, vis: new Uint8Array(np).fill(1),
-                  line: this.runsOf((i) => pl(L[i * 9 + 6]), this.objectLines, 0),
-                  fill: this.runsOf((i) => pl(F[i * 5 + 3]), this.fillCount, 0),
-                  point: this.runsOf((i) => pl(P[i * 7 + 4]), g.points.length / 7, 0) };
+                  line: W ? W.runs.lines : this.runsOf((i) => pl(L[i * 9 + 6]), this.objectLines, 0),
+                  fill: W ? W.runs.fills : this.runsOf((i) => pl(F[i * 5 + 3]), this.fillCount, 0),
+                  point: W ? W.runs.points : this.runsOf((i) => pl(P[i * 7 + 4]), g.points.length / 7, 0) };
     this.lodOn = true;
+  };
+  // a world written as a folder (render.write_pieces): each placement's bytes in its own gzip file, fetched nearest
+  // the camera first (six at a time, a browser's connections to one host) and put back where the single page holds
+  // them, in the arrays and on the GPU; each placement is drawn once all its bytes are in. When every piece is in,
+  // the pieces and the solid view are worked out as the single page's are: the same page from then on
+  Hologram.prototype.loadPieces = function (eye, onPiece) {
+    const W = window.HOLOGRAM_PIECES, gl = this.gl;
+    if (!W || W.done) return Promise.resolve();
+    const C = this.cull, left = new Map();
+    const far = (k) => {
+      if (!C || !C.boxes[k]) return Infinity;
+      const [a, b] = C.boxes[k];
+      let s = 0;
+      for (let j = 0; j < 3; j++) { const v = Math.max(a[j] - eye[j], 0, eye[j] - b[j]); s += v * v; }
+      return s >= 0 ? s : Infinity;
+    };
+    for (const f of W.files) left.set(f.placement, (left.get(f.placement) || 0) + 1);
+    const todo = W.files.slice().sort((p, q) => far(p.placement) - far(q.placement));
+    const gpu = { lines: this.lineBuf, fills: this.fillBuf, points: this.pointBuf };
+    const mirror = { lines: new Uint8Array(this.allLines.buffer), points: new Uint8Array(this.allPoints.buffer) };
+    const apply = (f, u8) => {
+      let p = 0;
+      for (const [arr, off, n] of f.runs) {
+        const src = u8.subarray(p, p + n);
+        p += n;
+        W.bytes[arr].set(src, off);
+        if (mirror[arr]) mirror[arr].set(src, off);   // the object's lines and points come first in the joined arrays
+        if (gpu[arr]) { gl.bindBuffer(gl.ARRAY_BUFFER, gpu[arr]); gl.bufferSubData(gl.ARRAY_BUFFER, off, src); }
+      }
+      left.set(f.placement, left.get(f.placement) - 1);
+      if (!left.get(f.placement)) W.loaded[f.placement] = 1;
+    };
+    const get = (f) => fetch(W.base + f.file).then((r) => {
+      if (!r.ok) throw new Error(W.base + f.file + ": " + r.status);
+      return r.arrayBuffer();
+    }).then((buf) => {
+      const u = new Uint8Array(buf);   // gzip, unless the host already took it off
+      if (u[0] !== 0x1f || u[1] !== 0x8b) return u;
+      return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer().then((x) => new Uint8Array(x));
+    });
+    let next = 0, got = 0;
+    const worker = () => {
+      if (next >= todo.length) return Promise.resolve();
+      const f = todo[next++];
+      return get(f).then((u) => { apply(f, u); got++; if (onPiece) onPiece(got, todo.length); return worker(); });
+    };
+    return Promise.all(Array.from({ length: Math.min(6, todo.length) }, worker)).then(() => {
+      // every byte in: the environment (a world's evidence outlines are drawn from its lines), the buffers, the
+      // pieces and the solid view are made again exactly as the single page makes them at its start
+      W.done = true;
+      this.solidPending = null;
+      for (const b of [this.lineBuf, this.fillBuf, this.pointBuf]) if (b) gl.deleteBuffer(b);
+      this.buildEnvironment();
+      this.upload();
+    });
   };
   Hologram.prototype.cullPieces = function (vp, w, h) {   // which pieces the camera sees (any corner of its box in view)
     const C = this.cull;
     if (!C) return;
     const moved = this.arr && Object.keys(this.arr.edits || {}).length;   // arranged by hand: the boxes moved with it
     const mx = 1 + 2 * C.reach * this.dpr / w, my = 1 + 2 * C.reach * this.dpr / h;
+    const W = piecesPending() ? window.HOLOGRAM_PIECES : null, all = this.opt.lod === false;
     C.boxes.forEach(([a, b], k) => {
-      if (moved || !(a[0] <= b[0])) { C.vis[k] = 1; return; }
+      if (W && !W.loaded[k]) { C.vis[k] = 0; return; }   // its piece is not in yet
+      if (all || moved || !(a[0] <= b[0])) { C.vis[k] = 1; return; }
       let l = 0, r = 0, d = 0, u = 0, n = 0;
       for (let i = 0; i < 8; i++) {
         const x = i & 1 ? b[0] : a[0], y = i & 2 ? b[1] : a[1], z = i & 4 ? b[2] : a[2];
@@ -2158,7 +2243,7 @@ void main() {
     }
     overlay.appendChild(legend);
     const help = el("div", "help", "drag to orbit, wheel to zoom, arrows to fly, space and shift up and down, double-click to focus, F skip, P provenance" +
-      (holo.solid ? ", S solid" : "") + (geo.world ? ", A arrange" : "") + ", ? every key");
+      (holo.solid || holo.solidPending ? ", S solid" : "") + (geo.world ? ", A arrange" : "") + ", ? every key");
     overlay.appendChild(help);
     // a world: its views by name (the whole, each placement, the world's own), each a click away
     const viewsBar = el("div", "viewsbar");
@@ -2385,12 +2470,12 @@ void main() {
     // only what has surfaces takes a colour (a seam or an edge line has none): the parts the solid view draws
     let surfaced = null;
     const hasSurface = (pi) => {
-      if (!surfaced) {
+      if (!surfaced || piecesPending()) {   // pieces still arriving: not kept until all are in
         surfaced = new Set();
         const sd = window.HOLOGRAM_SOLID;
         if (sd && sd.sty) {
-          const t = atob(sd.sty), u = new Uint16Array(t.length >> 1);
-          for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(2 * i) | (t.charCodeAt(2 * i + 1) << 8);
+          const t = typeof sd.sty === "string" ? atob(sd.sty) : null, u = t ? new Uint16Array(t.length >> 1) : new Uint16Array(sd.sty.buffer);
+          if (t) for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(2 * i) | (t.charCodeAt(2 * i + 1) << 8);
           for (const si of new Set(u)) { const st = holo.styles[si]; if (st && st[6] >= 0) surfaced.add(st[6]); }
         }
       }
@@ -2403,7 +2488,7 @@ void main() {
       const sd = window.HOLOGRAM_SOLID, ray = holo.rayAt(px, py, w, h);
       if (!sd || !sd.vertices || !ray || !holo.solid) return null;
       if (!mesh) {
-        const raw = (b64) => { const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
+        const raw = (b64) => { if (typeof b64 !== "string") return b64.buffer; const t = atob(b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
         const q = new Uint16Array(raw(sd.pos)), lo = holo.solid.lo, sp = holo.solid.span, P = new Float32Array(q.length);
         for (let i = 0; i < q.length; i++) P[i] = lo[i % 3] + q[i] / 65535 * sp[i % 3];
         mesh = { P, I: sd.wide ? new Uint32Array(raw(sd.idx)) : new Uint16Array(raw(sd.idx)), S: new Uint16Array(raw(sd.sty)) };
@@ -2735,8 +2820,15 @@ void main() {
     }
     const artLoads = holo.art.map((a) => a.loading).filter(Boolean);
     const ready = Promise.all(artLoads).then(() => { frame(); kick(); document.body.setAttribute("data-ready", "1"); });
+    // a world in pieces: nearest the first picture's camera first, each drawn as it arrives; data-loaded when all are in
+    const loaded = !piecesPending() ? ready.then(() => document.body.setAttribute("data-loaded", "1")) : ready.then(() => {
+      const eye = holo.matrices(holo.lastCamera || holo.cameraFor(opt.view), 1).eye;
+      return holo.loadPieces(eye, () => kick());
+    }).then(() => { setUi(); frame(); kick(); document.body.setAttribute("data-loaded", "1"); }, (err) => {
+      document.body.setAttribute("data-error", String(err.message || err)); overlay.appendChild(el("pre", "error", String(err.message || err)));
+    });
     window.HOLO = {
-      ready, hologram: holo,
+      ready, loaded, hologram: holo,
       kick() { kick(); },   // draw again (an extra that changes what is shown: history.js)
       renderAt(t, o) { o = o || {}; frozen = t; if (o.view) toView(o.view, true); if (o.mode) { opt.mode = o.mode; holo.opt.mode = o.mode; setUi(); }
         if (o.reduced !== undefined) { opt.reduced = o.reduced; holo.opt.reduced = o.reduced; holo.schedule = holo.buildSchedule(); }

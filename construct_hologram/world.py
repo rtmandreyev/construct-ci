@@ -31,6 +31,7 @@ are compiled once.
 
 import json
 import math
+import shutil
 from pathlib import Path
 
 from . import scene as scene_mod
@@ -1450,10 +1451,11 @@ def _glows(path, g, cache, resolver, solid):
     return out
 
 
-def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=None):
+def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=None, pieces=False):
     """A world's page, like a construct's (construct.html, geometry.json, audit.json and audit.txt). A world drawn
     as an overview (presentation.world_detail) also gets each member's own page, whole, in members/<its folder>/:
-    the world's page opens it over the world when a member is double-clicked."""
+    the world's page opens it over the world when a member is double-clicked. `pieces`: the page also written as
+    a folder a static web host serves (site/: index.html and one piece a placement, render.write_pieces)."""
     from . import render
     path = Path(world_path)
     doc = load(path)
@@ -1484,9 +1486,21 @@ def build(world_path, out_dir, resolver=None, force=True, blind=False, detail=No
     else:
         solid = render.solid_payload(None, page, solid=solid_g, glass=glass, mapped=mapped)
     # the page carries its lines, fills and points packed (render.packed_page), not as JSON numbers
-    html, _ = render.build_html(render.packed_page(page), None, solid=solid, assets=render.data_uris(images))
+    packed, assets = render.packed_page(page), render.data_uris(images)
+    html, _ = render.build_html(packed, None, solid=solid, assets=assets)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    if pieces:
+        if (out / "site").exists():
+            shutil.rmtree(out / "site")
+        files = render.write_pieces(packed, solid, assets, out / "site")
+        js = [f for f in files[1:] if f[0].endswith(".json.gz")]
+        bits = [f for f in files[1:] if not f[0].endswith(".json.gz")]
+        big = max(bits, key=lambda f: f[1], default=None)
+        notes = notes + ["written in pieces for a web host: site/index.html (%.1f MB), the page's JSON (%.1f MB gzip) "
+                         "and %d piece%s (%.1f MB gzip in all%s); serve the folder over http (docs/WORLDS.md)"
+                         % (files[0][1] / 1e6, sum(f[1] for f in js) / 1e6, len(bits), "" if len(bits) == 1 else "s",
+                            sum(f[1] for f in bits) / 1e6, ", the largest %.1f MB" % (big[1] / 1e6) if big else "")]
     for name, text in (("geometry.json", json.dumps(g, separators=(",", ":")) + "\n"), ("construct.html", html),
                        ("audit.json", json.dumps(report, indent=2) + "\n")):
         _write(out / name, text, force)

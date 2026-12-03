@@ -622,6 +622,100 @@ class Packed(unittest.TestCase):
         self.assertNotIn('"packed":', html)
 
 
+class Pieces(unittest.TestCase):
+    """A world written as a folder for a static web host (build --pieces, render.write_pieces): the page without the
+    bytes its placements own, and one gzip piece a placement; the viewer puts every byte back where the single page
+    holds it, nearest first, so once all are in it is the single page."""
+
+    def site(self, d, n=4):
+        w, _ = Overview().street(d, n=n)
+        studio.build(str(w), Path(d, "out"), pieces=True)
+        return Path(d, "out")
+
+    @staticmethod
+    def script(html, name):
+        return json.loads(re.search(r'<script id="hologram-%s" type="application/json">(.*?)</script>' % name, html,
+                                    re.S).group(1))
+
+    def test_every_byte_goes_back_where_the_single_page_holds_it(self):
+        import base64
+        import gzip
+        with tempfile.TemporaryDirectory() as d:
+            out = self.site(d)
+            one, site = (out / "construct.html").read_text(encoding="utf-8"), (out / "site" / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(re.search(
+                r'<script id="hologram-geometry" type="application/json">(.*?)</script>', site, re.S).group(1), "")
+            # the page's JSON comes first, in its own file; then the placements' pieces
+            pg, sd = (json.loads(gzip.decompress((out / "site" / "pieces" / ("%s.json.gz" % n)).read_bytes()))
+                      for n in ("geometry", "solid"))
+            whole, whole_sd = self.script(one, "geometry"), self.script(one, "solid")
+            arrays = {}
+            for k in ("lines", "fills", "points"):   # what the page keeps, in place; a moved chunk's room left empty
+                buf = bytearray()
+                for c in pg["packed"][k]:
+                    buf += bytes(c[2]) if c[1] is None else base64.b64decode(c[1])
+                arrays[k] = buf
+            for f in ("pos", "nrm", "sty", "pha", "idx"):
+                buf = bytearray(sd[f]["bytes"])
+                for off, b64 in sd[f]["inline"]:
+                    raw = base64.b64decode(b64)
+                    buf[off:off + len(raw)] = raw
+                arrays[f] = buf
+            files = pg["pieces"]["files"]
+            self.assertEqual(sorted(f["placement"] for f in files), list(range(4)))   # one piece a house
+            for f in files:
+                path = out / "site" / pg["pieces"]["base"] / f["file"]
+                self.assertLess(path.stat().st_size, 25 * 1024 * 1024)
+                raw, p = gzip.decompress(path.read_bytes()), 0
+                for arr, off, n in f["runs"]:
+                    arrays[arr][off:off + n] = raw[p:p + n]
+                    p += n
+                self.assertEqual(p, len(raw))
+            for k in ("lines", "fills", "points"):
+                self.assertEqual(bytes(arrays[k]), b"".join(base64.b64decode(c[1]) for c in whole["packed"][k]), k)
+            for f in ("pos", "nrm", "sty", "pha", "idx"):
+                self.assertEqual(bytes(arrays[f]), base64.b64decode(whole_sd[f]), f)
+            self.assertTrue(sd["pieces"])
+            self.assertIn("written in pieces for a web host", (out / "audit.txt").read_text(encoding="utf-8"))
+        with self.assertRaises(scene.SceneError):   # a construct's page is one file
+            studio.build(lit("cd.json"), Path(d, "x"), pieces=True)
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_folder_served_over_http_draws_the_single_page_once_all_are_in(self):
+        import functools
+        import http.server
+        import threading
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+        with tempfile.TemporaryDirectory() as d:
+            out = self.site(d)
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(out / "site")))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            js = """(async () => { await HOLO.loaded; const H = HOLO, h = H.hologram, c = h.cameraFor('hero');
+              h.userCamera = Object.assign({}, c, { target: [0, 4, 0], dist: 30, yaw: 20, pitch: 15 });
+              const out = [document.body.getAttribute('data-loaded'), document.body.getAttribute('data-error'), !!h.solid];
+              H.renderAt(H.timeline().settled + 1, { solid: %s }); return out; })()"""
+            shots = {}
+            try:
+                for solid in ("false", "true"):
+                    for name, url in (("one", render._url(out / "construct.html", tour=0)),
+                                      ("site", "http://127.0.0.1:%d/index.html?tour=0" % srv.server_address[1])):
+                        b = render.open_browser(url, 640, 400, 1.0)
+                        try:
+                            state = b.evaluate(js % solid)
+                            shots[name, solid] = b.call("Page.captureScreenshot", format="png")["data"]
+                        finally:
+                            b.close()
+                        self.assertEqual(state, ["1", None, True], name)
+            finally:
+                srv.shutdown()
+            self.assertEqual(shots["one", "false"], shots["site", "false"])   # light: not a pixel differs
+            self.assertEqual(shots["one", "true"], shots["site", "true"])     # solid: not a pixel differs
+
+
 class Viewer(unittest.TestCase):
     """The viewer carries any number of joints and motions (a texture, not 16 fixed slots)."""
 

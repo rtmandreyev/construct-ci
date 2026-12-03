@@ -147,7 +147,8 @@
     if (!W) return;
     const lines = Array.from(this.allLines), y = this.ground + 0.002 * this.R;
     // each placement's outline seen from above: the hull of its own lines (it turns with the placement)
-    const pts = {}, L = geo.lines;
+    // (a world still arriving in pieces has no outlines yet: they are drawn once every piece is in, hologram.js)
+    const pts = {}, L = window.HOLOGRAM_PIECES && !window.HOLOGRAM_PIECES.done ? [] : geo.lines;
     // the outline of what the placement shows in the period the page opens on (a member follows the world's
     // period); a placement absent from that period keeps the outline of its default state, hidden until it stands
     const shows = (p) => present(p, state.period, state.hyp);

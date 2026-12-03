@@ -77,6 +77,163 @@ def packed_page(page):
     return out
 
 
+PIECE_FILE_MAX = 24 * 1024 * 1024   # a static host's largest file is 25 MiB (Cloudflare Pages): a piece is split
+                                    # before 24 MiB of raw bytes, so even incompressible bytes stay under it gzipped
+SOLID_FIELDS = (("pos", 6), ("nrm", 4), ("sty", 2), ("pha", 2))   # bytes a vertex in solid_payload's arrays
+
+
+def _owners(page):
+    """Each style's placement (its index in the world's placements), -1 for none: what packed_page chunks by."""
+    place = {p.get("id"): i for i, p in enumerate(page.get("world", {}).get("placements", []))}
+    parts = page["parts"]
+    return [place.get(parts[int(s[6])].get("placement"), -1) if int(s[6]) >= 0 else -1 for s in page["styles"]]
+
+
+def _runs(owner_of, n):
+    """[placement, first, count] for each run of consecutive elements (0..n-1) with the same placement."""
+    out = []
+    for i in range(n):
+        k = owner_of(i)
+        if out and out[-1][0] == k:
+            out[-1][2] += 1
+        else:
+            out.append([k, i, 1])
+    return out
+
+
+def pieces(page, solid):
+    """A packed world page (packed_page) and its solid payload split for a static host: every byte a placement owns
+    (its runs of lines, fills and points, and of the solid view's vertices and triangles) moved into that
+    placement's piece, everything else kept in the page. Returns (page, solid, {placement: [(array, byte offset,
+    bytes)]}): in the page a moved chunk is [placement, null, its byte length]; in the solid payload each array is
+    {"bytes": its length, "inline": [[byte offset, base64], ...]}. The viewer puts every byte back where it was
+    (hologram.js, loadPieces), so the page it draws once every piece is in is the page drawn whole."""
+    owner = _owners(page)
+    out, moved = dict(page), {}
+    out["packed"] = {}
+    for k, _ in PACKED:
+        chunks, off = [], 0
+        for pl, b64 in page["packed"][k]:
+            raw = base64.b64decode(b64)
+            if pl is not None and pl >= 0:
+                moved.setdefault(pl, []).append((k, off, raw))
+                chunks.append([pl, None, len(raw)])
+            else:
+                chunks.append([pl, b64])
+            off += len(raw)
+        out["packed"][k] = chunks
+    if not solid or not solid.get("vertices"):
+        return out, solid, moved
+    sd = dict(solid)
+    raw = {f: base64.b64decode(solid[f]) for f, _ in SOLID_FIELDS + (("idx", 0),)}
+    sty = array.array("H", raw["sty"])
+    idx = array.array("I" if solid.get("wide") else "H", raw["idx"])
+    if sys.byteorder == "big":
+        sty.byteswap()
+        idx.byteswap()
+    vpl = [owner[s] for s in sty]
+    tri = _runs(lambda t: vpl[idx[3 * t]], len(idx) // 3)
+    ver = _runs(lambda v: vpl[v], len(sty))
+    for f, size in SOLID_FIELDS + (("idx", 3 * idx.itemsize),):
+        data, inline = raw[f], []
+        if len(data) != (len(idx) // 3 if f == "idx" else len(sty)) * size:
+            raise ValueError("the solid payload's %s is %d bytes, not %d a %s" % (f, len(data), size,
+                                                                                 "triangle" if f == "idx" else "vertex"))
+        for pl, first, n in (tri if f == "idx" else ver):
+            a, b = first * size, (first + n) * size
+            if pl >= 0:
+                moved.setdefault(pl, []).append((f, a, data[a:b]))
+            else:
+                inline.append([a, base64.b64encode(data[a:b]).decode("ascii")])
+        sd[f] = {"bytes": len(data), "inline": inline}
+    sd["pieces"] = True
+    return out, sd, moved
+
+
+def write_pieces(page, solid, assets, out_dir, base="pieces/"):
+    """A world written as a folder a static web host serves: index.html (the page's code), pieces/geometry.json.gz
+    and solid.json.gz (the JSON the page carries, without the bytes its placements own) and one gzip file per
+    placement in pieces/ (split past PIECE_FILE_MAX). The page draws as soon as its JSON is in and fills in nearest
+    first; once every piece is in it is the single page's picture, pixel for pixel. Returns the files written (path,
+    bytes)."""
+    import gzip
+    out = Path(out_dir)
+    (out / base).mkdir(parents=True, exist_ok=True)
+    page, solid, moved = pieces(page, solid)
+    files, written = [], []
+    for pl in sorted(moved):
+        body, runs, part = bytearray(), [], 0
+
+        def flush():
+            nonlocal body, runs, part
+            name = "p%04d%s.bin" % (pl, "-%d" % part if part else "")
+            data = gzip.compress(bytes(body), 6, mtime=0)
+            (out / base / name).write_bytes(data)
+            files.append({"file": name, "placement": pl, "runs": runs})
+            written.append((base + name, len(data)))
+            body, runs, part = bytearray(), [], part + 1
+
+        for arr, off, raw in moved[pl]:
+            while raw:
+                room = PIECE_FILE_MAX - len(body)
+                if room <= 0:
+                    flush()
+                    continue
+                take = raw[:room]
+                runs.append([arr, off, len(take)])
+                body += take
+                off, raw = off + len(take), raw[len(take):]
+        flush()
+    page["pieces"] = {"base": base, "files": files}
+    html, _ = build_html(page, None, solid=solid, assets=assets)
+    # the JSON the page carries (a world's parts, styles and placements: 27 MB for Dresden's 33 buildings, over a
+    # host's 25 MiB) goes in its own gzip file too, fetched first; the page's scripts then run in order, unchanged
+    for name in ("geometry", "solid"):
+        m = re.search(r'<script id="hologram-%s" type="application/json">(.*?)</script>' % name, html, re.S)
+        data = gzip.compress(m.group(1).encode("utf-8"), 6, mtime=0)
+        (out / base / ("%s.json.gz" % name)).write_bytes(data)
+        written.append((base + "%s.json.gz" % name, len(data)))
+        html = html[:m.start(1)] + html[m.end(1):]
+    cut = html.index("</script>", html.index('<script id="hologram-solid"')) + len("</script>")
+    html = html[:cut] + PIECES_LOADER.replace("__BASE__", json.dumps(base)) + \
+        html[cut:].replace("<script>", '<script type="text/x-construct-later">')
+    (out / "index.html").write_text(html, encoding="utf-8")
+    written.insert(0, ("index.html", len(html.encode("utf-8"))))
+    big = [f for f, n in written if n > PIECE_FILE_MAX + 1024 * 1024]
+    if big:
+        raise ValueError("over a static host's 25 MiB a file: %s" % ", ".join(big))
+    return written
+
+
+PIECES_LOADER = """
+<script>
+  // a world in pieces (render.write_pieces): the JSON the page carries arrives first, then its scripts run in their
+  // order, as in the single page; the placements' bytes follow (hologram.js, loadPieces)
+  (function () {
+    const base = __BASE__;
+    const get = (f) => fetch(base + f).then((r) => { if (!r.ok) throw new Error(base + f + ": " + r.status); return r.arrayBuffer(); })
+      .then((b) => { const u = new Uint8Array(b);   // gzip, unless the host already took it off
+        return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
+                                              : new TextDecoder().decode(u); });
+    Promise.all([get("geometry.json.gz"), get("solid.json.gz")]).then(([g, s]) => {
+      document.getElementById("hologram-geometry").textContent = g;
+      document.getElementById("hologram-solid").textContent = s;
+      // the page's scripts run as while a page loads (the viewer, history, reading and film each wait for
+      // DOMContentLoaded then), and then start in their order, as in the single page
+      Object.defineProperty(document, "readyState", { configurable: true, get: () => "loading" });
+      try {
+        for (const old of Array.from(document.querySelectorAll('script[type="text/x-construct-later"]'))) {
+          const e = document.createElement("script");
+          e.textContent = old.textContent;
+          old.replaceWith(e);
+        }
+      } finally { delete document.readyState; }
+      document.dispatchEvent(new Event("DOMContentLoaded", { bubbles: true }));
+    }, (err) => { document.body.setAttribute("data-error", String(err.message || err)); });
+  })();
+</script>"""
+
+
 def data_uris(images):
     """{asset id: (media type, bytes)} as data URIs, for the page."""
     return {k: "data:%s;base64,%s" % (m, base64.b64encode(d).decode("ascii")) for k, (m, d) in images.items()}

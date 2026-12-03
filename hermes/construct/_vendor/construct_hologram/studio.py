@@ -152,13 +152,16 @@ def load(path):
 
 
 def build(scene_path, out_dir, asset_root=None, v1=False, force=True, frame="y-up", palette=None, identity=None,
-          film=False, resolver=None, blind=False, world_detail=None):
+          film=False, resolver=None, blind=False, world_detail=None, pieces=False):
     if _is_world_file(scene_path):   # a world: constructs placed together, each kept whole (world.py)
         from . import world as world_mod
         try:
-            return world_mod.build(scene_path, out_dir, resolver=resolver, force=force, blind=blind, detail=world_detail)
+            return world_mod.build(scene_path, out_dir, resolver=resolver, force=force, blind=blind, detail=world_detail,
+                                   pieces=pieces)
         except world_mod.WorldError as exc:
             raise scene_mod.SceneError(str(exc))
+    if pieces:
+        raise scene_mod.SceneError("--pieces writes a world in pieces; a construct's page is one file")
     scene = load(scene_path)
     if blind:
         from .critic import blind_scene
@@ -639,6 +642,9 @@ def add_commands(sub):
                    help="a world: draw each construct whole (full) or without its detail parts, each whole on its own "
                         "page (overview); auto (the default, else the world's presentation.world_detail) is full: the "
                         "page draws what is on screen (docs/WORLDS.md)")
+    p.add_argument("--pieces", action="store_true",
+                   help="a world: also write it as a folder for a static web host (OUT/site: index.html and one piece "
+                        "a placement, each under 25 MiB), drawn at once and filled in nearest first (docs/WORLDS.md)")
     p = sub.add_parser("review", help="build, then capture contact sheets and stills")
     p.add_argument("scene")
     p.add_argument("--summary", action="store_true", help="one line for the audit and the images' names (a round's builder)")
@@ -1471,7 +1477,7 @@ def run(args):
         if args.command == "build":
             _, report, text = build(args.scene, args.out, args.asset_root, args.v1, frame=args.frame,
                                     palette=args.palette, identity=args.identity, film=args.film,
-                                    world_detail=args.world_detail)
+                                    world_detail=args.world_detail, pieces=args.pieces)
             sys.stdout.write(text + "\nwrote %s\n" % Path(args.out, "construct.html"))
             return 0 if report["ok"] else 1
         if args.command == "review":
