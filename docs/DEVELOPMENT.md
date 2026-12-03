@@ -133,7 +133,8 @@ with its original size and hash in `compacted.json`, each removed round with its
 (`rounds record --keep-renders` keeps them whole; `construct compact [--dry-run] <folder>` does an existing run, a
 project or a folder of projects, older builds and reviews too).
 References and the request given once are kept for every later packet. `rounds status` says where a run is after any
-interruption, and `rounds pause` marks a break. The full procedure is in
+interruption, `rounds pause` marks a break, and `rounds stop` closes a run whose budget ran out mid-round (or,
+with `--reason`, one the person ends). The full procedure is in
 [`skill/references/rounds.md`](../construct_hologram/skill/references/rounds.md).
 
 ### Likeness from reference outlines

@@ -304,6 +304,8 @@ def next_action(status, st, where, gate=0, stale=False):
             d, NEXT.get(st.get("step"), "continue"))
     elif status == "accepted":
         out = "nothing: accepted (every criterion at 3)"
+    elif str(st.get("stop") or "").startswith("stopped at the person's request"):
+        out = "nothing: %s" % st.get("stop")
     elif status == "plateaued":
         out = "plateaued (%s): the person decides; more only at their request (`construct rounds extend`)" % st.get("stop")
     else:

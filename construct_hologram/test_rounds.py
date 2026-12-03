@@ -612,3 +612,166 @@ class CriticStrength(unittest.TestCase):
         self.assertTrue(e["released"])
         self.assertNotIn("awaiting_confirmation", rounds.state(self.folder))
         self.assertIn("was released", rounds.summary(e))
+
+
+class RoundStop(unittest.TestCase):
+    """`rounds stop` closes a run its budget ran out on mid-round (the critic never judged the round), or one the
+    person ends; the best round stays the result and the round in flight is not judged."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.path = self.folder / "scene.json"
+        self.doc = base(subject={"category": "object", "accuracy": "approximate", "synthetic": True})
+        self.path.write_text(json.dumps(self.doc), encoding="utf-8")
+        rounds.start(self.path, folder=self.folder, now=100)
+        _check_in(self.folder, self.doc)
+        rounds.record(self.folder, _round_answer(self.folder, 1), self.path, compact=False)   # round 1, the best
+
+    def edit(self, **st_over):
+        """Round 2 in flight: the scene edited and its packet issued, then the clocks set as the test needs."""
+        doc = json.loads(json.dumps(self.doc))
+        doc["title"] = "Test, edited"
+        self.path.write_text(json.dumps(doc), encoding="utf-8")
+        rounds.change(self.folder, "D1", "lowered it")
+        _check_in(self.folder, doc)
+        return self.set(**st_over)
+
+    def set(self, **over):
+        st = rounds.state(self.folder)
+        st.update(over)
+        rounds._save(self.folder, rounds.STATE, st)
+        return st
+
+    def log(self):
+        return (self.folder / rounds.LOG).read_text(encoding="utf-8")
+
+    def test_an_exhausted_ceiling_closes_the_run_and_reverts_the_round_in_flight(self):
+        before = self.edit(active_seconds=7300.0, critic_seconds=50.0)
+        led = rounds.ledger(self.folder)
+        self.assertNotEqual(tiers.critic_hash(json.loads(self.path.read_text())),
+                            tiers.critic_hash(json.loads((self.folder / "checkpoints/round-01/scene.json").read_text())))
+        st, msg = rounds.stop(self.folder)
+        self.assertEqual((st["status"], st["stop"]), ("stopped", "the 120-minute ceiling on active time"))
+        self.assertEqual(st["stop_command"]["kind"], "budget")
+        # the best round stays; the working scene is round 1 again, as a lost round is reverted
+        self.assertEqual(st["best_round"], 1)
+        self.assertEqual(tiers.critic_hash(json.loads(self.path.read_text())),
+                         tiers.critic_hash(json.loads((self.folder / "checkpoints/round-01/scene.json").read_text())))
+        # not judged, never a loss or a win: caps, clocks, ledger and history as they were
+        for k in ("round", "max_rounds", "limit_seconds", "active_seconds", "critic_seconds", "no_gain", "history"):
+            self.assertEqual(st[k], before[k], k)
+        self.assertEqual(rounds.ledger(self.folder), led)
+        self.assertEqual(st["unjudged"][0]["round"], 2)
+        self.assertEqual(st["unjudged"][0]["changes"][0]["ledger"], "D1")
+        self.assertIn("Round 2 was in flight (step packet) and was not judged: not a loss or a win; the working "
+                      "scene is round 1 again.", msg)
+        self.assertIn("STOP: the 120-minute ceiling on active time.", msg)
+        self.assertTrue(self.log().rstrip().endswith("**Stopped: the 120-minute ceiling on active time.**"))
+        self.assertIn("## Stopped with `rounds stop` (round 02, step packet)", self.log())
+        self.assertIn("not judged", rounds.status(self.folder, now=st["last_step_at"]))
+        rep = rounds.report(self.folder)
+        self.assertIn("Stopped: the 120-minute ceiling on active time.", rep)
+        self.assertIn("Round 2 was in flight (step packet) and was not judged", rep)
+        self.assertIn("| 1 | baseline |", rep)
+        self.assertNotIn("\n| 2 |", rep)
+        # a ceiling stop made by `stop` is extended as one made by record; the closed packet is not answered after
+        st = rounds.extend(self.folder, 30, now=99999)
+        self.assertEqual((st["status"], st["round"], st["step"]), ("running", 2, "authoring"))
+        self.assertNotIn("stop_command", st)
+        with self.assertRaisesRegex(rounds.RoundsError, "closed unjudged by `rounds stop`"):
+            rounds.record(self.folder, _round_answer(self.folder, 2), self.path, compact=False)
+
+    def test_the_timeboxed_ceiling_counts_the_critic_as_record_does(self):
+        self.edit(active_seconds=7000.0, critic_seconds=300.0)
+        self.assertIsNone(rounds.exhausted(rounds.state(self.folder)))   # masterpiece: active time only
+        with self.assertRaisesRegex(rounds.RoundsError, "no budget is exhausted"):
+            rounds.stop(self.folder)
+        self.set(tier="timeboxed")
+        st, _ = rounds.stop(self.folder)
+        self.assertEqual(st["stop"], "the 120-minute ceiling on working time, the critic's included")
+
+    def test_the_round_cap_closes_the_run_and_extend_rounds_reopens_it(self):
+        self.set(max_rounds=1)
+        st, msg = rounds.stop(self.folder)
+        self.assertEqual(st["stop"], "the 1-round cap (best: round 1)")
+        self.assertNotIn("unjudged", st)   # nothing was in flight: the scene is the best round's, untouched
+        self.assertNotIn("not judged", msg)
+        self.assertIn("extend --rounds N", msg)
+        st = rounds.extend_rounds(self.folder, 2)
+        self.assertEqual((st["status"], st["max_rounds"]), ("running", 3))
+
+    def test_without_an_exhausted_budget_it_needs_a_reason(self):
+        self.edit()
+        before = self.path.read_text()
+        with self.assertRaisesRegex(rounds.RoundsError, r"no budget is exhausted.*--reason"):
+            rounds.stop(self.folder)
+        self.assertEqual(rounds.state(self.folder)["status"], "running")
+        self.assertEqual(self.path.read_text(), before)
+        self.assertNotIn("Stopped", self.log())
+
+    def test_the_person_may_end_their_run_and_extend_does_not_reopen_it(self):
+        self.edit()
+        st, msg = rounds.stop(self.folder, "  past the ceiling by my own accounting  ")
+        self.assertEqual(st["stop"], "stopped at the person's request: past the ceiling by my own accounting")
+        self.assertEqual(st["stop_command"]["kind"], "request")
+        self.assertEqual(st["best_round"], 1)
+        self.assertIn("the working scene is round 1 again", msg)
+        self.assertNotIn("Budget exhausted", rounds.report(self.folder))   # "ceiling" in the reason is not a budget
+        with self.assertRaisesRegex(rounds.RoundsError, "do not reopen it"):
+            rounds.extend(self.folder, 30)
+        with self.assertRaisesRegex(rounds.RoundsError, "do not reopen it"):
+            rounds.extend_rounds(self.folder, 2)
+        self.assertEqual(rounds.state(self.folder)["status"], "stopped")
+
+    def test_a_paused_run_can_be_stopped(self):
+        self.set(status="paused", pause={"kind": "budget", "why": "the 3-round budget", "round": 2, "step": "recorded"})
+        st, _ = rounds.stop(self.folder, "done for now")
+        self.assertEqual(st["status"], "stopped")
+        self.assertNotIn("pause", st)
+
+    def test_status_names_the_stop_when_the_budget_is_exhausted(self):
+        st = self.edit(active_seconds=7300.0)
+        out = rounds.status(self.folder, now=st["last_step_at"])
+        self.assertIn("The budget is exhausted (the 120-minute ceiling on active time)", out)
+        self.assertIn("`construct rounds stop` closes the run", out)
+        self.assertNotIn("Next:", out)
+        self.set(active_seconds=60.0)
+        self.assertNotIn("exhausted", rounds.status(self.folder, now=st["last_step_at"]))
+
+    def test_a_stopped_run_is_left_as_it_is(self):
+        self.edit(active_seconds=7300.0)
+        rounds.stop(self.folder)
+        st, log = rounds.state(self.folder), self.log()
+        again, msg = rounds.stop(self.folder, "once more")
+        self.assertEqual(msg, "the run has already stopped (the 120-minute ceiling on active time): nothing to do")
+        self.assertEqual(again, st)
+        self.assertEqual(self.log(), log)
+
+    def test_stop_over_mcp_and_the_command_line(self):
+        from .test_scene import EXAMPLES, McpV2
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            out = McpV2.session(self, [("construct_rounds", {"action": "start", "project": "disc", "document": doc}),
+                                       ("construct_rounds", {"action": "stop", "project": "disc"}),
+                                       ("construct_rounds", {"action": "stop", "project": "disc",
+                                                             "reason": "the owner ends it"}),
+                                       ("construct_rounds", {"action": "extend", "project": "disc", "minutes": 30}),
+                                       ("construct_rounds", {"action": "stop", "project": "disc"})], workdir=d)
+            res = [o["result"]["structuredContent"] for o in out]
+            self.assertEqual(res[0]["exit"], 0, res[0])
+            self.assertNotEqual(res[1]["exit"], 0)
+            self.assertIn("--reason", res[1]["error"])
+            self.assertEqual(res[2]["exit"], 0, res[2])
+            self.assertTrue(res[2]["stopped"])
+            self.assertIn("No round was judged", res[2]["output"])
+            self.assertNotEqual(res[3]["exit"], 0)
+            self.assertIn("do not reopen it", res[3]["error"])
+            self.assertIn("already stopped", res[4]["output"])
+            st = json.loads(Path(d, "disc", "state.json").read_text())
+            self.assertEqual(st["stop"], "stopped at the person's request: the owner ends it")
+        from . import mcp_server
+        tool = {x["name"]: x for x in mcp_server.TOOLS}["construct_rounds"]
+        self.assertIn("stop", tool["inputSchema"]["properties"]["action"]["enum"])
+        self.assertIn("reason", tool["inputSchema"]["properties"])

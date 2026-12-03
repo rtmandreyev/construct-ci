@@ -325,6 +325,11 @@ def _rounds(args):
             sys.stdout.write("extended: the ceiling is now %d minutes; round %d is next\n" % (st["limit_seconds"] // 60, st["round"]))
             if st.get("extension_reason"):
                 sys.stdout.write(st["extension_reason"] + ". The round cap and time ceiling still apply.\n")
+        elif args.action == "stop":   # close a run its budget ran out on mid-round, or that the person ends
+            if a:
+                raise rounds.RoundsError("usage: construct rounds stop [--reason \"why\"] [--dir DIR]")
+            _, msg = rounds.stop(folder, args.reason)
+            sys.stdout.write(msg + "\n")
         elif args.action == "pause":
             rounds.pause(folder)
             sys.stdout.write("paused: the time until the next command is not counted; resume with `construct rounds "
@@ -513,8 +518,8 @@ def add_commands(sub):
     p.add_argument("--model")
     p.add_argument("--key-env")
     p = sub.add_parser("rounds", help="improvement rounds: a defect ledger, a pairwise gate, stop rules and a log")
-    p.add_argument("action", choices=("start", "change", "packet", "record", "run", "pause", "extend", "status", "report",
-                                      "brief", "parts"))
+    p.add_argument("action", choices=("start", "change", "packet", "record", "run", "pause", "extend", "stop", "status",
+                                      "report", "brief", "parts"))
     p.add_argument("args", nargs="*", help="start: scene.json; change: ID \"what changed\"; record: answer.json")
     p.add_argument("--item", help="parts: the parts a ledger item names (D3)")
     p.add_argument("--part", action="append", default=[], help="parts: one part by its id; repeatable")
@@ -536,6 +541,8 @@ def add_commands(sub):
     p.add_argument("--compact", action="store_true", help="packet: a packet the critic reads in four files, for hosts "
                                                            "that ask before each file read: packet.md and sheet-1.png "
                                                            "(part 1, written first), then part2.md and sheet-2-AB.png")
+    p.add_argument("--reason", help="stop: why the person ends the run while budget remains (without it, stop "
+                                    "closes only a run whose time ceiling or round cap is exhausted)")
     p.add_argument("--rounds", type=int, help="extend: raise the round cap of a run stopped on it by this many rounds "
                                                 "(1 to 12, asked for by the person)")
     p.add_argument("--critic-model", help="record: the critic's model, recorded with the round and named with the "

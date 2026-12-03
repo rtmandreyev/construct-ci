@@ -215,7 +215,9 @@ TOOLS += [
      "description": "The masterpiece loop, as in Hermes: action start (the scene, references and the request; mode "
                     "masterpiece, timeboxed or unbounded), then each round: change (tag each edit with its ledger item), "
                     "packet (with the edited scene as `document`: a sealed packet folder for a critic), record (the "
-                    "critic's answer), until it says STOP; status and report at any time. The critic is ONE fresh "
+                    "critic's answer), until it says STOP; status and report at any time. stop closes a run whose time ceiling "
+                    "or round cap ran out mid-round (the round in flight is not judged; the best round stays), or, "
+                    "with a reason, one the person ends. The critic is ONE fresh "
                     "reviewer that has not seen your work (a subagent in your host, a second model, or the user), given "
                     "only the packet folder; never judge your own packet. Two rounds without a win do not stop a "
                     "masterpiece while a major axis is below 3. If record rejects the answer, relay only the validator's "
@@ -233,7 +235,7 @@ TOOLS += [
                     "server's output folder (--workdir).",
      "inputSchema": {"type": "object", "properties": {
          "action": {"type": "string", "enum": ["start", "change", "packet", "record", "status", "report", "extend", "pause",
-                                               "pack", "resume", "budget", "brief", "parts"]},
+                                               "stop", "pack", "resume", "budget", "brief", "parts"]},
          "project": {"type": "string", "description": "the project folder (default: the scene's id)"},
          "document": {"type": "object", "description": "start or packet: the scene (written as the project's scene.json)"},
          "mode": {"type": "string", "enum": ["masterpiece", "timeboxed", "unbounded"]},
@@ -248,6 +250,9 @@ TOOLS += [
          "index": {"type": "boolean", "description": "parts: one short line a part (id, role, shape, copies)"},
          "what": {"type": "string", "description": "change: what changed, in a line"},
          "answer": {"type": "object", "description": "record: the critic's answer (construct-round JSON)"},
+         "reason": {"type": "string", "description": "stop: why the person ends the run while budget remains "
+                                                     "(without it, stop closes only a run whose time ceiling or "
+                                                     "round cap is exhausted)"},
          "critic_model": {"type": "string", "description": "record: the critic's model id (recorded with the "
                                                            "round and named with the stop)"},
          "builder_model": {"type": "string", "description": "start: the builder's model (with confirm_family, its "
@@ -456,7 +461,7 @@ V2_TOOLS = {"construct_diagnose": ({"text", "document"}, set()),
             "construct_rounds": ({"action", "project", "document", "mode", "max_rounds", "references", "request", "item",
                                   "what", "answer", "minutes", "critic_model", "critic_session", "confirm_family", "pack", "budget_rounds",
                                   "budget_tokens", "clear_budget", "with_projects", "with_glob", "builder_model",
-                                  "critic_session_model", "rounds", "part", "match", "index"}, {"action"}),
+                                  "critic_session_model", "rounds", "part", "match", "index", "reason"}, {"action"}),
             "construct_print": ({"document", "format", "size", "scale", "detail", "wall", "join", "lines", "printer", "fit",
                                  "compare_printers", "exact"}, {"document"}),
             "construct_limits": ({"tier", "request", "overrides"}, set()),
@@ -807,6 +812,9 @@ def _rounds(wd, folder, args):
             argv += ["--critic-session", args["critic_session"].strip()[:200]]
         if isinstance(args.get("critic_session_model"), str) and args["critic_session_model"].strip():
             argv += ["--critic-session-model", args["critic_session_model"].strip()[:120]]
+    elif action == "stop":
+        if isinstance(args.get("reason"), str) and args["reason"].strip():
+            argv += ["--reason", args["reason"].strip()[:200]]
     elif action == "extend" and args.get("rounds") is not None:
         argv += ["--rounds", str(int(args["rounds"]))]
     elif action == "extend":

@@ -663,6 +663,17 @@ Blender manifest takes it as `1.4.0-dev0`).
   photo as the project names it, not as it was typed. The headless browser runs with `--use-mock-keychain` and
   `--password-store=basic`, so a capture never asks the keychain. The historical guide's links work from a skill's
   copy, and the Hermes optional skill runs its commands through its own script.
+- **`rounds stop`** (found in real runs, 2 December). A run stopped only when a round was recorded, so a time
+  ceiling that ran out in the middle of a round (the packet issued, the critic never asked) left it `running` with no
+  time left: judging another round went over the ceiling, and editing `state.json` is tampering. `construct rounds
+  stop [--dir DIR]` closes it with the stop `record` would have written (the time ceiling by record's own arithmetic,
+  the critic's time included where the tier counts it, or the round cap); with no budget exhausted it needs
+  `--reason TEXT` and stops "at the person's request: ...", which `extend` never reopens (a ceiling or cap stop it
+  reopens as before). The best round stays the result; a round in flight is recorded as not judged, never a loss or
+  a win, its packet closed, and the working scene goes back to the best round if that round changed it, as a lost
+  round is reverted. Caps, clocks, the ledger and the history stay as they were; rounds.md, `status` and `report`
+  show the stop, `status` names `rounds stop` when a running run's budget is exhausted, and a stopped run is left as
+  it is. MCP `construct_rounds` has the action `stop` (with `reason`).
 
 ## 1.3.2 — 2026-11-13
 

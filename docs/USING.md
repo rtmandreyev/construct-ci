@@ -150,10 +150,12 @@ and [How a construct is made](HOW-IT-IS-MADE.md) explains the rounds.
 
 A masterpiece run reports to you after every round: what the critic asked for, what changed,
 whether the new version beat the best one so far, and how long the round took. You can stop it
-at any point and keep the best version, which is always saved. If a run is interrupted, for
+at any point and keep the best version, which is always saved (`rounds stop --reason "..."`). If a run is interrupted, for
 example by a usage limit, `rounds status` in the run's folder says where it stopped, and the
 agent picks up from there. `rounds pause` marks a deliberate break, so the time away isn't
-counted against the two-hour limit.
+counted against the two-hour limit. If the two hours run out while a round is with its critic,
+`rounds status` says so and `rounds stop` closes the run: the best round stays, and the round that
+was not judged counts as neither a win nor a loss.
 
 ## Getting the likeness right
 

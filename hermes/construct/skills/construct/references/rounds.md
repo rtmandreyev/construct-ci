@@ -210,7 +210,7 @@ At the first of:
   `rounds pause` marks one explicitly. The critic's time, from `packet` to `record`, is measured
   the same way, the packet's folder included, and logged separately;
 - **timeboxed only:** the same 2 hours, counting the author's and the critic's time together;
-- the user says so.
+- the user says so (`rounds stop --reason "..."`, below).
 
 **The masterpiece floor** (masterpiece and timeboxed): the first rule does not stop the run while the best
 round scores below 3 on a major axis (silhouette, proportions, identity, depth, density, assembly,
@@ -277,6 +277,17 @@ paused, not stopped (`rounds status` says why and the resume point); only the us
 resumes it. Never stop or record `limit` for a budget.
 
 Only the loop's own stop rules end a run: the critic's all-3, two rounds in a row that do not beat the best,
-the round cap, the active-time ceiling, or the user. When your session ends first (a one-shot run's budget,
+the round cap, the active-time ceiling, or the user.
+
+**A budget that runs out mid-round.** `rounds record` checks the cap and the ceiling, so a ceiling that runs out while a
+round is out with its critic leaves the run `running` with no time left; `rounds status` then says the budget is
+exhausted. Do not judge another round (it goes over the ceiling) and never edit `state.json`: `construct rounds
+stop` closes the run with the stop `record` would have written. The best round stays the result; the round in flight
+is recorded as not judged (never a loss or a win, its packet closed), and the working scene goes back to the best
+round if that round changed it, as a lost round is reverted. Caps, clocks, the ledger and the history are left as
+they are; rounds.md, `status` and `report` show the stop. `rounds extend`, at the person's request, reopens it as it
+reopens any ceiling or cap stop. While budget remains, `rounds stop` refuses unless the person ends the run: `rounds
+stop --reason "..."` stops it "at the person's request", and `extend` does not reopen that. A run already stopped is
+left as it is; a paused one can be stopped. When your session ends first (a one-shot run's budget,
 a usage limit), `rounds pause` and say the run can be resumed; do not record the outcome as `limit`, which
 means a stop rule ended it. `rounds status` still says `running` until one has.
