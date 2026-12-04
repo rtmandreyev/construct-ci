@@ -1,0 +1,36 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "monochord",
+ "title": "Tension monochord",
+ "author": "the Construct project",
+ "world": "the-complex",
+ "licence": "proprietary",
+ "training": false,
+ "category": "machine",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "unknown (recorded as Opus, medium effort)",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "canonical-geometry",
+   "title": "canonical_geometry.json (supplied coordinates)",
+   "url": "canonical_geometry.json",
+   "kind": "user_supplied"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

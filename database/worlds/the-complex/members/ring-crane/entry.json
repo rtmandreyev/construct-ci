@@ -1,0 +1,55 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "ring-crane",
+ "title": "Ring crane (The Instrument)",
+ "author": "the Construct project",
+ "world": "the-complex",
+ "licence": "proprietary",
+ "training": false,
+ "category": "machine",
+ "accuracy": "original",
+ "made_with": {
+  "model": "unknown (recorded as Opus, medium effort)",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "Commission: RING CRANE (BRIEF.md)",
+   "kind": "user_request"
+  },
+  {
+   "id": "world-bible",
+   "title": "The Instrument: World bible",
+   "kind": "user_request"
+  },
+  {
+   "id": "drum",
+   "title": "Junction drum interface (README.md and the coordinator's rail values, 19 Nov)",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

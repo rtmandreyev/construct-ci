@@ -1,0 +1,544 @@
+{
+ "format": "construct-database-world",
+ "version": 1,
+ "id": "dresden-neumarkt",
+ "title": "Dresden Neumarkt with the Frauenkirche",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 1,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "THEN (c. 1930-1933) / NOW (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": {
+  "latitude": 51.0519403,
+  "longitude": 13.741602,
+  "height": 113.905,
+  "source": "the world's own origin"
+ },
+ "sources": [
+  {
+   "id": "fk-history",
+   "title": "Stiftung Frauenkirche Dresden, Die Geschichte der Frauenkirche Dresden, undated current publication",
+   "url": "https://www.frauenkirche-dresden.de/geschichte",
+   "kind": "document"
+  },
+  {
+   "id": "pul-engineers",
+   "title": "Peter und Lochner Ingenieure, Wiederaufbau der Frauenkirche, Dresden, project completed 2005, undated web report",
+   "url": "https://www.pul-ingenieure.de/wiederaufbau-frauenkirche-dresden/",
+   "kind": "report"
+  },
+  {
+   "id": "gurlitt-1900",
+   "title": "Cornelius Gurlitt, Beschreibende Darstellung der älteren Bau- und Kunstdenkmäler des Königreichs Sachsen, Heft 21: Stadt Dresden, 1900, Frauenkirche pp. 41-79",
+   "url": "https://archive.org/details/stadtdresden01gurl",
+   "kind": "report"
+  },
+  {
+   "id": "gurlitt-1901",
+   "title": "Cornelius Gurlitt, Beschreibende Darstellung der älteren Bau- und Kunstdenkmäler des Königreichs Sachsen, Heft 22: Stadt Dresden, 1901, Stallhof pp. 405-415",
+   "url": "https://archive.org/details/stadtdresden02gurl",
+   "kind": "report"
+  },
+  {
+   "id": "sponsel-1893",
+   "title": "Jean Louis Sponsel, Die Frauenkirche zu Dresden: Geschichte ihrer Entstehung, Dresden, 1893",
+   "url": "SLUB Dresden, printed monograph: Jean Louis Sponsel, Die Frauenkirche zu Dresden: Geschichte ihrer Entstehung (1893); cited by Gurlitt, Heft 21 (1900), p. 51",
+   "kind": "document"
+  },
+  {
+   "id": "bahr-section-1726",
+   "title": "George Bähr, Frauenkirche: Querschnitt durch die Widerlager der Kuppel, 3. Projekt, 1726; Stadtarchiv Dresden 2.1.2-B.II.27, Bl. 19",
+   "url": "https://archiv.dresden.de/detail.aspx?ID=110698",
+   "kind": "drawing"
+  },
+  {
+   "id": "tib-section-1735",
+   "title": "George Bähr / Johann Georg Schmitt / Christian Philipp Lindemann, Frauenkirche in Dresden, Querschnitt, Dresden, 1735; TIB Sammlung Haupt, Inv. m D A 2: 5",
+   "url": "https://sah.tib.eu/display/n16822",
+   "kind": "drawing"
+  },
+  {
+   "id": "tib-rights",
+   "title": "Technische Informationsbibliothek, TIB SAH digital: Bilder und Metadaten, undated policy",
+   "url": "https://sah.tib.eu/images_and_metadata",
+   "kind": "document"
+  },
+  {
+   "id": "tu-plan-1875",
+   "title": "Zeichenausschuss der Studierenden der TH Berlin, Baukunst des Barock in Deutschland: Belvedere, Wien / Frauenkirche, Dresden, 1875; Architekturmuseum TU Berlin, Inv. B 0318",
+   "url": "https://nat.museum-digital.de/object/2280091",
+   "kind": "drawing"
+  },
+  {
+   "id": "mackowsky-1913",
+   "title": "Walter Mackowsky, Erhaltenswerte bürgerliche Baudenkmäler in Dresden, Dresden: C. Heinrich, 1913",
+   "url": "https://de.wikisource.org/wiki/Erhaltenswerte_b%C3%BCrgerliche_Baudenkm%C3%A4ler_in_Dresden",
+   "kind": "document"
+  },
+  {
+   "id": "slub-photo-gallery",
+   "title": "Sächsische Landesbibliothek / Library of Congress, Dresden: Treasures from the Saxon State Library, Gallery: Photographic Views, exhibition 1996",
+   "url": "https://www.loc.gov/exhibits/dres/dresphot.html",
+   "kind": "reference_image"
+  },
+  {
+   "id": "bellotto-neumarkt",
+   "title": "Bernardo Bellotto, Der Neumarkt in Dresden vom Jüdenhofe aus, c. 1748/49; Staatliche Kunstsammlungen Dresden, Gemäldegalerie Alte Meister, Gal.-Nr. 610, current catalogue",
+   "url": "https://skd-online-collection.skd.museum/Details/Index/855048",
+   "kind": "reference_image"
+  },
+  {
+   "id": "lfa-neumarkt",
+   "title": "Landesamt für Archäologie Sachsen / Landesmuseum für Vorgeschichte, Archäologische Ausgrabungen: Grabungen am Dresdner Neumarkt (DD-127; DD130), undated, after 2003",
+   "url": "https://www.archaeologie.sachsen.de/download/II_21_DD_127_131.pdf",
+   "kind": "report"
+  },
+  {
+   "id": "city-stadt-rom",
+   "title": "Landeshauptstadt Dresden, Hotel Stadt Rom, page updated 15 December 2025",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/neumarkt/Hotel-Stadt-Rom.php",
+   "kind": "document"
+  },
+  {
+   "id": "geosn-lod2",
+   "title": "Landesamt für Geobasisinformation Sachsen (GeoSN), Downloadbereich Digitale 3D-Stadtmodelle: LoD1 und LoD2, undated rolling product",
+   "url": "https://www.geodaten.sachsen.de/downloadbereich-digitale-3d-stadtmodelle-4875.html",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN, Downloadbereich ALKIS: Bestandsdaten ohne Eigentümerdaten, undated rolling product",
+   "url": "https://www.geodaten.sachsen.de/downloadbereich-alkis-4176.html",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-footprints",
+   "title": "GeoSN, Downloadbereich Hausumringe, undated rolling product",
+   "url": "https://www.geodaten.sachsen.de/downloadbereich-hausumringe-4174.html",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN, Downloadbereich Digitale Höhenmodelle: DGM1, DOM1, nDOM, undated rolling product",
+   "url": "https://www.geodaten.sachsen.de/downloadbereich-digitale-hoehenmodelle-4851.html",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dop",
+   "title": "GeoSN, Downloadbereich DOP: Digitale Orthophotos, undated rolling product",
+   "url": "https://www.geodaten.sachsen.de/downloadbereich-dop-4826.html",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-faq",
+   "title": "GeoSN, Häufig gestellte Fragen: Offene Geodaten, undated current guidance",
+   "url": "https://www.geodaten.sachsen.de/haufig-gestellte-fragen-4464.html",
+   "kind": "document"
+  },
+  {
+   "id": "geosn-terms",
+   "title": "GeoSN, Rechtsgrundlagen und Nutzungsbedingungen: Offene Geodaten, undated current policy",
+   "url": "https://www.geodaten.sachsen.de/rechtsgrundlagen-und-nutzungsbedingungen-4509.html",
+   "kind": "document"
+  },
+  {
+   "id": "dl-by-2",
+   "title": "GovData, Datenlizenz Deutschland – Namensnennung – Version 2.0, licence text",
+   "url": "https://www.govdata.de/dl-de/by-2-0",
+   "kind": "document"
+  },
+  {
+   "id": "city-lod2",
+   "title": "Landeshauptstadt Dresden, Amt für Geodaten und Kataster, 3D-Stadtmodell LoD2, OpenDataPortal catalogue, undated rolling product",
+   "url": "https://opendata.dresden.de/informationsportal/#app/mainpage//3D%20Stadtmodell//",
+   "kind": "dataset"
+  },
+  {
+   "id": "city-data-terms",
+   "title": "Landeshauptstadt Dresden, OpenDataPortal: Nutzungsbedingungen, undated current policy",
+   "url": "https://opendata.dresden.de/informationsportal/nutzungsbedingungen_de.html",
+   "kind": "document"
+  },
+  {
+   "id": "city-3d-info",
+   "title": "Landeshauptstadt Dresden, Virtuelles 3D-Stadtmodell, current product information",
+   "url": "https://www.dresden.de/3d",
+   "kind": "document"
+  },
+  {
+   "id": "city-viewer-terms",
+   "title": "Landeshauptstadt Dresden, Nutzungsbedingungen für Daten der Stadt Dresden: ArcGIS Online, undated PDF",
+   "url": "https://www.dresden.de/media/pdf/vermessung/Nutzungsbedingungen_ArcgisOnline_Daten_Dresden.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "commons-5474645",
+   "title": "File:Bundesarchiv B 145 Bild-P019711, Dresden, Neumarkt mit Frauenkirche.jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P019711,_Dresden,_Neumarkt_mit_Frauenkirche.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-7938220",
+   "title": "File:Fotothek df ps 0000524 002 Stadt ^ Stadtimpressionen.jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Fotothek_df_ps_0000524_002_Stadt_%5E_Stadtimpressionen.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-7938484",
+   "title": "File:Fotothek df ps 0000695 Stadt ^ Stadtimpressionen.jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Fotothek_df_ps_0000695_Stadt_%5E_Stadtimpressionen.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-68088281",
+   "title": "File:Dresden. Frauenkirche mit Neumarkt LOC ppmsca.52545.jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden._Frauenkirche_mit_Neumarkt_LOC_ppmsca.52545.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-163368984",
+   "title": "File:Dresden, Innere Altstadt, Hotel Stadt Berlin, PKSHN 11091 (Page 1).tif",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden,_Innere_Altstadt,_Hotel_Stadt_Berlin,_PKSHN_11091_(Page_1).tif",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-180879354",
+   "title": "File:Dresden, Neumarkt, Frauenkirche und Friedensbrunnen.jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden,_Neumarkt,_Frauenkirche_und_Friedensbrunnen.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-75841897",
+   "title": "File:DD-Neumarkt-01-3(1).jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:DD-Neumarkt-01-3(1).jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-76920422",
+   "title": "File:Dresden - Frauenkirche (5).jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(5).jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-76920207",
+   "title": "File:Dresden - Frauenkirche (2).jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(2).jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-75841646",
+   "title": "File:DD-An-der-Frauenkirche-20.jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:DD-An-der-Frauenkirche-20.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [
+  {
+   "file": "refs/01-west-square-1930.jpg",
+   "author": "Frankl, A.",
+   "licence": "CC BY-SA 3.0 de",
+   "url": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P019711,_Dresden,_Neumarkt_mit_Frauenkirche.jpg",
+   "date": "1930",
+   "note": "from the W side of Neumarkt near the Johanneum, eye level, looking E/ENE (direction inferred)"
+  },
+  {
+   "file": "refs/02-johanneum-1933-1944.jpg",
+   "author": "Richard Peter",
+   "licence": "CC BY-SA 3.0 de",
+   "url": "https://commons.wikimedia.org/wiki/File:Fotothek_df_ps_0000524_002_Stadt_%5E_Stadtimpressionen.jpg",
+   "date": "1933/1944",
+   "note": "from the Johanneum outside stair / balustrade on the W side, slightly elevated, looking E/ENE across Neumarkt (direction inferred)"
+  },
+  {
+   "file": "refs/03-juedenhof-1939.jpg",
+   "author": "Richard Peter",
+   "licence": "CC BY-SA 3.0 de",
+   "url": "https://commons.wikimedia.org/wiki/File:Fotothek_df_ps_0000695_Stadt_%5E_Stadtimpressionen.jpg",
+   "date": "1939",
+   "note": "from the W / Jüdenhof edge, eye level by a shop window, looking E across Neumarkt (direction inferred)"
+  },
+  {
+   "file": "refs/04-sw-square-c1898.jpg",
+   "author": "Miscellaneous Items in High Demand, PPOC, Library of Congress (collection attribution; photographer not identified)",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden._Frauenkirche_mit_Neumarkt_LOC_ppmsca.52545.jpg",
+   "date": "circa 1898",
+   "note": "from the SW/S side of Neumarkt, elevated above street level, looking NE/NNE toward the Frauenkirche (direction inferred)"
+  },
+  {
+   "file": "refs/05-johanneum-pre1945.jpg",
+   "author": "Unknown photographer (Commons: Unknown artist)",
+   "licence": "Public domain",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden,_Innere_Altstadt,_Hotel_Stadt_Berlin,_PKSHN_11091_(Page_1).tif",
+   "date": "pre-1945; exact date unknown",
+   "note": "from the W / Jüdenhof side near the Johanneum, elevated, looking E/ENE across Neumarkt (direction inferred)"
+  },
+  {
+   "file": "refs/06-juedenhof-2024.jpg",
+   "author": "Dguendel",
+   "licence": "CC BY 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden,_Neumarkt,_Frauenkirche_und_Friedensbrunnen.jpg",
+   "date": "2024-01-26",
+   "note": "from the W / Jüdenhof edge, eye level near the Friedensbrunnen, looking E across Neumarkt (direction inferred)"
+  },
+  {
+   "file": "refs/07-west-block-2019.jpg",
+   "author": "SchiDD",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:DD-Neumarkt-01-3(1).jpg",
+   "date": "2019-01-10",
+   "note": "from the W/SW side of Neumarkt, eye level, looking NE toward Neumarkt 1-3 and the church (direction inferred)"
+  },
+  {
+   "file": "refs/08-sw-square-2015.jpg",
+   "author": "Fred Romero from Paris, France",
+   "licence": "CC BY 2.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(5).jpg",
+   "date": "2015-08-21",
+   "note": "from the SW side of Neumarkt, eye level, looking NE toward the church entrance elevations (direction inferred)"
+  },
+  {
+   "file": "refs/09-luther-2015.jpg",
+   "author": "Fred Romero from Paris, France",
+   "licence": "CC BY 2.0",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(2).jpg",
+   "date": "2015-08-19",
+   "note": "from the SW side close to the Martin Luther monument, eye level looking upward and NE toward the church (direction inferred)"
+  },
+  {
+   "file": "refs/10-east-frontage-2019.jpg",
+   "author": "SchiDD",
+   "licence": "CC BY-SA 4.0",
+   "url": "https://commons.wikimedia.org/wiki/File:DD-An-der-Frauenkirche-20.jpg",
+   "date": "2019-01-10",
+   "note": "from the open Neumarkt W of its eastern frontage, eye level, looking approximately E toward An der Frauenkirche 20 and Neumarkt 4 (direction inferred)"
+  }
+ ],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "A measured world of Dresden's Neumarkt around the Frauenkirche, then (1930 to 1933) and now (2026), built in masterpiece rounds by Gemini 4 Hydrogen (builder and critic, a fresh critic each round) and checked with Construct 1.4 (78c7764); the Frauenkirche is its round 13. Three members (friedensbrunnen, friedrich-august-denkmal, lutherdenkmal) show critic-stale only because their scene text changed in the corners migration; their geometry is the one the critic judged. The stills are from the world's round 4 review, before the Frauenkirche's round 13.",
+ "members": [
+  {
+   "id": "neumarkt-ground",
+   "title": "Dresden Neumarkt, An der Frauenkirche & Juedenhof Ground",
+   "entry": "members/neumarkt-ground",
+   "placements": 1
+  },
+  {
+   "id": "johanneum",
+   "title": "Johanneum (Kurfuerstliches Stallgebaeude / Verkehrsmuseum), Dresden",
+   "entry": "members/johanneum",
+   "placements": 1
+  },
+  {
+   "id": "frauenkirche-dresden",
+   "title": "Frauenkirche Dresden (c. 1930-1933 THEN / 2026 NOW)",
+   "entry": "members/frauenkirche-dresden",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-1",
+   "title": "Hotel Stadt Berlin (Neumarkt 1 / Quartier I West Wing), Dresden",
+   "entry": "members/neumarkt-1",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-14",
+   "title": "Haus Zur Glocke (An der Frauenkirche 14), Dresden",
+   "entry": "members/an-der-frauenkirche-14",
+   "placements": 1
+  },
+  {
+   "id": "rampische-strasse-1",
+   "title": "An der Frauenkirche 15 / Rampische Strasse 1-7 (Kurfuerstenhaus, Dresden)",
+   "entry": "members/rampische-strasse-1",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-13",
+   "title": "Haus Zum Schwan (An der Frauenkirche 13 / Salzgasse 2), Dresden",
+   "entry": "members/an-der-frauenkirche-13",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-16",
+   "title": "An der Frauenkirche 16 (Baroque Oriel House), Dresden",
+   "entry": "members/an-der-frauenkirche-16",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-17",
+   "title": "Boernersches Haus (An der Frauenkirche 17)",
+   "entry": "members/an-der-frauenkirche-17",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-18",
+   "title": "An der Frauenkirche 18, Dresden",
+   "entry": "members/an-der-frauenkirche-18",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-19",
+   "title": "An der Frauenkirche 19 (Quartier III), Dresden",
+   "entry": "members/an-der-frauenkirche-19",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-20-neumarkt-6",
+   "title": "An der Frauenkirche 20 / Neumarkt 4-6 (Quartier III Corner Ensemble, Dresden)",
+   "entry": "members/an-der-frauenkirche-20-neumarkt-6",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-7",
+   "title": "Neumarkt 7 (Trier-Saulsches Haus) & Landhausstrasse 1, Dresden",
+   "entry": "members/neumarkt-7",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-10",
+   "title": "Neumarkt 10 (Hotel Stadt Rom / Zimmermannsches Haus, Dresden, c. 1930-1933)",
+   "entry": "members/neumarkt-10",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-9",
+   "title": "Hotel de Saxe (Neumarkt 9, corner Moritzstrasse), Dresden",
+   "entry": "members/neumarkt-9",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-8",
+   "title": "Neumarkt 8 (Salomonis-Apotheke) & Landhausstrasse 2/4, Dresden",
+   "entry": "members/neumarkt-8",
+   "placements": 1
+  },
+  {
+   "id": "friedensbrunnen",
+   "title": "Friedensbrunnen (Tuerkenbrunnen), Juedenhof, Dresden",
+   "entry": "members/friedensbrunnen",
+   "placements": 1
+  },
+  {
+   "id": "friedrich-august-denkmal",
+   "title": "Monument to King Friedrich August II of Saxony (1866, E. J. Haehnel), South Neumarkt, Dresden",
+   "entry": "members/friedrich-august-denkmal",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-12",
+   "title": "Neumarkt 12 / Frauenstraße 14 — Heinrich-Schütz-Haus & Köhlersches Haus, Dresden",
+   "entry": "members/neumarkt-12",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-14",
+   "title": "Neumarkt 14 / Frauenstraße 7–11 — Quartier VI South & West, Dresden",
+   "entry": "members/neumarkt-14",
+   "placements": 1
+  },
+  {
+   "id": "regimentshaus-neumarkt-15",
+   "title": "Regimentshaus / Neumarkt 15 — Quartier VI North, Dresden",
+   "entry": "members/regimentshaus-neumarkt-15",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-13",
+   "title": "Neumarkt 13 / Frauenstraße 9 — Quartier VI SE Corner House, Dresden",
+   "entry": "members/neumarkt-13",
+   "placements": 1
+  },
+  {
+   "id": "juedenhof-7-8",
+   "title": "Jüdenhof 7–8 / Sporergasse 2–12 — Quartier VIII North, Dresden",
+   "entry": "members/juedenhof-7-8",
+   "placements": 1
+  },
+  {
+   "id": "juedenhof-1-2",
+   "title": "Jüdenhof 1–2 / Schössergasse 18 (Quartier VII/1), Dresden",
+   "entry": "members/juedenhof-1-2",
+   "placements": 1
+  },
+  {
+   "id": "juedenhof-9-11",
+   "title": "Jüdenhof 9–11 / Rosmaringasse 5–9 — Quartier VIII South, Dresden",
+   "entry": "members/juedenhof-9-11",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-2",
+   "title": "Weigelsches Haus (Neumarkt 2 / Toepfergasse 4), Dresden",
+   "entry": "members/neumarkt-2",
+   "placements": 1
+  },
+  {
+   "id": "neumarkt-3",
+   "title": "Neumarkt 3 — Goldener Ring / Kirchenhaus (Dresden)",
+   "entry": "members/neumarkt-3",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-1-3",
+   "title": "An der Frauenkirche 1-3 / Toepferstrasse 6-10 (Quartier I NE, Dresden)",
+   "entry": "members/an-der-frauenkirche-1-3",
+   "placements": 1
+  },
+  {
+   "id": "an-der-frauenkirche-5-then",
+   "title": "An der Frauenkirche 5 / Pre-1945 Toepferstrasse Townhouses (THEN only, c. 1930-1933)",
+   "entry": "members/an-der-frauenkirche-5-then",
+   "placements": 1
+  },
+  {
+   "id": "hilton-dresden",
+   "title": "Hilton Dresden / Hotel Dresdner Hof (An der Frauenkirche 5, NOW 2026)",
+   "entry": "members/hilton-dresden",
+   "placements": 1
+  },
+  {
+   "id": "muenzgasse-2",
+   "title": "Muenzgasse 2 / An der Frauenkirche (Dresden)",
+   "entry": "members/muenzgasse-2",
+   "placements": 1
+  },
+  {
+   "id": "coselpalais",
+   "title": "Coselpalais (An der Frauenkirche 12 / Salzgasse, Dresden)",
+   "entry": "members/coselpalais",
+   "placements": 1
+  },
+  {
+   "id": "lutherdenkmal",
+   "title": "Martin-Luther-Denkmal (1885, A. von Donndorf after E. Rietschel), Neumarkt, Dresden",
+   "entry": "members/lutherdenkmal",
+   "placements": 1
+  }
+ ]
+}

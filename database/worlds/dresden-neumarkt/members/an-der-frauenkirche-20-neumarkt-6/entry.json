@@ -1,0 +1,94 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "an-der-frauenkirche-20-neumarkt-6",
+ "title": "An der Frauenkirche 20 / Neumarkt 4-6 (Quartier III Corner Ensemble, Dresden)",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "standard",
+  "rounds": 6
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 2,
+  "motion": 3,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "Hotel Fuerst Bismarck & Neumarkt 4-6 (c. 1930-1933) / Quartier III Corner Ensemble (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS DESNALK0q80044nCBL surveyed cadastre footprint (An der Frauenkirche 20 / Neumarkt 6, 697.2 m2, 31.14 x 30.51 m)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digital Terrain Model DGM1 (bare-earth terrain datum beneath DESNALK0q80044nCBL, -1.13..-0.50 m rel. to Frauenkirche)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-04-c1898",
+   "title": "Library of Congress Photochrom File:Dresden._Frauenkirche_mit_Neumarkt_LOC_ppmsca.52545.jpg (c. 1898, showing Hotel Fuerst Bismarck & Neumarkt 4 corner)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden._Frauenkirche_mit_Neumarkt_LOC_ppmsca.52545.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-10-east-2019",
+   "title": "Wikimedia Commons File:DD-An-der-Frauenkirche-20.jpg (SchiDD, 2019-01-10, showing An der Frauenkirche 20 Champagner Lounge & Neumarkt 4 Wempe NW)",
+   "url": "https://commons.wikimedia.org/wiki/File:DD-An-der-Frauenkirche-20.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-neumarkt-7-2008",
+   "title": "Wikimedia Commons File:20080607415DR_DD-Neumarkt_An_der_Frauenkirche.jpg (2008-06-07, showing Wempe corner, Neumarkt 5 & Neumarkt 6 SW frontages)",
+   "url": "https://commons.wikimedia.org/wiki/File:20080607415DR_DD-Neumarkt_An_der_Frauenkirche.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "hantzsch-1905",
+   "title": "Adolf Hantzsch, Namenbuch der Strassen und Plaetze Dresdens (1905) & historic address records (An der Frauenkirche 22 Hotel Fuerst Bismarck, Neumarkt 4-6)",
+   "kind": "document"
+  },
+  {
+   "id": "mackowsky-1913",
+   "title": "Walter Mackowsky, Erhaltenswerte buergerliche Baudenkmaeler in Dresden (1913), Dresden Baroque Buergerhaeuser & mansard roofs",
+   "url": "https://de.wikisource.org/wiki/Erhaltenswerte_b%C3%BCrgerliche_Baudenkm%C3%A4ler_in_Dresden",
+   "kind": "document"
+  },
+  {
+   "id": "city-neumarkt",
+   "title": "Landeshauptstadt Dresden, Neumarkt Quartier III planning & Baywobau / Heike Boettcher facade documentation (2006-2008)",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/Neumarkt.php",
+   "kind": "document"
+  },
+  {
+   "id": "buergerhaus-analogy",
+   "title": "Dresden Baroque & 19th-century Neumarkt corner townhouse typology (pre-1945 SW bays & lightwell courtyard wings)",
+   "kind": "analogy"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

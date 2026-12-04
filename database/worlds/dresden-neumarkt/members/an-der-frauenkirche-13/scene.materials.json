@@ -1,0 +1,180 @@
+{
+ "materials": [
+  {
+   "parts": [
+    "*-plinth*"
+   ],
+   "name": "sandstone-plinth",
+   "color": "#9c927f",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "eastwing-walls-mass-then"
+   ],
+   "name": "eastwing-plaster-1930",
+   "color": "#9b9183",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  },
+  {
+   "parts": [
+    "schwan-walls-mass-then"
+   ],
+   "name": "historic-ochre-plaster-1930",
+   "color": "#c89f58",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.84
+  },
+  {
+   "parts": [
+    "schwan-walls-mass-now"
+   ],
+   "name": "sage-ochre-plaster-2026",
+   "color": "#a6ad96",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "eastwing-walls-mass-now"
+   ],
+   "name": "eastwing-plaster-2026",
+   "color": "#d4cec1",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "schwan-south-gable-then",
+    "schwan-south-flue-*"
+   ],
+   "name": "historic-party-gable-1930",
+   "color": "#7d6449",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "*-frame*",
+    "*-sign-bg-then",
+    "*-signbar*"
+   ],
+   "name": "dark-window-recess",
+   "color": "#1e2328",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.72
+  },
+  {
+   "parts": [
+    "*-mullion*"
+   ],
+   "name": "white-window-mullions",
+   "color": "#f4f1ea",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.6
+  },
+  {
+   "parts": [
+    "*-pipe*"
+   ],
+   "name": "copper-downspout",
+   "color": "#4c5450",
+   "finish": "brushed",
+   "metallic": 0.6,
+   "roughness": 0.45
+  },
+  {
+   "parts": [
+    "*-surround*",
+    "*-sill*",
+    "*-archcap*",
+    "*-pediment*",
+    "*-apron*",
+    "*-rustic*",
+    "*-quoin*",
+    "*-coping*",
+    "*-lisene*",
+    "*-spandrel*",
+    "*-cornice*",
+    "*-eaves*",
+    "*-belt*",
+    "*-dormer-*-body",
+    "*-chimney*",
+    "*-keystone*",
+    "*-maredo-frieze*",
+    "*-sign-molding*"
+   ],
+   "name": "stucco-sandstone-trim",
+   "color": "#ede5d2",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "schwan-roof*then*",
+    "eastwing-roof*then*",
+    "*-dormer-*-then-cap",
+    "*-eyebrow-*-then-hood"
+   ],
+   "name": "historic-dark-tiles",
+   "color": "#703429",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.84
+  },
+  {
+   "parts": [
+    "schwan-roof*now*",
+    "*-dormer-*-now-cap",
+    "*-eyebrow-*-now-hood",
+    "schwan-south-gable-now"
+   ],
+   "name": "terracotta-tiles",
+   "color": "#a44132",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "eastwing-roof*now*"
+   ],
+   "name": "modern-slate-mansard",
+   "color": "#474a4d",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.78
+  },
+  {
+   "parts": [
+    "*-glazing*"
+   ],
+   "name": "architectural-glazing",
+   "color": "#3a4d5c",
+   "finish": "glass",
+   "metallic": 0.0,
+   "roughness": 0.08
+  },
+  {
+   "parts": [
+    "*"
+   ],
+   "name": "default-paint",
+   "color": "#a6ad96",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.84
+  }
+ ]
+}

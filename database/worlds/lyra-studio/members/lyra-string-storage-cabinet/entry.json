@@ -1,0 +1,87 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-string-storage-cabinet",
+ "title": "LYRA String Storage Cabinet",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash, fixed with Gemini",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 1,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 1,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request (BRIEF.md)",
+   "kind": "user_request"
+  },
+  {
+   "id": "spec",
+   "title": "LYRA studio spec, 52-56: string storage cabinet",
+   "url": "refs/lyra-spec-string-cabinet.md",
+   "kind": "document"
+  },
+  {
+   "id": "ref-inventory",
+   "title": "Studio_inventory.jpg (generated reference)",
+   "url": "refs/Studio_inventory.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-populated",
+   "title": "Studio_populated.jpg (generated reference)",
+   "url": "refs/Studio_populated.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "credenza-dims",
+   "title": "Designing Idea: Sideboard Dimensions",
+   "url": "https://designingidea.com/sideboard-dimensions/",
+   "kind": "document"
+  },
+  {
+   "id": "drawer-sizes",
+   "title": "CKF: Kitchen Drawer Sizes Guide",
+   "url": "https://www.ckfco.com/feeds/blog/kitchen-drawer-sizes",
+   "kind": "document"
+  },
+  {
+   "id": "cabinet-sizes",
+   "title": "OpenKitchen3D: Standard Kitchen Cabinet Sizes",
+   "url": "https://openkitchen3d.com/guides/standard-kitchen-cabinet-sizes",
+   "kind": "document"
+  },
+  {
+   "id": "bobvila-cabinets",
+   "title": "Bob Vila: Standard Kitchen Cabinet Sizes",
+   "url": "https://www.bobvila.com/articles/standard-kitchen-cabinet-sizes/",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

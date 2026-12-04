@@ -1,0 +1,433 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*"
+      ],
+      "name": "basalt-subfooting",
+      "color": "#6a6c70",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "*plinth*"
+      ],
+      "name": "granite-plinth",
+      "color": "#b5aa97",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*glazing*"
+      ],
+      "name": "window-glass",
+      "color": "#2b3d4a",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*dorm*glazing*"
+      ],
+      "name": "dormer-glass",
+      "color": "#3e5c73",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*win-frame*",
+        "*eg-frame*",
+        "*dorm*-frame*"
+      ],
+      "name": "dark-window-frame",
+      "color": "#2c2926",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*blind-panel*"
+      ],
+      "name": "blind-recess-plaster",
+      "color": "#6d6559",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*downspout*"
+      ],
+      "name": "zinc-downspout",
+      "color": "#5e6368",
+      "finish": "metal",
+      "metallic": 0.65,
+      "roughness": 0.42
+    },
+    {
+      "parts": [
+        "*portal-step*"
+      ],
+      "name": "portal-step-stone",
+      "color": "#b5aa97",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*hc*-mullion*now",
+        "*hc-dorm*-mullion*now",
+        "*eg-transom*"
+      ],
+      "name": "dark-mullion",
+      "color": "#363a3e",
+      "finish": "paint",
+      "metallic": 0.15,
+      "roughness": 0.55
+    },
+    {
+      "parts": [
+        "*mullion*"
+      ],
+      "name": "white-mullion",
+      "color": "#efece3",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*shutter*"
+      ],
+      "name": "wooden-shutter",
+      "color": "#546550",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.72
+    },
+    {
+      "parts": [
+        "*door-leaf*"
+      ],
+      "name": "portal-timber",
+      "color": "#4d3423",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.68
+    },
+    {
+      "parts": [
+        "*fascia*"
+      ],
+      "name": "shop-fascia",
+      "color": "#262320",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*ha*chim*now*",
+        "*hb*chim*now*",
+        "*hc*chim*now*"
+      ],
+      "name": "white-chimney",
+      "color": "#eceae3",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*ha-eg-*then*"
+      ],
+      "name": "ha-eg-then",
+      "color": "#5c554b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*hb-eg-*then*"
+      ],
+      "name": "hb-eg-then",
+      "color": "#5c554b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*hc-eg-*then*"
+      ],
+      "name": "hc-eg-then",
+      "color": "#5c554b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*ha-core*then*",
+        "*ha-s*then*"
+      ],
+      "name": "ha-wall-then",
+      "color": "#a3957c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*hb-core*then*",
+        "*hb-s*then*"
+      ],
+      "name": "hb-wall-then",
+      "color": "#928876",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*hc-core*then*",
+        "*hc-s*then*"
+      ],
+      "name": "hc-wall-then",
+      "color": "#847d72",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*ha-*eaves*then*",
+        "*ha-*jamb*then*",
+        "*ha-*sill*then*",
+        "*ha-*pediment*then*",
+        "*ha-*lintel*then*",
+        "*ha-*apron*then*",
+        "*ha-*pilaster*then*",
+        "*ha-*archivolt*then*",
+        "*ha-*curb*then*",
+        "*ha-*belt*then*",
+        "*ha-*cordon*then*",
+        "*ha-*niche*then*",
+        "*ha-dorm*-body*then*",
+        "*ha-*chim*then*",
+        "*ha-*portal*then*",
+        "*ha-*door-stile*then*"
+      ],
+      "name": "ha-trim-then",
+      "color": "#c8bfab",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*hb-*eaves*then*",
+        "*hb-*jamb*then*",
+        "*hb-*sill*then*",
+        "*hb-*pediment*then*",
+        "*hb-*lintel*then*",
+        "*hb-*apron*then*",
+        "*hb-*pilaster*then*",
+        "*hb-*archivolt*then*",
+        "*hb-*curb*then*",
+        "*hb-*belt*then*",
+        "*hb-*cordon*then*",
+        "*hb-*niche*then*",
+        "*hb-dorm*-body*then*",
+        "*hb-*chim*then*",
+        "*hb-*portal*then*",
+        "*hb-*door-stile*then*"
+      ],
+      "name": "hb-trim-then",
+      "color": "#bbb29f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*hc-*eaves*then*",
+        "*hc-*jamb*then*",
+        "*hc-*sill*then*",
+        "*hc-*lintel*then*",
+        "*hc-*archivolt*then*",
+        "*hc-*curb*then*",
+        "*hc-*belt*then*",
+        "*hc-*cordon*then*",
+        "*hc-*niche*then*",
+        "*hc-dorm*-body*then*",
+        "*hc-*chim*then*"
+      ],
+      "name": "hc-trim-then",
+      "color": "#a9a193",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*ha-roof*then*",
+        "*ha-dorm*-cap*then*"
+      ],
+      "name": "ha-roof-then",
+      "color": "#5c453c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*hb-roof*then*",
+        "*hb-dorm*-cap*then*",
+        "*hc-roof*then*",
+        "*hc-dorm*-cap*then*"
+      ],
+      "name": "hbc-roof-then",
+      "color": "#43484e",
+      "finish": "paint",
+      "metallic": 0.05,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*ha-core*now*",
+        "*ha-s*now*",
+        "*ha-eg-*now*"
+      ],
+      "name": "ha-wall-now",
+      "color": "#ead8a6",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*hb-core*now*",
+        "*hb-s*now*",
+        "*hb-eg-*now*"
+      ],
+      "name": "hb-wall-now",
+      "color": "#d6d4c7",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*hc-core*now*",
+        "*hc-s*now*",
+        "*hc-eg-*now*"
+      ],
+      "name": "hc-wall-now",
+      "color": "#e3dfd4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*ha-*eaves*now*",
+        "*ha-*jamb*now*",
+        "*ha-*sill*now*",
+        "*ha-*pediment*now*",
+        "*ha-*lintel*now*",
+        "*ha-*apron*now*",
+        "*ha-*pilaster*now*",
+        "*ha-*archivolt*now*",
+        "*ha-*curb*now*",
+        "*ha-*belt*now*",
+        "*ha-*cordon*now*",
+        "*ha-*niche*now*",
+        "*ha-dorm*-body*now*",
+        "*ha-*portal*now*",
+        "*ha-*door-stile*now*"
+      ],
+      "name": "ha-trim-now",
+      "color": "#f2ede0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*hb-*eaves*now*",
+        "*hb-*jamb*now*",
+        "*hb-*sill*now*",
+        "*hb-*pediment*now*",
+        "*hb-*lintel*now*",
+        "*hb-*apron*now*",
+        "*hb-*pilaster*now*",
+        "*hb-*archivolt*now*",
+        "*hb-*curb*now*",
+        "*hb-*belt*now*",
+        "*hb-*cordon*now*",
+        "*hb-*niche*now*",
+        "*hb-dorm*-body*now*",
+        "*hb-*portal*now*",
+        "*hb-*door-stile*now*"
+      ],
+      "name": "hb-trim-now",
+      "color": "#ece8dc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*hc-*eaves*now*",
+        "*hc-*jamb*now*",
+        "*hc-*sill*now*",
+        "*hc-*lintel*now*",
+        "*hc-*curb*now*",
+        "*hc-*belt*now*",
+        "*hc-*cordon*now*",
+        "*hc-*niche*now*",
+        "*hc-dorm*-body*now*"
+      ],
+      "name": "hc-trim-now",
+      "color": "#d2cdc1",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*ha-roof*now*",
+        "*ha-dorm*-cap*now*",
+        "*hb-roof*now*",
+        "*hb-dorm*-cap*now*"
+      ],
+      "name": "hab-roof-now",
+      "color": "#a74937",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*hc-roof*now*",
+        "*hc-dorm*-cap*now*"
+      ],
+      "name": "hc-roof-now",
+      "color": "#474c53",
+      "finish": "paint",
+      "metallic": 0.12,
+      "roughness": 0.65
+    }
+  ]
+}

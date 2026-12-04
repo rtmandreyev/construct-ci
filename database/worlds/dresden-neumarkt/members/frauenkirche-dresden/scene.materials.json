@@ -1,0 +1,360 @@
+{
+ "materials": [
+  {
+   "parts": [
+    "salvaged-*-now",
+    "dome-salvaged-*-now",
+    "tower-belfry-now",
+    "*-pier-out-l-now",
+    "*-pier-in-r-now",
+    "*-topwall-now",
+    "corner-pilasters-now",
+    "choir-pier--62-now",
+    "choir-pier--22-now"
+   ],
+   "color": "#49433b",
+   "finish": "paint",
+   "roughness": 0.9,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "lantern-finial-knob-now",
+    "finial-*-now"
+   ],
+   "color": "#f0c038",
+   "finish": "brushed",
+   "roughness": 0.22,
+   "metallic": 1.0
+  },
+  {
+   "parts": [
+    "lantern-cupola-now"
+   ],
+   "color": "#353936",
+   "finish": "brushed",
+   "roughness": 0.48,
+   "metallic": 0.85
+  },
+  {
+   "parts": [
+    "*-cornice*-now",
+    "*-sturz*-now",
+    "*-sill*-now",
+    "*-mull*-now",
+    "*-grid*-now",
+    "*-pediment*-now",
+    "*-oculus-now",
+    "*-archivolt*-now",
+    "*-keystone*-now",
+    "*-jamb*-now",
+    "*-attic-urn-*-now",
+    "tower-pedestal-balustrade*-now",
+    "tower-pedestal-urn-now",
+    "tower-volute*-now",
+    "tower-clock-hood*-now",
+    "tower-turret-now",
+    "tower-cupola-now",
+    "tower-finial-now",
+    "drum-ring*-now",
+    "drum-frieze-panels-now",
+    "dome-ribs-now",
+    "dome-dormer-lower-now",
+    "dome-dormer-upper-now",
+    "roof-dormer-cardinal-now",
+    "roof-dormer-diagonal-now",
+    "roof-dormer-volute-now",
+    "roof-seam-rib-now",
+    "choir-apse-seam-rib*-now",
+    "*-portal-surround-now",
+    "*-portal-pilaster*-now",
+    "lantern-drum-now",
+    "lantern-balustrade-now",
+    "lantern-baluster-now",
+    "lantern-pier-now",
+    "lantern-arch*-now",
+    "lantern-cornice-now",
+    "lantern-cupola-dormer-now"
+   ],
+   "color": "#e2d4b5",
+   "finish": "paint",
+   "roughness": 0.86,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "*-glass*-now",
+    "*-attic-window-*-now",
+    "lantern-drum-windows-now"
+   ],
+   "color": "#2d3b42",
+   "finish": "glass"
+  },
+  {
+   "parts": [
+    "*-portal-door-now",
+    "corner-door-now"
+   ],
+   "color": "#662820",
+   "finish": "wood"
+  },
+  {
+   "parts": [
+    "*-louver*-now"
+   ],
+   "color": "#26211d",
+   "finish": "paint",
+   "roughness": 0.92,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "tower-clock-dial*-now"
+   ],
+   "color": "#ede7d5",
+   "finish": "paint",
+   "roughness": 0.55,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "interior-pillar*-now",
+    "interior-gallery-arch-now",
+    "inner-dome*-now",
+    "choir-altar*-now"
+   ],
+   "color": "#e4dac2",
+   "finish": "paint",
+   "roughness": 0.85,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "interior-gallery-1-now",
+    "interior-gallery-2-now",
+    "interior-gallery-3-now",
+    "interior-gallery-4-now",
+    "interior-gallery-posts-*-now",
+    "interior-pews-now"
+   ],
+   "color": "#704d30",
+   "finish": "wood"
+  },
+  {
+   "parts": [
+    "choir-organ-now",
+    "choir-organ-pipes-*-now",
+    "choir-organ-crown-now",
+    "interior-pulpit-now"
+   ],
+   "color": "#d9b65b",
+   "finish": "wood"
+  },
+  {
+   "parts": [
+    "plinth-floor-now",
+    "*-plinth-now",
+    "steps-*-now",
+    "roof-*-now",
+    "choir-apse-roof*-now"
+   ],
+   "color": "#cbb892",
+   "finish": "paint",
+   "roughness": 0.9,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "dome-now"
+   ],
+   "color": "#d8c7a3",
+   "finish": "paint",
+   "roughness": 0.88,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "*-now"
+   ],
+   "color": "#dac9a5",
+   "finish": "paint",
+   "roughness": 0.88,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "lantern-finial-knob",
+    "finial-*"
+   ],
+   "color": "#cfa642",
+   "finish": "brushed",
+   "roughness": 0.28,
+   "metallic": 1.0
+  },
+  {
+   "parts": [
+    "lantern-cupola"
+   ],
+   "color": "#384c41",
+   "finish": "brushed",
+   "roughness": 0.5,
+   "metallic": 0.8
+  },
+  {
+   "parts": [
+    "*-pilaster*",
+    "*-cornice*",
+    "*-sturz*",
+    "*-sill*",
+    "*-mull*",
+    "*-grid*",
+    "*-pediment*",
+    "*-oculus",
+    "*-archivolt*",
+    "*-keystone*",
+    "*-jamb*",
+    "*-attic-urn-*",
+    "tower-belfry",
+    "tower-pedestal-balustrade*",
+    "tower-pedestal-urn",
+    "tower-volute*",
+    "tower-clock-stage",
+    "tower-clock-hood*",
+    "tower-turret",
+    "tower-finial",
+    "drum-ring*",
+    "drum-frieze-panels",
+    "dome-ribs",
+    "dome-dormer-lower",
+    "dome-dormer-upper",
+    "roof-dormer-cardinal",
+    "roof-dormer-diagonal",
+    "roof-dormer-volute",
+    "roof-seam-rib",
+    "choir-apse-seam-rib*",
+    "*-portal-surround",
+    "lantern-drum",
+    "lantern-balustrade",
+    "lantern-baluster",
+    "lantern-pier",
+    "lantern-arch*",
+    "lantern-cornice",
+    "lantern-cupola-dormer"
+   ],
+   "color": "#554c43",
+   "finish": "paint",
+   "roughness": 0.88,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "tower-cupola",
+    "dome"
+   ],
+   "color": "#4a433b",
+   "finish": "paint",
+   "roughness": 0.88,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "*-glass*",
+    "*-attic-window-*",
+    "lantern-drum-windows"
+   ],
+   "color": "#28333a",
+   "finish": "glass"
+  },
+  {
+   "parts": [
+    "*-portal-door",
+    "corner-door"
+   ],
+   "color": "#5c211a",
+   "finish": "wood"
+  },
+  {
+   "parts": [
+    "*-louver*"
+   ],
+   "color": "#241f1b",
+   "finish": "paint",
+   "roughness": 0.92,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "tower-clock-dial*"
+   ],
+   "color": "#dfd6bf",
+   "finish": "paint",
+   "roughness": 0.6,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "interior-pillar*",
+    "interior-gallery-arch",
+    "inner-dome*",
+    "choir-altar*"
+   ],
+   "color": "#7d7265",
+   "finish": "paint",
+   "roughness": 0.86,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "interior-gallery-1",
+    "interior-gallery-2",
+    "interior-gallery-3",
+    "interior-gallery-4",
+    "interior-gallery-posts-*",
+    "interior-pews"
+   ],
+   "color": "#5d432c",
+   "finish": "wood"
+  },
+  {
+   "parts": [
+    "choir-organ",
+    "choir-organ-pipes-*",
+    "choir-organ-crown",
+    "interior-pulpit"
+   ],
+   "color": "#7c6340",
+   "finish": "wood"
+  },
+  {
+   "parts": [
+    "plinth-floor",
+    "*-plinth",
+    "steps-*",
+    "roof-*",
+    "choir-apse-roof*"
+   ],
+   "color": "#352e28",
+   "finish": "paint",
+   "roughness": 0.9,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "dome"
+   ],
+   "color": "#4a433b",
+   "finish": "paint",
+   "roughness": 0.88,
+   "metallic": 0.0
+  },
+  {
+   "parts": [
+    "*"
+   ],
+   "color": "#453e37",
+   "finish": "paint",
+   "roughness": 0.9,
+   "metallic": 0.0
+  }
+ ]
+}

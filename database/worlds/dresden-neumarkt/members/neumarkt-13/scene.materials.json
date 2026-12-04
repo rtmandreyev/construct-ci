@@ -1,0 +1,242 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*",
+        "*plinth*"
+      ],
+      "name": "granite-plinth",
+      "color": "#6a665e",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*glazing*"
+      ],
+      "name": "window-glass",
+      "color": "#334756",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*frame*",
+        "*portal-frame*"
+      ],
+      "name": "dark-window-frame",
+      "color": "#2c2926",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*juliet-rail*",
+        "*juliet-bars*",
+        "*balc-*",
+        "*terrace-*",
+        "*ds-*",
+        "*mast*"
+      ],
+      "name": "dark-ironwork",
+      "color": "#25272a",
+      "finish": "paint",
+      "metallic": 0.25,
+      "roughness": 0.52
+    },
+    {
+      "parts": [
+        "*cruciform*",
+        "*mullion*"
+      ],
+      "name": "window-mullion-bar",
+      "color": "#ece7db",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*fascia-trim*",
+        "*fascia-plaque*",
+        "*fascia-bars*"
+      ],
+      "name": "sign-gold-trim",
+      "color": "#e8dfc6",
+      "finish": "paint",
+      "metallic": 0.1,
+      "roughness": 0.55
+    },
+    {
+      "parts": [
+        "*fascia*"
+      ],
+      "name": "shop-fascia",
+      "color": "#1c1815",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*blind*",
+        "*awning*"
+      ],
+      "name": "window-sunblind-then",
+      "color": "#f4efe2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*wall-s1-then"
+      ],
+      "name": "eg-dark-plaster-then",
+      "color": "#5c554b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wall*then",
+        "*dorm*then-body"
+      ],
+      "name": "wall-plaster-then",
+      "color": "#978e7f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*brand*then-wall"
+      ],
+      "name": "brandwand-then",
+      "color": "#877f72",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*chim*then-shaft"
+      ],
+      "name": "chimney-then",
+      "color": "#8d7c6c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*roof*then*",
+        "*dorm*then-cap"
+      ],
+      "name": "weathered-clay-then",
+      "color": "#7a4437",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*then*sill",
+        "*then*head",
+        "*then*jamb*",
+        "*then*pil*",
+        "*then*belt*",
+        "*then*eaves*",
+        "*then*apron",
+        "*then*cap",
+        "*then*stallriser",
+        "*then*portal-hood",
+        "*then*spine",
+        "*then*coping",
+        "*then*courses"
+      ],
+      "name": "sandstone-trim-then",
+      "color": "#c6bead",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*wall-s1-now"
+      ],
+      "name": "eg-stone-now",
+      "color": "#d5ccb9",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*wall*now"
+      ],
+      "name": "wall-cream-now",
+      "color": "#ebe2d2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*staffel-wall-now",
+        "*lantern-now"
+      ],
+      "name": "staffel-plaster-now",
+      "color": "#cbc6bc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*brand*now-wall"
+      ],
+      "name": "brandwand-now",
+      "color": "#dad3c5",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*roof*now*"
+      ],
+      "name": "zinc-roof-now",
+      "color": "#434952",
+      "finish": "paint",
+      "metallic": 0.35,
+      "roughness": 0.48
+    },
+    {
+      "parts": [
+        "*now*sill",
+        "*now*head",
+        "*now*jamb*",
+        "*now*pil*",
+        "*now*belt*",
+        "*now*eaves*",
+        "*now*apron",
+        "*now*archivolt",
+        "*now*piers",
+        "*now*balcony*",
+        "*now*lintel*",
+        "*now*coping",
+        "*now*courses"
+      ],
+      "name": "sandstone-trim-now",
+      "color": "#d9cfbc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    }
+  ]
+}

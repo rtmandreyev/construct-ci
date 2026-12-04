@@ -1,0 +1,71 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-arrival-stand",
+ "title": "LYRA Arrival Stand",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash, fixed with Gemini",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request: the ARRIVAL STAND of LYRA's stock music studio",
+   "kind": "user_request"
+  },
+  {
+   "id": "lyra-spec",
+   "title": "LYRA STOCK STUDIO — canonical spatial and visual specification (§1-9, §68-71)",
+   "url": "refs/LYRA-STOCK-STUDIO.md",
+   "kind": "document"
+  },
+  {
+   "id": "k-m-17540",
+   "title": "König & Meyer 17540 E-guitar stand — product technical data (height 420 mm, width 220-350 mm, steel, black, 1.86 kg)",
+   "url": "https://k-m.de/en/products/stands-and-accessories-for-instruments/fretted-instruments/guitar/stands-without-neck-bracket/17540-e-guitar-stand-black",
+   "kind": "document"
+  },
+  {
+   "id": "k-m-17540-sheet",
+   "title": "K&M 17540 data sheet: locking screw with push-button system, width-adjustable 220 to 350 mm",
+   "url": "https://k-m.de/en/downloads/01994d9ea33d7393abdb18de7d32cd90/datasheet",
+   "kind": "document"
+  },
+  {
+   "id": "studio-empty",
+   "title": "Studio_empty.jpg — generated visual reference: empty room, stand at lower left",
+   "url": "refs/Studio_empty.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "studio-populated",
+   "title": "Studio_populated.jpg — generated visual reference: canonical populated room",
+   "url": "refs/Studio_populated.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "studio-inventory",
+   "title": "Studio_inventory.jpg — generated visual reference: stand in profile near the door",
+   "url": "refs/Studio_inventory.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

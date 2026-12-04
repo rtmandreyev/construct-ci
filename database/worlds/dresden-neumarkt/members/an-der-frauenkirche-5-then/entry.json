@@ -1,0 +1,70 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "an-der-frauenkirche-5-then",
+ "title": "An der Frauenkirche 5 / Pre-1945 Toepferstrasse Townhouses (THEN only, c. 1930-1933)",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 1,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 1,
+  "motion": 2,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "THEN (c. 1930-1933)",
+  "from": 1930,
+  "to": 1933
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "photo-dd-neumarkt-karte",
+   "title": "Dresden Neumarkt historic parcel & address plan, Block 5 Toepferstrasse / An der Frauenkirche 5 (DD-Neumarkt-Karte.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "altesdresden-af5",
+   "title": "altesdresden.de archival parcel & address record for An der Frauenkirche 5 (Langbeinsches Haus / Bayrischer Hof / Zum alten Roemer / Winzerkeller)",
+   "url": "https://www.altesdresden.de",
+   "kind": "document"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digital Terrain Model DGM1 1m raster under An der Frauenkirche 5 (-2.323..-1.032 m rel 113.905 m DHHN2016)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-01-1930",
+   "title": "Bundesarchiv B 145 Bild-P019711, Dresden Neumarkt with Frauenkirche showing adjacent pre-1945 townhouse typology (1930, 01-west-square-1930.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "buergerhaus-analogy",
+   "title": "Pre-1945 Dresden Baroque 4-to-5-storey Buergerhaus typology along Toepferstrasse & Muenzgasse",
+   "kind": "analogy"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

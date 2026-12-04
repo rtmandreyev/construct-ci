@@ -1,0 +1,60 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "an-der-frauenkirche-1-3",
+ "title": "An der Frauenkirche 1-3 / Toepferstrasse 6-10 (Quartier I NE, Dresden)",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": {
+  "label": "Pre-war Houses (c. 1930-1933) / Quartier I NE (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS Saxony surveyed building footprint DESNALK0q800463ABL-NE (An der Frauenkirche 1-3)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN DGM1 bare-earth elevation model under DESNALK0q800463ABL-NE (-1.331..-0.634 m local)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-08-2015",
+   "title": "Dresden Neumarkt SW square view showing An der Frauenkirche 1-3 east frontage (2015, 08-sw-square-2015.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "dd-neumarkt-karte",
+   "title": "Dresden Neumarkt urban block and parcel plan (DD-Neumarkt-Karte.jpg)",
+   "kind": "drawing"
+  },
+  {
+   "id": "city-neumarkt",
+   "title": "Landeshauptstadt Dresden / QF Quartier I architectural documentation (2004-2006)",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/Neumarkt.php",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

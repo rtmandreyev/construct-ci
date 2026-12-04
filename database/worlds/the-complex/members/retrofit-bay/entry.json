@@ -1,0 +1,35 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "retrofit-bay",
+ "title": "Retrofit bay: the arm bay after years of use",
+ "author": "the Construct project",
+ "world": "the-complex",
+ "licence": "proprietary",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "original",
+ "made_with": {
+  "model": "unknown (recorded as Opus, medium effort)",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The commission brief (Stellar Wave Labs World)",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

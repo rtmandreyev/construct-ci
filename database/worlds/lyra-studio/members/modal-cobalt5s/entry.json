@@ -1,0 +1,64 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "modal-cobalt5s",
+ "title": "Modal Electronics COBALT5S",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "Gemini",
+  "tier": "masterpiece",
+  "rounds": 5
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "LYRA Stock Studio Modal Cobalt5S construct request",
+   "kind": "user_request"
+  },
+  {
+   "id": "modal-official",
+   "title": "Modal Electronics COBALT5S Official Product Page",
+   "url": "https://modalelectronics.com/cobalt5s/",
+   "kind": "document"
+  },
+  {
+   "id": "modal-manual",
+   "title": "Modal Electronics COBALT5S User Manual (OS v1.1)",
+   "url": "https://modalelectronics.com/wp-content/uploads/2025/05/cobalt5s_MANUAL_v1.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "sos-review",
+   "title": "Sound On Sound — Modal Electronics Cobalt5S Review (July 2022)",
+   "url": "https://www.soundonsound.com/reviews/modal-electronics-cobalt5s",
+   "kind": "document"
+  },
+  {
+   "id": "audiotech-rear",
+   "title": "AudioTechnology — Modal Electronics Cobalt 5S Review (Rear Panel)",
+   "url": "https://www.audiotechnology.com/reviews/modal-electronics-cobalt-5s",
+   "kind": "reference_image"
+  },
+  {
+   "id": "modal-photo",
+   "title": "Owner reference photograph (refs/Modal.jpg)",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

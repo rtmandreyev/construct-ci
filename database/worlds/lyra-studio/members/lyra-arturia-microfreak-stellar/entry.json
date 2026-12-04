@@ -1,0 +1,85 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-arturia-microfreak-stellar",
+ "title": "Arturia MicroFreak Stellar",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash, fixed with Gemini",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 3,
+  "density": 1,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The owner's request (BRIEF.md and the Opus prompt)",
+   "kind": "user_request"
+  },
+  {
+   "id": "arturia-stellar",
+   "title": "Arturia MicroFreak Stellar product page (size & weight)",
+   "url": "https://www.arturia.com/products/hardware-synths/microfreak-stellar/overview",
+   "kind": "document"
+  },
+  {
+   "id": "arturia-manual",
+   "title": "Arturia MicroFreak user manual (panel and rear panel chapters)",
+   "url": "https://dl.arturia.net/products/microfreak/manual/microfreak_Manual_5_0_1_EN.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "arturia-panel",
+   "title": "Arturia's scaled top-panel drawing of the Stellar (microfreak-stellar-front-big.jpg) and banner photo",
+   "url": "dossier/photos/arturia-microfreak-stellar-front-big.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "arturia-rear",
+   "title": "Arturia rear-panel photograph and drawing (gallery 05, back-big)",
+   "url": "dossier/photos/arturia-gallery-05.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "arturia-gallery",
+   "title": "Arturia Stellar gallery photographs 01-07",
+   "url": "dossier/photos/credits.json",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-photo",
+   "title": "refs/Microfreak.jpg, the owner's 3/4 studio photograph",
+   "kind": "reference_image"
+  },
+  {
+   "id": "lyra-spec",
+   "title": "LYRA-STOCK-STUDIO.md sections 1-9 and 47-51",
+   "kind": "user_supplied"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}
