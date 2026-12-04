@@ -8,7 +8,7 @@ Claude app or the ChatGPT app does the work ([how to set it up](in-the-apps.md))
   <a href="https://rtmandreyev.github.io/construct/examples/vespa-gs150/kit/assembly.html"><img src="../media/kit-vespa-guide.gif" width="49%" alt="The Vespa kit's 3D guide stepping through its build: the body first, the seat and rack at the bench, then the wheels, fork and cowls"></a>
   <a href="https://rtmandreyev.github.io/construct/examples/vespa-gs150/kit/booklet.html"><img src="../media/kit-vespa-booklet.jpg" width="49%" alt="Step 5 of the Vespa kit's booklet: the dual seat built at the bench with the owner's rear rack, each piece numbered and painted"></a>
 </p>
-<p align="center"><sub>The <a href="https://rtmandreyev.github.io/construct/examples/vespa-gs150/">Vespa from <i>your vehicle</i></a> as a 1:12 kit: 28 pieces on 2 plates, 22 steps, 157 mm long.
+<p align="center"><sub>The <a href="https://rtmandreyev.github.io/construct/db/vespa-gs150/">Vespa from <i>your vehicle</i></a> as a 1:12 kit: 28 pieces on 2 plates, 22 steps, 157 mm long.
 The 3D guide (left) and a page of the booklet (right). Open them yourself: <a href="https://rtmandreyev.github.io/construct/examples/vespa-gs150/kit/assembly.html">the kit in 3D</a> and <a href="https://rtmandreyev.github.io/construct/examples/vespa-gs150/kit/booklet.html">its booklet</a>.</sub></p>
 
 ## Our example, start to finish

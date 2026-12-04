@@ -3,7 +3,8 @@
 This repository has two branches to publish:
 
 - `main`: the source, tagged at each release (the latest is `v1.3.2`);
-- `gh-pages`: the examples gallery, a static site served from the branch's root.
+- `gh-pages`: the Construct site (the construct database, with its gallery view, the films, kits and the tour), a
+  static site served from the branch's root.
 
 The public addresses below come from one place: `OWNER` and `REPO` at the top of
 `scripts/build_site.py`. To publish under another name, run
@@ -84,8 +85,9 @@ each version once, so check the entry before publishing it.
 
 ```sh
 cd construct    # your checkout
-python3 scripts/build_site.py --out site --films DIR  # compiles every example and makes the kits (about ten minutes)
-python3 -m http.server 8000 --directory site          # preview at http://localhost:8000/
+python3 scripts/build_site.py --out site --films DIR  # every database entry's page and live construct, the kits (a while)
+python3 scripts/check_links.py --site site            # no dead links in the documents or the site
+python3 -m http.server 8000 --directory site          # preview at http://localhost:8000/ (worlds load in pieces: serve it)
 git worktree add ../construct-pages gh-pages
 rsync -a --delete --exclude .git site/ ../construct-pages/
 git -C ../construct-pages add -A

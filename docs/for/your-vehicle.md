@@ -4,8 +4,8 @@ Your car, bike or scooter, built from its published sizes and your photos, with 
 factory's. Try a colour or wheels on the copy first, plan a restoration, render it, or make a model of it. You need
 no terminal: the Claude app or the ChatGPT app does the work ([how to set it up](in-the-apps.md)).
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/vespa-gs150/"><img src="../media/everyday-vespa.jpg" width="90%" alt="A 1960 Vespa GS 150 made from two photos, in lines of light and as a solid, with its owner's chrome bars, rack and spare wheel"></a></p>
-<p align="center"><sub>A 1960 Vespa GS 150 from two photos and one message. <a href="https://rtmandreyev.github.io/construct/examples/vespa-gs150/">Open it</a>: press <b>L</b> for the labels,
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/vespa-gs150/"><img src="../media/everyday-vespa.jpg" width="90%" alt="A 1960 Vespa GS 150 made from two photos, in lines of light and as a solid, with its owner's chrome bars, rack and spare wheel"></a></p>
+<p align="center"><sub>A 1960 Vespa GS 150 from two photos and one message. <a href="https://rtmandreyev.github.io/construct/db/vespa-gs150/">Open it</a>: press <b>L</b> for the labels,
 and the owner's parts say <i>MINE, not factory</i>.</sub></p>
 
 ## Our example, start to finish

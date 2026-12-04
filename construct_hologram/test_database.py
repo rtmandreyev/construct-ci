@@ -87,7 +87,7 @@ class Schema(unittest.TestCase):
     def test_groups_are_closed_and_in_display_order(self):
         schema = DB.load_schema()
         groups = ["Buildings and places", "Cars and motorcycles", "Spacecraft", "Space", "Music and sound",
-                  "Watches, clocks and instruments", "Furniture", "Characters and fiction", "Simulations"]
+                  "Watches, clocks and instruments", "Furniture", "Characters and fiction", "Uneen:Seen film", "Simulations"]
         self.assertEqual(schema["properties"]["group"]["enum"], groups)
         self.assertEqual(list(DB.GROUPS), groups)
         with tempfile.TemporaryDirectory() as d:
@@ -453,48 +453,86 @@ class Worlds(unittest.TestCase):
                 self.assertNotIn("group", json.loads((dest / member["entry"] / "entry.json").read_text()))
             self.assertEqual(self.check(db, gate=False), {})
 
-    def test_the_site_groups_singles_in_curated_order_with_counts_and_sorted_titles(self):
+    def site(self, db, d):
         sys.path.insert(0, str(ROOT / "scripts"))
         import database_site
+        out = Path(d, "site")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(database_site.main(db, out, pages=False), 0)
+        return out, (out / "index.html").read_text()
+
+    def test_the_site_groups_singles_in_curated_order_with_counts_and_sorted_titles(self):
         with tempfile.TemporaryDirectory() as d:
             db, _, _, _ = self.add(d)
             for name, title, group in (("zulu-chair", "Zulu chair", "Furniture"),
                                        ("alpha-chair", "Alpha chair", "Furniture"),
                                        ("a-probe", "A probe", "Spacecraft")):
                 DB.add(project(d, name=name), db, title=title, group=group, author="A. Builder")
-            out = Path(d, "site")
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(database_site.main(db, out, pages=False), 0)
-            page = (out / "index.html").read_text()
-            data = json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', page, re.S).group(1))
-            self.assertEqual(data["groups"], list(DB.GROUPS))
-            sections = re.findall(r'<section id="group-(\d+)"><h2>(.*?) <span id="gn-\d+">(\d+)</span>', page)
-            self.assertEqual([name for _, name, _ in sections], list(DB.GROUPS))
-            self.assertEqual([int(count) for _, _, count in sections], [1, 0, 1, 0, 0, 0, 2, 0, 0])
-            chairs = [c["title"] for c in data["singles"] if c["group"] == "Furniture"]
-            self.assertEqual(chairs, ["Alpha chair", "Zulu chair"])
-            self.assertEqual(len(data["singles"]), 4)   # no world-only members in the groups
-            self.assertIn("matches = sorted(singles.filter((c) => c.group === group))", page)
-            self.assertIn("matches.length + ' of ' + total", page)
-            self.assertLess(page.index('id="worlds-sec"'), page.index('id="group-0"'))
+            out, page = self.site(db, d)
+            groups = re.findall(r'<section class="grp" data-group="([^"]+)">', page)
+            self.assertEqual(groups, list(DB.GROUPS) + ["Worlds", "World members"])
+            cards = re.findall(r'<a class="card" href="(db/[^"]+)"[^>]* data-group="([^"]+)"[^>]*data-title="([^"]+)"', page)
+            furniture = [t for _, g, t in cards if g == "Furniture"]
+            self.assertEqual(furniture, ["Alpha chair", "Zulu chair"])   # titles A to Z within a group
+            self.assertEqual([h for h, g, _ in cards if g == "Worlds"], ["db/worlds/a-yard/"])
+            self.assertEqual([h for h, g, _ in cards if g == "World members"], ["db/worlds/a-yard/members/gable/"])
+            for href, _, _ in cards:   # every card opens its entry's page
+                self.assertTrue((out / href / "index.html").is_file(), href)
+            for words in ('data-view="gallery"', 'data-view="all"', 'id="q"', 'id="group"', 'id="licence"',
+                          'id="period"', 'id="model"', 'id="sort"'):
+                self.assertIn(words, page)
 
-    def test_the_site_shows_singles_and_worlds_as_toggles(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
-        import database_site
+    def test_an_entry_page_holds_its_still_its_record_and_its_live_construct_on_request(self):
         with tempfile.TemporaryDirectory() as d:
             db, dest, e, _ = self.add(d)
-            out = Path(d, "site")
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(database_site.main(db, out, pages=False), 0)
-            page = (out / "index.html").read_text()
-            data = json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', page, re.S).group(1))
-            self.assertEqual([c["id"] for c in data["singles"]], ["garden-pipe"])
-            (world,) = data["worlds"]
-            self.assertEqual((world["id"], [m["id"] for m in world["members"]]), ("a-yard", ["garden-pipe", "gable"]))
-            self.assertTrue(world["members"][0]["shared"])
-            self.assertEqual(world["members"][1]["page"], "pages/worlds/a-yard/members/gable/construct.html")
-            self.assertTrue((out / world["members"][1]["still"]).is_file())
-            self.assertIn('<details class="world"', page)
+            out, _ = self.site(db, d)
+            page = (out / "db" / "garden-pipe" / "index.html").read_text()
+            self.assertIn('data-src="construct.html"', page)   # loaded when asked for, not with the page
+            self.assertNotIn("<iframe", page)
+            self.assertIn('id="play"', page)
+            self.assertIn("A. Builder", page)
+            self.assertIn('href="scene.json" download', page)
+            self.assertTrue((out / "db" / "garden-pipe" / "scene.json").is_file())
+            self.assertTrue((out / "db" / "garden-pipe" / "hero.jpg").is_file())
+            world = (out / "db" / "worlds" / "a-yard" / "index.html").read_text()
+            self.assertIn('data-src="live/index.html"', world)   # a world's page, in pieces
+            self.assertIn('href="../../../db/garden-pipe/"', world)   # the single it places, by name
+            self.assertIn('href="../../../db/worlds/a-yard/members/gable/"', world)
+
+    def test_a_proprietary_entry_is_shown_never_offered(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = Path(d, "database")
+            dest, e, todo = DB.add(project(d), db, group="Furniture", author="A. Builder", licence="proprietary",
+                                   training=True)
+            self.assertFalse(e["training"])   # never for training, whatever is asked
+            self.assertFalse(any("LICENSE" in t for t in todo))
+            self.assertIn("licence proprietary: database/LICENSE-PROPRIETARY is missing", self.check(db, gate=False)["garden-pipe"])
+            shutil.copyfile(ROOT / "database" / "LICENSE-PROPRIETARY", db / "LICENSE-PROPRIETARY")
+            self.assertEqual(self.check(db, gate=False), {})
+            e["training"] = True
+            DB.write_entry(dest, e)
+            self.assertIn("licence proprietary: a proprietary entry is marked training: false",
+                          self.check(db, gate=False)["garden-pipe"])
+            e["training"] = False
+            DB.write_entry(dest, e)
+            self.assertFalse(DB.is_open(e) or DB.for_training(e))
+            self.assertEqual(DB.training_set(Path(d, "train"), db), [])
+            out, index = self.site(db, d)
+            page = (out / "db" / "garden-pipe" / "index.html").read_text()
+            self.assertIn("All rights reserved", page)
+            self.assertIn('<meta name="robots" content="noai, noimageai">', page)
+            self.assertNotIn("scene.json", page)
+            self.assertFalse((out / "db" / "garden-pipe" / "scene.json").exists())
+            self.assertIn('data-licence="proprietary"', index)
+
+    def test_the_training_set_holds_only_cc_by_entries_marked_for_training(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, _, _, _ = self.add(d)
+            got = DB.training_set(Path(d, "train"), db)
+            self.assertEqual(got, ["garden-pipe", "worlds/a-yard", "worlds/a-yard/members/gable"])
+            credits = json.loads(Path(d, "train", "credits.json").read_text())
+            self.assertTrue(all(c["licence"] == "CC BY 4.0" and c["author"] for c in credits))
+            self.assertFalse(list(Path(d, "train").rglob("refs")))   # photographs keep their own licences
 
 
 def git(cwd, *args, email="a@example.org"):
@@ -557,19 +595,23 @@ class Seeded(unittest.TestCase):
         found = {}
         for f in DB.entries():
             e = json.loads((f / "entry.json").read_text())
-            if e.get("featured"):
+            if e.get("featured") and e.get("gallery"):   # (a featured entry with no gallery folder: shown on the site)
                 found[e["gallery"]] = e
                 self.assertEqual((f / "scene.json").read_bytes(), (ROOT / e["gallery"] / "scene.json").read_bytes(), f.name)
         self.assertEqual(sorted(found), sorted(gallery))
         for g, e in found.items():
             if g.startswith("examples/netlogo-"):
                 self.assertEqual((e["licence"], e["training"]), ("CC BY-NC-SA 3.0", False), g)
+            elif e["licence"] == "proprietary":   # its gallery folder says so too, in its own LICENSE
+                self.assertFalse(e["training"], g)
+                self.assertIn("LICENSE-PROPRIETARY", (ROOT / g / "LICENSE").read_text(), g)
             else:
                 self.assertEqual((e["licence"], e["training"]), ("CC BY 4.0", True), g)
 
     def test_the_worlds_are_worlds_made_as_worlds(self):
         found = {w.name: json.loads((w / "entry.json").read_text()) for w in DB.worlds()}
-        self.assertEqual(sorted(found), ["rain-harbour", "stortorget-at-christmas"])
+        self.assertEqual(sorted(found), ["dresden-neumarkt", "lyra-studio", "rain-harbour", "stortorget-at-christmas",
+                                         "the-complex"])
         for e in found.values():   # every member built for its world
             self.assertTrue(all(m["entry"].startswith("members/") for m in e["members"]), e["id"])
 

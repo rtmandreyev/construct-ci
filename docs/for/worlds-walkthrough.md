@@ -30,7 +30,7 @@ Restart the gateway and turn the Desktop half on in **Capabilities → Plugins**
 
 **Constructs → Worlds** lists your worlds and the ones that ship: [the shed](https://rtmandreyev.github.io/construct/worlds/the-shed/) with the Samba and the Vespa;
 [the Villa Savoye lived in](https://rtmandreyev.github.io/construct/worlds/villa-savoye-lived-in/); [a street of landmarks](https://rtmandreyev.github.io/construct/worlds/a-street-of-landmarks/); [KESTREL at Saturn](https://rtmandreyev.github.io/construct/worlds/kestrel-at-saturn/);
-[Rain Harbour](https://rtmandreyev.github.io/construct/worlds/rain-harbour/); [Stortorget](https://rtmandreyev.github.io/construct/worlds/stortorget/). Each also opens in a browser from the gallery. Open one and it builds live in
+[Rain Harbour](https://rtmandreyev.github.io/construct/db/worlds/rain-harbour/); [Stortorget](https://rtmandreyev.github.io/construct/db/worlds/stortorget-at-christmas/). Each also opens in a browser from the gallery. Open one and it builds live in
 the chat, assembling piece by piece.
 
 <p align="center"><img src="../media/worlds/hermes-worlds-tab.png" width="90%" alt="The Worlds tab on the Constructs page: a card for each world with its picture, its placements and an Open button"></p>

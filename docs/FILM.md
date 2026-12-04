@@ -210,7 +210,7 @@ what you need to add them in your own engine: `onset` per frame and `sections` w
 
 The three films at the top of this page were made by DeepSeek V4.1 Flash in masterpiece mode,
 each assembling across a piece of music. Each has a page in the
-[gallery's film section](https://rtmandreyev.github.io/construct/#films) with both versions:
+[gallery's film section](https://rtmandreyev.github.io/construct/tour.html#films) with both versions:
 
 | Construct | The film | The live construct |
 | --- | --- | --- |

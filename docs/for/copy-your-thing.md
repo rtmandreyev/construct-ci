@@ -4,8 +4,8 @@ Your chair, guitar, camera, lamp or heirloom in 3D, from your photos and whateve
 you can turn, change, render, print or hand to someone, and it tells you what was measured and what was guessed. You
 need no terminal: the Claude app or the ChatGPT app does the work ([how to set it up](in-the-apps.md)).
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/eames-lounge-chair/"><img src="../media/everyday-chair.jpg" width="90%" alt="An Eames Lounge Chair and Ottoman made from two photos, in lines of light and as a solid"></a></p>
-<p align="center"><sub>An Eames Lounge Chair and Ottoman from two photos and one message. <a href="https://rtmandreyev.github.io/construct/examples/eames-lounge-chair/">Open it</a>: drag to turn it, <b>P</b> for how each part is known, <b>S</b> for the solid.</sub></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/eames-lounge-chair/"><img src="../media/everyday-chair.jpg" width="90%" alt="An Eames Lounge Chair and Ottoman made from two photos, in lines of light and as a solid"></a></p>
+<p align="center"><sub>An Eames Lounge Chair and Ottoman from two photos and one message. <a href="https://rtmandreyev.github.io/construct/db/eames-lounge-chair/">Open it</a>: drag to turn it, <b>P</b> for how each part is known, <b>S</b> for the solid.</sub></p>
 
 ## Our example, start to finish
 
@@ -36,8 +36,8 @@ checked against the maker's published sizes, 20 seen in the photos, 10 described
 
 The same message in the ChatGPT app (Codex, GPT-6.1 Sol) made its own chair, in 11 rounds and about an hour:
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/eames-lounge-chair-chatgpt/"><img src="../media/everyday-chair-apps.jpg" width="80%" alt="The chair from the Claude app and from the ChatGPT app, as solids"></a></p>
-<p align="center"><sub>The Claude app's chair (left) and the ChatGPT app's (right, <a href="https://rtmandreyev.github.io/construct/examples/eames-lounge-chair-chatgpt/">open it</a>), from the same photos and message.</sub></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/eames-lounge-chair-chatgpt/"><img src="../media/everyday-chair-apps.jpg" width="80%" alt="The chair from the Claude app and from the ChatGPT app, as solids"></a></p>
+<p align="center"><sub>The Claude app's chair (left) and the ChatGPT app's (right, <a href="https://rtmandreyev.github.io/construct/db/eames-lounge-chair-chatgpt/">open it</a>), from the same photos and message.</sub></p>
 
 ## Take it further: a finished model in Blender
 

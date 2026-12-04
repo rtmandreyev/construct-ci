@@ -82,7 +82,9 @@ python3 scripts/database.py check your-project
 
 - **Licence.** A contribution to `database/` is released under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([database/LICENSE](database/LICENSE)): anyone may use
-  it, commercially too, with credit to you as the entry's `author`.
+  it, commercially too, with credit to you as the entry's `author`. Every accepted entry appears on the
+  [Construct site](https://rtmandreyev.github.io/construct/) with its page. (`proprietary` is reserved for the
+  project author's own constructs; a contribution is CC BY.)
 - **Training.** Database entries may be used to train models, by anyone. Do not contribute a construct you do not
   want used that way.
 - **Reference photographs** are welcome, only with their licence recorded in the entry's `photos`: your own photograph

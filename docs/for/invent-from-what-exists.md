@@ -7,12 +7,12 @@ to borrow from, the sizes, what must be there, and what may be invented. This pa
 its brief to a model in Godot.
 
 <p align="center">
-  <a href="https://rtmandreyev.github.io/construct/examples/kestrel/"><img src="../media/assembly-kestrel.gif" width="49%" alt="KESTREL assembling itself: the cradle and spine, the cab, tanks and engines, the radiator wings, then the four cradle arms opening and the wings folding"></a>
-  <a href="https://rtmandreyev.github.io/construct/examples/kestrel-v2/"><img src="../../examples/kestrel-v2/thumb.jpg" width="49%" alt="KESTREL with added close-up detail, the second version"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/kestrel/"><img src="../media/assembly-kestrel.gif" width="49%" alt="KESTREL assembling itself: the cradle and spine, the cab, tanks and engines, the radiator wings, then the four cradle arms opening and the wings folding"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/kestrel-v2/"><img src="../../examples/kestrel-v2/thumb.jpg" width="49%" alt="KESTREL with added close-up detail, the second version"></a>
 </p>
 <p align="center"><sub>KESTREL, an invented ice tug about 120 m long, made by GPT-6.1 Sol in Codex in masterpiece mode
-(<a href="https://rtmandreyev.github.io/construct/examples/kestrel/">open it</a>), and the same ship made more detailed with
-every part kept (<a href="https://rtmandreyev.github.io/construct/examples/kestrel-v2/">open it</a>). Apache-2.0, like every
+(<a href="https://rtmandreyev.github.io/construct/db/kestrel/">open it</a>), and the same ship made more detailed with
+every part kept (<a href="https://rtmandreyev.github.io/construct/db/kestrel-v2/">open it</a>). Apache-2.0, like every
 example: take them apart, reuse them, build on them.</sub></p>
 
 ## Who it is for
@@ -131,7 +131,7 @@ versions of the scene now say so, captioned ORIGINAL DESIGN (a correction made a
 
 ### 5. The result
 
-[KESTREL](https://rtmandreyev.github.io/construct/examples/kestrel/): 256 named parts, 639 copies with the repeats
+[KESTREL](https://rtmandreyev.github.io/construct/db/kestrel/): 256 named parts, 639 copies with the repeats
 and mirrors, 16,281 lines; checked clean (no errors; the warnings are fasteners and jets too small to see whole at
 the hero framing, kept for the close-ups and the 3D model).
 
@@ -144,7 +144,7 @@ should keep working. So the fourth brief asked for detail on a strict rule:
 > detail as new parts. Masterpiece mode. Put the new version in KESTREL-final-v2/ beside it, with the same
 > deliverables (construct, glTF for Godot, NOTES.md), and say how many parts were kept and how many added.
 
-[KESTREL, more detailed](https://rtmandreyev.github.io/construct/examples/kestrel-v2/): all 256 parts unchanged and in
+[KESTREL, more detailed](https://rtmandreyev.github.io/construct/db/kestrel-v2/): all 256 parts unchanged and in
 their order, 242 added (`v2-…`), 498 in all. The size, origin, docking port and joints are the same; the new
 hardware on the arms and wings rides their hinges. It ran six rounds. The critic asked for the plain aft face of the cab,
 the bare wing roots and the blank engine mounts. Round 3 lost (one close-up cropped to a fragment, the floodlight's open frames almost black) and was

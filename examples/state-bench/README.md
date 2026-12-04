@@ -1,10 +1,10 @@
 # State Bench, an invented instrument
 
-[![State Bench, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/state-bench/)
+[![State Bench, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/state-bench/)
 
 **masterpiece, GPT-6.1 Sol**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/state-bench/): drag to orbit, R replays the
+[Open the live construct](https://rtmandreyev.github.io/construct/db/state-bench/): drag to orbit, R replays the
 assembly (the service drawer then slides out and its connector face folds down), P shows how each part is known, S
 shows it as a solid; its views include the control surface, the cross slides, the state archive and the drawer open.
 The scene: [scene.json](scene.json).

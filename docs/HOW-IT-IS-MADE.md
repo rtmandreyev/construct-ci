@@ -61,7 +61,7 @@ cap, at round 1, round 8 and round 15. Round 1 is already recognisable. By round
 15 the window tracery, the buttresses and the pinnacles have filled in and the whole building
 reads as more solid. Every step was kept only because the critic, comparing the two
 versions blind, preferred it. You can open the final version
-[in the gallery](https://rtmandreyev.github.io/construct/examples/sainte-chapelle/).
+[in the gallery](https://rtmandreyev.github.io/construct/db/sainte-chapelle/).
 
 ## What you need
 

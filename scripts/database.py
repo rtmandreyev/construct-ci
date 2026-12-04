@@ -47,6 +47,10 @@ WORLD_SCHEMA = ROOT / "construct_hologram" / "database-world.schema.json"
 WORLDS = "worlds"
 MEMBERS = "members"
 LICENCE = "CC BY 4.0"
+# The owner's own constructs that are not open: all rights reserved, viewable on the Construct site only, never
+# offered as CC BY, for download or for training (database/LICENSE-PROPRIETARY, which every such entry is under).
+PROPRIETARY = "proprietary"
+PROPRIETARY_LICENSE = "LICENSE-PROPRIETARY"
 # The licence filter. Research keeps every photograph, drawing and reference with its source, date and licence when
 # known; licences are checked when publishing, and the database is the publishing step. A file is published (copied
 # into refs/) only under a licence that allows redistribution: public domain, CC0, CC BY or CC BY-SA, any version or
@@ -322,7 +326,7 @@ def _record(doc, a, title, entry_id, author, licence, training, model, tier, rou
                                                   else a.get("review_rounds"))
     entry = {"format": fmt, "version": 1, "id": entry_id, "title": (title or doc.get("title") or entry_id)[:160],
              "author": author or "", "licence": licence,
-             "training": (licence == LICENCE) if training is None else bool(training)}
+             "training": (licence == LICENCE) if training is None else bool(training) and licence != PROPRIETARY}
     subject = doc.get("subject") or {}
     if fmt == "construct-database-entry":
         if subject.get("category"):
@@ -391,7 +395,7 @@ def add(src, db=None, entry_id=None, author=None, licence=LICENCE, training=None
         defects = (folder / "defects.md").read_text(encoding="utf-8") if (folder / "defects.md").is_file() else ""
         if defects.strip():
             (dest / "defects.md").write_text(defects, encoding="utf-8")
-        if licence != LICENCE and not world:
+        if licence not in (LICENCE, PROPRIETARY) and not world:
             if (folder / "LICENSE").is_file():
                 shutil.copyfile(folder / "LICENSE", dest / "LICENSE")
             else:
@@ -498,7 +502,7 @@ def add_world(src, db=None, world_id=None, author=None, licence=LICENCE, trainin
             shutil.copyfile(folder / "world.materials.json", dest / "world.materials.json")
         if (folder / "defects.md").is_file():
             shutil.copyfile(folder / "defects.md", dest / "defects.md")
-        if licence != LICENCE:
+        if licence not in (LICENCE, PROPRIETARY):
             if (folder / "LICENSE").is_file():
                 shutil.copyfile(folder / "LICENSE", dest / "LICENSE")
             else:
@@ -546,9 +550,38 @@ def _read_entry(folder):
         return None, ["entry.json is not JSON: %s" % exc]
 
 
+def is_open(entry):
+    """Whether an entry's own files are offered for reuse (CC BY, or its own open LICENSE): a proprietary entry never
+    is, whatever else it says. The site offers downloads only for these, and the training set only those under CC BY
+    4.0 with training: true."""
+    return (entry.get("licence") or "").strip() != PROPRIETARY
+
+
+def for_training(entry):
+    return is_open(entry) and (entry.get("licence") or "").strip() == LICENCE and entry.get("training") is True
+
+
+def _proprietary_licence(folder):
+    """database/LICENSE-PROPRIETARY above an entry's folder (a world's member sits two levels deeper), or None."""
+    for d in [Path(folder).resolve()] + list(Path(folder).resolve().parents)[:5]:
+        if (d / PROPRIETARY_LICENSE).is_file():
+            return d / PROPRIETARY_LICENSE
+    return None
+
+
 def _licence(entry, folder, inherited=None):
     p = []
     lic = (entry.get("licence") or "").strip()
+    if lic == PROPRIETARY:
+        if not _proprietary_licence(folder):
+            p.append("licence proprietary: database/%s is missing" % PROPRIETARY_LICENSE)
+        if entry.get("training") is not False:
+            p.append("licence proprietary: a proprietary entry is marked training: false")
+        if inherited and inherited[0] != PROPRIETARY:
+            p.append("licence proprietary: a member of a %s world takes the world's licence" % inherited[0])
+        return p
+    if inherited and inherited[0] == PROPRIETARY:
+        p.append("licence %s: a member of a proprietary world is proprietary too" % (lic or "missing"))
     if lic and lic != LICENCE:
         if not (Path(folder) / "LICENSE").is_file() and not (inherited and inherited[0] == lic):
             p.append("licence %s: an entry not under %s carries its own LICENSE file" % (lic, LICENCE))
@@ -771,7 +804,8 @@ def audited(folder):
         shown = "; ".join("%s %s" % (d.get("code"), d.get("message", ""))[:160] for d in errs[:5])
         return ["construct check: %d error%s (%s); run `construct check database/%s/scene.json`" % (
             len(errs) or report.get("errors", 0), "" if len(errs) == 1 else "s", shown or "it does not compile", where)]
-    rows = audit.open_solid_view(studio.load(str(scene_path)), audit.read_reasons(Path(folder) / "defects.md"))
+    # read as a world reads its members: a scene up to the database's 2 MB, past the single-file reader's 1 MiB
+    rows = audit.open_solid_view(world_mod.load(scene_path), audit.read_reasons(Path(folder) / "defects.md"))
     if rows:
         return ["the solid-view gate: " + audit.gate_text(rows, "database/%s/defects.md" % where)]
     return []
@@ -916,9 +950,42 @@ def licence_report(db=None):
                 "refused": [x for x in _files(f, e, FILES | WORLD_FILES, "scene.json",
                                               skip_dirs=(MEMBERS,))[0] if "licence filter" in x or "attribution" in x]
                 + _embedded(f / "scene.json")}
+        if not is_open(e):
+            rep_["proprietary"] = True
         if any(rep_.values()):
             out[key] = rep_
     return out
+
+
+def training_set(out, db=None):
+    """The entries offered for training, copied into `out`: only those under CC BY 4.0 marked training: true (a
+    proprietary entry, or one under another licence, never), each folder's construct files and entry.json (no
+    reference photographs: they keep their own licences), and credits.json naming each entry's author and licence.
+    Returns the ids copied."""
+    db, out = Path(db or DB), Path(out)
+    if out.exists() and any(out.iterdir()):
+        raise DatabaseError("%s is not empty" % out)
+    out.mkdir(parents=True, exist_ok=True)
+    folders = [(f.name, f, None) for f in entries(db)]
+    for w in worlds(db):
+        we, _ = _read_entry(w)
+        folders.append(("%s/%s" % (WORLDS, w.name), w, None))
+        for m in sorted((w / MEMBERS).iterdir()) if (w / MEMBERS).is_dir() else []:
+            folders.append(("%s/%s/%s/%s" % (WORLDS, w.name, MEMBERS, m.name), m, we))
+    credits = []
+    for key, f, parent in folders:
+        e, _ = _read_entry(f)
+        if not isinstance(e, dict) or not for_training(e) or (parent is not None and not for_training(parent)):
+            continue
+        dest = out / key
+        dest.mkdir(parents=True)
+        for name in ("scene.json", "scene.materials.json", "world.json", "world.materials.json", "entry.json"):
+            if (f / name).is_file():
+                shutil.copyfile(f / name, dest / name)
+        credits.append({"entry": key, "title": e.get("title"), "author": e.get("author"), "licence": e["licence"],
+                        "credit": "%s by %s, from the Construct database, CC BY 4.0" % (e.get("title"), e.get("author"))})
+    (out / "credits.json").write_text(json.dumps(credits, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return [c["entry"] for c in credits]
 
 
 # --- signoff ------------------------------------------------------------------------------------------------------------
@@ -986,6 +1053,10 @@ def main(argv=None):
                         allow_abbrev=False)
     lr.add_argument("--db", default=str(DB))
     lr.add_argument("--json", action="store_true")
+    t = sub.add_parser("training-set", help="copy the entries offered for training (CC BY 4.0, training: true; never "
+                                            "a proprietary one) into a folder, with their credits", allow_abbrev=False)
+    t.add_argument("--out", required=True)
+    t.add_argument("--db", default=str(DB))
     w = sub.add_parser("site", help="a browsable copy of the database: every entry with its still and its page built",
                        allow_abbrev=False)
     w.add_argument("--out", required=True, help="the folder to write (it is not part of the repository)")
@@ -1008,11 +1079,24 @@ def main(argv=None):
                     sys.stdout.write("  withheld   %s (%s): %s\n" % (src, lic, why))
                 for x in r["refused"]:
                     sys.stdout.write("  REFUSED    %s\n" % x)
+                if r.get("proprietary"):
+                    sys.stdout.write("  proprietary: all rights reserved (database/%s); its own files are viewable "
+                                     "on the Construct site only, never offered for reuse or training\n"
+                                     % PROPRIETARY_LICENSE)
             pub = sum(len(r["published"]) for r in rep_.values())
             wh = sum(len(r["withheld"]) for r in rep_.values())
             ref = sum(len(r["refused"]) for r in rep_.values())
             sys.stdout.write("\n%d files published, %d sources withheld, %d refused, in %d entries\n" % (pub, wh, ref, len(rep_)))
         return 1 if any(r["refused"] for r in rep_.values()) else 0
+
+    if args.command == "training-set":
+        try:
+            ids = training_set(args.out, args.db)
+        except (DatabaseError, OSError) as exc:
+            sys.stderr.write("training-set: %s\n" % exc)
+            return 1
+        sys.stdout.write("wrote %s: %d entries offered for training, with credits.json\n" % (args.out, len(ids)))
+        return 0
 
     if args.command == "site":
         sys.path.insert(0, str(Path(__file__).resolve().parent))

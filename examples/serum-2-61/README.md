@@ -4,11 +4,11 @@
 > instrument is an invented concept made from its public manual; Xfer Records and its people had no part in it and
 > have not seen or approved it.
 
-[![SERUM 2 / 61, a 61-key hardware synthesizer concept, as a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/serum-2-61/)
+[![SERUM 2 / 61, a 61-key hardware synthesizer concept, as a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/serum-2-61/)
 
 **masterpiece, GPT-6.1 Sol, in Codex**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/serum-2-61/): drag to orbit, R replays the
+[Open the live construct](https://rtmandreyev.github.io/construct/db/serum-2-61/): drag to orbit, R replays the
 assembly (the electronics are built before the panel and keys, and the service deck then opens on its stay), P
 shows how each part is known, S shows it as a solid. The scene: [scene.json](scene.json). The whole story, from the brief to what it does
 not show: [Documentation → product](../../docs/for/documentation-to-product.md).

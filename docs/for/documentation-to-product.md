@@ -16,7 +16,7 @@ one session of 64 minutes. The original autonomous run, shown as it came out.</s
 
 The pictures down to [The result](#the-result) are the original autonomous run, as it came out. An independent audit
 then read the run, and what it found worth correcting is corrected in an audited revision of the same instrument,
-[live in the gallery](https://rtmandreyev.github.io/construct/examples/serum-2-61/) and described under
+[live in the gallery](https://rtmandreyev.github.io/construct/db/serum-2-61/) and described under
 [The audited revision](#the-audited-revision).
 
 ## The question
@@ -309,8 +309,8 @@ pass on the same instrument, not a redesign, and it says so in its caption, its 
   modulation and selection. No logo and no Xfer name is on the hardware. Its review notes, the hinge sweep and the
   part-by-part change log are in [case-finish/](../../examples/serum-2-61/case-finish/).
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/serum-2-61/"><img src="../../examples/serum-2-61/hero.jpg" width="90%" alt="The audited revision as a construct: the same 61-key instrument in lines of light, deck closed"></a></p>
-<p align="center"><sub>The audited revision: <a href="https://rtmandreyev.github.io/construct/examples/serum-2-61/">open it live</a>,
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/serum-2-61/"><img src="../../examples/serum-2-61/hero.jpg" width="90%" alt="The audited revision as a construct: the same 61-key instrument in lines of light, deck closed"></a></p>
+<p align="center"><sub>The audited revision: <a href="https://rtmandreyev.github.io/construct/db/serum-2-61/">open it live</a>,
 drag to orbit, R replays the assembly and the service deck's opening, P shows how each part is known, S shows it as
 a solid.</sub></p>
 

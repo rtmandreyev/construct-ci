@@ -1,10 +1,10 @@
 # Saturn
 
-[![Saturn, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/saturn/)
+[![Saturn, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/saturn/)
 
 **masterpiece, DeepSeek V4.1 Flash**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/saturn/): drag to orbit, R replays the assembly, L shows
+[Open the live construct](https://rtmandreyev.github.io/construct/db/saturn/): drag to orbit, R replays the assembly, L shows
 labels. The scene it was built from: [scene.json](scene.json).
 
 Build it yourself from a checkout of Construct:

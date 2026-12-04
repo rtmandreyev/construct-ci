@@ -1,10 +1,10 @@
 # Tompion year-going longcase clock
 
-[![Tompion year-going longcase clock, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/)
+[![Tompion year-going longcase clock, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/)
 
 **masterpiece, DeepSeek V4.1 Flash**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/): drag to orbit, R replays the assembly, L shows
+[Open the live construct](https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/): drag to orbit, R replays the assembly, L shows
 labels, P shows how each part is known, S shows it as a solid. The scene it was built from: [scene.json](scene.json).
 
 Thomas Tompion's year-going clock for William III (about 1695-1700), in the Royal Collection (RCIN 57800), built by
