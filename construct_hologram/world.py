@@ -49,7 +49,7 @@ SKY_RENDER = 6.0              # a sky placement is drawn this many world radii a
 TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "presentation", "animation", "authoring",
        "sources", "history"}   # sources and history: historical worlds (docs/HISTORICAL.md)
 PLACEMENT = {"id", "construct", "label", "at", "yaw", "rotate", "scale", "on", "floating", "sky", "note",
-             "provenance", "periods", "period_map", "ground"}
+             "provenance", "periods", "period_map", "ground", "building"}
 SKY = {"diameter_m", "distance_m", "azimuth", "elevation", "spin", "of"}
 VIEW = {"id", "label", "target", "yaw", "pitch", "distance", "distance_m", "cutaway", "fit", "fov", "eye"}
 MAX_VIEWS = 48
@@ -138,6 +138,9 @@ def validate(doc):
             err(w + ".scale", "expected a positive number (1 is real size)")
         if "floating" in p and not isinstance(p["floating"], bool):
             err(w + ".floating", "expected true or false")
+        if "building" in p and not _ident(p["building"]):
+            err(w + ".building", "expected an id the placements of one building share (a building built in pieces: "
+                                 "shell closure checks across their seams)")
         if "note" in p and not isinstance(p["note"], str):
             err(w + ".note", "expected text")
         if "label" in p and not isinstance(p["label"], str):
@@ -1266,9 +1269,10 @@ def _vol(b):
     return max(0.0, b[1][0] - b[0][0]) * max(0.0, b[1][1] - b[0][1]) * max(0.0, b[1][2] - b[0][2])
 
 
-def check(world_path, resolver=None):
+def check(world_path, resolver=None, shell=False):
     """`construct check` for a world: the shape of a scene's report (ok, errors, warnings, diagnostics with a code,
-    a path, a message and a hint, stats), from the world's validation, compilation and audit."""
+    a path, a message and a hint, stats), from the world's validation, compilation and audit; with `shell`, shell
+    closure of every member and across the seams of members that form one building (shell.world)."""
     diags = []
     try:
         doc = load(world_path)
@@ -1306,8 +1310,33 @@ def check(world_path, resolver=None):
         b = g["bounds"]
         stats = dict(report["counts"], parts=len(g["parts"]),
                      size_m=[_r(b["max"][k] - b["min"][k]) for k in range(3)], notes=report["info"]["notes"])
+    closure = None
+    if g is not None and shell:
+        from . import diagnose as diagnose_mod, shell as shell_mod
+        try:
+            closure = shell_mod.world(doc, str(Path(world_path).parent), g, resolver)
+        except (OSError, ValueError, KeyError, TypeError, WorldError, scene_mod.SceneError) as exc:
+            closure = {"error": "%s: %s" % (type(exc).__name__, exc)}
+        hint = diagnose_mod.AUDIT_HINTS["shell-leak"]
+        for pl, m in (closure.get("members") or {}).items():
+            for x in m["leaks"]:
+                diags.append({"severity": "warning", "code": "shell-leak", "path": "world.placements.%s" % pl,
+                              "message": "%s (%s): %s" % (pl, m["construct"], shell_mod.describe(x)), "hint": hint})
+            if m.get("more"):
+                diags.append({"severity": "warning", "code": "shell-leak", "path": "world.placements.%s" % pl,
+                              "message": "%s: %d more gaps in its shell" % (pl, m["more"]), "hint": hint})
+        for sm in closure.get("seams") or []:
+            for x in sm["leaks"]:
+                diags.append({"severity": "warning", "code": "shell-leak", "path": "world.placements.%s" % sm["pair"][0],
+                              "message": "the seam of %s and %s: %s" % (sm["pair"][0], sm["pair"][1],
+                                                                        shell_mod.describe(x)), "hint": hint})
     errors = sum(d["severity"] == "error" for d in diags)
-    return {"ok": errors == 0, "needs_repair": errors > 0, "errors": errors,
+    out_shell = {} if closure is None else {"shell": closure if closure.get("error") else {
+        "members": len(closure["members"]), "seams": len(closure["seams"]), "seconds": closure["seconds"],
+        "leaks": sum(len(m["leaks"]) + m.get("more", 0) for m in closure["members"].values()) +
+        sum(len(x["leaks"]) for x in closure["seams"]),
+        "declared": sum(m["declared"] for m in closure["members"].values()) + sum(x["declared"] for x in closure["seams"])}}
+    return {**out_shell, "ok": errors == 0, "needs_repair": errors > 0, "errors": errors,
             "warnings": sum(d["severity"] == "warning" for d in diags), "diagnostics": diags, "stats": stats,
             "world": True, "repair_text": "\n".join("%s: %s (%s)" % (d["path"], d["message"], d["hint"])
                                                     for d in diags if d["severity"] == "error")}

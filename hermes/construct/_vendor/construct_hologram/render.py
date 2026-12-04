@@ -797,6 +797,62 @@ def closeups(html_path, out_dir, rows, width=1280, height=800, scale=1.0, browse
     return done
 
 
+AROUND_PITCHES = (6, 35)   # the all-around sheet: a ring at eye level and a raised ring, every 45 degrees of yaw
+
+
+def _views(html_path, out_dir, rows, width, height, scale, browser):
+    """Solid-view stills from free cameras, the page opened once a period: rows of {"name", "label", "target" (None:
+    the hero's), "yaw", "pitch", "dist" (None: the hero's), "period", "parts" (coloured CLOSEUP_COLOUR)}. Written
+    as <name>.png; returns [(label, path)]."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    done = []
+    if not rows:
+        return done
+    b = open_browser(_url(html_path, ui=0, capture=1, motion="reduced", solid=1, period=rows[0].get("period")),
+                     width, height, scale, browser)
+    try:
+        opened = None
+        for row in sorted(rows, key=lambda r: str(r.get("period") or "")):
+            if opened != (row.get("period"),):
+                b.open(_url(html_path, ui=0, capture=1, motion="reduced", solid=1, camera="still", period=row.get("period")))
+                opened = (row.get("period"),)
+            ok = b.evaluate("""(() => {
+              const H = window.HOLO, h = H.hologram, f = H.fitted("hero"), fov = h.cameraFor("hero").fov, ids = %s;
+              const t = %s, d = %s;
+              h.userCamera = { target: t || f.target, yaw: %f, pitch: %f, dist: d || f.dist, fov: fov };
+              H.finish.preview(ids.length ? ids : null, %s);
+              H.renderAt(H.timeline().settled + 1, { solid: true });
+              return true; })()""" % (json.dumps(row.get("parts") or []), json.dumps(row.get("target")),
+                                      json.dumps(row.get("dist")), row["yaw"], row["pitch"], json.dumps(CLOSEUP_COLOUR)))
+            if not ok:
+                continue
+            p = out / ("%s.png" % re.sub(r"[^A-Za-z0-9_.-]+", "-", row["name"])[:60])
+            b.shot(p)
+            done.append((row.get("label") or row["name"], str(p)))
+    finally:
+        b.close()
+    order = {r["name"]: n for n, r in enumerate(rows)}
+    done.sort(key=lambda x: order.get(Path(x[1]).stem, 0))
+    return done
+
+
+def around(html_path, out_dir, width=480, height=300, scale=1.0, browser=None, period=None, pitches=AROUND_PITCHES):
+    """The solid view from all around, at the hero's framing: 8 yaws (0 the front, 90 the right side) at each pitch,
+    so a corner is seen as squarely as a front (a slit at a corner shows edge-on in the front, side and back views).
+    Written as around-<pitch>-<yaw>.png; returns [(label, path)]."""
+    rows = [{"name": "around-%02d-%03d" % (pitch, yaw), "label": "yaw %d, pitch %d" % (yaw, pitch), "yaw": yaw,
+             "pitch": pitch, "period": period} for pitch in pitches for yaw in range(0, 360, 45)]
+    return _views(html_path, out_dir, rows, width, height, scale, browser)
+
+
+def leak_views(html_path, out_dir, rows, width=640, height=400, scale=1.0, browser=None):
+    """A close-up in the solid view of each place shell closure looked at (shell.py): rows of {"name", "label",
+    "target", "yaw", "pitch", "dist", "period", "parts"}, the parts beside the gap coloured CLOSEUP_COLOUR.
+    Returns [(label, path)]."""
+    return _views(html_path, out_dir, rows, width, height, scale, browser)
+
+
 def stills(html_path, out_dir, views, width=1280, height=800, scale=1.0, browser=None):
     """A still (reduced motion, no labels) from each named view: front, side, back, top,
     three-quarter, hero or one of the scene's own views. Written as still-<view>.png."""

@@ -765,7 +765,9 @@ _SHAPE_KEYS = {
 }
 PART_KEYS = {"id", "label", "role", "shape", "at", "rotate", "scale", "certainty", "basis", "source",
              "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy", "context",
-             "reference", "data_line"}
+             "reference", "data_line", "opening"}
+# what a part with "opening" frames (shell closure: the outside may see in through it, shell.py)
+OPENINGS = ("door", "window", "arcade", "vent", "hatch")
 PART_REQUIRED = {"id", "role", "shape", "certainty", "stage"}
 
 
@@ -980,6 +982,8 @@ def _validate_into(c, scene):
         if "note" in p:
             c.text(p["note"], w + ".note", 600)
         c.choice(p.get("role"), ROLES, w + ".role")
+        if "opening" in p:
+            c.choice(p["opening"], OPENINGS, w + ".opening")
         _shape_check(c, p.get("shape"), w + ".shape")
         for k in ("at", "rotate"):
             if k in p:

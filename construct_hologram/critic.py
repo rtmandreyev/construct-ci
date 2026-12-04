@@ -203,11 +203,14 @@ def blind_scene(doc):
     return dict(doc, authoring={k: v for k, v in a.items() if k not in HISTORY_KEYS})
 
 
-def packet(scene_path, out_dir, references=(), request=None, width=1280, height=800, browser=None, summary=True):
+def packet(scene_path, out_dir, references=(), request=None, width=1280, height=800, browser=None, summary=True,
+           shell_sites=(), closure=True):
     """Render what the critic looks at and write packet.md / packet.json; returns the packet dict.
 
     Renders: the hero, the views and assembly sheets, and a still from each reference's view. Without a request, the
-    scene's own summary stands for it, unless `summary` is false (a rounds critic sees only the user's words)."""
+    scene's own summary stands for it, unless `summary` is false (a rounds critic sees only the user's words). Also
+    the solid view from all around in one picture (around.png) and, for a construct, each gap shell closure finds
+    close up in one picture (shell.png), with `shell_sites`, gaps found before (a rounds run's), looked at again."""
     from . import diagnose, params, render, rounds, studio
     out = Path(out_dir)
     renders = out / "renders"
@@ -248,6 +251,8 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
     close = render.closeups(html, str(renders), flagged, width, height, browser=browser) if flagged else []
     msg = {f["part"]: f["message"] for f in flagged}
     shots += [str(renders / c["render"]) for c in close]
+    closure = shell_pictures(scene, html, renders, browser, shell_sites) if closure else {}
+    shots += [str(out / closure[k]) for k in ("around", "leaks") if closure.get(k)]
     names = {Path(p).name for p in shots}
     pairs = [{"view": v or "hero", "reference": r, "render": "renders/%s" % ("hero.png" if (v or "hero") == "hero"
                                                                              else "still-%s.png" % v)}
@@ -260,6 +265,8 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
           "pairs": pairs, "renders": sorted("renders/" + n for n in names if n.endswith(".png"))}
     if close:
         pk["closeups"] = [dict(c, render="renders/" + c["render"], message=msg[c["part"]][:240]) for c in close]
+    if closure:
+        pk["shell"] = closure
     if any(f.get("key") == "data_lock" for f in scene.get("facts", [])):   # a NetLogo run: judged for reading and truth
         pk["run"] = _run_brief(scene)
         if not pk["identity"]:   # what to check: every claim of the art layer
@@ -277,6 +284,66 @@ def packet(scene_path, out_dir, references=(), request=None, width=1280, height=
     (out / "packet.json").write_text(json.dumps(pk, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "packet.md").write_text(packet_text(pk), encoding="utf-8")
     return pk
+
+
+LEAK_PICTURES = 9   # close-ups on shell.png at most (gaps now first, then gaps found before)
+
+
+def leak_row(site, name, label, size):
+    """The camera for a close-up of one shell-closure site: from its best yaw and pitch, near enough to see the gap
+    and its sides, far enough to see where it is."""
+    ext = max(site["box"][1][a] - site["box"][0][a] for a in range(3))
+    return {"name": name, "label": label, "target": site["at"], "yaw": site["best"]["yaw"],
+            "pitch": site["best"]["pitch"], "dist": max(3.0 * ext, 0.15 * size, 0.05), "period": site.get("period"),
+            "parts": [x for x in (site.get("left"), site.get("right")) if x]}
+
+
+def shell_pictures(scene, html, renders, browser=None, earlier=()):
+    """around.png (the solid view from all around: 8 yaws at eye level and raised, one picture) and, for a construct,
+    shell.png (each gap shell closure finds now, the parts on each side magenta, and each gap `earlier` named that is
+    gone now, to judge the repair); {} when nothing could be drawn."""
+    import shutil
+    import tempfile
+    from . import render, rounds, scene as scene_mod, shell
+    out = {}
+    tmp = Path(tempfile.mkdtemp(prefix="construct-around-"))
+    try:
+        try:
+            panels = render.around(html, tmp / "around", browser=browser)
+        except Exception:   # noqa: BLE001 (no browser, or it failed: the other renders still stand)
+            panels = []
+        if panels and rounds.contact_sheet(Path(renders) / "around.png", panels, 4, browser, box=(480, 300)):
+            out["around"] = "renders/around.png"
+        if scene.get("format") not in scene_mod.FORMATS:
+            return out
+        try:
+            res = shell.cached(scene)
+        except (ValueError, KeyError, TypeError, scene_mod.SceneError):
+            return out
+        size = (res.get("cell_m") or 0.0) * shell.CELLS
+        rows, now = [], res["leaks"][:LEAK_PICTURES]
+        for k, s in enumerate(now, 1):
+            rows.append(leak_row(s, "gap-%02d" % k, "gap %d: %.2g m wide, %.1f-%.1f m up, from yaw %d%s" % (
+                k, s["width_m"], s["height_m"][0], s["height_m"][1], s["best"]["yaw"],
+                " (%s)" % s["period"] if s.get("period") else ""), size))
+        for k, e in enumerate([e for e in earlier if not shell.same_site(e, res["leaks"])], 1):
+            if len(rows) >= LEAK_PICTURES:
+                break
+            rows.append(dict(leak_row(e, "was-%02d" % k, "where a gap was (round %s): closed now?" % e.get("round", "?"),
+                                      size), parts=[]))   # as it is now, nothing coloured
+        try:
+            shots = render.leak_views(html, tmp / "leaks", rows, 640, 400, browser=browser) if rows else []
+        except Exception:   # noqa: BLE001
+            shots = []
+        if shots and rounds.contact_sheet(Path(renders) / "shell.png", shots, 3, browser, box=(480, 300)):
+            out["leaks"] = "renders/shell.png"
+        out["gaps"] = [shell.describe(s) for s in now]
+        out["more"] = len(res["leaks"]) - len(now) + res.get("more", 0)
+        out["declared"] = len(res["declared"])
+        out["earlier"] = sum(1 for r in rows if r["name"].startswith("was-"))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return out
 
 
 def face_notes(scene, base_dir):
@@ -473,6 +540,18 @@ def packet_text(pk):
                      "whether each is a rendering glitch (a see-through wall, an open gable, a second skin, a bowed "
                      "pipe, an opening off its axis) and score it under the criterion it hurts:")
         lines += ["  - %s: %s (%s): %s" % (c["render"], c["part"], c["code"], c["message"]) for c in pk["closeups"]]
+    sh = pk.get("shell") or {}
+    if sh.get("around"):
+        lines.append("- %s: the solid view from all around (8 yaws at eye level, 8 raised): look at every corner and "
+                     "seam for a slit where walls should meet and the inside shows through" % sh["around"])
+    if sh.get("gaps") or sh.get("earlier"):
+        lines.append("- %s: shell closure measured gaps the outside sees into (%d now%s%s); each close-up colours the "
+                     "parts on each side magenta. A gap that is not a real opening is a defect: score it under the "
+                     "criterion it hurts. The panels \"where a gap was\" show a repair: judge whether it holds:" % (
+                         sh.get("leaks", "renders/shell.png"), len(sh.get("gaps", [])) + sh.get("more", 0),
+                         ", %d before, closed now" % sh["earlier"] if sh.get("earlier") else "",
+                         "; %d more not drawn" % sh["more"] if sh.get("more") else ""))
+        lines += ["  - gap %d: %s" % (k, g) for k, g in enumerate(sh.get("gaps", []), 1)]
     lines.append("- Renders: " + ", ".join(pk["renders"]))
     return "\n".join(lines) + "\n"
 

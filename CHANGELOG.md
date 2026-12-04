@@ -565,6 +565,31 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   Mac, medians): orbit 10.3 to 13.1 ms, views 15.7 to 22.7 ms; the untouched light view varied as much (orbit 37.2 to
   46.8 ms) on the same runs. Closing a browser also ends any helper still running on its profile: a Chrome killed
   while its GPU hung left its GPU process adopted by launchd, holding memory (`render.kill_helpers`).
+- **Shell closure: no slit the outside sees into** (owner, 4 Dec: the Frauenkirche's corner stair towers had
+  full-height slots with the galleries behind them, and a round-12 critic scored it with them: the fixed views look at
+  corners edge-on). `check` now looks at every construct from about two hundred directions all round (every 5 degrees
+  at eye level and from 25 degrees up, every 10 from 20 degrees below, every 15 from 55 degrees up, straight down;
+  each period) and lists each gap the outside sees into, `shell-leak`: how wide, how high, from which yaws, the parts
+  on each side and what shows through. Interior is geometry, never a name: the filled surfaces (glass included, so a
+  pane closes its window) go into a voxel lattice (the construct's longest side / 320), air that at most 12 directions
+  see is inner air, inner air joined to air no direction sees is an inside, and a ray that reaches an inside has come
+  through a gap; a niche, a porch or a notch is seen into all along and is no gap. A real opening is declared:
+  `"opening": "door"` (window, arcade, vent, hatch) on the part that frames it, a part on a joint, a facade's own
+  openings; those are listed apart. Standard library only (a slab of cells is one Python integer), cached by what the
+  surfaces are made of. Measured (first check, compile included, every period, on a shared Mac under load): median 2.5 s a construct, at most 24.8 s, over 146 scenes; the Frauenkirche, two periods of 24,000 triangles each, 8 to 20 s; a check of an unchanged construct is at once. `check --no-shell` leaves it out.
+- **The gate.** `check --summary` lists every `shell-leak` to answer, and a reason in `defects.md` never answers one.
+  `rounds record` never keeps a version the outside sees into: the critic's pick is recorded, the best round stays, and
+  the gaps lead the ledger as one critical item (fixed once a kept version is closed); a first version with gaps
+  stands, and no round is a quality stop while one is open.
+- **Worlds.** `check` on a world runs every member's shell closure in place, and checks members that form one building
+  as one shell across their seams: placements whose boxes touch (not the site, nor what others stand on) or that share
+  the new placement key `building`; a gap at a seam is reported once, by the pair.
+- **The critic sees all round.** Every packet carries `around.png`, the solid view from 8 yaws at eye level and 8
+  raised in one picture, and, when shell closure finds gaps, `shell.png`: each gap close up from where it shows, the
+  parts on each side magenta, and each gap an earlier round found, as it is now, to judge the repair. The compact
+  packet copies them beside `sheet-1.png` (`sheet-around.png`, `sheet-shell.png`): two files more at most; they are
+  never paired.
+- **Measured on everything.** Every shipped example (85 scenes, world members included), the database's 61 entries and the 7 worlds, Dresden among them, were checked; nothing was edited (the list goes to the owner). Examples: 21 with gaps, 45 gaps, 17 through declared openings; database: 19 with gaps, 40 gaps, 18 declared; worlds: 121 gaps in members in place and at seams (Dresden: 42, 30 of them the Frauenkirche's roof and dome dormers in both periods, 8 the Johanneum's, 3 at seams of touching houses; its first world check, 33 members and 63 touching pairs, took 886 s, then at once). On the Frauenkirche as it was before the owner's fix, shell closure finds what the prototype found (the open choir shoulders, 0.4 to 23 m up; the choir pier slots, 4.4 to 18.5 m; the west pier slot, 0.25 m wide, 0.6 to 21.8 m) and, as fixed, nothing below the roofs. Tests: test_shell (a slit found where it is, with the parts on each side; a declared door passes, an undeclared doorway does not; glass closes a window; a niche is no gap; check, --summary and defects.md; a round with a gap not kept, the repair kept and the item fixed; no quality stop on a first version with a gap; two halves of a hall closed across their seam, and a slit at the seam found; the packet's text and close-up camera).
 - **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
   stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
   in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear

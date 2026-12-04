@@ -53,6 +53,7 @@ constructs and artwork with them. In Hermes, `construct_world` with `op: new` an
 | `sky` | `{diameter_m, distance_m, of, azimuth, elevation}`: far away, at its real angular size (a planet, a moon). `of` names the part `diameter_m` belongs to (Saturn's `globe`), so its rings and moons come at the same scale; without it, `diameter_m` is the whole construct's size. Never what a view fits |
 | `label` | the name shown for it (by default its construct's title) |
 | `note` | why it is there |
+| `building` | an id the placements of one building share, when it is built in pieces (a nave and a choir, a block's houses). Shell closure checks them as one shell across their seams; placements whose boxes touch are checked so without it (`check`, below) |
 
 A world's `presentation.views` name its own views (`{id, label, target, yaw, pitch, distance, cutaway}`; `target` is a
 placement or `placement/part-id`, such as a room's floor). `fov` is a view's lens, its vertical field of view in
@@ -86,7 +87,14 @@ reach 1,000 km from the origin, and an optional `origin: {lat, lon}` ties the wo
   - when one runs into the construct it stands in: each of its parts is checked against the host's, all but the
     part it stands on, so a car parked under a house must clear the columns;
   - when a placement stands where another's door, lid or cowl opens (each joint's open pose is checked too);
-  - when one stands on nothing, and when one isn't at real size.
+  - when one stands on nothing, and when one isn't at real size;
+  - shell closure: each gap in a member's shell the outside sees into (`shell-leak`: where, how wide, from which
+    yaws, the parts on each side), every member's own check moved into the world, and across the seams of members
+    that form one building: two placements whose boxes touch (within 5 cm; never the site or a placement others
+    stand on as a whole) or that share `building` are checked as one shell, and a gap at their seam is reported once,
+    by the pair (a member open at its seam alone is closed by its neighbour, or the slot between them is found).
+    Each result is cached by what the members are made of and where they stand, so a world checked again is
+    checked at once; `check --no-shell` leaves it out.
 
   Each placed construct's own audit stays its own.
 - **Exports:**

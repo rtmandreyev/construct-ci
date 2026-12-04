@@ -958,7 +958,7 @@ FACE_CODES = ("face-inferred", "face-unshown", "faces-unlisted")
 # without its quote, by fetching the page and quoting it, or by grading the fact inferred; a traced shape without
 # the trace that backs it, by tracing the saved photo, or by grading the shape inferred
 NO_REASON_CODES = ("face-unshown", "credit-unfetched", "credit-altered") + evidence.QUOTE_CODES + evidence.TRACE_CODES + \
-    ("principle-unquoted",)
+    ("principle-unquoted", "shell-leak")   # a gap in the shell: closed, or declared an opening (shell.py)
 
 
 # ---------------------------------------------------------------------------- what the solid view shows (finding 48)

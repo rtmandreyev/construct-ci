@@ -161,6 +161,10 @@ AUDIT_HINTS = {
     "likeness": "Trace a side or front reference (construct trace) and record a passing comparison (construct compare "
                 "--record), or record a lower outcome than outstanding.",
     "self-graded": "Record \"self-reviewed\", or run an independent critic (construct critique) and record its answer.",
+    "shell-leak": "Close the gap: carry the wall, roof or cornice on each side until they meet (or add the piece that "
+                  "fills it: a pier, a reveal, a spandrel, a closing slab), or put glass in it. If it is a real opening "
+                  "(a door, a window, an arcade, a vent, an open hatch), declare it: \"opening\": \"door\" (window, "
+                  "arcade, vent, hatch) on the part that frames it. A reason in defects.md does not answer it.",
 }
 # check --fit's codes: the message says where; the hint says what to write
 FIT_HINTS = {
@@ -230,9 +234,10 @@ def parse_text(text):
     return obj, diags
 
 
-def diagnose(scene, prior=(), base=None, verify_traces=False):
+def diagnose(scene, prior=(), base=None, verify_traces=False, shell=False):
     """The report for a parsed draft; `base`, the scene's folder, lets the evidence checks see what was saved (the
-    photographs, the page snapshots, the traces); `verify_traces` reads each pixel trace again from its photo."""
+    photographs, the page snapshots, the traces); `verify_traces` reads each pixel trace again from its photo;
+    `shell` also looks for gaps in the shell the outside sees into (shell.py; `construct check` asks for it)."""
     diags = list(prior)
     if isinstance(scene, dict) and scene.get("format") == scene_mod.FORMATS[1]:
         diags.append(_diag("warning", "legacy-format", "$.format", "%r is the format's old id" % scene_mod.FORMATS[1],
@@ -266,6 +271,9 @@ def diagnose(scene, prior=(), base=None, verify_traces=False):
                     if k in r:
                         d[k] = r[k]
                 diags.append(d)
+    closure = None
+    if shell and geometry is not None:
+        closure = shell_diagnostics(scene, diags)
     errors = [d for d in diags if d["severity"] == "error"]
     out = {
         "ok": not errors,
@@ -276,14 +284,38 @@ def diagnose(scene, prior=(), base=None, verify_traces=False):
         "stats": dict(geometry["counts"], size_m=[round(geometry["bounds"]["max"][k] - geometry["bounds"]["min"][k], 4)
                                                 for k in range(3)]) if geometry else None,
     }
+    if closure is not None:
+        out["shell"] = closure
     out["repair_text"] = repair_text(out)
     return out
 
 
-def diagnose_text(text, base=None, verify_traces=False):
+def shell_diagnostics(scene, diags):
+    """Shell closure (shell.py, cached by the scene's hash): a `shell-leak` warning a gap, added to `diags`; returns
+    the summary a report carries ({cell_m, seconds, leaks, declared, more, ...}), or None when it could not run."""
+    from . import shell as shell_mod
+    try:
+        res = shell_mod.cached(scene)
+    except (ValueError, KeyError, TypeError, scene_mod.SceneError) as exc:
+        return {"error": "%s: %s" % (type(exc).__name__, exc)}
+    for s in res["leaks"]:
+        d = _diag("warning", "shell-leak", "$", shell_mod.describe(s), AUDIT_HINTS["shell-leak"])
+        d["measured"] = {k: s[k] for k in ("period", "at", "height_m", "width_m", "yaw", "left", "right", "through")}
+        diags.append(d)
+    if res.get("more"):
+        diags.append(_diag("warning", "shell-leak", "$", "%d more gaps in the shell like these (a construct's first %d "
+                                                          "are listed a period)" % (res["more"], shell_mod.MAX_SITES),
+                           AUDIT_HINTS["shell-leak"]))
+    return {"cell_m": res["cell_m"], "seconds": res["seconds"], "leaks": len(res["leaks"]) + res.get("more", 0),
+            "declared": len(res["declared"]),
+            "declared_at": [{"period": s["period"], "opening": s["opening"], "at": s["at"], "height_m": s["height_m"]}
+                            for s in res["declared"][:12]]}
+
+
+def diagnose_text(text, base=None, verify_traces=False, shell=False):
     scene, diags = parse_text(text)
     if params_mod.is_params(scene):
-        return diagnose_params(scene, diags)
+        return diagnose_params(scene, diags, shell=shell)
     if isinstance(scene, dict) and scene.get("format") in ("construct-trace", "construct-critique"):
         if scene["format"] == "construct-trace":
             from . import trace as trace_mod
@@ -301,7 +333,7 @@ def diagnose_text(text, base=None, verify_traces=False):
                "diagnostics": diags, "stats": None}
         out["repair_text"] = repair_text(out)
         return out
-    return diagnose(scene, diags, base=base, verify_traces=verify_traces)
+    return diagnose(scene, diags, base=base, verify_traces=verify_traces, shell=shell)
 
 
 # warnings a viewer would see at once: the repair loop goes on until they are gone
@@ -336,7 +368,7 @@ def repair_text(report, limit=40):
     return "\n".join(lines)
 
 
-def diagnose_params(doc, prior=()):
+def diagnose_params(doc, prior=(), shell=False):
     """The report for a parameter document: its own problems, then the generated scene's."""
     diags = list(prior)
     if doc.get("format") == params_mod.FORMATS[1]:
@@ -362,4 +394,4 @@ def diagnose_params(doc, prior=()):
         out["repair_text"] = repair_text(out)
         return out
     # facts, sources and assets keep their paths: the builder copies them first, in order
-    return diagnose(params_mod.expand(doc), diags)
+    return diagnose(params_mod.expand(doc), diags, shell=shell)

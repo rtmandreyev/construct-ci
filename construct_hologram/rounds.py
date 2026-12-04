@@ -728,6 +728,8 @@ def contact_sheet(out_png, panels, cols=2, browser=None, box=(640, 400)):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# part 1's pictures that are sheets of their own (the solid view from all around, the shell's gaps close up): never paired
+ONE_ONLY = {"around.png", "shell.png"}
 PAIR_ROWS = 11   # a pair sheet's rows at most; more pairs go on a second sheet (two at most: part 2 stays three files)
 
 
@@ -756,6 +758,11 @@ def pair_sheets(two, out, browser=None):
     return files
 
 
+def _and(words):
+    """a, b and c."""
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
 def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
     """A packet a critic reads in few files, for hosts that ask before every file read, with part 1 kept blind:
     packet.md holds the round's instructions and part 1 alone (write part 1's scores before opening anything
@@ -764,7 +771,13 @@ def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
     when builders made their own bundles: part 1 written with the history already in view.)"""
     from . import prompts
     one = Path(pk_dir, "step-1")
-    pics = [(Path(p).stem, p) for p in sorted((one / "renders").glob("*.png"))]
+    pics = [(Path(p).stem, p) for p in sorted((one / "renders").glob("*.png")) if Path(p).name not in ONE_ONLY]
+    own = []   # the all-around sheet and the gaps' close-ups: whole pictures beside sheet-1 (two files at most)
+    for name in sorted(ONE_ONLY):
+        if (one / "renders" / name).is_file():
+            dst = Path(pk_dir, "sheet-" + name)
+            shutil.copyfile(one / "renders" / name, dst)
+            own.append(dst.name)
     pics += [("reference: " + Path(p).stem, p) for p in sorted((one / "references").glob("*"))
              if Path(p).suffix.lower() in PICTURES]
     pics += [("likeness: " + Path(p).stem, p) for p in sorted((one / "likeness").glob("*"))
@@ -786,13 +799,18 @@ def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
                        indent=1, ensure_ascii=False)
     first = [prompts.build()["round.md"], "", "## This packet, in few files", "",
              "- scene_sha256 `%s`" % digest,
-             "- **Now: this file and `sheet-1.png` only.** `sheet-1.png` holds part 1's pictures (this version alone), "
-             "each labelled, with the references labelled \"reference\"%s." % (
-                 "" if made1 else " (not made here: open step-1/renders/ instead)"),
+             "- **Now: this file and %s only.** `sheet-1.png` holds part 1's pictures (this version alone), "
+             "each labelled, with the references labelled \"reference\"%s%s." % (
+                 _and(["`%s`" % x for x in ["sheet-1.png"] + own]),
+                 "" if made1 else " (not made here: open step-1/renders/ instead)",
+                 "; %s" % " and ".join("`%s` %s" % (x, "the solid view from all around (8 yaws at eye level, 8 raised)"
+                                                     if "around" in x else "the gaps shell closure measured, close up")
+                                        for x in own) if own else ""),
              "- **Write part 1's scores and defects now, before you open `part2.md`.** Do not change them afterwards.",
              "- Then open `part2.md` (parts 2 and 3, the ledger)%s." % (
                  (" and " + names2) if sheets2 else ""),
-             "", "## Part 1: this version's packet", "", part1.replace("renders/", "sheet-1.png: ").replace(
+             "", "## Part 1: this version's packet", "", part1.replace("renders/around.png", "sheet-around.png").replace(
+                 "renders/shell.png", "sheet-shell.png").replace("renders/", "sheet-1.png: ").replace(
                  "references/", "sheet-1.png: reference "), ""]
     second = ["# Parts 2 and 3", "", "Open this only after part 1 is written down.", ""]
     second += (["## Part 2: against the best so far", "",
@@ -872,7 +890,8 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
             ref = str(dst)
         refs.append((view, ref))
     one = critic.packet(str(rd / "scene.json"), str(pk_dir / "step-1"), ["%s=%s" % vr if vr[0] else vr[1] for vr in refs],
-                        request, browser=browser, summary=False)
+                        request, browser=browser, summary=False, shell_sites=st.get("shell_sites", []))
+    sites = _shell_sites(doc, n, st.get("shell_sites", []))
     _localise(pk_dir / "step-1")
     for png in Path(pk_dir, "step-1", "renders").glob("*.png"):  # this version's renders, kept with its checkpoint
         shutil.copyfile(png, rd / png.name)
@@ -892,10 +911,10 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
             # both have)
             other = critic.packet(str(best_scene), str(tmp), ["%s=%s" % (v, r) if v else r for v, r in refs
                                                               if v is None or v in has],
-                                  request, browser=browser, summary=False)
+                                  request, browser=browser, summary=False, closure=False)
             two = Path(pk_dir, "step-2")
             two.mkdir(parents=True, exist_ok=True)
-            views = sorted({Path(r).name for r in one["renders"]} & {Path(r).name for r in other["renders"]})
+            views = sorted(({Path(r).name for r in one["renders"]} & {Path(r).name for r in other["renders"]}) - ONE_ONLY)
             old_is = "B" if new_is == "A" else "A"
             for v in views:  # the same picture in other bytes, under a name that says nothing
                 tag = "%04x" % rng.getrandbits(16)
@@ -929,6 +948,8 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
     if compact:
         _compact_packet(pk_dir, digest, pairs, shown, browser)
     st = state(folder)
+    if sites is not None:
+        st["shell_sites"] = sites
     st["packet"] = str(pk_dir)
     st["packet_sha256"] = _seal(pk_dir)   # sealed: `record` refuses an answer if it changed
     st.pop("packet_temp", None)   # kept after its answer is recorded (packets of older runs were in the temp folder)
@@ -1165,6 +1186,82 @@ def _sorted(items):
     return sorted(items, key=lambda i: (order[i["status"]], SEVERITY.get(i["severity"], 3), i["first_round"]))
 
 
+def _shell_sites(doc, n, earlier):
+    """The gaps shell closure finds in this version, added to those found before (each kept with the round it was
+    first seen in), so every later packet looks at them again; None when shell closure does not read this scene."""
+    from . import params, scene as scene_mod, shell
+    try:
+        sc = params.expand(doc) if params.is_params(doc) else doc
+        if sc.get("format") not in scene_mod.FORMATS:
+            return None
+        res = shell.cached(sc)
+    except (ValueError, KeyError, TypeError, scene_mod.SceneError):
+        return None
+    out = list(earlier)
+    for s in res["leaks"]:
+        if not shell.same_site(s, out):
+            out.append({"round": n, "period": s.get("period"), "at": s["at"], "box": s["box"], "best": s["best"],
+                        "left": s.get("left"), "right": s.get("right")})
+    return out[-24:]
+
+
+SHELL_ITEM = "shell"   # the ledger item shell closure keeps (one, updated each round)
+
+
+def shell_mod_describe(gap):
+    from . import shell
+    return shell.describe(gap)
+
+
+def _shell_gate(rd):
+    """The undeclared gaps in the shell of the judged version (checkpoints/round-NN/scene.json), as shell.check
+    lists them; [] when it is closed; None when it is not a construct shell closure reads (a world's members are checked
+    by its own check) or could not be read."""
+    from . import params, scene as scene_mod, shell
+    try:
+        doc = json.loads(Path(rd, "scene.json").read_text(encoding="utf-8"))
+        doc = params.expand(doc) if params.is_params(doc) else doc
+        if doc.get("format") not in scene_mod.FORMATS:
+            return None
+        res = shell.cached(doc)
+    except (OSError, ValueError, KeyError, TypeError, scene_mod.SceneError):
+        return None
+    return list(res["leaks"]) + [{"more": res["more"]}] * bool(res.get("more"))
+
+
+def _shell_item(led, n, gaps, judged):
+    """Keep the ledger's shell item: open with the gaps the version shows (critical: the outside sees in), fixed
+    once a kept version has none. Returns a ledger line ("+id" when added), or None."""
+    from . import shell
+    item = next((i for i in led["items"] if i.get("source") == SHELL_ITEM), None)
+    rows = [g for g in gaps if "more" not in g]
+    more = sum(g["more"] for g in gaps if "more" in g)
+    if not gaps:
+        if item and judged and item["status"] != "fixed":
+            item["status"] = "fixed"
+            item["history"].append("r%02d fixed: shell closure finds no gap" % n)
+            return "%s -> fixed (shell closed)" % item["id"]
+        return None
+    title = ("the outside sees in through %d gap%s in the shell: %s%s" % (
+        len(rows) + more, "" if len(rows) + more == 1 else "s", "; ".join(shell.describe(g) for g in rows[:2]),
+        " (`construct check` lists them all)" if len(rows) + more > 2 else ""))[:600]
+    parts = sorted({p for g in rows for p in (g.get("left"), g.get("right")) if p})[:12]
+    fix = "close each gap (walls, roofs, cornices that meet, a piece that fills it, or glass), or declare a real " \
+          "opening with \"opening\" on the part that frames it; shell closure is measured, a reason does not answer it"
+    if item is None:
+        item = {"id": _new_id(led), "title": title, "criterion": "identity", "severity": "critical", "parts": parts,
+                "fix": fix, "first_round": n, "status": "open", "rounds_attempted": 0, "source": SHELL_ITEM,
+                "history": ["r%02d new (shell closure): %s" % (n, title[:200])]}
+        led["items"].append(item)
+        return "+" + item["id"]
+    before = item["status"]
+    item.update({"title": title, "parts": parts, "status": "open" if before != "regressed" else before})
+    if before == "fixed":
+        item["status"] = "regressed"
+    item["history"].append("r%02d shell closure: %d gap%s" % (n, len(rows) + more, "" if len(rows) + more == 1 else "s"))
+    return "%s %s -> %s" % (item["id"], before, item["status"]) if item["status"] != before else None
+
+
 def _checked(folder, answer):
     """Every check `record` makes of an answer before it writes anything (`record --dry-run` makes them alone).
     Returns (state, round, checkpoint folder, scene, ledger, key, sealed hash, hash slip)."""
@@ -1272,6 +1369,10 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     locked = _outline_lock(st, lk_views) if won and key is not None else []
     if locked:   # detail rounds must not undo the shape: the critic's pick is recorded, the best stays
         won = False
+    gaps = _shell_gate(rd)   # gaps in the shell the outside sees into, on the judged version (shell.py)
+    shell_held = bool(gaps) and won and key is not None
+    if shell_held:   # never kept while the outside sees in: the best stays, the gaps lead the ledger
+        won = False
     byid = {i["id"]: i for i in led["items"]}
     line = []
     for it in answer["reconcile"]["items"]:
@@ -1319,6 +1420,10 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
                                  "first_round": n, "status": "regressed", "rounds_attempted": 0,
                                  "history": ["r%02d regressed against round %d: %s" % (n, key["best_round"], d["evidence"][:200])]})
             added.append(nid)
+    if gaps is not None:
+        shell_line = _shell_item(led, n, gaps, won or key is None)
+        if shell_line:
+            (added if shell_line.startswith("+") else line).append(shell_line.lstrip("+"))
     led["items"] = _sorted(led["items"])
     _save(folder, LEDGER, led)
     started = st.get("round_started_active", 0.0)
@@ -1370,6 +1475,13 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     if locked:
         entry["outline_lock"] = "the critic preferred it, but it loses against the outline lock (%s): round %d stays " \
                                 "the best" % ("; ".join(locked), st["best_round"])
+    if shell_held:
+        entry["shell_held"] = True
+    if gaps:
+        entry["shell"] = ("%d gap%s in the shell the outside sees into (%s)%s" % (
+            len(gaps), "" if len(gaps) == 1 else "s", "; ".join(shell_mod_describe(g) for g in gaps[:3]),
+            ": not kept, round %d stays the best" % st["best_round"] if shell_held else
+            ": the first version stands, the gaps lead the ledger" if key is None else ""))
     if won and lk_views and all(v["mark"] for v in lk_views):   # the outline lock holds the best numbers met
         lock = st.setdefault("likeness_lock", {})
         for v in lk_views:
@@ -1395,6 +1507,10 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         entry["likeness_gate"] = "every criterion at 3, but the likeness mark (%s) is not met: %s" % (
             compare_mod.mark_text(), "; ".join("%s IoU %.3f, outline %.2f%%" % (v["view"], v["iou"], v["edge"] * 100)
                                                for v in lk_views if not v["mark"]))
+    if quality and gaps:   # never a clean stop while the outside sees in through a gap
+        quality = False
+        entry["gate"] = "every criterion at 3, but not a quality stop yet: %s" % entry["shell"]
+        st["gate"] = {"round": n, "text": entry["gate"]}
     gate = _solid_view_gate(folder, rd) if quality else None
     if gate:   # every criterion at 3, but what the solid view shows is not answered: the run goes on (finding 51)
         quality = False
@@ -1600,6 +1716,7 @@ def _floor_report(st, led):
 def _write_log(folder, e, led, stop):
     kept = "baseline" if e["baseline"] else "kept (won against round %d)" % e["against"] if e["kept"] else \
         "reverted by the outline lock (round %d stays the best)" % e["against"] if e.get("outline_lock") else \
+        "not kept: gaps in its shell (round %d stays the best)" % e["against"] if e.get("shell_held") else \
         ("reverted (tied with round %d, which stays the best)" if e.get("tie") else "reverted (lost to round %d)") % e["against"]
     lines = ["", "## Round %02d: %s, %.1f min, %.1f min active, critic %.1f min" % (
         e["round"], kept, e["minutes"], e["active_minutes"], e.get("critic_minutes", 0.0)),
@@ -1621,6 +1738,8 @@ def _write_log(folder, e, led, stop):
             v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
     if e.get("outline_lock"):
         lines.append("Not accepted as best: %s." % e["outline_lock"])
+    if e.get("shell"):
+        lines.append("Shell closure: %s." % e["shell"])
     if e.get("likeness_gate"):
         lines.append("Not stopped: %s." % e["likeness_gate"])
     if e.get("hash_slip"):
@@ -1655,6 +1774,8 @@ def summary(e):
     head = "Round %d: %s, %.1f min (%.1f active; critic %.1f min)." % (
         e["round"], "baseline" if e["baseline"] else "kept: won against round %d" % e["against"] if e["kept"]
         else "reverted by the outline lock (the working scene is round %d again)" % e["best_round"] if e.get("outline_lock")
+        else "not kept: the outside sees in through gaps in its shell (the working scene is round %d again)" % e["best_round"]
+        if e.get("shell_held")
         else "reverted: %s round %d (the working scene is round %d again)" % ("tied with" if e.get("tie") else "lost to",
                                                                             e["against"], e["best_round"]),
         e["minutes"], e["active_minutes"], e["critic_minutes"])
@@ -1665,6 +1786,8 @@ def summary(e):
         out.append("To repair next (top of the ledger): " + "; ".join(r[:100] for r in e["regressions"]))
     elif e["regressions"]:
         out.append("Worse than round %d: %s" % (e["against"], "; ".join(r[:100] for r in e["regressions"])))
+    if e.get("shell"):
+        out.append("Shell closure: %s; close them or declare real openings (`construct check` lists them)." % e["shell"])
     if e.get("contradiction"):
         out.append("The pick contradicts the scores: %s." % e["contradiction"])
     if e.get("floor_continues"):

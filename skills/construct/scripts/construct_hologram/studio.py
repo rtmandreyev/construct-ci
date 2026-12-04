@@ -360,7 +360,7 @@ def check_summary(report, examples=3, reasons=None):
     photograph shows (which a round answers by a fix or a line in defects.md, except face-unshown: only a saved
     photograph or "inferred" answers it) whole, each other warning counted by code with a few examples, one
     hint a code."""
-    must = set(audit_mod.SOLID_VIEW_CODES) | set(audit_mod.FACE_CODES)
+    must = set(audit_mod.SOLID_VIEW_CODES) | set(audit_mod.FACE_CODES) | {"shell-leak"}
     out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}, "answered": {}}
     for d in report.get("diagnostics") or []:
         code = d.get("code")
@@ -383,7 +383,21 @@ def check_summary(report, examples=3, reasons=None):
                 c["examples"].append(d.get("message", ""))
     if report.get("stats"):
         out["stats"] = {k: report["stats"][k] for k in ("lines", "triangles", "instances") if k in report["stats"]}
+    if report.get("shell") is not None:
+        out["shell"] = {k: report["shell"][k] for k in ("cell_m", "leaks", "declared", "error") if k in report["shell"]}
     return out
+
+
+def shell_text(report):
+    """check's lines for shell closure: each gap the outside sees into, the declared openings counted."""
+    sh = report["shell"]
+    if sh.get("error"):
+        return "shell closure: not checked (%s)" % sh["error"]
+    rows = [d["message"] for d in report["diagnostics"] if d.get("code") == "shell-leak"]
+    head = "shell closure (to %.2g m, %.1f s): %s%s" % (
+        sh["cell_m"] or 0, sh["seconds"], "%d gap%s the outside sees into" % (sh["leaks"], "" if sh["leaks"] == 1 else "s")
+        if sh["leaks"] else "closed", "; %d through declared openings" % sh["declared"] if sh["declared"] else "")
+    return "\n".join([head] + ["  - " + r for r in rows])
 
 
 def usage_line(folder):
@@ -626,7 +640,10 @@ def add_commands(sub):
                         "parameters, and warn trace-edited where the outline differs")
     p.add_argument("--summary", action="store_true",
                    help="a short JSON for a round's builder: the errors and the warnings a round must answer in full "
-                        "(the solid view's), every other warning counted by code with a few examples")
+                        "(the solid view's and the shell's), every other warning counted by code with a few examples")
+    p.add_argument("--no-shell", action="store_true",
+                   help="leave out shell closure (the gaps the outside sees into: a few seconds a period on a new "
+                        "version, at once on one already checked)")
     p = sub.add_parser("build", help="geometry, the HTML preview and the audit")
     p.add_argument("scene")
     p.add_argument("--out", required=True)
@@ -1421,7 +1438,7 @@ def run(args):
             return 0
         if args.command == "check" and args.scene != "-" and _is_world_file(args.scene):
             from . import world as world_mod
-            report = world_mod.check(args.scene)
+            report = world_mod.check(args.scene, shell=not getattr(args, "no_shell", False))
             if args.json:
                 sys.stdout.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
             else:
@@ -1433,6 +1450,13 @@ def run(args):
                     sys.stdout.write("%s %s: %s\n" % (d["severity"], d["path"], d["message"]))
                 if st and not report["diagnostics"]:
                     sys.stdout.write("nothing overlaps, runs into what it stands in, or stands on nothing\n")
+                sh = report.get("shell")
+                if sh:
+                    sys.stdout.write(("shell closure: not checked (%s)\n" % sh["error"]) if sh.get("error") else
+                                     "shell closure: %d members and %d seams checked in %.1f s: %s%s\n" % (
+                                         sh["members"], sh["seams"], sh["seconds"], "%d gap%s the outside sees into"
+                                         % (sh["leaks"], "" if sh["leaks"] == 1 else "s") if sh["leaks"] else "closed",
+                                         "; %d through declared openings" % sh["declared"] if sh["declared"] else ""))
             return 0 if report["ok"] else 1
         if args.command == "check":
             text = sys.stdin.read() if args.scene == "-" else Path(args.scene).read_text(encoding="utf-8")
@@ -1445,7 +1469,8 @@ def run(args):
                 sys.stderr.write("check: %s is not a scene, it is %s\n" % (args.scene, other))
                 return 1
             report = diagnose_mod.diagnose_text(text, base=None if args.scene == "-" else Path(args.scene).resolve().parent,
-                                                verify_traces=getattr(args, "verify_traces", False))
+                                                verify_traces=getattr(args, "verify_traces", False),
+                                                shell=not getattr(args, "no_shell", False))
             if getattr(args, "fit", False) and report.get("stats") is not None:
                 from . import fit as fit_mod
                 fitted = fit_mod.check(diagnose_mod.parse_text(text)[0] if not params_mod.is_params(
@@ -1466,6 +1491,8 @@ def run(args):
                 sys.stdout.write(audit_mod.format_report(audit_mod.audit(
                     scene, scene_mod.compile_scene(scene), base=Path(args.scene).resolve().parent,
                     verify_traces=getattr(args, "verify_traces", False))) + "\n")
+                if report.get("shell") is not None:
+                    sys.stdout.write("\n" + shell_text(report) + "\n")
                 if not report["ok"]:
                     sys.stdout.write("\nhow to fix:\n" + report["repair_text"] + "\n")
                 if report.get("fit") is not None:
