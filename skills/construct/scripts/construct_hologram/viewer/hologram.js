@@ -94,6 +94,8 @@
   }
   const rgbCss = (c) => "rgb(" + c.map((x) => Math.round(x * 255)).join(",") + ")";
   const ROLE_CODE = { mass: 0, structure: 1, detail: 2, identity: 3, data: 4, ornament: 5, ground: 6, artwork: 7 };
+  const DETAIL_STEPS = 8;
+  const SOLID_SAMPLES = 4;  // the solid view's multisampling (where the browser allows it)   // the solid view: a detail's depth steps toward the eye over the part it is laid on
   const EVENT_CODE = { scan: 1, sweep: 2, wave: 3, shimmer: 4, glitch: 5, brownout: 6, propagate: 7, tear: 8, burst: 9 };
   const EVENT_SECONDS = { scan: 2.6, sweep: 2.2, wave: 3.2, shimmer: 2.4, glitch: 0.7, brownout: 1.1, propagate: 2.4, tear: 0.9, burst: 2.0 };
 
@@ -421,6 +423,7 @@ layout(location=1) in vec3 iNrm;
 layout(location=2) in float iStyle;
 layout(location=3) in float iPhase;
 uniform vec3 uLo; uniform vec3 uSpan; uniform float uFly; uniform float uReveal;
+uniform float uDetailBias;          // a detail part's depth step toward the eye (clip z per w)
 uniform int uDrawOff, uDrawId;      // the copies' surfaces: this draw's place in the list of draws
 uniform highp sampler2D uInstBases; // each draw's first copy in the table
 out vec3 vWorld; out vec3 vNrm; out vec3 vBase; out float vPhase; out float vHist;
@@ -451,6 +454,10 @@ void main() {
   vec4 se = styleE(aStyle);   // .yzw: the part's own colour for the solid view (or -1)
   vBase = uMode > 0.5 ? uCertColor[int(sc.y + 0.5)] : (se.y >= 0.0 ? se.yzw : vec3(0.72, 0.71, 0.73));
   gl_Position = uVP * vec4(p, 1.0);
+  // a detail (a window, a panel) laid on or into a main part: a few depth steps toward the eye, as a polygon
+  // offset would, so faces they share do not fight and glitter as the view moves; where it lands on the screen
+  // is unchanged
+  if (abs(sc.z - 2.0) < 0.5) gl_Position.z -= uDetailBias * gl_Position.w;
 }`;
   const SOLID_FS = `#version 300 es
 precision highp float;
@@ -722,9 +729,13 @@ void main() {
   // ------------------------------------------------------------------------- the hologram
   function Hologram(canvas, geo, options) {
     this.canvas = canvas; this.geo = geo; this.opt = options;
+    // not multisampled here: the light view draws its lines as it always has (multisampling them tripled a large
+    // world's frame time); the solid view draws into a multisampled framebuffer of its own (solidTarget)
     const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true });
     if (!gl) throw new Error("WebGL2 is not available in this browser.");
     this.gl = gl;
+    // the solid view's detail parts sit DETAIL_STEPS steps of its 24-bit depth buffer toward the eye (clip z per w)
+    this.detailBias = DETAIL_STEPS * Math.pow(2, 1 - 24);
     this.programs = {
       line: program(gl, LINE_VS, LINE_FS), fill: program(gl, FILL_VS, FILL_FS), point: program(gl, POINT_VS, POINT_FS),
       haze: program(gl, QUAD_VS, HAZE_FS), dress: program(gl, QUAD_VS, DRESS_FS), art: program(gl, ART_VS, ART_FS),
@@ -1849,9 +1860,35 @@ void main() {
     return { tones, base: hex(pal.base), haze: hex(pal.haze), haze2: hex(pal.haze2) };
   };
 
+  // the solid view's multisampled framebuffer (colour and depth, SOLID_SAMPLES samples), the canvas's size: thin
+  // parts (rails, mullions, ladders) would shimmer as they cross the pixels; drawn, it is resolved onto the canvas
+  Hologram.prototype.solidTarget = function () {
+    const gl = this.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const n = Math.min(SOLID_SAMPLES, gl.getParameter(gl.MAX_SAMPLES) || 0);
+    if (n < 2) return null;
+    const m = this.msaa;
+    if (m && m.w === w && m.h === h) return m;
+    if (m) { gl.deleteFramebuffer(m.fb); gl.deleteRenderbuffer(m.color); gl.deleteRenderbuffer(m.depth); }
+    const fb = gl.createFramebuffer(), color = gl.createRenderbuffer(), depth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, color);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, w, h);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    this.msaa = ok ? { fb, color, depth, w, h, samples: n } : null;
+    return this.msaa;
+  };
+
   Hologram.prototype.draw = function (t, rect, viewId, opts) {
     const gl = this.gl, g = this.geo, pr = g.presentation, dpr = this.dpr;
     opts = opts || {};
+    const target = (this.opt.solid && this.solid) ? this.solidTarget() : null;
+    if (target) gl.bindFramebuffer(gl.FRAMEBUFFER, target.fb);
     const reducedWas = this.opt.reduced;
     if (opts.reduced !== undefined) { this.opt.reduced = opts.reduced; this.schedule = this.buildSchedule(); }
     const mode = opts.mode !== undefined ? opts.mode : this.opt.mode;
@@ -1975,6 +2012,7 @@ void main() {
         }
       };
       gl.uniform1f(u.uFly, this.opt.fly || 0); gl.uniform2fv(u.uHi, this.opt.highlight || [0, 0]);
+      gl.uniform1f(u.uDetailBias, this.detailBias);
       gl.uniform1f(u.uReveal, this.opt.reveal || 0.04); gl.uniform1f(u.uFrom, this.opt.from || 0);
       // looking at a part inside (a room, a car in a garage): the surfaces in front of it are cut away
       // (not where the view says "cutaway": false, nor in a world's view from outside: cutaway() above)
@@ -2072,6 +2110,12 @@ void main() {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     gl.bindVertexArray(null);
+    if (target) {   // resolved onto the canvas, this viewport only (the scissor holds it)
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.fb);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(x, y, x + w, y + h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
     gl.disable(gl.SCISSOR_TEST);
     if (opts.reduced !== undefined) { this.opt.reduced = reducedWas; this.schedule = this.buildSchedule(); }
     return { vp, rect, state: s };

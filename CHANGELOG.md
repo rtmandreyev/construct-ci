@@ -554,6 +554,17 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   page 204.8 MB, first picture 3.4 to 4.0 s; in pieces 0.2 MB of code, 2.3 MB of JSON and 33 pieces of 26.1 MB in
   all (the largest 1.3 MB), first picture 1.0 to 1.5 s, every piece in by 2.2 to 3.3 s (three alternating runs,
   headless Chrome on a shared Mac). `construct.html` stays one file, for offline use and small worlds.
+- **No glitter in the solid view.** The solid view draws into a 4x multisampled framebuffer of its own, resolved
+  onto the canvas (thin rails, mullions and roof ladders no longer shimmer as they cross the pixels), and a `detail`
+  part sits 8 steps of the 24-bit depth buffer toward the eye, so a window or panel flush with its wall no longer
+  z-fights; where it lands on the screen is unchanged. The light view is untouched: multisampling the whole page
+  tripled Dresden's light-view frame time (orbit 26 to 77 ms), so it stays as it was. Proof (every view, 1280 x
+  800): the light view is pixel-identical (Rain Harbour 48 views, Dresden 49); in the solid view 0.81% (Rain
+  Harbour) and 3.00% (Dresden) of pixels move by more than 16 levels, 78% and 95% of them on edges, the rest the
+  removed z-fighting. Dresden frame time, solid view (1280 x 800 at 2x, three alternating runs on a shared
+  Mac, medians): orbit 10.3 to 13.1 ms, views 15.7 to 22.7 ms; the untouched light view varied as much (orbit 37.2 to
+  46.8 ms) on the same runs. Closing a browser also ends any helper still running on its profile: a Chrome killed
+  while its GPU hung left its GPU process adopted by launchd, holding memory (`render.kill_helpers`).
 - **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
   stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
   in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear

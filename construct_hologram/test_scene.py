@@ -3815,6 +3815,31 @@ class BrowserProfiles(unittest.TestCase):
             shutil.rmtree(old, ignore_errors=True)
 
 
+    @unittest.skipIf(sys.platform == "win32" or not shutil.which("ps"), "needs ps")
+    def test_helpers_left_running_on_the_profile_are_ended_at_close(self):
+        """A Chrome killed while its GPU hung left its GPU helper adopted by launchd, holding memory (Dresden, 3 Dec
+        2026): close ends every process still naming the profile, after the browser itself."""
+        profile = tempfile.mkdtemp(prefix=render.PROFILE_PREFIX)
+        sleeper = [sys.executable, "-c", "import time; time.sleep(120)"]
+        main = subprocess.Popen(sleeper + ["--user-data-dir=" + profile])
+        helper = subprocess.Popen(sleeper + ["--type=gpu-process", "--user-data-dir=" + profile], start_new_session=True)
+        other = subprocess.Popen(sleeper + ["--user-data-dir=" + profile + "-other"])
+        try:
+            b = render.Browser.__new__(render.Browser)   # a browser that no longer answers: only its process and profile
+            b.proc, b.profile, b.ws = main, profile, None
+            render._LIVE_PROFILES.add(profile)
+            b.close()
+            self.assertIsNotNone(main.poll())
+            self.assertEqual(helper.wait(timeout=10), -9)   # the orphaned helper, ended
+            self.assertIsNone(other.poll())                 # another browser's process is left alone
+            self.assertFalse(os.path.exists(profile))
+        finally:
+            for p in (main, helper, other):
+                if p.poll() is None:
+                    p.kill()
+            shutil.rmtree(profile, ignore_errors=True)
+
+
 class BlindPackets(unittest.TestCase):
     """A critic's packet carries none of the run's history: no timeline picture, and a page built without the
     rounds, verdicts and next steps the scene records, so no still can show them."""

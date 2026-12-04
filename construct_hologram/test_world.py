@@ -961,6 +961,80 @@ class Rounds(unittest.TestCase):
             self.assertTrue(world.is_world(json.loads(w.read_text())))
 
 
+def _wall_with_a_window(colour_wall="#c03020", colour_window="#2040d0"):
+    """A wall and a detail laid on it, their fronts in one plane (a window pane flush with its wall)."""
+    return {"format": "construct-scene", "version": 2, "id": "wall", "title": "A wall and its window", "units": "m",
+            "seed": 1, "subject": {"category": "architecture", "accuracy": "approximate", "synthetic": True},
+            "sources": [{"id": "sketch", "kind": "reference_image", "title": "A sketch", "rights": "permitted"}],
+            "facts": [], "parts": [
+                {"id": "wall", "role": "mass", "shape": {"type": "box", "size": [8, 6, 0.4]}, "at": [0, 3, 0],
+                 "certainty": "inferred", "source": "sketch", "stage": 0, "look": {"fill": "dark", "color": colour_wall}},
+                {"id": "pane", "role": "detail", "shape": {"type": "box", "size": [3, 2, 0.2]}, "at": [0.37, 3.11, 0.1],
+                 "certainty": "inferred", "source": "sketch", "stage": 0, "look": {"fill": "dark", "color": colour_window}}]}
+
+
+class Glitter(unittest.TestCase):
+    """What shimmered as the view moved (Dresden, 3 Dec 2026): the solid view draws multisampled (into a framebuffer
+    of its own, resolved onto the canvas; the light view as before: multisampling its lines tripled Dresden's frame
+    time), and a detail laid on a main part sits a few depth steps toward the eye, so their shared faces never fight."""
+
+    def test_the_solid_view_is_multisampled_and_offsets_details(self):
+        js = (HERE / "viewer" / "hologram.js").read_text(encoding="utf-8")
+        self.assertIn("gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, w, h);", js)
+        self.assertIn("gl.blitFramebuffer(x, y, x + w, y + h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST);", js)
+        self.assertIn("if (abs(sc.z - 2.0) < 0.5) gl_Position.z -= uDetailBias * gl_Position.w;", js)
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_construct_page_and_the_world_pages_solid_views_are_multisampled(self):
+        with tempfile.TemporaryDirectory() as d:
+            sc = Path(d, "wall.json")
+            sc.write_text(json.dumps(_wall_with_a_window()))
+            studio.build(str(sc), Path(d, "one"))
+            w = Path(d, "w.json")
+            w.write_text(json.dumps(place({"id": "a", "construct": lit("cd.json")})))
+            studio.build(str(w), Path(d, "two"))
+            got = []
+            for page in (Path(d, "one", "construct.html"), Path(d, "two", "construct.html")):
+                b = render.open_browser(render._url(page, capture=1, ui=0), 320, 200, 1.0)
+                try:
+                    got.append(b.evaluate("(() => { const h = HOLO.hologram, end = HOLO.timeline().settled + 1;"
+                                          " HOLO.renderAt(end, {solid: false}); const light = !!h.msaa;"
+                                          " HOLO.renderAt(end, {solid: true}); return [light, h.msaa ? h.msaa.samples : 0,"
+                                          " document.body.getAttribute('data-error')]; })()"))
+                finally:
+                    b.close()
+        self.assertEqual(got, [[False, 4, None], [False, 4, None]])   # none for the light view; 4 samples for the solid
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_a_window_flush_with_its_wall_never_fights_in_the_solid_view(self):
+        """Seen from in front at many small turns, every pixel inside the pane is the pane's, never the wall's."""
+        with tempfile.TemporaryDirectory() as d:
+            sc = Path(d, "wall.json")
+            sc.write_text(json.dumps(_wall_with_a_window()))
+            studio.build(str(sc), Path(d, "out"))
+            b = render.open_browser(render._url(Path(d, "out", "construct.html"), capture=1, ui=0), 400, 300, 1.0)
+            try:
+                got = b.evaluate("""(() => {
+                  const H = HOLO, h = H.hologram, gl = h.gl, end = H.timeline().settled + 1, out = [];
+                  const W = gl.drawingBufferWidth, Hh = gl.drawingBufferHeight, px = new Uint8Array(4 * 40 * 20);
+                  H.renderAt(end, {solid: true, reduced: true});
+                  for (let i = 0; i < 24; i++) {
+                    const c = h.cameraFor('hero');
+                    h.userCamera = Object.assign({}, c, {target: [0.37, 3.11, 0.2], yaw: -8 + i * 0.7, pitch: 3 + (i % 5) * 0.9,
+                                                         dist: 9 + (i % 7) * 1.3, cut: false});
+                    H.renderAt(end, {solid: true, reduced: true});
+                    gl.readPixels((W >> 1) - 20, (Hh >> 1) - 10, 40, 20, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                    let wall = 0, pane = 0;
+                    for (let k = 0; k < px.length; k += 4) { if (px[k] > px[k + 2]) wall++; else pane++; }
+                    out.push([wall, pane]);
+                  }
+                  return out; })()""")
+            finally:
+                b.close()
+        self.assertEqual(len(got), 24)
+        self.assertEqual([w for w, _ in got], [0] * 24)   # not one pixel of the wall shows through the pane
+
+
 class ViewerTextures(unittest.TestCase):
     def test_style_and_pose_records_never_make_a_texture_taller_than_a_gpu_allows(self):
         # Stortorget: 15,663 styles. One row per style made a texture taller than software WebGL (8,192) and some

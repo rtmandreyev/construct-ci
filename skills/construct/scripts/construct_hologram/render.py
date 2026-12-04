@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -637,8 +638,33 @@ class Browser:
                 self.proc.kill()
             except Exception:
                 pass
+        kill_helpers(self.profile)
         _remove_profile(self.profile)
         _LIVE_PROFILES.discard(self.profile)
+
+
+def kill_helpers(profile):
+    """End every process still running on this browser's profile. A Chrome killed while its GPU hangs (a timed-out
+    capture) leaves its helpers behind, the GPU process holding its memory, adopted by launchd; each names the profile
+    on its command line. The pids killed (none where `ps` is missing)."""
+    from . import procenv
+    try:
+        out = subprocess.run(["ps", "-ww", "-Ao", "pid=,command="], capture_output=True, text=True, timeout=10,
+                             env=procenv.minimal()).stdout
+    except Exception:   # closing never fails over this (no `ps`, a stubbed process module)
+        return []
+    flag, gone = "--user-data-dir=" + profile, []
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        if not pid.isdigit() or int(pid) == os.getpid() or flag not in command.split():
+            continue
+        pid = int(pid)
+        try:
+            os.kill(pid, signal.SIGKILL)
+            gone.append(pid)
+        except OSError:
+            pass
+    return gone
 
 
 def open_browser(html_probe, width, height, scale, browser=None):
