@@ -29,8 +29,8 @@
  "place": null,
  "sources": [
   {
-   "id": "request",
-   "title": "The artist's request for Lander 2",
+   "id": "brief",
+   "title": "The album film's brief",
    "kind": "user_request"
   }
  ],

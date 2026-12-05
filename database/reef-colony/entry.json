@@ -1,0 +1,64 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "reef-colony",
+ "title": "Reef colony",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "category": "fictional",
+ "accuracy": "generic",
+ "made_with": {
+  "model": "unknown",
+  "tier": "masterpiece",
+  "rounds": 1
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 1,
+  "proportions": 1,
+  "identity": 1,
+  "depth": 1,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 1,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The album film's brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "noaa",
+   "title": "NOAA Florida Keys: staghorn, purple sea fan and giant barrel sponge; Greg McFall and Ananda Ellis photographs",
+   "url": "https://floridakeys.noaa.gov/education/creature-feature.html",
+   "kind": "reference_image"
+  },
+  {
+   "id": "cotw",
+   "title": "Corals of the World: Acropora hyacinthus; flattened tables, finely structured upward branchlets",
+   "url": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/acropora-hyacinthus/",
+   "kind": "document"
+  },
+  {
+   "id": "iu",
+   "title": "Indiana University CBRC: Turbinaria mesenterina IUPC 99611452, photograph Ruth Droppo",
+   "url": "https://cbrc.indiana.edu/research/scleractinian-corals.html",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "A frozen construct from the album film Uneen:Seen.",
+ "group": "Uneen:Seen film"
+}

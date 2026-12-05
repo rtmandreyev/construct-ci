@@ -1,0 +1,36 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "hydrophone-probe",
+ "title": "Hydrophone probe",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "category": "fictional",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "unknown",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The album film's brief",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "A frozen construct from the album film Uneen:Seen.",
+ "group": "Uneen:Seen film"
+}

@@ -1,0 +1,36 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "argus-v2",
+ "title": "ARGUS v2",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "category": "fictional",
+ "accuracy": "generic",
+ "made_with": {
+  "model": "unknown",
+  "tier": "masterpiece",
+  "rounds": 2
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The album film's brief",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "A frozen construct from the album film Uneen:Seen. This scene (26 October 2026, 23:24) is newer than the compile the film uses (23:16 the same evening).",
+ "group": "Uneen:Seen film"
+}
