@@ -172,7 +172,11 @@ class ExamplesGallery(unittest.TestCase):
             for r in recs:   # every database entry has its page, and its live construct (a world's in pieces)
                 self.assertTrue((out / r["path"] / "index.html").is_file(), r["path"])
                 live = out / r["path"] / ("live/index.html" if r["kind"] == "world" else "construct.html")
-                self.assertTrue(live.is_file(), r["path"])
+                if r["live"]:
+                    self.assertTrue(live.is_file(), r["path"])
+                else:   # a proprietary entry built without CONSTRUCT_PRIVATE_DB: its still, and says so
+                    self.assertFalse(live.exists(), r["path"])
+                    self.assertIn("Live view not built here", (out / r["path"] / "index.html").read_text(encoding="utf-8"))
             beyond = {b["slug"] for b in site._load_beyond()}
             pages = [p for p in out.rglob("*.html") if p.name != "construct.html" and "live" not in p.parts]
             for page in pages:

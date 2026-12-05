@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import re
 import shutil
 import sys
@@ -12,6 +13,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -500,7 +502,7 @@ class Worlds(unittest.TestCase):
             self.assertIn('href="../../../db/worlds/a-yard/members/gable/"', world)
 
     def test_a_proprietary_entry_is_shown_never_offered(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {DB.PRIVATE_ENV: str(Path(d, "private"))}):
             db = Path(d, "database")
             dest, e, todo = DB.add(project(d), db, group="Furniture", author="A. Builder", licence="proprietary",
                                    training=True)
@@ -509,6 +511,14 @@ class Worlds(unittest.TestCase):
             self.assertIn("licence proprietary: database/LICENSE-PROPRIETARY is missing", self.check(db, gate=False)["garden-pipe"])
             shutil.copyfile(ROOT / "database" / "LICENSE-PROPRIETARY", db / "LICENSE-PROPRIETARY")
             self.assertEqual(self.check(db, gate=False), {})
+            # its scene is in the private folder, not in the repository's database
+            self.assertFalse((dest / "scene.json").exists())
+            self.assertTrue((Path(d, "private", "garden-pipe", "scene.json")).is_file())
+            self.assertEqual(self.check(db), {})   # the audit and the gate read the private copy
+            shutil.copyfile(Path(d, "private", "garden-pipe", "scene.json"), dest / "scene.json")
+            self.assertIn("scene.json: a proprietary entry's scene files are in the private folder",
+                          "; ".join(self.check(db, gate=False)["garden-pipe"]))
+            (dest / "scene.json").unlink()
             e["training"] = True
             DB.write_entry(dest, e)
             self.assertIn("licence proprietary: a proprietary entry is marked training: false",
@@ -523,7 +533,14 @@ class Worlds(unittest.TestCase):
             self.assertIn('<meta name="robots" content="noai, noimageai">', page)
             self.assertNotIn("scene.json", page)
             self.assertFalse((out / "db" / "garden-pipe" / "scene.json").exists())
+            self.assertNotIn("Live view not built here", page)   # the private copy is there: its live page is built
             self.assertIn('data-licence="proprietary"', index)
+            # without the private folder the check and the build still pass, and the page says so
+            with mock.patch.dict(os.environ, {DB.PRIVATE_ENV: str(Path(d, "elsewhere"))}):
+                self.assertEqual(self.check(db), {})
+                out2, _ = self.site(db, Path(d, "second"))
+                page2 = (out2 / "db" / "garden-pipe" / "index.html").read_text()
+                self.assertIn("Live view not built here", page2)
 
     def test_the_training_set_holds_only_cc_by_entries_marked_for_training(self):
         with tempfile.TemporaryDirectory() as d:

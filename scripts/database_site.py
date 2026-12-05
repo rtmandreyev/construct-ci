@@ -93,15 +93,17 @@ def records(db=None):
     out, by_id = [], {}
     for f in dbm.entries(db):
         ent = json.loads((f / "entry.json").read_text(encoding="utf-8"))
-        src = ROOT / ent["gallery"] if ent.get("gallery") and (ROOT / ent["gallery"]).is_dir() else f
-        r = {"kind": "construct", "id": f.name, "path": "db/%s/" % f.name, "folder": f, "entry": ent, "source": src}
+        src = ROOT / ent["gallery"] if ent.get("gallery") and (ROOT / ent["gallery"]).is_dir() else dbm.source_folder(f)
+        r = {"kind": "construct", "id": f.name, "path": "db/%s/" % f.name, "folder": f, "entry": ent, "source": src,
+             "live": (src / "scene.json").is_file() or (src / "construct.html").is_file()}
         out.append(r)
         by_id[f.name] = r
     for w in dbm.worlds(db):
         ent = json.loads((w / "entry.json").read_text(encoding="utf-8"))
-        src = ROOT / ent["gallery"] if ent.get("gallery") and (ROOT / ent["gallery"] / "world.json").is_file() else w
+        src = ROOT / ent["gallery"] if ent.get("gallery") and (ROOT / ent["gallery"] / "world.json").is_file() \
+            else dbm.source_folder(w)
         wr = {"kind": "world", "id": w.name, "path": "db/worlds/%s/" % w.name, "folder": w, "entry": ent, "source": src,
-              "members": []}
+              "members": [], "live": (src / "world.json").is_file()}
         for row in ent.get("members") or []:
             ref = row.get("entry") or ""
             if ref.startswith("../../"):
@@ -114,9 +116,10 @@ def records(db=None):
             if not (mf / "entry.json").is_file():
                 continue
             ment = json.loads((mf / "entry.json").read_text(encoding="utf-8"))
-            msrc = (_gallery_member_folder(src if src != w else None, _sha(mf / "scene.json")) or mf)
+            msrc = (_gallery_member_folder(src if src != dbm.source_folder(w) else None,
+                                           _sha(dbm.source_folder(mf) / "scene.json")) or dbm.source_folder(mf))
             mr = {"kind": "member", "id": mf.name, "path": "db/worlds/%s/members/%s/" % (w.name, mf.name), "folder": mf,
-                  "entry": ment, "source": msrc, "world": wr, "placements": row.get("placements"), "note": row.get("note")}
+                  "entry": ment, "source": msrc, "world": wr, "live": (msrc / "scene.json").is_file(), "placements": row.get("placements"), "note": row.get("note")}
             wr["members"].append({"shared": False, "rec": mr, "placements": row.get("placements"), "note": row.get("note")})
             out.append(mr)
         out.append(wr)
@@ -207,7 +210,7 @@ def build_live(recs, out, jobs=3, cache=None, log=sys.stdout):
     """Every record's live page, `jobs` at a time in separate processes. Returns {page folder: error}."""
     stamp = _engine_stamp()
     work = [("world" if r["kind"] == "world" else r["kind"], str(r["source"]), str(Path(out) / r["path"]),
-             str(cache) if cache else None, stamp) for r in recs]
+             str(cache) if cache else None, stamp) for r in recs if r.get("live", True)]
     work.sort(key=lambda j: j[0] != "world")   # the worlds first: the longest
     failed = {}
     with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, jobs)) as pool:
@@ -383,13 +386,19 @@ def entry_page(rec, extra=None, nav=""):
     crumbs = ['<a href="%s">Constructs</a>' % up]
     if rec["kind"] == "member":
         crumbs.append('<a href="%s%s">%s</a>' % (up, rec["world"]["path"], e(rec["world"]["entry"].get("title"))))
-    stage = ('<div class="stage" id="stage" data-src="%s"><img src="%s" alt="%s, a still of the %s" width="1440" '
+    if not rec.get("live", True):   # a proprietary entry built without the private folder: its still, nothing live
+        stage = ('<div class="stage nostill"><img src="%s" alt="%s, a still of the %s" width="1440" height="900">'
+                 '<p class="notice">Live view not built here: the scene of this proprietary construct is not '
+                 'in the public repository.</p></div>' % (e(hero), e(ent.get("title") or ""), kind_word)) if hero else (
+            '<p class="notice">Live view not built here.</p>')
+    else:
+      stage = ('<div class="stage" id="stage" data-src="%s"><img src="%s" alt="%s, a still of the %s" width="1440" '
              'height="900"><button type="button" class="play" id="play"><span>Load the live %s</span><small>drag to '
              'turn it · R replays the assembly · S shows it solid</small></button></div>'
              % (live, e(hero), e(ent.get("title") or ""), kind_word, kind_word)) if hero else (
         '<div class="stage nostill" id="stage" data-src="%s"><button type="button" class="play" id="play"><span>Load '
         'the live %s</span></button></div>' % (live, kind_word))
-    actions = ['<a class="btn primary" href="%s" id="open">Open full screen</a>' % live]
+    actions = ['<a class="btn primary" href="%s" id="open">Open full screen</a>' % live] if rec.get("live", True) else []
     for label, href in extra.get("links", []):
         actions.append('<a class="btn" href="%s%s">%s</a>' % ("" if href.startswith("http") else up, e(href), e(label)))
     if not prop:

@@ -714,11 +714,15 @@ reader on; the films, kits, pipeline and models that come alive are in the tour 
 viewable on the site only. The tooling carries it through: a proprietary entry is never marked for training, never
 offered for download, and its page says so; `database.py training-set` copies only the CC BY entries marked for
 training, with their credits. CANTICLE's hall is proprietary from 4 December 2026 (a copy taken earlier under CC BY
-4.0 stays under it).
+4.0 stays under it). Their scene files are not in the repository: they are kept in a private folder
+(`CONSTRUCT_PRIVATE_DB`, default `~/construct-private-db`); the repository keeps the record, the stills and the
+licence. `database.py check` and the site build read the private copies when present and work without them (the page
+then shows the still with "Live view not built here").
 
 **New entries.** Dresden's Neumarkt with the Frauenkirche (a measured world of 33 constructs, CC BY 4.0), and,
 proprietary, the Kagerō, the LYRA studio (22 constructs), The Complex (18 constructs, its layout reconstructed) and
-Lander 2 from the album film Uneen:Seen (a new group, "Uneen:Seen film").
+the album film Uneen:Seen's frozen constructs (a new group, "Uneen:Seen film"). The Kagerō and the LYRA pieces were
+migrated with `construct migrate-corners` to the corners they were built with.
 The films' brass refractor and Soyuz are featured again.
 
 ## 1.3.2 — 2026-11-13

@@ -173,9 +173,23 @@ leaves them out, and the check refuses one marked for training. CANTICLE's hall 
 4.0; that cannot be taken back, so a copy taken then stays under CC BY 4.0 for whoever took it. The proprietary
 licence applies to it from 4 December 2026.
 
-A public repository shows its files to anyone: the licence restricts what may be done with a proprietary entry, it
-does not hide it. (To hide one, publish only its rendered page and stills, and keep its scene out of the
-repository.)
+**Where a proprietary entry's files are.** Not in this repository. A public repository shows its files to anyone, and
+a licence restricts use without hiding anything, so a proprietary entry's scene files (`scene.json`,
+`scene.materials.json`, a world's `world.json` and its members' scenes, and `defects.md`) live in a private folder
+beside the repository: `~/construct-private-db/<id>/` (a world's members under `<world id>/members/<id>/`), or the
+folder named by the environment variable `CONSTRUCT_PRIVATE_DB`. It is a local git repository and is never pushed;
+its owner decides where it is kept. The public `database/<id>/` keeps only the record (`entry.json`), the stills and
+the licence (`LICENSE-PROPRIETARY` above it), and the check refuses a proprietary entry that holds a scene file. What
+that changes:
+
+- `python3 scripts/database.py check` checks the private copies (the audit, the solid-view gate and `defects.md`) when
+  the private folder is there, and passes without it (the record, the stills and the licence are still checked).
+- `python3 scripts/database.py add --licence proprietary` copies the construct and moves its scene files straight
+  into the private folder.
+- The site build reads the private folder to make a proprietary entry's live page. Without it the build and the tests
+  still pass, and the entry's page shows its still with "Live view not built here". The published site of the
+  project is built where the private folder is, so its live pages show the constructs; a fork or a clone without it
+  gets the records and stills only.
 
 ```sh
 python3 scripts/database.py training-set --out ../training   # CC BY 4.0 entries marked for training, with credits.json
@@ -202,6 +216,6 @@ entry, what is published and what is withheld.
   refractor and Soyuz are featured again.
 - **Added for 1.4:** the measured world of Dresden's Neumarkt with the Frauenkirche (33 constructs, CC BY 4.0), and,
   proprietary, the Kagerō, the LYRA studio (22 constructs), The Complex (18 constructs, its layout reconstructed
-  from a website's plan) and Lander 2 from the album film Uneen:Seen (its other frozen constructs come in when they
-  pass the check).
+  from a website's plan) and the album film Uneen:Seen's frozen constructs (the group "Uneen:Seen film", 22
+  constructs; their solid-view warnings are lines the film draws as light lines, answered in `defects.md`).
 - **When it is finished:** CANTICLE, as a world. Prague's Old Town Square is not in 1.4.

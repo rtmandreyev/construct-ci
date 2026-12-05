@@ -14,7 +14,9 @@ one or two stills, `defects.md` when a solid-view warning stays for a reason, an
 and their licences. Entries are under [CC BY 4.0](LICENSE) unless an entry says otherwise, and may be used to train
 models. The proprietary entries (`"licence": "proprietary"`: the author's own projects: the LYRA studio, the Kagerō,
 The Complex, CANTICLE's hall and the album film Uneen:Seen) are all rights reserved under [LICENSE-PROPRIETARY](LICENSE-PROPRIETARY):
-viewable on the site, not for reuse or training.
+viewable on the site, not for reuse or training. Their scene files are not in this repository: they are in a private
+folder (`CONSTRUCT_PRIVATE_DB`, default `~/construct-private-db`), and this folder holds only their record and stills
+([docs/DATABASE.md](../docs/DATABASE.md#licence)).
 
 Add yours by pull request: [docs/DATABASE.md](../docs/DATABASE.md) and [CONTRIBUTING.md](../CONTRIBUTING.md#the-construct-database).
 

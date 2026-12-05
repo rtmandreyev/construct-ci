@@ -2,7 +2,7 @@ The Construct database: proprietary entries
 
 This licence covers every entry of the construct database (this folder, database/) whose entry.json says
 "licence": "proprietary", and, for a world, its world.json, world.materials.json, entry, stills and every member in
-its members/ folder: constructs of the author's own projects (the LYRA studio, the Kagerō, The Complex, CANTICLE,
+its members/ folder, wherever kept: constructs of the author's own projects (the LYRA studio, the Kagerō, The Complex, CANTICLE,
 the album film Uneen:Seen). database/LICENSE lists them.
 
 Copyright (c) 2026 Artyom Andreyev. All rights reserved.
@@ -18,8 +18,9 @@ What you may not do without the author's written permission, in whole or in part
   - include them in datasets, or use them to train, fine-tune, evaluate or prompt machine-learning models.
 
 Nothing in Construct's code licence (Apache 2.0), in the database's CC BY 4.0 licence (database/LICENSE) or in any
-other entry's licence grants a right to these entries. The files of a proprietary entry are readable in a public
-repository: that they can be seen is not a permission to use them.
+other entry's licence grants a right to these entries. The scene files of a proprietary entry are not in the public
+repository (they are kept privately); what the repository holds of one, its record and its stills, is readable, and
+that it can be seen is not a permission to use it.
 
 Reference photographs in a proprietary entry's refs/ folder, if any, keep their own licences, named with their
 authors in the entry's "photos" list. Product, vehicle and place names belong to their owners, and no endorsement
