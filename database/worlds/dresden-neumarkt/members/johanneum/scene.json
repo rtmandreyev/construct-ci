@@ -1391,6 +1391,94 @@
       }
     },
     {
+      "id": "cornice-nnw-return-west",
+      "label": "main cornice carried round the corner onto the west wing's Stallhof face",
+      "role": "structure",
+      "certainty": "analogy",
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.58,
+          0.65,
+          13.15
+        ],
+        "anchor": "base"
+      },
+      "at": [
+        -26.5742,
+        19.55,
+        -25.736
+      ],
+      "rotate": [
+        0,
+        16.9802,
+        0
+      ],
+      "look": {
+        "color": "#b09d7e",
+        "fill": "dark",
+        "alpha": 0.6,
+        "weight": 0.9
+      },
+      "history": {
+        "state": "surviving",
+        "band_m": 0.7,
+        "sources": [
+          "gurlitt-1901"
+        ]
+      },
+      "analogy": {
+        "of": "cornice-east",
+        "strength": "same_building"
+      },
+      "note": "Closes the open band under the eaves where the cornice stopped at the corner (holes fix, 6 Dec 2026)."
+    },
+    {
+      "id": "cornice-nnw-return-east",
+      "label": "main cornice carried round the corner onto the east wing's Stallhof face",
+      "role": "structure",
+      "certainty": "analogy",
+      "stage": 2,
+      "shape": {
+        "type": "box",
+        "size": [
+          0.58,
+          0.65,
+          13.261
+        ],
+        "anchor": "base"
+      },
+      "at": [
+        7.1225,
+        19.55,
+        -36.0832
+      ],
+      "rotate": [
+        0,
+        16.9808,
+        0
+      ],
+      "look": {
+        "color": "#b09d7e",
+        "fill": "dark",
+        "alpha": 0.6,
+        "weight": 0.9
+      },
+      "history": {
+        "state": "surviving",
+        "band_m": 0.7,
+        "sources": [
+          "gurlitt-1901"
+        ]
+      },
+      "analogy": {
+        "of": "cornice-east",
+        "strength": "same_building"
+      },
+      "note": "Closes the open band under the eaves where the cornice stopped at the corner (holes fix, 6 Dec 2026)."
+    },
+    {
       "id": "parapet-nnw-cap-west",
       "label": "NNW west wing end parapet coping",
       "role": "structure",
@@ -26200,16 +26288,16 @@
       "shape": {
         "type": "box",
         "size": [
-          25.6,
+          35.85,
           1.6,
           33.1
         ],
         "anchor": "base"
       },
       "at": [
-        0.365,
+        0.1022,
         19.0,
-        1.196
+        1.2763
       ],
       "rotate": [
         0,
@@ -26228,7 +26316,8 @@
         "sources": [
           "gurlitt-1901"
         ]
-      }
+      },
+      "note": "Widened to the court between the wings (holes fix, 6 Dec 2026): the shell-closure check found the court open to the sky beside the skylight."
     },
     {
       "id": "lichthof-skylight-glass-then",
@@ -26473,16 +26562,16 @@
       "shape": {
         "type": "box",
         "size": [
-          25.6,
+          35.85,
           1.6,
           33.1
         ],
         "anchor": "base"
       },
       "at": [
-        0.365,
+        0.1022,
         19.0,
-        1.196
+        1.2763
       ],
       "rotate": [
         0,
@@ -26504,7 +26593,8 @@
         "sources": [
           "sib-sanierung-2012"
         ]
-      }
+      },
+      "note": "Widened to the court between the wings (holes fix, 6 Dec 2026): the shell-closure check found the court open to the sky beside the skylight."
     },
     {
       "id": "lichthof-skylight-glass-now",
@@ -26937,21 +27027,22 @@
     "tier": "standard",
     "research": "unavailable",
     "critic": {
-      "scene_sha256": "06622156ebbaa95e2269837196c1d1aa41311e5dd1fc2952600cab97351e98d7",
+      "scene_sha256": "f5e4c0d1bda9bc6c26105cac93fdd6136037a01d20a00c689b914bcd3dc2e60d",
       "verdict": "improve",
       "scores": {
         "silhouette": 2,
         "proportions": 2,
         "identity": 2,
         "depth": 2,
-        "composition": 2,
-        "assembly": 3,
-        "motion": 3,
+        "composition": 3,
+        "assembly": 2,
+        "motion": 2,
         "density": 2,
         "honesty": 2
       },
-      "round": 6,
-      "defects": 8
+      "round": 7,
+      "defects": 10,
+      "model": "claude-opus-5-5"
     },
     "rounds": [
       {
@@ -27020,6 +27111,15 @@
           "D5"
         ],
         "summary": "In johanneum-2013.jpg, the entire Augustusstrasse (east) 2nd floor has flat-headed rectangular windows set in framed panels, whereas still-s"
+      },
+      {
+        "round": 7,
+        "result": "kept",
+        "minutes": 23.0,
+        "changes": [
+          "D22"
+        ],
+        "summary": "The central attic crest is a scrolled baroque gable with a ball finial. In both references it is a sculpted crowned coat of arms with figure"
       }
     ]
   }

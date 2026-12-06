@@ -12,7 +12,7 @@
  "made_with": {
   "model": "Gemini 4 Hydrogen",
   "tier": "standard",
-  "rounds": 14
+  "rounds": 15
  },
  "verdict": "good",
  "scores": {
@@ -22,7 +22,7 @@
   "depth": 2,
   "composition": 2,
   "assembly": 2,
-  "motion": 2,
+  "motion": 3,
   "density": 2,
   "honesty": 2
  },
