@@ -10,7 +10,7 @@
  "category": "architecture",
  "accuracy": "documented",
  "made_with": {
-  "model": "Gemini 4 Hydrogen",
+  "model": "Gemini 4 Hydrogen; rounds 13 to 15 (the shell and dormer fixes) built and judged by Claude Opus 5.5",
   "tier": "standard",
   "rounds": 15
  },
