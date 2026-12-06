@@ -3155,6 +3155,80 @@
    }
   },
   {
+   "role": "structure",
+   "certainty": "inferred",
+   "stage": 3,
+   "source": "ref-three-quarter",
+   "look": {
+    "fill": "dark",
+    "alpha": 0.86,
+    "glow": 0.08,
+    "weight": 0.7
+   },
+   "id": "palas-west-gable-wall",
+   "shape": {
+    "type": "extrude",
+    "profile": [
+     [
+      -8.2,
+      0.0
+     ],
+     [
+      11.3,
+      0.0
+     ],
+     [
+      1.55,
+      12.934
+     ]
+    ],
+    "height": 0.99,
+    "axis": "x"
+   },
+   "at": [
+    55.3,
+    42.0,
+    0
+   ]
+  },
+  {
+   "role": "structure",
+   "certainty": "inferred",
+   "stage": 3,
+   "source": "ref-three-quarter",
+   "look": {
+    "fill": "dark",
+    "alpha": 0.86,
+    "glow": 0.08,
+    "weight": 0.7
+   },
+   "id": "palas-court-gable-wall",
+   "shape": {
+    "type": "extrude",
+    "profile": [
+     [
+      -8.2,
+      0.0
+     ],
+     [
+      11.3,
+      0.0
+     ],
+     [
+      1.55,
+      12.934
+     ]
+    ],
+    "height": 0.99,
+    "axis": "x"
+   },
+   "at": [
+    7.57,
+    42.0,
+    0
+   ]
+  },
+  {
    "id": "palas-n-windows-1-1",
    "role": "identity",
    "certainty": "inferred",
@@ -8512,6 +8586,47 @@
    }
   },
   {
+   "role": "identity",
+   "certainty": "inferred",
+   "stage": 2,
+   "source": "ref-elevation",
+   "look": {
+    "fill": "dark",
+    "alpha": 0.7,
+    "glow": 0.35,
+    "weight": 1.25
+   },
+   "id": "gatehouse-tower-north-footing",
+   "shape": {
+    "type": "lathe",
+    "profile": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      2.07,
+      0.0
+     ],
+     [
+      2.07,
+      0.6
+     ],
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    "segments": 32,
+    "meridians": 0
+   },
+   "at": [
+    -54.56,
+    15.0,
+    14.88
+   ]
+  },
+  {
    "id": "gatehouse-tower-north-corbel",
    "role": "structure",
    "certainty": "inferred",
@@ -9485,7 +9600,7 @@
    }
   ],
   "critic": {
-   "scene_sha256": "9ca24f14127eb966528e3471cc13a5ac01313995911ff8337cad2ba553de7648",
+   "scene_sha256": "26be3668067e69d70d74d6bca5a35ba8ba77efb086ff4eadc65846c5c31127ae",
    "verdict": "improve",
    "scores": {
     "silhouette": 2,
@@ -9495,11 +9610,12 @@
     "composition": 2,
     "assembly": 2,
     "motion": 2,
-    "density": 2,
+    "density": 1,
     "honesty": 3
    },
-   "round": 7,
-   "defects": 8
+   "round": 8,
+   "defects": 10,
+   "model": "claude-opus-5-5"
   },
   "identity": [
    {
