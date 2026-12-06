@@ -1,10 +1,10 @@
 # Vespa GS 150, an owner's scooter
 
-[![A 1960 Vespa GS 150, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/vespa-gs150/)
+[![A 1960 Vespa GS 150, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/vespa-gs150/)
 
 **masterpiece, GPT-6.1 Sol**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/vespa-gs150/): drag to orbit, R replays the assembly, L shows labels, P shows how each part is
+[Open the live construct](https://rtmandreyev.github.io/construct/db/vespa-gs150/): drag to orbit, R replays the assembly, L shows labels, P shows how each part is
 known, S shows it as a solid. The scene it was built from: [scene.json](scene.json); its finish for Blender and
 the kit: [maps/finish.json](maps/finish.json); its kit plan: [kit-plan.json](kit-plan.json). The 1:12 kit: [in 3D](https://rtmandreyev.github.io/construct/examples/vespa-gs150/kit/assembly.html), [its booklet](https://rtmandreyev.github.io/construct/examples/vespa-gs150/kit/booklet.html) and [its plates to print](https://github.com/rtmandreyev/construct/releases/latest/download/construct-kit-vespa-gs150.zip).
 

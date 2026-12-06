@@ -1,0 +1,69 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "coselpalais",
+ "title": "Coselpalais (An der Frauenkirche 12 / Salzgasse, Dresden)",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "Coselpalais Courtyard (2008) / Coselpalais (2020-2026 NOW)",
+  "from": 2008,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS Saxony surveyed building footprint DESNALK0q80045BaBL+6BeBL+7IfBL (Coselpalais)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN DGM1 bare-earth elevation model under Coselpalais (-1.899 m NE to -0.396 m SW)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-2020",
+   "title": "Coselpalais Dresden 2020 front elevation photograph (coselpalais-2020.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-historic",
+   "title": "Coselpalais courtyard and street elevation photograph (coselpalais-historic.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "dd-neumarkt-karte",
+   "title": "Dresden Neumarkt urban parcel and block plan (DD-Neumarkt-Karte.jpg)",
+   "kind": "drawing"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

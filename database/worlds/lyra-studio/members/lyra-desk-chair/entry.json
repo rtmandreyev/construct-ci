@@ -1,0 +1,75 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-desk-chair",
+ "title": "LYRA Desk Chair",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "original",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash, fixed with Gemini",
+  "tier": "masterpiece",
+  "rounds": 10
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 1,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The commission brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "lyra-spec",
+   "title": "LYRA STOCK STUDIO - canonical spatial specification",
+   "url": "refs/LYRA-STOCK-STUDIO.md, sections 4 (materials), 5 (lighting), 7 (room envelope), 42 (terminal objects: chair)",
+   "kind": "document"
+  },
+  {
+   "id": "ref-populated",
+   "title": "Studio_populated.jpg - master world-state reference",
+   "url": "refs/Studio_populated.jpg: the task chair at the production desk (look, proportion, placement only)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-terminal",
+   "title": "Studio_terminal.jpg - terminal camera reference",
+   "url": "refs/Studio_terminal.jpg: proves the chair sits outside the seated terminal frame; used for the desk relationship only",
+   "kind": "reference_image"
+  },
+  {
+   "id": "en1335-1-2020",
+   "title": "EN 1335-1:2020 Office furniture - Office work chair - Part 1: Dimensions (Table 2)",
+   "url": "EN 1335-1:2020 Table 2, type A: seat height 400-520 mm (130 mm travel), seat depth 425-450 mm (70 mm), lumbar 170-300 mm above seat (70 mm), armrests 200-290 mm above seat (100 mm), clear between pads 410-510 mm",
+   "kind": "document"
+  },
+  {
+   "id": "aeron-b-spec",
+   "title": "Herman Miller Aeron size B published dimensions (the chair class in the reference picture)",
+   "url": "Herman Miller EU store, Aeron Office Chair: total 950-1080 mm H x 658 W x 598 D; seat height 450-580 mm; seat pan 514 mm; seat depth 462 mm; back rest height 530 mm; base diameter 699 mm",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

@@ -1,0 +1,96 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "friedrich-august-denkmal",
+ "title": "Monument to King Friedrich August II of Saxony (1866, E. J. Haehnel), South Neumarkt, Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "standard",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "Friedrich-August-Denkmal (c. 1930-1933) / Friedrich-August-Denkmal (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "photo-fa-2008",
+   "title": "Wikimedia Commons File:20080424045DR Dresden Neumarkt Denkmal Friedrich August II.jpg (2008-04-24, close-up SW/SSW view showing bronze King mantle, rear inscription, West & South allegories, granite plinth & fence)",
+   "url": "https://commons.wikimedia.org/wiki/File%3A20080424045DR_Dresden_Neumarkt_Denkmal_Friedrich_August_II.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-neumarkt-7-2008",
+   "title": "Wikimedia Commons File:20080607415DR DD-Neumarkt An der Frauenkirche.jpg (2008-06-07, front/NNW view showing King front posture, front inscription, North & West allegories & pedestrian scale)",
+   "url": "https://commons.wikimedia.org/wiki/File%3A20080607415DR_DD-Neumarkt_An_der_Frauenkirche.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-hds-2014",
+   "title": "Wikimedia Commons File:20140816085MDR Dresden Neumarkt mit Hotel de Saxe.jpg (2014-08-16, monument standing in South Neumarkt before Salomonis-Apotheke & Hotel de Saxe)",
+   "url": "https://commons.wikimedia.org/wiki/File%3A20140816085MDR_Dresden_Neumarkt_mit_Hotel_de_Saxe.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-5474645",
+   "title": "File:Bundesarchiv B 145 Bild-P019711, Dresden, Neumarkt mit Frauenkirche.jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P019711,_Dresden,_Neumarkt_mit_Frauenkirche.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-68088281",
+   "title": "File:Dresden. Frauenkirche mit Neumarkt LOC ppmsca.52545.jpg",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden._Frauenkirche_mit_Neumarkt_LOC_ppmsca.52545.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-76920422",
+   "title": "Wikimedia Commons File:Dresden - Frauenkirche (5).jpg (2015-08-21, SW Neumarkt square context)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(5).jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digital Terrain Model DGM1 (bare-earth South Neumarkt plaza elevation ~112.90 m DHHN2016 vs y=0 datum 113.905 m)",
+   "kind": "dataset"
+  },
+  {
+   "id": "city-neumarkt",
+   "title": "Landeshauptstadt Dresden, Neumarkt: Stadtplanung (2002-2020 South Neumarkt square & monument restoration)",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/Neumarkt.php",
+   "kind": "document"
+  },
+  {
+   "id": "monument-analogy",
+   "title": "1866 Dresden monumental bronze & wrought-iron typology (E. J. Haehnel: pre-1945 plaza ironwork and same_building East allegory symmetry)",
+   "kind": "analogy"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

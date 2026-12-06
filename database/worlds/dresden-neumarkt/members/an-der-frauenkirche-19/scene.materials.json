@@ -1,0 +1,241 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*-plinth*",
+        "*-subfooting*",
+        "*-socle*"
+      ],
+      "name": "granite-plinth",
+      "color": "#76726a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*-mullion*",
+        "*-frame*",
+        "*-door*",
+        "*-shopfront-frame*",
+        "*-recess*",
+        "*-steel-beam*",
+        "*-skylight-frame*",
+        "*-4og-post*",
+        "*-fascia-dark*",
+        "*-skylight-flashing*"
+      ],
+      "name": "dark-architectural-joinery",
+      "color": "#222428",
+      "finish": "paint",
+      "metallic": 0.15,
+      "roughness": 0.52
+    },
+    {
+      "parts": [
+        "*-green-panel*",
+        "*-cladding-green*",
+        "*-skylight-green*"
+      ],
+      "name": "sage-green-architectural-cladding",
+      "color": "#648f82",
+      "finish": "paint",
+      "metallic": 0.10,
+      "roughness": 0.55
+    },
+    {
+      "parts": [
+        "*-railing*",
+        "*-baluster*",
+        "*-downpipe*",
+        "*-flashing*",
+        "*-coping*",
+        "*-bracket*"
+      ],
+      "name": "weathered-zinc-metal",
+      "color": "#4f5963",
+      "finish": "brushed",
+      "metallic": 0.55,
+      "roughness": 0.45
+    },
+    {
+      "parts": [
+        "*-sign-white*"
+      ],
+      "name": "signboard-white-face",
+      "color": "#f4f0e6",
+      "finish": "paint",
+      "metallic": 0.05,
+      "roughness": 0.42
+    },
+    {
+      "parts": [
+        "*-sign-red*"
+      ],
+      "name": "illuminated-red-signboard",
+      "color": "#b82924",
+      "finish": "paint",
+      "metallic": 0.05,
+      "roughness": 0.42
+    },
+    {
+      "parts": [
+        "*-sign-apart*",
+        "*-sign-hotel*"
+      ],
+      "name": "bronze-vertical-signage",
+      "color": "#4b3e28",
+      "finish": "paint",
+      "metallic": 0.35,
+      "roughness": 0.45
+    },
+    {
+      "parts": [
+        "*-sign*",
+        "*-fascia*"
+      ],
+      "name": "commercial-signage",
+      "color": "#b99345",
+      "finish": "paint",
+      "metallic": 0.20,
+      "roughness": 0.48
+    },
+    {
+      "parts": [
+        "*-surround*",
+        "*-sill*",
+        "*-cornice*",
+        "*-belt*",
+        "*-pilaster*",
+        "*-lisen*",
+        "*-pediment*",
+        "*-relief*",
+        "*-lintel*",
+        "*-sturz*",
+        "*-ashlar*",
+        "*-quoin*",
+        "*-cartouche*",
+        "*-crown*",
+        "*-portal-pil*",
+        "*-finial*",
+        "*-dormer-wall*",
+        "*-dormer-cheek*"
+      ],
+      "name": "elbe-sandstone-cream-trim",
+      "color": "#f0ead9",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.80
+    },
+    {
+      "parts": [
+        "*-east-wall-now*",
+        "*-risalit-now*",
+        "*-spandrel-now*"
+      ],
+      "name": "pale-yellow-baroque-stucco-now",
+      "color": "#e6d28a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*-courtyard-wall-now*"
+      ],
+      "name": "courtyard-plaster-now",
+      "color": "#d8d1bf",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*-east-wall-then*",
+        "*-risalit-then*"
+      ],
+      "name": "historic-sand-ochre-plaster-then",
+      "color": "#e0c57b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-west-wall-then*",
+        "*-courtyard-wall-then*"
+      ],
+      "name": "historic-warm-grey-plaster-then",
+      "color": "#d5d0c4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-firewall*",
+        "*-flank-wall*",
+        "*-chimney*"
+      ],
+      "name": "party-firewall-plaster",
+      "color": "#cbc3b2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*-atrium-roof-deck*",
+        "*-atrium-deck-roof*",
+        "*-glass-deck*"
+      ],
+      "name": "atrium-interior-deck",
+      "color": "#374247",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*-roof*-then*",
+        "*-dormer-cap*-then*"
+      ],
+      "name": "historic-weathered-clay-tile-then",
+      "color": "#8c4534",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-roof*-now*",
+        "*-dormer-cap*-now*"
+      ],
+      "name": "dresden-red-clay-tile-now",
+      "color": "#a24934",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#355358",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-masonry",
+      "color": "#d6ceb9",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    }
+  ]
+}

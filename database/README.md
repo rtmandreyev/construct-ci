@@ -1,8 +1,8 @@
 # The construct database
 
-Every construct that passes Construct's checks, each in its own folder with its record. The
-[gallery](../examples/) is what we curate and show; the database is everything, with its honest record, and an
-entry marked `featured` is also in the gallery.
+Every construct that passes Construct's checks, each in its own folder with its record. It is the
+[Construct site](https://rtmandreyev.github.io/construct/): every entry has a page there with its stills, its record and
+its live construct, and the entries marked `featured` make up the site's gallery view.
 
 Worlds are in `worlds/<id>/`, each with its own constructs in `members/`; a world names the single entries it places
 instead of copying them, so every construct is here once.
@@ -12,7 +12,11 @@ it, the required curated `group` for a single construct, the licence, the model,
 and scores, period, place, sources, photographs),
 one or two stills, `defects.md` when a solid-view warning stays for a reason, and `refs/` with reference photographs
 and their licences. Entries are under [CC BY 4.0](LICENSE) unless an entry says otherwise, and may be used to train
-models.
+models. The proprietary entries (`"licence": "proprietary"`: the author's own projects: the LYRA studio, the Kagerō,
+The Complex, CANTICLE's hall and the album film Uneen:Seen) are all rights reserved under [LICENSE-PROPRIETARY](LICENSE-PROPRIETARY):
+viewable on the site, not for reuse or training. Their scene files are not in this repository: they are in a private
+folder (`CONSTRUCT_PRIVATE_DB`, default `~/construct-private-db`), and this folder holds only their record and stills
+([docs/DATABASE.md](../docs/DATABASE.md#licence)).
 
 Add yours by pull request: [docs/DATABASE.md](../docs/DATABASE.md) and [CONTRIBUTING.md](../CONTRIBUTING.md#the-construct-database).
 

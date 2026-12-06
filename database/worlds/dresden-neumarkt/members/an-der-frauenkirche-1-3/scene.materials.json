@@ -1,0 +1,350 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*",
+        "*plinth*",
+        "*party-coursing*"
+      ],
+      "name": "granite-plinth",
+      "color": "#78746c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*skylight-glass*",
+        "*skylight-slope*"
+      ],
+      "name": "atrium-glazing",
+      "color": "#4d6d7e",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.06
+    },
+    {
+      "parts": [
+        "*-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#243542",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*e1-mass-now"
+      ],
+      "name": "e1-cream-stucco-2026",
+      "color": "#f0eae0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*e1-now*",
+        "*e1-fascia-now"
+      ],
+      "name": "e1-terracotta-trim-2026",
+      "color": "#dfd7c6",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*e2-mass-now"
+      ],
+      "name": "e2-slate-stone-2026",
+      "color": "#63686f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*e2-now*",
+        "*e2-portal-now-frame"
+      ],
+      "name": "e2-dark-reveal-2026",
+      "color": "#43474d",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*e2-sign-now"
+      ],
+      "name": "e2-crimson-sign-2026",
+      "color": "#b43c32",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.6
+    },
+    {
+      "parts": [
+        "*e2-sign-text-now",
+        "*e1-fascia-text-now"
+      ],
+      "name": "retail-fascia-lettering",
+      "color": "#f6f2e9",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.55
+    },
+    {
+      "parts": [
+        "*e3-mass-now"
+      ],
+      "name": "e3-buff-stucco-2026",
+      "color": "#ebe1cf",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*e3-now*",
+        "*n1-now*",
+        "*v3-quoin*",
+        "*e3-dorm*",
+        "*n1-dorm*",
+        "*sign-accent*"
+      ],
+      "name": "e3-limestone-trim-2026",
+      "color": "#f6f2e9",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*n2-mass-now"
+      ],
+      "name": "n2-sandstone-2026",
+      "color": "#b8b0a2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*n3-mass-now"
+      ],
+      "name": "n3-taupe-panel-2026",
+      "color": "#c4bfb6",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*n4-mass-now",
+        "*n4-penthouse-now",
+        "*sw-mass-now"
+      ],
+      "name": "n4-light-plaster-2026",
+      "color": "#dad6cd",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*e3-roof-now*",
+        "*e3-v3-hip*"
+      ],
+      "name": "terracotta-clay-roof",
+      "color": "#b5523b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*roof-now*",
+        "*n4-pent-cap-now",
+        "*downspout*",
+        "*canopy-now",
+        "*skylight-curb*",
+        "*skylight-rib*",
+        "*atrium-deck*",
+        "*atrium-coping*",
+        "*party-coping*",
+        "*eaves-gutter",
+        "*curb*"
+      ],
+      "name": "zinc-flashing-2026",
+      "color": "#474d55",
+      "finish": "brushed",
+      "metallic": 0.35,
+      "roughness": 0.48
+    },
+    {
+      "parts": [
+        "*terrace*",
+        "*canopy-rod*",
+        "*portal-rail*",
+        "*portal-door*",
+        "*portal-transom*",
+        "*sign-frame*",
+        "*fascia-panel*",
+        "*roof-divider*",
+        "*awning-roller*",
+        "*awning-arm*"
+      ],
+      "name": "wrought-iron",
+      "color": "#232528",
+      "finish": "brushed",
+      "metallic": 0.55,
+      "roughness": 0.45
+    },
+    {
+      "parts": [
+        "*awning-cloth"
+      ],
+      "name": "shop-awning-canvas",
+      "color": "#efe9dc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*roof-then4*",
+        "*dorm*-then4*cap"
+      ],
+      "name": "historic-clay-roof",
+      "color": "#7c4c3f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*roof-then*",
+        "*dorm*-then*cap"
+      ],
+      "name": "historic-slate-roof",
+      "color": "#4b4743",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*chimney-now*"
+      ],
+      "name": "chimney-now",
+      "color": "#dcd7cd",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*chimney-then*"
+      ],
+      "name": "chimney-then",
+      "color": "#9e978c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*e1-mass-then"
+      ],
+      "name": "historic-stucco-e1-1930",
+      "color": "#ebe3d3",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*e2-mass-then*"
+      ],
+      "name": "historic-stucco-e2-1930",
+      "color": "#cfc8ba",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*e3-mass-then*"
+      ],
+      "name": "historic-stucco-e3-1930",
+      "color": "#e6d8be",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*n2-mass-then*"
+      ],
+      "name": "historic-stucco-n2-1930",
+      "color": "#d8d0c0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*n3-mass-then*"
+      ],
+      "name": "historic-stucco-n3-1930",
+      "color": "#c9c3b7",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*n4-mass-then*",
+        "*sw-mass-then"
+      ],
+      "name": "historic-stucco-n4-1930",
+      "color": "#e0d8c8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*mass-then*"
+      ],
+      "name": "historic-stucco-1930",
+      "color": "#ebe3d3",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*then*"
+      ],
+      "name": "sandstone-trim-1930",
+      "color": "#f4efe4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-plaster",
+      "color": "#f0eae0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    }
+  ]
+}

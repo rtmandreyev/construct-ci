@@ -1,0 +1,51 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "glass-anemones",
+ "title": "Glass anemones",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "category": "fictional",
+ "accuracy": "generic",
+ "made_with": {
+  "model": "unknown",
+  "tier": "masterpiece",
+  "rounds": 3
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 2,
+  "depth": 3,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The album film's brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "design",
+   "title": "Scene author's design for the fictional organisms",
+   "kind": "generated"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "A frozen construct from the album film Uneen:Seen.",
+ "group": "Uneen:Seen film"
+}

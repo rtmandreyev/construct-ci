@@ -1,10 +1,10 @@
 # Braun SK 4
 
-[![Braun SK 4, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/braun-sk4/)
+[![Braun SK 4, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/braun-sk4/)
 
 **masterpiece, DeepSeek V4.1 Flash**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/braun-sk4/): drag to orbit, R replays the assembly, L shows labels, P shows how each part
+[Open the live construct](https://rtmandreyev.github.io/construct/db/braun-sk4/): drag to orbit, R replays the assembly, L shows labels, P shows how each part
 is known, S shows it as a solid. The scene it was built from: [scene.json](scene.json) and its replacement knob: [braun-sk4-knob](../braun-sk4-knob/).
 
 The Braun SK 4 radio-phonograph (Dieter Rams and Hans Gugelot, 1956), from three photographs and its published

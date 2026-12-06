@@ -1,10 +1,10 @@
 # Villa Savoye, made in Hermes
 
-[![Villa Savoye, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/villa-savoye/)
+[![Villa Savoye, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/villa-savoye/)
 
 **masterpiece, GPT-6.1 Sol, in Hermes Desktop with the Construct plugin**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/villa-savoye/): drag to orbit, R replays the assembly
+[Open the live construct](https://rtmandreyev.github.io/construct/db/villa-savoye/): drag to orbit, R replays the assembly
 (the pilotis first, then the floors, the ramp, the ribbon windows and the roof garden), P shows how each part is
 known, S shows it as a solid. The scene it was built from: [scene.json](scene.json); its finish for Blender:
 [maps/finish.json](maps/finish.json); its desktop model kit: [the 3D guide](https://rtmandreyev.github.io/construct/examples/villa-savoye/kit/assembly.html).

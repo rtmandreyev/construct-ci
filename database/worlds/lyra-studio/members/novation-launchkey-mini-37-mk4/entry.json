@@ -1,0 +1,64 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "novation-launchkey-mini-37-mk4",
+ "title": "Novation Launchkey Mini 37 MK4",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "LYRA Stock Studio brief and request",
+   "kind": "user_request"
+  },
+  {
+   "id": "owner-photo",
+   "title": "Owner reference photo (refs/Novation.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "novation-product",
+   "title": "Novation Launchkey Mini 37 MK4 Official Product Page",
+   "url": "https://novationmusic.com/products/launchkey-mini-37",
+   "kind": "document"
+  },
+  {
+   "id": "novation-manual",
+   "title": "Novation Launchkey Mini 37 User Guide v3.0",
+   "url": "https://fael-downloads-prod.focusrite.com/customer/prod/downloads/launchkey_mk4_mini_37_user_guide_v3_en.pdf",
+   "kind": "document"
+  },
+  {
+   "id": "top-view-photo",
+   "title": "Novation Launchkey Mini 37 MK4 Overhead Product Photo",
+   "url": "https://kraftmusic.com/products/novation-launchkey-mini-37-mk4-keyboard-controller",
+   "kind": "reference_image"
+  },
+  {
+   "id": "rear-view-photo",
+   "title": "Novation Launchkey Mini 37 MK4 Rear Panel Photo",
+   "url": "https://www.perfectcircuit.com/novation-launchkey-mini-37-mk4.html",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

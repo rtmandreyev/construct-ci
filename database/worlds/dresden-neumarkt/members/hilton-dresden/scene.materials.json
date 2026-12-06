@@ -1,0 +1,253 @@
+{
+ "materials": [
+  {
+   "parts": [
+    "*subfooting*",
+    "*plinth*",
+    "*sockel-belt*",
+    "*jamb*",
+    "*arch-trim*",
+    "*corbel*",
+    "*skybridge*pier*",
+    "*skybridge*lintel",
+    "*court-curb*"
+   ],
+   "name": "elbe-sandstone-plinth",
+   "color": "#9c917c",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "*reveal*"
+   ],
+   "name": "window-dark-reveal",
+   "color": "#1e262d",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.92
+  },
+  {
+   "parts": [
+    "*atrium-glazing*"
+   ],
+   "name": "atrium-reflective-glass",
+   "color": "#3f5d70",
+   "finish": "glass",
+   "metallic": 0.0,
+   "roughness": 0.06
+  },
+  {
+   "parts": [
+    "*glazing*"
+   ],
+   "name": "architectural-glazing",
+   "color": "#2f4454",
+   "finish": "glass",
+   "metallic": 0.0,
+   "roughness": 0.08
+  },
+  {
+   "parts": [
+    "*s3-parzelle",
+    "*s6-parzelle",
+    "*e2-parzelle",
+    "*n3-parzelle",
+    "*w1-b-parzelle",
+    "*wing-south-mass",
+    "*wing-east-mass"
+   ],
+   "name": "warm-ochre-stucco",
+   "color": "#e3cf9b",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "*s2-parzelle",
+    "*s5-parzelle",
+    "*e1-parzelle",
+    "*n1-parzelle",
+    "*n4-parzelle",
+    "*w1-a-parzelle",
+    "*w2-parzelle",
+    "*wing-north-mass",
+    "*skybridge-body",
+    "*atrium-walls",
+    "*erker-body"
+   ],
+   "name": "cream-sandstone-stucco",
+   "color": "#ece5d4",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "*s4-parzelle",
+    "*e4-parzelle",
+    "*w1-c-parzelle",
+    "*wing-west-mass"
+   ],
+   "name": "amber-sandstone-stucco",
+   "color": "#d4b984",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "*s1-parzelle",
+    "*e3-parzelle",
+    "*n2-parzelle",
+    "*w1-parzelle"
+   ],
+   "name": "warm-buff-stucco",
+   "color": "#dcc8a2",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "*courtyard-podium*"
+   ],
+   "name": "courtyard-paving",
+   "color": "#b9b09f",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "*pave-band*"
+   ],
+   "name": "courtyard-paving-trim",
+   "color": "#d3cab9",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.85
+  },
+  {
+   "parts": [
+    "*planter*"
+   ],
+   "name": "courtyard-greenery",
+   "color": "#5c7053",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.9
+  },
+  {
+   "parts": [
+    "*roof*lower-core",
+    "*roof*slope-lo*",
+    "*roof*hip*-lo",
+    "*roof*valley*-lo",
+    "*crossroof*"
+   ],
+   "name": "terracotta-clay-mansard",
+   "color": "#b2523a",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "*skybridge-roof*"
+   ],
+   "name": "patinated-copper-roof",
+   "color": "#4f6861",
+   "finish": "paint",
+   "metallic": 0.15,
+   "roughness": 0.65
+  },
+  {
+   "parts": [
+    "*roof*upper-core",
+    "*roof*slope-hi*",
+    "*roof*hip*-hi",
+    "*roof*valley*-hi",
+    "*roof-hatch*",
+    "*curb*",
+    "*eaves-gutter",
+    "*snowguard*",
+    "*dorm*cap",
+    "*erker*cap",
+    "*chimney-cap*",
+    "*plant-enclosure*"
+   ],
+   "name": "zinc-roof-flashing",
+   "color": "#474d54",
+   "finish": "brushed",
+   "metallic": 0.35,
+   "roughness": 0.48
+  },
+  {
+   "parts": [
+    "*canopy-frame*",
+    "*canopy-tie*",
+    "*revolving-vestibule*",
+    "*atrium-arch-rib*",
+    "*atrium-ridge-spine*",
+    "*mullions*"
+   ],
+   "name": "architectural-dark-bronze",
+   "color": "#323538",
+   "finish": "brushed",
+   "metallic": 0.55,
+   "roughness": 0.42
+  },
+  {
+   "parts": [
+    "*fascia-sign*"
+   ],
+   "name": "hotel-brass-lettering",
+   "color": "#b99a5b",
+   "finish": "brushed",
+   "metallic": 0.7,
+   "roughness": 0.35
+  },
+  {
+   "parts": [
+    "*chimney*"
+   ],
+   "name": "chimney-stucco",
+   "color": "#dfd8c9",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "*cornice*",
+    "*belt*",
+    "*band*",
+    "*eaves*",
+    "*sill*",
+    "*hood*",
+    "*pier*",
+    "*spandrel*",
+    "*tympanum*",
+    "*dorm*body*"
+   ],
+   "name": "cream-sandstone-trim",
+   "color": "#f4efe5",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.78
+  },
+  {
+   "parts": [
+    "*"
+   ],
+   "name": "default-stucco",
+   "color": "#e3cf9b",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  }
+ ]
+}

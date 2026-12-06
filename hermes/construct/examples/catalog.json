@@ -158,8 +158,8 @@
  {
   "name": "neuschwanstein",
   "title": "Neuschwanstein Castle",
-  "parts": 240,
-  "with_copies": 276,
+  "parts": 243,
+  "with_copies": 279,
   "line": "Neuschwanstein Castle above the Pöllat gorge, Schwangau, Bavaria: the five-storey Palas with its 65 m northern stair tower, the Knights' House, the 45 m square tower, th…",
   "category": "architecture",
   "accuracy": "approximate",
@@ -275,8 +275,8 @@
  {
   "name": "sagrada-familia",
   "title": "Sagrada Família, completed design",
-  "parts": 256,
-  "with_copies": 306,
+  "parts": 258,
+  "with_copies": 308,
   "line": "Approximate completed-design reconstruction.",
   "category": "architecture",
   "accuracy": "approximate",

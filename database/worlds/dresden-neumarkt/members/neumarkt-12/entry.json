@@ -1,0 +1,73 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "neumarkt-12",
+ "title": "Neumarkt 12 / Frauenstraße 14 — Heinrich-Schütz-Haus & Köhlersches Haus, Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 0
+ },
+ "verdict": null,
+ "scores": null,
+ "period": {
+  "label": "Pre-War Corner Block (c. 1930-1933) / Quartier V/1 Reconstruction (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS Bestandsdaten DESNALK0q80045RCBL (neumarkt-12 footprint, 1148.3 m2)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digitales Geländemodell DGM1 Kachel 4105656 (terrain seating -1.075..-0.739 m)",
+   "kind": "dataset"
+  },
+  {
+   "id": "mackowsky-1913",
+   "title": "Walter Mackowsky, Erhaltenswerte bürgerliche Baudenkmäler in Dresden (1913)",
+   "url": "https://de.wikisource.org/wiki/Erhaltenswerte_b%C3%BCrgerliche_Baudenkm%C3%A4ler_in_Dresden",
+   "kind": "document"
+  },
+  {
+   "id": "city-neumarkt",
+   "title": "Landeshauptstadt Dresden, Neumarkt: Stadtplanung (Quartier V/1 Heinrich-Schütz-Haus & Köhlersches Haus)",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/Neumarkt.php",
+   "kind": "document"
+  },
+  {
+   "id": "buergerhaus-analogy",
+   "title": "Dresden 18th-century Baroque Bürgerhaus & Quartier Leitfassade corner typology (4 storeys, 2-tier mansard)",
+   "kind": "analogy"
+  },
+  {
+   "id": "photo-hotel-stadt-rom-1930",
+   "title": "File:Bundesarchiv B 145 Bild-P019700, Dresden, Neumarkt und Hotel 'Stadt Rom' (1930, right edge shows #25 Köhlersches Haus)",
+   "url": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P019700%2C_Dresden%2C_Neumarkt_und_Hotel_%22Stadt_Rom%22.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-dd-neumarkt-karte",
+   "title": "File:DD-Neumarkt-Karte.jpg (Quartier V #25 Köhlersches Haus & #26 Heinrich-Schütz-Haus parcel map)",
+   "url": "https://commons.wikimedia.org/wiki/File%3ADD-Neumarkt-Karte.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

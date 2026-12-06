@@ -1,0 +1,107 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-guitar-hanger-rail",
+ "title": "LYRA north-wall guitar hanger rail",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash, fixed with Gemini",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's brief for the hanger rail",
+   "kind": "user_request"
+  },
+  {
+   "id": "lyra-spec",
+   "title": "LYRA STOCK STUDIO: canonical spatial/visual specification (sections 1-9, 32-35)",
+   "url": "refs/LYRA-STOCK-STUDIO.md",
+   "kind": "document"
+  },
+  {
+   "id": "studio-guitars",
+   "title": "Studio_guitars.jpg (generated visual reference)",
+   "url": "refs/Studio_guitars.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "studio-populated",
+   "title": "Studio_populated.jpg (generated master reference)",
+   "url": "refs/Studio_populated.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "studio-collection",
+   "title": "Studio_collection.jpg (generated detail reference)",
+   "url": "refs/Studio_collection.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "hercules-gsp38",
+   "title": "Hercules Stands GSP38WB PLUS wall hanger: arm 105 mm, load 7 kg, necks 40-52 mm",
+   "url": "https://herculesstands.com/international/products/fretted-and-bowed-instrument/guitar/wall-hangers/gsp38wb-plus/ (read 2026-11-18)",
+   "kind": "document"
+  },
+  {
+   "id": "hercules-gsp402",
+   "title": "Hercules GSP402SB 2-guitar wall rack: 275 mm wall-to-tip, 124 mm panel, 7 kg per hanger",
+   "url": "https://moridaira.jp/hercules-stands/guitar-hangers/gsp402sb (read 2026-11-18)",
+   "kind": "document"
+  },
+  {
+   "id": "stringswing",
+   "title": "String Swing SW5RL-K multiple guitar wall rack: aluminium rail, sliding/pivoting hangers, 6.8 kg each",
+   "url": "https://www.stringswing.com/rack-for-5-acoustic-or-electric-guitars (read 2026-11-18)",
+   "kind": "document"
+  },
+  {
+   "id": "diamondlife",
+   "title": "DiamondLife Guitar Hanger MX slatwall system: about 305 mm of rail per front-facing guitar",
+   "url": "https://diamondlifegear.com/guitar_hanger_mx.html (read 2026-11-18)",
+   "kind": "document"
+  },
+  {
+   "id": "wallrax",
+   "title": "WallRax slat board: 1200 x 150 mm, graphite or walnut faced board",
+   "url": "https://wallrax.co.uk/ (read 2026-11-18)",
+   "kind": "document"
+  },
+  {
+   "id": "hercules-ags",
+   "title": "Hercules Auto Grip System: arms close with the guitar's weight, release when lifted; GSP38/39WB PLUS yoke 40-52 mm, 28 mm with N.I.N.A. adapter, 7 kg",
+   "url": "https://www.zzounds.com/item--HRCGSP38WBPLUS ; https://www.musiciansfriend.com/accessories/hercules-gsp39wb-plus-series-universal-autogrip-wall-mount-guitar-hanger-with-steel-base-short-arm (read 2026-11-30)",
+   "kind": "document"
+  },
+  {
+   "id": "hercules-gsp40",
+   "title": "Hercules GSP40WB PLUS: arm length 275 mm, 7 kg",
+   "url": "https://www.guitarcenter.com/Hercules/GSP40WBPLUS-PLUS-Series-Universal-AutoGrip-Wall-Mount-Guitar-Hanger-1500000278337.gc (read 2026-11-30)",
+   "kind": "document"
+  },
+  {
+   "id": "stringswing-wide",
+   "title": "String Swing CC01 Wide: necks up to 57 mm (concert, 12-string, bass); a reviewer hangs an 8-string",
+   "url": "https://www.thomannmusic.com/string_swing_cc01_wide_guit.wall_hanger_ash.htm (read 2026-11-30)",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

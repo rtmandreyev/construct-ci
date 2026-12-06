@@ -726,6 +726,30 @@ Blender manifest takes it as `1.4.0-dev0`).
   show the stop, `status` names `rounds stop` when a running run's budget is exhausted, and a stopped run is left as
   it is. MCP `construct_rounds` has the action `stop` (with `reason`).
 
+### Database and gallery
+
+**One site: the database shows the gallery.** The published site is now the construct database: a browsing page
+(search, filters by group, licence, period and model, sort; the gallery view of the `featured` entries, or
+everything) and a page for every entry at `db/<id>/` with its stills, its record and its live construct one click
+away (a world's in pieces, nearest first); on a phone the still comes first. The gallery's old addresses send the
+reader on; the films, kits, pipeline and models that come alive are in the tour (`tour.html`).
+`scripts/check_links.py` checks every link in the documents and the built site. [docs/DATABASE.md](docs/DATABASE.md)
+
+**Proprietary entries.** `"licence": "proprietary"`, under `database/LICENSE-PROPRIETARY`: all rights reserved,
+viewable on the site only. The tooling carries it through: a proprietary entry is never marked for training, never
+offered for download, and its page says so; `database.py training-set` copies only the CC BY entries marked for
+training, with their credits. CANTICLE's hall is proprietary from 4 December 2026 (a copy taken earlier under CC BY
+4.0 stays under it). Their scene files are not in the repository: they are kept in a private folder
+(`CONSTRUCT_PRIVATE_DB`, default `~/construct-private-db`); the repository keeps the record, the stills and the
+licence. `database.py check` and the site build read the private copies when present and work without them (the page
+then shows the still with "Live view not built here").
+
+**New entries.** Dresden's Neumarkt with the Frauenkirche (a measured world of 33 constructs, CC BY 4.0), and,
+proprietary, the Kagerō, the LYRA studio (22 constructs), The Complex (18 constructs, its layout reconstructed) and
+the album film Uneen:Seen's frozen constructs (a new group, "Uneen:Seen film"). The Kagerō and the LYRA pieces were
+migrated with `construct migrate-corners` to the corners they were built with.
+The films' brass refractor and Soyuz are featured again.
+
 ## 1.3.2 — 2026-11-13
 
 - **The Hermes plugin asks before it runs a program.** *Ask before running programs* is now on by default: before

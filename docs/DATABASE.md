@@ -1,8 +1,10 @@
 # The construct database
 
-`database/` holds every construct that passes Construct's checks, each with its honest record. The gallery
-(`examples/`, listed in `examples.json`) stays what we curate and show; an entry marked `featured` is also in the
-gallery. A website will read both. The long-run aim is an open, measured model of the world made of constructs, so an
+`database/` holds every construct that passes Construct's checks, each with its honest record, and it is the
+Construct site: [rtmandreyev.github.io/construct](https://rtmandreyev.github.io/construct/) shows every entry with
+its stills, its record and its live construct, and the entries marked `featured` make up its gallery view. The
+gallery's folders (`examples/`, listed in `examples.json`) keep what a featured construct's page is built from: its
+artwork, its README, its kit. The long-run aim is an open, measured model of the world made of constructs, so an
 entry can say when the thing it shows stands and where on Earth.
 
 ## An entry
@@ -41,7 +43,7 @@ database/worlds/<id>/world.json`).
 | `format`, `version` | `"construct-database-entry"`, `1` |
 | `id`, `title` | lowercase words joined by hyphens, the folder's name; the title as the scene gives it |
 | `author` | who made the construct, as they want to be credited |
-| `licence`, `training` | `"CC BY 4.0"` and `true`; any other licence needs a `LICENSE` file and `training: false` |
+| `licence`, `training` | `"CC BY 4.0"` and `true`; `"proprietary"` (under [LICENSE-PROPRIETARY](../database/LICENSE-PROPRIETARY)) and `false`; any other licence needs a `LICENSE` file and `training: false` |
 | `group` | required for a single construct: its curated browsing group from the list below; not required for world members, which stay under their world |
 | `category`, `accuracy` | the scene's own subject category and how well it is known (optional); not the curated group |
 | `made_with` | `model` (the AI model or models that wrote the scene, or what made it), `tier`, `rounds`; optional `construct` (the version) and `note`. `null` where it is not recorded |
@@ -70,7 +72,8 @@ The closed list of groups, in browsing order:
 6. Watches, clocks and instruments
 7. Furniture
 8. Characters and fiction
-9. Simulations
+9. Uneen:Seen film
+10. Simulations
 
 World members do not need a `group`: they are shown only inside their world's toggle.
 
@@ -129,26 +132,70 @@ Then a person reviews it: the stills, the record, the sources and the photograph
 
 Run it all locally with `python3 scripts/database.py check` (every entry, about four minutes) or name the entries.
 
-## Browsing it
+## Browsing it: the site
 
 ```sh
-python3 scripts/database.py site --out ../database-site
+python3 scripts/database.py site --out ../database-site        # the database's pages alone
+python3 scripts/build_site.py --out site --films DIR            # the whole published site (PUBLISHING.md)
+python3 scripts/check_links.py --site site                      # no dead links, in the documents or the site
 ```
 
-writes a browsable copy (not part of the repository): one page with every single construct as a card and every world
-as a toggle that opens to its members. Single constructs appear in the curated group order above, with a heading
-and count for each group and titles A to Z within it by default (the sort control can change that order). The index
-is searchable and filterable by verdict, licence and the scene's category; each card
-shows its still, maker, verdict, licence, period and place, and opens the construct's own page, built with `construct
-build`, to turn and examine. `--no-pages` writes the index alone; `--jobs` builds that many pages at once.
+The site is one site: its front page is the browsing page, with every entry as a card. The gallery view (the
+default) shows the `featured` entries; Everything shows them all, and a world's members when searched for or
+filtered as World members. Search (<kbd>/</kbd>) covers titles, makers, models, places and periods; the filters are
+the group, the licence, the period and the model, and the sort is curated (the groups in the order above), A to Z,
+newest, or oldest period. The view, search and filters stay in the address, so a filtered view can be shared.
+
+Every entry has a page at `db/<id>/` (a world `db/worlds/<id>/`, its members `db/worlds/<id>/members/<id>/`): its
+still with the live construct one click away (a world's page loads in pieces, nearest first), its record beside it
+(author, licence, model, tier and rounds, the critic's verdict and scores, period, place), then its notes, members,
+stills, sources and photographs with their credits. On a phone the still comes first and the construct loads on
+request. A featured construct's page is built from its gallery folder (its artwork, any original render); the
+gallery's old addresses (`examples/<slug>/`, `worlds/rain-harbour/`, `worlds/stortorget/`) send the reader on to it.
+The films, the model kits, the full pipeline and the models that come alive keep their pages, gathered in the tour
+(`tour.html`). An open entry's page offers its scene; a proprietary entry's page says it is all rights reserved and
+offers nothing to download.
 
 ## Licence
 
 Entries are under [CC BY 4.0](../database/LICENSE): anyone may use them, commercially too, and to train models, with
 credit to the entry's author. Entries that cannot be CC BY keep their own licence and are marked not for training:
 the seven NetLogo-derived entries are under CC BY-NC-SA 3.0, as the models they come from are, and the Stortorget
-world is under CC BY-SA 4.0, as the photograph it was made to match is. Photographs keep their
-own licences. Construct's code stays Apache 2.0. (Not legal advice.)
+world is under CC BY-SA 4.0, as the photograph it was made to match is.
+
+**Proprietary entries.** The author's own projects are in the database to be seen, not reused: the LYRA studio,
+the Kagerō, The Complex, CANTICLE's hall and the constructs of the album film Uneen:Seen are
+`"licence": "proprietary"`, under
+[LICENSE-PROPRIETARY](../database/LICENSE-PROPRIETARY): all rights reserved, viewable on the Construct site for
+personal, non-commercial use, and no redistribution, adaptation, use in other websites, films, games, products or
+datasets, or model training without written permission. Their pages say so and offer no download; `training-set`
+leaves them out, and the check refuses one marked for training. CANTICLE's hall was published earlier under CC BY
+4.0; that cannot be taken back, so a copy taken then stays under CC BY 4.0 for whoever took it. The proprietary
+licence applies to it from 4 December 2026.
+
+**Where a proprietary entry's files are.** Not in this repository. A public repository shows its files to anyone, and
+a licence restricts use without hiding anything, so a proprietary entry's scene files (`scene.json`,
+`scene.materials.json`, a world's `world.json` and its members' scenes, and `defects.md`) live in a private folder
+beside the repository: `~/construct-private-db/<id>/` (a world's members under `<world id>/members/<id>/`), or the
+folder named by the environment variable `CONSTRUCT_PRIVATE_DB`. It is a local git repository and is never pushed;
+its owner decides where it is kept. The public `database/<id>/` keeps only the record (`entry.json`), the stills and
+the licence (`LICENSE-PROPRIETARY` above it), and the check refuses a proprietary entry that holds a scene file. What
+that changes:
+
+- `python3 scripts/database.py check` checks the private copies (the audit, the solid-view gate and `defects.md`) when
+  the private folder is there, and passes without it (the record, the stills and the licence are still checked).
+- `python3 scripts/database.py add --licence proprietary` copies the construct and moves its scene files straight
+  into the private folder.
+- The site build reads the private folder to make a proprietary entry's live page. Without it the build and the tests
+  still pass, and the entry's page shows its still with "Live view not built here". The published site of the
+  project is built where the private folder is, so its live pages show the constructs; a fork or a clone without it
+  gets the records and stills only.
+
+```sh
+python3 scripts/database.py training-set --out ../training   # CC BY 4.0 entries marked for training, with credits.json
+```
+
+Photographs keep their own licences. Construct's code stays Apache 2.0. (Not legal advice.)
 
 **The licence filter.** Research keeps every photograph, drawing and reference with its source, date and licence when
 known, with no filter; licences are checked when publishing, and the database is the publishing step. `add` copies a
@@ -164,8 +211,11 @@ entry, what is published and what is withheld.
   worlds arrange gallery constructs (the Villa Savoye lived in, the shed and the things around it, a street of
   landmarks, KESTREL at Saturn): their constructs are here, the arrangements are not.
 - **Built, not in the gallery:** the Temple of Poseidon at Sounion and the Stari Most, then and now; VIGIL (the mask,
-  without its fins), CANTICLE (the hall) and the skull cyborg; and six constructs once in the gallery, back from the
-  repository's history (the Apollo Lunar Module, a black hole, the Porsche 911 (964), the K6 kiosk, and the films'
-  brass refractor and Soyuz).
-- **When they are finished:** the Kagerō, and the measured worlds of Prague's Old Town Square at Christmas 2023 and
-  Dresden's Neumarkt.
+  without its fins), CANTICLE (the hall) and the skull cyborg; and constructs once in the gallery, back from the
+  repository's history (the Apollo Lunar Module, a black hole, the Porsche 911 (964), the K6 kiosk). The films' brass
+  refractor and Soyuz are featured again.
+- **Added for 1.4:** the measured world of Dresden's Neumarkt with the Frauenkirche (33 constructs, CC BY 4.0), and,
+  proprietary, the Kagerō, the LYRA studio (22 constructs), The Complex (18 constructs, its layout reconstructed
+  from a website's plan) and the album film Uneen:Seen's frozen constructs (the group "Uneen:Seen film", 22
+  constructs; their solid-view warnings are lines the film draws as light lines, answered in `defects.md`).
+- **When it is finished:** CANTICLE, as a world. Prague's Old Town Square is not in 1.4.

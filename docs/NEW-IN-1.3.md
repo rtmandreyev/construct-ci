@@ -39,9 +39,9 @@ construct check examples/worlds/the-shed/world.json                       # the 
 
 <p align="center"><img src="media/worlds/blender-shed-yard.jpg" width="95%" alt="The shed world in Blender: a dark timber garden shed with its log store and planned deck, a pale blue VW T1 Samba parked alongside, a Vespa on its stand"></p>
 
-[The shed and the things around it](https://rtmandreyev.github.io/construct/worlds/the-shed/) is the smallest world: [a garden shed](https://rtmandreyev.github.io/construct/examples/garden-shed-planned/)
-with its planned deck, [a VW T1 Samba](https://rtmandreyev.github.io/construct/examples/volkswagen-t1-samba/) by the log store, [a Vespa GS 150](https://rtmandreyev.github.io/construct/examples/vespa-gs150/) on its stand, [State Bench](https://rtmandreyev.github.io/construct/examples/state-bench/) inside on the floor,
-and [Rietveld's Red-Blue Chair](https://rtmandreyev.github.io/construct/examples/rietveld-red-blue-chair/) inside by the door. These are five constructs from the gallery, each unchanged and each with its
+[The shed and the things around it](https://rtmandreyev.github.io/construct/worlds/the-shed/) is the smallest world: [a garden shed](https://rtmandreyev.github.io/construct/db/garden-shed-planned/)
+with its planned deck, [a VW T1 Samba](https://rtmandreyev.github.io/construct/db/volkswagen-t1-samba/) by the log store, [a Vespa GS 150](https://rtmandreyev.github.io/construct/db/vespa-gs150/) on its stand, [State Bench](https://rtmandreyev.github.io/construct/db/state-bench/) inside on the floor,
+and [Rietveld's Red-Blue Chair](https://rtmandreyev.github.io/construct/db/rietveld-red-blue-chair/) inside by the door. These are five constructs from the gallery, each unchanged and each with its
 own joints: the shed's door opens on its hinge, and the chair sits inside.
 
 It is the place to learn **Arrange**, on a world's card in Hermes Desktop (or with **A** on its page anywhere):
@@ -69,10 +69,10 @@ without calling a model. **Undo last change** steps back. **Save view** names th
 ## 2. The Villa: your own constructs, in one place
 
 [The Villa Savoye, lived in](https://rtmandreyev.github.io/construct/worlds/villa-savoye-lived-in/) is what worlds are for: the
-constructs you have made, together where they belong. [Le Corbusier's house](https://rtmandreyev.github.io/construct/examples/villa-savoye/) holds [an Eames lounge chair](https://rtmandreyev.github.io/construct/examples/eames-lounge-chair/) facing the
-terrace glass, [a Tompion clock](https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/) against the salon wall, [a Jackson](https://rtmandreyev.github.io/construct/examples/jackson-juggernaut-et7/) by the studio table, and two tables designed for
-this world: one carries [a Braun SK 4](https://rtmandreyev.github.io/construct/examples/braun-sk4/), [a Revox A77](https://rtmandreyev.github.io/construct/examples/revox-a77/) and [a Leica M3](https://rtmandreyev.github.io/construct/examples/leica-m3/), the other [SERUM 2 / 61](https://rtmandreyev.github.io/construct/examples/serum-2-61/). [A Land Cruiser FJ62](https://rtmandreyev.github.io/construct/examples/toyota-land-cruiser-fj62/) and
-[an Aston Martin DB5](https://rtmandreyev.github.io/construct/examples/aston-martin-db5/) stand under the pilotis, [KESTREL](https://rtmandreyev.github.io/construct/examples/kestrel-v2/) far off over the roof. Thirteen placements of twelve constructs,
+constructs you have made, together where they belong. [Le Corbusier's house](https://rtmandreyev.github.io/construct/db/villa-savoye/) holds [an Eames lounge chair](https://rtmandreyev.github.io/construct/db/eames-lounge-chair/) facing the
+terrace glass, [a Tompion clock](https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/) against the salon wall, [a Jackson](https://rtmandreyev.github.io/construct/db/jackson-juggernaut-et7/) by the studio table, and two tables designed for
+this world: one carries [a Braun SK 4](https://rtmandreyev.github.io/construct/db/braun-sk4/), [a Revox A77](https://rtmandreyev.github.io/construct/db/revox-a77/) and [a Leica M3](https://rtmandreyev.github.io/construct/db/leica-m3/), the other [SERUM 2 / 61](https://rtmandreyev.github.io/construct/db/serum-2-61/). [A Land Cruiser FJ62](https://rtmandreyev.github.io/construct/db/toyota-land-cruiser-fj62/) and
+[an Aston Martin DB5](https://rtmandreyev.github.io/construct/db/aston-martin-db5/) stand under the pilotis, [KESTREL](https://rtmandreyev.github.io/construct/db/kestrel-v2/) far off over the roof. Thirteen placements of twelve constructs,
 each at its real size.
 
 <p align="center">
@@ -164,7 +164,7 @@ level built on a real neighbourhood.
 
 One concept picture and one request made [Rain Harbour](../examples/worlds/rain-harbour/), zero-shot like
 Stortorget: a 60 m night street, its towers, eight neon signs in real English and Chinese, and
-[AURIC](https://rtmandreyev.github.io/construct/worlds/rain-harbour/constructs/auric/), a hero car built to be driven,
+[AURIC](https://rtmandreyev.github.io/construct/db/worlds/rain-harbour/members/auric/), a hero car built to be driven,
 its gull-wing doors on working hinges. It has 21
 constructs placed 50 times, each built in its own rounds, followed by 12 world rounds against the picture. The
 final verdict: good.

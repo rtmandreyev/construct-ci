@@ -1,0 +1,67 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "juedenhof-7-8",
+ "title": "Jüdenhof 7–8 / Sporergasse 2–12 — Quartier VIII North, Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 0
+ },
+ "verdict": null,
+ "scores": null,
+ "period": {
+  "label": "Pre-War Block (c. 1930–1933) (c. 1930-1933) / Quartier VIII North (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS Bestandsdaten DESNALK03Sd000AOBL-N (juedenhof-7-8 footprint, 937.3 m2)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digitales Geländemodell DGM1 (world y -1.442..-1.091 m, 0.35 m slope)",
+   "kind": "dataset"
+  },
+  {
+   "id": "mackowsky-1913",
+   "title": "Walter Mackowsky, Erhaltenswerte bürgerliche Baudenkmäler in Dresden (1913)",
+   "url": "https://de.wikisource.org/wiki/Erhaltenswerte_b%C3%BCrgerliche_Baudenkm%C3%A4ler_in_Dresden",
+   "kind": "document"
+  },
+  {
+   "id": "city-neumarkt",
+   "title": "Landeshauptstadt Dresden, Neumarkt: Stadtplanung (Quartier VIII North)",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/Neumarkt.php",
+   "kind": "document"
+  },
+  {
+   "id": "buergerhaus-analogy",
+   "title": "Dresden 18th-century Baroque Bürgerhaus & Quartier VIII infill typology",
+   "kind": "analogy"
+  },
+  {
+   "id": "photo-juedenhof-7-8-2012",
+   "title": "File:20120827060DR Dresden Jüdenhof Sporergasse.jpg (Jörg Blobelt, 2012-08-27)",
+   "url": "https://commons.wikimedia.org/wiki/File%3A20120827060DR_Dresden_J%C3%BCdenhof_Sporergasse.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

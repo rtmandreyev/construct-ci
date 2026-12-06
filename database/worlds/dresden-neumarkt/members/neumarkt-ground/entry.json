@@ -1,0 +1,94 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "neumarkt-ground",
+ "title": "Dresden Neumarkt, An der Frauenkirche & Juedenhof Ground",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": {
+  "label": "Neumarkt 1930-1933 / Neumarkt 2026",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digital Terrain Model DGM1 (1m bare-earth grid, dl-de/by-2-0, modified/cropped to Dresden Neumarkt)",
+   "kind": "dataset"
+  },
+  {
+   "id": "members-footprints",
+   "title": "Dresden Neumarkt surveyed ALKIS building footprints (members-footprints-summary.json)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-01-1930",
+   "title": "Neumarkt west square 1930 (Frankl, A., 01-west-square-1930.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-02-1933",
+   "title": "Neumarkt from Johanneum 1933/1944 (Richard Peter, 02-johanneum-1933-1944.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-03-1939",
+   "title": "Neumarkt from Juedenhof 1939 (Richard Peter, 03-juedenhof-1939.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-04-1898",
+   "title": "Neumarkt SW square c.1898 (LOC photochrom, 04-sw-square-c1898.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-05-pre1945",
+   "title": "Neumarkt from Johanneum pre-1945 showing tramcars and tracks (05-johanneum-pre1945.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-06-2024",
+   "title": "Juedenhof and Neumarkt 2024 (Dguendel, 06-juedenhof-2024.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-07-2019",
+   "title": "Neumarkt west block 2019 (SchiDD, 07-west-block-2019.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-08-2015",
+   "title": "Neumarkt SW square 2015 (Fred Romero, 08-sw-square-2015.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-10-2019",
+   "title": "Neumarkt east frontage 2019 (SchiDD, 10-east-frontage-2019.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "dd-neumarkt-karte",
+   "title": "Dresden Neumarkt urban block and street plan (buildings/DD-Neumarkt-Karte.jpg)",
+   "kind": "drawing"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

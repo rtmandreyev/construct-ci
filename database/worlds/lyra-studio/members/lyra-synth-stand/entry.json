@@ -1,0 +1,66 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-synth-stand",
+ "title": "LYRA Synth Stand",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "original",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash, fixed with Gemini",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request for the LYRA synth stand",
+   "url": "BRIEF.md in the commission folder",
+   "kind": "user_request"
+  },
+  {
+   "id": "lyra-spec",
+   "title": "LYRA Stock Studio canonical spatial/visual specification, sections 1-9 and 47-51",
+   "url": "refs/LYRA-STOCK-STUDIO.md",
+   "kind": "document"
+  },
+  {
+   "id": "modal-spec",
+   "title": "Modal Electronics COBALT5S product specification",
+   "url": "modalelectronics.com/cobalt5s/ - 56.5 x 16.2 x 5.7 cm, 2.4 kg, 37-note compact keybed, 16 encoders",
+   "kind": "document"
+  },
+  {
+   "id": "arturia-spec",
+   "title": "Arturia MicroFreak / MicroFreak Stellar product specification",
+   "url": "arturia.com/store/hardware-synths/microfreak - 311 x 233 x 55 mm, 1.02 kg, 25-key capacitive keybed, 5x7 matrix",
+   "kind": "document"
+  },
+  {
+   "id": "novation-spec",
+   "title": "Novation Launchkey Mini 37 (MK4) product specification",
+   "url": "us.novationmusic.com/products/launchkey-mini-37 - 477.8 x 176.8 x 49 mm, 0.98 kg, 37 mini keys, 16 pads, 8 encoders",
+   "kind": "document"
+  },
+  {
+   "id": "studio-ref",
+   "title": "Studio_synths_reference.jpg and Studio_populated.jpg (generated visual references)",
+   "url": "refs/Studio_synths_reference.jpg, refs/Studio_populated.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

@@ -1,0 +1,161 @@
+{
+ "format": "construct-database-world",
+ "version": 1,
+ "id": "lyra-studio",
+ "title": "LYRA stock studio",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "made_with": {
+  "model": "Gemini",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "The LYRA studio: a music room and the instruments, desk and furniture in it, each construct made separately and placed together. The pieces were made in masterpiece rounds: the guitars, synths and room by Gemini; the furniture (the lyra- pieces) first by DeepSeek V4.1 Flash, then fixed with Gemini (the models are taken from the run scripts, not from a recorded field).",
+ "members": [
+  {
+   "id": "lyra-room-shell",
+   "title": "LYRA Stock Studio — Room Shell",
+   "entry": "members/lyra-room-shell",
+   "placements": 1
+  },
+  {
+   "id": "lyra-guitar-hanger-rail",
+   "title": "LYRA north-wall guitar hanger rail",
+   "entry": "members/lyra-guitar-hanger-rail",
+   "placements": 1
+  },
+  {
+   "id": "lyra-setup-workstation",
+   "title": "LYRA Setup Workstation",
+   "entry": "members/lyra-setup-workstation",
+   "placements": 1
+  },
+  {
+   "id": "lyra-production-desk",
+   "title": "LYRA Production Desk",
+   "entry": "members/lyra-production-desk",
+   "placements": 1
+  },
+  {
+   "id": "lyra-desk-chair",
+   "title": "LYRA Desk Chair",
+   "entry": "members/lyra-desk-chair",
+   "placements": 1
+  },
+  {
+   "id": "lyra-string-storage-cabinet",
+   "title": "LYRA String Storage Cabinet",
+   "entry": "members/lyra-string-storage-cabinet",
+   "placements": 1
+  },
+  {
+   "id": "lyra-synth-stand",
+   "title": "LYRA Synth Stand",
+   "entry": "members/lyra-synth-stand",
+   "placements": 1
+  },
+  {
+   "id": "lyra-arrival-stand",
+   "title": "LYRA Arrival Stand",
+   "entry": "members/lyra-arrival-stand",
+   "placements": 1
+  },
+  {
+   "id": "lyra-computer-display",
+   "title": "LYRA Computer Display",
+   "entry": "members/lyra-computer-display",
+   "placements": 1
+  },
+  {
+   "id": "lyra-studio-monitor",
+   "title": "LYRA Studio Monitor",
+   "entry": "members/lyra-studio-monitor",
+   "placements": 2
+  },
+  {
+   "id": "alesis-vi25",
+   "title": "Alesis VI25",
+   "entry": "members/alesis-vi25",
+   "placements": 1
+  },
+  {
+   "id": "modal-cobalt5s",
+   "title": "Modal Electronics COBALT5S",
+   "entry": "members/modal-cobalt5s",
+   "placements": 1
+  },
+  {
+   "id": "lyra-arturia-microfreak-stellar",
+   "title": "Arturia MicroFreak Stellar",
+   "entry": "members/lyra-arturia-microfreak-stellar",
+   "placements": 1
+  },
+  {
+   "id": "novation-launchkey-mini-37-mk4",
+   "title": "Novation Launchkey Mini 37 MK4",
+   "entry": "members/novation-launchkey-mini-37-mk4",
+   "placements": 1
+  },
+  {
+   "id": "schecter-c7-sls-evil-twin",
+   "title": "Schecter C-7 SLS Elite Evil Twin",
+   "entry": "members/schecter-c7-sls-evil-twin",
+   "placements": 1
+  },
+  {
+   "id": "grassroots-g-se-42r",
+   "title": "GrassRoots by ESP G-SE-42R (3-Tone Sunburst)",
+   "entry": "members/grassroots-g-se-42r",
+   "placements": 1
+  },
+  {
+   "id": "kramer-baretta-special-candy-blue",
+   "title": "Kramer Baretta Special — Candy Blue",
+   "entry": "members/kramer-baretta-special-candy-blue",
+   "placements": 1
+  },
+  {
+   "id": "grassroots-g-lp-60c-white",
+   "title": "GrassRoots by ESP G-LP-60C (White, Stock)",
+   "entry": "members/grassroots-g-lp-60c-white",
+   "placements": 1
+  },
+  {
+   "id": "jackson-juggernaut-et6",
+   "title": "Jackson Pro Plus Series Signature Misha Mansoor Juggernaut ET6 (Riviera Blue)",
+   "entry": "members/jackson-juggernaut-et6",
+   "placements": 1
+  },
+  {
+   "id": "esp-ltd-ec-1000fm-asb",
+   "title": "ESP LTD Deluxe EC-1000FM (Amber Sunburst)",
+   "entry": "members/esp-ltd-ec-1000fm-asb",
+   "placements": 1
+  },
+  {
+   "id": "enki-x-2",
+   "title": "ENKI X-2 Two-Guitar Hard Case",
+   "entry": "members/enki-x-2",
+   "placements": 1
+  },
+  {
+   "id": "jackson-dk-modern-et7-primer-gray",
+   "title": "Jackson Pro Series Dinky DK Modern EverTune 7 (Primer Gray)",
+   "entry": "members/jackson-dk-modern-et7-primer-gray",
+   "placements": 1
+  }
+ ]
+}

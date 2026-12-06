@@ -1,0 +1,70 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "star-tracker",
+ "title": "Star tracker",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "category": "machine",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "unknown",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 2,
+  "depth": 3,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 3,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The album film's brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "yale",
+   "title": "Yale Bright Star Catalogue fifth edition, J2000; brettonw JSON transcription",
+   "url": "https://github.com/brettonw/YaleBrightStarCatalog — research/bsc5.json",
+   "kind": "dataset"
+  },
+  {
+   "id": "hyg",
+   "title": "HYG v4.1 HIP/HR cross-identifications and J2000 positions",
+   "url": "https://github.com/astronexus/HYG-Database — research/hygdata_v41.csv; CC BY-SA 4.0",
+   "kind": "dataset"
+  },
+  {
+   "id": "figures",
+   "title": "Stellarium modern sky culture, complete And/Peg/Cas/Per/Tri line figures",
+   "url": "https://github.com/Stellarium/stellarium/blob/master/skycultures/modern/index.json",
+   "kind": "dataset"
+  },
+  {
+   "id": "m31pa",
+   "title": "M31 major-axis position angle 35 degrees east of north",
+   "url": "https://in-the-sky.org/data/object.php?id=M31",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "A frozen construct from the album film Uneen:Seen.",
+ "group": "Uneen:Seen film"
+}

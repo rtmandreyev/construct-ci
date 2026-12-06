@@ -1,0 +1,111 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "schecter-c7-sls-evil-twin",
+ "title": "Schecter C-7 SLS Elite Evil Twin",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "Gemini",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Schecter C-7 SLS Elite Evil Twin brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "owner-stock-photo",
+   "title": "Owner stock front reference photo (refs/stock.jpg)",
+   "url": "../refs/stock.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "owner-photo-05",
+   "title": "Owner front reference photo (refs/photo-05.jpg)",
+   "url": "../refs/photo-05.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "owner-photo-06",
+   "title": "Owner body/side close-up photo (refs/photo-06.jpeg)",
+   "url": "../refs/photo-06.jpeg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "la-music-specs",
+   "title": "L.A. Music — Schecter C-7 SLS Evil Twin (1349-SHC) Specifications",
+   "url": "https://www.lamusic.com/products/1349-shc",
+   "kind": "document"
+  },
+  {
+   "id": "la-music-headstock",
+   "title": "L.A. Music — Schecter C-7 SLS Evil Twin Headstock High-Res Photo",
+   "url": "https://www.lamusic.com/products/1349-shc",
+   "kind": "reference_image"
+  },
+  {
+   "id": "gear4music-specs",
+   "title": "Gear4music — Schecter C-7 SLS Evil Twin 7 String, Satin Black",
+   "url": "https://www.gear4music.com/Guitar-and-Bass/Schecter-C-7-SLS-Evil-Twin-7-String-Satin-Black/2QSI",
+   "kind": "document"
+  },
+  {
+   "id": "thomann-specs",
+   "title": "Thomann — Schecter C-7 SLS Evil Twin SBK",
+   "url": "https://www.thomannmusic.com/schecter_c_7_sls_evil_twin_sbk.htm",
+   "kind": "document"
+  },
+  {
+   "id": "hipshot-41070-pdf",
+   "title": "Hipshot Products — 7-String Fixed Bridge .125 Technical Drawing (41070.PDF)",
+   "url": "https://docs.hipshotproducts.com/41070.PDF",
+   "kind": "drawing"
+  },
+  {
+   "id": "guitar-center-back",
+   "title": "Guitar Center — Schecter C-7 SLS Elite Evil Twin Rear Product View",
+   "url": "https://www.guitarcenter.com/Schecter-Guitar-Research/C-7-SLS-Elite-Evil-Twin-7-String-Electric-Guitar-Satin-Black-1500000225762.gc",
+   "kind": "reference_image"
+  },
+  {
+   "id": "stars-music-back",
+   "title": "Stars-Music — Schecter C-7 SLS Evil Twin Rear 3/4 Heel View",
+   "url": "https://www.stars-music.com/schecter-c-7-sls-evil-twin-satin-black_160338.html",
+   "kind": "reference_image"
+  },
+  {
+   "id": "owner-photo-01",
+   "title": "Owner 3/4 stock reference photo (refs/photo-01.webp)",
+   "url": "../refs/photo-01.webp",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

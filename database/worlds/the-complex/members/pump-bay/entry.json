@@ -1,0 +1,35 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "pump-bay",
+ "title": "Pump and valve bay: the gate-valve module of The Instrument's arms",
+ "author": "the Construct project",
+ "world": "the-complex",
+ "licence": "proprietary",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "original",
+ "made_with": {
+  "model": "unknown (recorded as Opus, medium effort)",
+  "tier": "masterpiece",
+  "rounds": 3
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The commission brief (Stellar Wave Labs World)",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

@@ -1,0 +1,48 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "pendulum-wave",
+ "title": "Pendulum wave",
+ "author": "the Construct project",
+ "world": "the-complex",
+ "licence": "proprietary",
+ "training": false,
+ "category": "machine",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "unknown (recorded as Opus, medium effort)",
+  "tier": "standard",
+  "rounds": 0
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "commission",
+   "title": "Commission: Pendulum wave (BRIEF.md)",
+   "url": "BRIEF.md",
+   "kind": "user_request"
+  },
+  {
+   "id": "correction",
+   "title": "Correction round (CORRECTION.md): one bar, bifilar V's along it, swing front-to-back",
+   "url": "CORRECTION.md",
+   "kind": "user_request"
+  },
+  {
+   "id": "canonical-geometry",
+   "title": "canonical_geometry_v2.json: the corrected frame, pivot, bob and length numbers",
+   "url": "canonical_geometry_v2.json",
+   "kind": "user_supplied"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

@@ -104,7 +104,7 @@ The line under a construct's name says what kind of reconstruction it is, for th
 
 - Press **P** on any construct in [the gallery](https://rtmandreyev.github.io/construct/), or on its card in
   Hermes (**Provenance**). Saturn is a good first one: its rings show as verified, its cloud bands as designed.
-- A world keeps every construct's own marks: in [Stortorget](https://rtmandreyev.github.io/construct/worlds/stortorget/)
+- A world keeps every construct's own marks: in [Stortorget](https://rtmandreyev.github.io/construct/db/worlds/stortorget-at-christmas/)
   each house says what its own sources establish.
 - For the full rules an agent follows, see [The Measured Light style](STYLE.md#how-each-part-is-known) and the
   [scene contract](../CONTRACT.md).

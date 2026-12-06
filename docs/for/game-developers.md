@@ -90,7 +90,7 @@ plays one, and `idle` loops periodic motion (a spinning reel, a pendulum).
 | [Volkswagen T1 Samba](../../examples/volkswagen-t1-samba/) | nine: two cab doors (18°), two cargo doors (15°), the engine lid (70°), three panels of the folding sunroof that slide back (1.08, 0.72 and 0.36 m) and the folded stack that lifts (4 cm) |
 | [Vespa GS 150](../../examples/vespa-gs150/) | six: the handlebar steers (24°), the stand folds (78°), each side cowl lifts off (0.23 and 0.19 m) and then turns away (110°) |
 | [KESTREL](../../examples/kestrel/), an invented ice tug | six: four cradle arms that release (32°) and two radiator wings that fold (78°) |
-| [AURIC](https://rtmandreyev.github.io/construct/worlds/rain-harbour/constructs/auric/), Rain Harbour's hero car | two gull-wing doors, each a hinge along the roof line that lifts 65° and carries 16 parts (skin, glass, mirror, lining, handle, latch) |
+| [AURIC](https://rtmandreyev.github.io/construct/db/worlds/rain-harbour/members/auric/), Rain Harbour's hero car | two gull-wing doors, each a hinge along the roof line that lifts 65° and carries 16 parts (skin, glass, mirror, lining, handle, latch) |
 
 With `--pieces glued`, each joint becomes a body of its own on its hinge in Godot, once
 [`construct_joints.gd`](../../hosts/godot/construct_joints.gd) connects it (a HingeJoint3D or SliderJoint3D per
@@ -230,7 +230,7 @@ a façade (Construct has no wall mount yet). Its extent: 100 × 84.4 × 160 m.
 ### Every construct keeps what a prop has
 
 - **Reusable.** The hotel placed five times is one construct, compiled once, in one folder:
-  [`constructs/balcony-hotel/`](https://rtmandreyev.github.io/construct/worlds/rain-harbour/constructs/balcony-hotel/). Each of the 21 has its
+  [`constructs/balcony-hotel/`](https://rtmandreyev.github.io/construct/db/worlds/rain-harbour/members/balcony-hotel/). Each of the 21 has its
   own scene, material map and round record, to place in a level of your own.
 - **Movable.** A placement is an id, a construct, a position and a turn. Move it on the world's card in Hermes
   (**Arrange**), by asking (`construct_world` op `move`), or by editing `world.json`. Then export again.

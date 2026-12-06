@@ -1,0 +1,65 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-production-desk",
+ "title": "LYRA Production Desk",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash, fixed with Gemini",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request: the LYRA production desk, without the objects that stand on it",
+   "kind": "user_request"
+  },
+  {
+   "id": "lyra-spec",
+   "title": "LYRA STOCK STUDIO - Canonical Construct World specification, sections 1-9 and 40-46",
+   "url": "refs/LYRA-STOCK-STUDIO.md, supplied with the brief",
+   "kind": "document"
+  },
+  {
+   "id": "studio-images",
+   "title": "Studio_populated.jpg (master world state) and Studio_terminal.jpg - generated visual references, not photographs",
+   "url": "refs/Studio_populated.jpg, refs/Studio_terminal.jpg; look, proportion and placement only, never sizes",
+   "kind": "reference_image"
+  },
+  {
+   "id": "en527",
+   "title": "BS EN 527-1:2011 office work tables and desks - worktop height, thickness and legroom",
+   "url": "tasksystems.co.uk/cmsb/uploads/bs-en-527.pdf: fixed height 740 mm +/- 20 mm; desktop no thicker than 55 mm at the front edge; legroom 850 mm wide, 800 mm deep",
+   "kind": "document"
+  },
+  {
+   "id": "alesis-vi25",
+   "title": "Alesis VI25 User Guide, technical specifications",
+   "url": "alesis.com VI25 User Guide v1.1 appendix: 24.6 x 12.4 x 4.5 in / 62.5 x 31.5 x 11.5 cm, 3.2 kg",
+   "kind": "document"
+  },
+  {
+   "id": "apple-studio-display",
+   "title": "Apple Studio Display - technical specifications",
+   "url": "apple.com/studio-display/specs: 27-inch, 62.3 x 47.8 x 16.8 cm with tilt stand (58.3 cm high with height-adjustable stand)",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

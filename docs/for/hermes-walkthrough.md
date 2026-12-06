@@ -8,11 +8,11 @@ GPT-6.1 Sol in Hermes Desktop, given five plain requests, taking Le Corbusier's 
 printable kit.
 
 <p align="center">
-  <a href="https://rtmandreyev.github.io/construct/examples/villa-savoye/"><img src="../media/assembly-villa-savoye.gif" width="49%" alt="Villa Savoye assembling in lines of light: the pilotis, the floor slab, the ramp, the ribbon windows and walls, then the solarium screens on the roof"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/villa-savoye/"><img src="../media/assembly-villa-savoye.gif" width="49%" alt="Villa Savoye assembling in lines of light: the pilotis, the floor slab, the ramp, the ribbon windows and walls, then the solarium screens on the roof"></a>
   <a href="../../examples/villa-savoye/"><img src="../../examples/villa-savoye/blender.jpg" width="49%" alt="The same Villa Savoye finished in Blender: white render, dark steel frames, the solarium screens in rose and pale blue"></a>
 </p>
 <p align="center"><sub>Villa Savoye, built by GPT-6.1 Sol in Hermes in masterpiece mode
-(<a href="https://rtmandreyev.github.io/construct/examples/villa-savoye/">open it</a>), and the same scene finished in Blender.
+(<a href="https://rtmandreyev.github.io/construct/db/villa-savoye/">open it</a>), and the same scene finished in Blender.
 The construct, its record and its kit are in the gallery: <a href="../../examples/villa-savoye/">Villa Savoye, made in Hermes</a>.</sub></p>
 
 ## Set it up

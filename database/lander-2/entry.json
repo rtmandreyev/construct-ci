@@ -1,0 +1,46 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lander-2",
+ "title": "Lander 2",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "category": "vehicle",
+ "accuracy": "generic",
+ "made_with": {
+  "model": "unknown",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The album film's brief",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "A frozen construct from the album film Uneen:Seen, legs stowed, with the articulations that deploy them. The film also uses a legs-deployed pose and a flight compile of it, which are not part of this entry.",
+ "group": "Uneen:Seen film"
+}

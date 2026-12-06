@@ -1,0 +1,100 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "kramer-baretta-special-candy-blue",
+ "title": "Kramer Baretta Special — Candy Blue",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini",
+  "tier": "masterpiece",
+  "rounds": 11
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Build request: Kramer Baretta Special in Candy Blue (stock)",
+   "url": "BRIEF.md and REBUILD-2",
+   "kind": "user_request"
+  },
+  {
+   "id": "gibson-front",
+   "title": "Gibson Official — Kramer Baretta Special Candy Blue Front (KPBSCBCT1_3_Front)",
+   "url": "dossier/photos/gibson-KPBSCBCT1_3_Front.png",
+   "kind": "reference_image"
+  },
+  {
+   "id": "sweetwater-body",
+   "title": "Sweetwater — Kramer Baretta Special Candy Blue Square-On Body Front",
+   "url": "dossier/photos/sweetwater-KPBSCBCT-body-front.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "gibson-side",
+   "title": "Gibson Official — Kramer Baretta Special Candy Blue Side (KPBSCBCT1_9_Side)",
+   "url": "dossier/photos/gibson-KPBSCBCT1_9_Side.png",
+   "kind": "reference_image"
+  },
+  {
+   "id": "gibson-back",
+   "title": "Gibson Official — Kramer Baretta Special Candy Blue Back (KPBSCBCT1_4_Back)",
+   "url": "dossier/photos/gibson-KPBSCBCT1_4_Back.png",
+   "kind": "reference_image"
+  },
+  {
+   "id": "gibson-headstock",
+   "title": "Gibson Official — Kramer Baretta Special Headstock Front & Back Close-Ups",
+   "url": "dossier/photos/gibson-KPBSCBCT1_5_Headstock.png & _6_BackHeadstock.png",
+   "kind": "reference_image"
+  },
+  {
+   "id": "gibson-body",
+   "title": "Gibson Official — Kramer Baretta Special Body Close-Up (KPBSCBCT1_1_Body)",
+   "url": "dossier/photos/gibson-KPBSCBCT1_1_Body.png",
+   "kind": "reference_image"
+  },
+  {
+   "id": "kramer-official",
+   "title": "Kramer Guitars / Gibson — Kramer Baretta Special Official Product Page",
+   "url": "https://www.kramerguitars.com/en-US/p/Electric-Guitar/KRARSM675/Ebony",
+   "kind": "document"
+  },
+  {
+   "id": "guitarpusher-spec",
+   "title": "GuitarPusher — Kramer Baretta Special Candy Blue (KPBSCBCT1) Full Specifications",
+   "url": "https://www.guitarpusher.com/products/kramer-baretta-special-electric-guitar-candy-blue",
+   "kind": "document"
+  },
+  {
+   "id": "cme-measurements",
+   "title": "Chicago Music Exchange — 2021 Kramer Baretta Special Candy Blue Tech Measurements",
+   "url": "https://www.chicagomusicexchange.com/products/kramer-baretta-special-candy-blue-2021-1900277",
+   "kind": "measurement"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

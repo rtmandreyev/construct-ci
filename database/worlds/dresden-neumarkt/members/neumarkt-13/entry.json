@@ -1,0 +1,85 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "neumarkt-13",
+ "title": "Neumarkt 13 / Frauenstraße 9 — Quartier VI SE Corner House, Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 0
+ },
+ "verdict": null,
+ "scores": null,
+ "period": {
+  "label": "Pre-War Corner House (c. 1930-1933) / Quartier VI Rebuild (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS Bestandsdaten DESNALK08fc0003sBL (neumarkt-13 footprint, 354.8 m2)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digitales Geländemodell DGM1 Kachel 4105656 (terrain seating -1.001..-0.786 m rel)",
+   "kind": "dataset"
+  },
+  {
+   "id": "mackowsky-1913",
+   "title": "Walter Mackowsky, Erhaltenswerte bürgerliche Baudenkmäler in Dresden (1913)",
+   "url": "https://de.wikisource.org/wiki/Erhaltenswerte_b%C3%BCrgerliche_Baudenkm%C3%A4ler_in_Dresden",
+   "kind": "document"
+  },
+  {
+   "id": "city-neumarkt",
+   "title": "Landeshauptstadt Dresden, Neumarkt: Stadtplanung (Quartier VI reconstruction)",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/Neumarkt.php",
+   "kind": "document"
+  },
+  {
+   "id": "buergerhaus-analogy",
+   "title": "Dresden Altstadt corner Bürgerhaus & Quartier VI party-wall typology",
+   "kind": "analogy"
+  },
+  {
+   "id": "photo-04-sw-square-c1898",
+   "title": "File:Dresden. Frauenkirche mit Neumarkt LOC ppmsca.52545.jpg (c. 1898, far left corner house & Gebrüder Pfund sign)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden._Frauenkirche_mit_Neumarkt_LOC_ppmsca.52545.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-hotel-stadt-rom-1930",
+   "title": "File:Bundesarchiv B 145 Bild-P019700, Dresden, Neumarkt und Hotel 'Stadt Rom' (1930, steep baroque roof context)",
+   "url": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P019700%2C_Dresden%2C_Neumarkt_und_Hotel_%22Stadt_Rom%22.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-dd-neumarkt-karte",
+   "title": "File:DD-Neumarkt-Karte.jpg (Quartier VI parcel layout)",
+   "url": "https://commons.wikimedia.org/wiki/File%3ADD-Neumarkt-Karte.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-dinglingerhaus-2014",
+   "title": "File:20140727260DR Dresden Jüdenhof 5 Dinglingerhaus.jpg (2014 Quartier VI excavation before 2016-2019 rebuild)",
+   "url": "https://commons.wikimedia.org/wiki/File%3A20140727260DR_Dresden_J%C3%BCdenhof_5_Dinglingerhaus.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

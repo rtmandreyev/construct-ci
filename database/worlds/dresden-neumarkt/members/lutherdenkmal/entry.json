@@ -1,0 +1,79 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lutherdenkmal",
+ "title": "Martin-Luther-Denkmal (1885, A. von Donndorf after E. Rietschel), Neumarkt, Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": {
+  "label": "Lutherdenkmal (c. 1930-1933) / Lutherdenkmal (2026; 2015 photo basis)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "photo-luther-2015",
+   "title": "Dresden Frauenkirche & Martin Luther monument close-up (dossier/photos/09-luther-2015.jpg, 2015-08-19)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(2).jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-luther-1986",
+   "title": "19860625250NR Dresden Neumarkt Frauenkirche Luther (dossier/photos/buildings/lutherdenkmal-1986.jpg, 1986-06-25)",
+   "url": "https://commons.wikimedia.org/wiki/File%3A19860625250NR_Dresden_Neumarkt_Frauenkirche_Luther.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-76920422",
+   "title": "Dresden - Frauenkirche (5) SW Neumarkt square view (dossier/photos/08-sw-square-2015.jpg, 2015-08-21)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(5).jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-68088281",
+   "title": "Dresden Frauenkirche mit Neumarkt c. 1898 photochrom (dossier/photos/04-sw-square-c1898.jpg)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden._Frauenkirche_mit_Neumarkt_LOC_ppmsca.52545.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-5474645",
+   "title": "Bundesarchiv B 145 Bild-P019711, Dresden Neumarkt mit Frauenkirche 1930 (dossier/photos/01-west-square-1930.jpg)",
+   "url": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P019711,_Dresden,_Neumarkt_mit_Frauenkirche.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digital Terrain Model DGM1 around Neumarkt (-29.5, 20.5) bare-earth elevation -0.378 m local",
+   "kind": "report"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

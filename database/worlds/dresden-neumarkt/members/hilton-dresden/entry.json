@@ -1,0 +1,74 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "hilton-dresden",
+ "title": "Hilton Dresden / Hotel Dresdner Hof (An der Frauenkirche 5, NOW 2026)",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": {
+  "label": "NOW (2026)",
+  "from": 2026,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS Saxony surveyed building footprint DESNALK0q80044wWBL (Hilton Dresden, An der Frauenkirche 5)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN DGM1 bare-earth elevation model under DESNALK0q80044wWBL (-3.540 m to -0.905 m local)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-08-2015",
+   "title": "Dresden Neumarkt corner view showing Hilton Dresden SE corner & Töpferstraße wing behind Frauenkirche (2015, 08-sw-square-2015.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-hilton-2012",
+   "title": "Hilton Dresden An der Frauenkirche 5 ground-floor shopfront windows (2012, buildings/hilton-2012.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "map-dd-neumarkt",
+   "title": "Dresden Neumarkt cadastral block map showing block #5 (Hilton Dresden) courtyard and Brühlsche Gasse skybridge (2018, buildings/DD-Neumarkt-Karte.jpg)",
+   "kind": "drawing"
+  },
+  {
+   "id": "arch-dresdner-hof",
+   "title": "Architectural documentation of Hotel Dresdner Hof / Hilton Dresden (1987-1990, Walter Lewin): 5 storeys, round-arched EG arcades, paired windows, Erker, gables, glazed inner Atrium, red mansard roofs",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

@@ -1,0 +1,65 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "neumarkt-1",
+ "title": "Hotel Stadt Berlin (Neumarkt 1 / Quartier I West Wing), Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": {
+  "label": "Hotel Stadt Berlin (c. 1930-1933) / Quartier I West / QF Hotel (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "alkis-footprint",
+   "title": "ALKIS Sachsen surveyed building footprint DESNALK0q800463ABL-W (Neumarkt 1 / Augustusstrasse 2)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-01-1930",
+   "title": "Bundesarchiv B 145 Bild-P019711, Dresden Neumarkt showing Hotel Stadt Berlin (1930, 01-west-square-1930.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-02-1933-1944",
+   "title": "Deutsche Fotothek df_ps_0000524_002, Hotel Stadt Berlin curved front and Richters Bier sign (1933/1944, 02-johanneum-1933-1944.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-05-pre1945",
+   "title": "Pre-1945 postcard view of Dresden Neumarkt and Hotel Stadt Berlin (05-johanneum-pre1945.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-07-2019",
+   "title": "Quartier I West Block (Neumarkt 1 / Augustusstrasse 2) modern photograph (2019, 07-west-block-2019.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ghnd-neumarkt-1",
+   "title": "Gesellschaft Historischer Neumarkt Dresden (GHND), Quartier I / Neumarkt 1 Hotel Stadt Berlin architectural history",
+   "url": "https://www.neumarkt-dresden.de",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

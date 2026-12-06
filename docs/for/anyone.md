@@ -4,8 +4,8 @@ You describe a thing in plain words, and your agent builds it as a construct: an
 light. It comes as one web page that works anywhere, and it is honest about what is known about it. You don't need to
 know 3D, code or graphics.
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/sainte-chapelle/"><img src="../media/assembly-sainte-chapelle.gif" width="60%" alt="The Sainte-Chapelle construct assembling itself"></a></p>
-<p align="center"><sub>The Sainte-Chapelle, made by Claude Opus 5.5 in masterpiece mode. <a href="https://rtmandreyev.github.io/construct/examples/sainte-chapelle/">Open it</a> and drag to turn it around.</sub></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/sainte-chapelle/"><img src="../media/assembly-sainte-chapelle.gif" width="60%" alt="The Sainte-Chapelle construct assembling itself"></a></p>
+<p align="center"><sub>The Sainte-Chapelle, made by Claude Opus 5.5 in masterpiece mode. <a href="https://rtmandreyev.github.io/construct/db/sainte-chapelle/">Open it</a> and drag to turn it around.</sub></p>
 
 ## What you can do
 
@@ -14,7 +14,7 @@ know 3D, code or graphics.
 - **See how it is known:** press **P** and every part is coloured by how it is known, from measured to guessed.
 - **See it as a solid:** press **S** and the same construct is shown as a modelling program shows it.
 - **Take it further:** the same construct exports as a 3D model, prints on a 3D printer, becomes a model kit
-  ([four to open](https://rtmandreyev.github.io/construct/#kits)), plays in a game engine or assembles across a piece of music in a film.
+  ([four to open](https://rtmandreyev.github.io/construct/tour.html#kits)), plays in a game engine or assembles across a piece of music in a film.
 - **Give it colour:** every new construct comes with its own colours and materials, so its 3D model arrives finished.
   In Hermes you can click any part and repaint it yourself.
 - **Make a whole place:** put your constructs together into a **world**, ask for one in plain words, or give your

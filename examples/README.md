@@ -1,8 +1,9 @@
 # Examples
 
 Constructs made by AI agents with Construct, in fast or masterpiece mode, each with its scene
-and a hero image. See them live, assembling, in the [examples gallery](https://rtmandreyev.github.io/construct/). Some were
-made with earlier versions of Construct; all of them build with this release.
+and a hero image. See them live, assembling, in the [gallery](https://rtmandreyev.github.io/construct/), the
+construct database's site, where each has its page and its record. Some were made with earlier versions of
+Construct; all of them build with this release.
 
 | | example | mode | model |
 |---|---|---|---|
@@ -47,12 +48,12 @@ made with earlier versions of Construct; all of them build with this release.
 
 **Films.** [films/](films/) holds the scenes of three constructs that assemble across a piece of
 music ([film mode](../docs/FILM.md)), listed in [films.json](films.json). Their videos are in the
-[gallery's film section](https://rtmandreyev.github.io/construct/#films) only.
+[gallery's film section](https://rtmandreyev.github.io/construct/tour.html#films) only.
 
 **Model kits.** Four of the constructs are also kits to print and paint, listed in [kits.json](kits.json): the
 Yamaha CFX, Tompion's clock and the Vespa at 1:12, the T1 Samba at 1:16 (from its `kit-scene.json`). Each kit's plan
 and finish map are in its folder; the booklets and the steps in 3D are in the
-[gallery's kit section](https://rtmandreyev.github.io/construct/#kits), and the plates to print are attached to the
+[gallery's kit section](https://rtmandreyev.github.io/construct/tour.html#kits), and the plates to print are attached to the
 latest release ([a kit of your own](../docs/for/a-kit-of-your-own.md), [printing](../docs/PRINTING.md)).
 
 **Beyond objects.** [beyond.json](beyond.json) lists the gallery's other pages:

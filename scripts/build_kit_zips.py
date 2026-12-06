@@ -69,7 +69,10 @@ def main(argv=None):
     ap.add_argument("--out", default=str(ROOT / "dist"), help="the folder to write the zips into")
     ap.add_argument("--only", metavar="SLUG", help="one kit (its slug in examples/kits.json)")
     args = ap.parse_args(argv)
-    kits = [k for k in site._load_kits() if not args.only or k["slug"] == args.only]
+    closed = {r["entry"]["gallery"] for r in site.database_site.records()
+              if r["entry"].get("gallery") and not site.database_site.is_open(r)}
+    kits = [k for k in site._load_kits() if (not args.only or k["slug"] == args.only)
+            and "examples/" + k["slug"] not in closed]   # a proprietary construct's plates are never offered
     if not kits:
         ap.error("no kit %s in examples/kits.json" % args.only)
     Path(args.out).mkdir(parents=True, exist_ok=True)

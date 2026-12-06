@@ -14,7 +14,7 @@
   "tier": "masterpiece",
   "rounds": 15
  },
- "verdict": "good",
+ "verdict": "improve",
  "scores": {
   "silhouette": 2,
   "proportions": 2,
@@ -23,7 +23,7 @@
   "composition": 3,
   "assembly": 2,
   "motion": 2,
-  "density": 2,
+  "density": 1,
   "honesty": 3
  },
  "period": null,

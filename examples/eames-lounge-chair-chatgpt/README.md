@@ -1,10 +1,10 @@
 # Eames Lounge Chair, from the ChatGPT app
 
-[![The Eames Lounge Chair and Ottoman made in the ChatGPT app, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/eames-lounge-chair-chatgpt/)
+[![The Eames Lounge Chair and Ottoman made in the ChatGPT app, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/eames-lounge-chair-chatgpt/)
 
 **masterpiece, GPT-6.1 Sol, in the ChatGPT app (Codex), no terminal**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/eames-lounge-chair-chatgpt/): drag to orbit, R replays the assembly, P shows how each part is known, S shows it as
+[Open the live construct](https://rtmandreyev.github.io/construct/db/eames-lounge-chair-chatgpt/): drag to orbit, R replays the assembly, P shows how each part is known, S shows it as
 a solid. The scene it was built from: [scene.json](scene.json).
 
 The same two photographs and the same request as [the Claude app's chair](../eames-lounge-chair/), made in the
