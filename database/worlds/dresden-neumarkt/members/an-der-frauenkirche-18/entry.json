@@ -10,10 +10,9 @@
  "category": "architecture",
  "accuracy": "documented",
  "made_with": {
-  "model": "Gemini 4 Hydrogen",
+  "model": "Gemini 4 Hydrogen; round 7 (the roof seam fix) built and judged by Claude Opus 5.5, kept by the owner after a tie with round 6",
   "tier": "standard",
-  "rounds": 7,
-  "note": "round 7 (the roof seam fix) built and judged by Claude Opus 5.5; kept by the owner after a tie"
+  "rounds": 7
  },
  "verdict": "good",
  "scores": {
