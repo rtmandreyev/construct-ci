@@ -10,7 +10,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from . import diagnose, rounds, shell, studio, world
+from . import diagnose, rounds, scene, shell, studio, world
 from .test_scene import _check_in, _round_answer
 
 CELLS = 160   # coarser than check's lattice, for speed: the gaps below are three to ten cells wide
@@ -256,6 +256,76 @@ class Rounds(unittest.TestCase):
         self.assertIn("not a quality stop yet", e["gate"])
 
 
+def terrain(pid, size, at, heights=((0.0, 0.0), (0.0, 0.0)), **kw):
+    return dict({"id": pid, "shape": {"type": "terrain", "size": size, "heights": [list(r) for r in heights]},
+                 "at": at}, **kw)
+
+
+class Checks(unittest.TestCase):
+    """The false alarms the triage of 7 Dec 2026 found (TRIAGE.md, class CHECK): each from its case."""
+
+    def test_a_terrain_shaped_roof_is_a_surface_and_a_terrain_ground_is_the_ground(self):
+        # the Volkswagen Samba builds its roof and rear of `terrain` panels: the check dropped them all
+        roofless = [p for p in house(CLOSED) if p["id"] != "roof"]
+        r = shell.check(scene_of(*(roofless + [terrain("roof", [10.4, 8.4], [0, 5.3, 0])])), cells=CELLS)
+        self.assertEqual(r["leaks"] + r["courts"], [], [shell.describe(s) for s in r["leaks"] + r["courts"]])
+        # a terrain under the hall, spanning it and lowest, stays the ground (nothing encloses the air under the hall)
+        ground = terrain("site", [30, 30], [0, -0.01, 0], heights=((0, 0.5), (0.3, 0)))
+        r = shell.check(scene_of(*(house(CLOSED) + [ground])), cells=CELLS)
+        self.assertEqual(r["leaks"] + r["courts"], [])
+        parts = scene.compile_scene(scene_of(*(house(CLOSED) + [ground])), solid=True)["parts"]
+        self.assertEqual({parts[n]["id"] for n in shell._site_parts(parts)}, {"site"})
+
+    def test_air_open_to_the_sky_is_a_court_listed_apart_and_a_declared_court_passes(self):
+        # Sagrada's trench and Villa Savoye's terrace read as insides; a deep well with no roof has the same signature
+        def well(east):
+            return [box("well-s", [3.3, 15, 0.3], [0, 7.5, -1.65]), box("well-n", [3.3, 15, 0.3], [0, 7.5, 1.65]),
+                    box("well-w", [0.3, 15, 3.0], [-1.5, 7.5, 0])] + east + \
+                [box("ledge", [1.2, 0.2, 2.7], [-0.75, 3, 0])]   # a gallery: air under it no view sees
+        roofless = well([box("well-e", [0.3, 15, 3.0], [1.5, 7.5, 0])])
+        r = shell.check(scene_of(*roofless), cells=CELLS)
+        self.assertEqual(r["leaks"], [], [shell.describe(s) for s in r["leaks"]])
+        self.assertTrue(r["courts"], "a roof missing is never passed silently")
+        self.assertIn("open to the sky (a court, or a roof missing)", shell.describe(r["courts"][0]))
+        rep = diagnose.diagnose(scene_of(*roofless), shell=True)
+        self.assertIn("shell-court", [d["code"] for d in rep["diagnostics"]])
+        floor = box("court-floor", [2.7, 0.1, 3.0], [0, 0.05, 0], opening="court")
+        r = shell.check(scene_of(*(roofless + [floor])), cells=CELLS)
+        self.assertEqual((r["leaks"], r["courts"]), ([], []))
+        self.assertTrue(r["declared"])
+        # a court excuses the sky only: a slit in its wall is still a leak
+        slit = well([box("well-e-a", [0.3, 15, 1.35], [1.5, 7.5, -0.825]),
+                     box("well-e-b", [0.3, 15, 1.35], [1.5, 7.5, 0.825])]) + [floor]
+        r = shell.check(scene_of(*slit), cells=CELLS)
+        self.assertTrue(any(abs(s["at"][2]) < 0.4 and s["at"][0] > 1.0 for s in r["leaks"]),
+                        [shell.describe(s) for s in r["leaks"]])
+
+    def test_an_open_tube_declares_its_own_mouth(self):
+        # the tube worms: 36 open tubes into the chimney; an open tube's end is its mouth, not a gap (only what comes
+        # in through it into the tube; and only a tube: an open lathe or cylinder is a tyre or a rim as often)
+        inner = [box("floor", [3.4, 0.2, 3.4], [0, 0.1, 0]), box("ledge", [1.2, 0.2, 2.0], [-0.7, 3, 0])]
+        tube = {"id": "worm-tube", "shape": {"type": "tube", "path": [[0, 0.0, 0], [0, 15.0, 0]], "radius": 1.6,
+                                              "sides": 24, "caps": False}, "at": [0, 0, 0]}
+        r = shell.check(scene_of(*(inner + [tube])), cells=CELLS)
+        self.assertEqual((r["leaks"], r["courts"]), ([], []), [shell.describe(s) for s in r["leaks"] + r["courts"]])
+        self.assertEqual({s["opening"] for s in r["declared"]}, {"worm-tube"})
+        # the same as a lathe (a tyre, a rim, a hood as often as a pipe): its open end frames nothing
+        lathe = {"id": "worm-lathe", "shape": {"type": "lathe", "profile": [[1.6, 0.0], [1.6, 15.0]], "segments": 24},
+                 "at": [0, 0, 0]}
+        r = shell.check(scene_of(*(inner + [lathe])), cells=CELLS)
+        self.assertTrue(r["leaks"] or r["courts"])
+        self.assertEqual(r["declared"], [])
+
+    def test_eye_height_is_measured_from_the_ground_not_the_foundations(self):
+        # end-station: a foundation 1.3 m under its floor let rising rays see under a door leaf from below the floor
+        lat = shell._Lattice([((0, -1.3, 0), (10, -1.3, 0), (0, 12, 10))], [0, -1.3, 0], [10, 12, 10], 0.1)
+        self.assertEqual(shell._ground(([0, -1.3, 0], [10, 12, 10])), 0.0)
+        self.assertEqual(shell._ground(([0, -5, 0], [10, 5, 10])), -5)    # a body hung round its middle: its foot
+        lat.ground = 0.0
+        k = (lat.low(1).bit_length())
+        self.assertAlmostEqual(lat.o[1] + k * lat.h, 1.0, delta=0.11)   # eye height 1 m over y 0, not over -1.3
+
+
 class Gate(unittest.TestCase):
     """The round gate holes the machiya and pagoda tests found (6 Dec 2026): a hand-made packet was recorded, a dry run
     said a leaky round would be accepted, and a first round with its roof floating and leaks open was kept as a clean
@@ -353,6 +423,28 @@ class Worlds(unittest.TestCase):
         rep = world.check(str(self.make()), shell=True)
         self.assertEqual(rep["shell"]["seams"], 1)
         self.assertEqual(rep["shell"]["leaks"], 0, [d["message"] for d in rep["diagnostics"]])
+
+    def test_a_gap_between_one_members_own_parts_is_that_members(self):
+        # Stortorget: a stall's own gable gap was reported as a seam with the Christmas tree whose box covers it (and
+        # Villa Savoye lived-in: a slit between two of the Braun's own ribs, only in the coarser pair lattice); a
+        # member with an inside of its own answers for its own gaps, under its own name
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(tmp.name)
+        table = [box("top", [12, 0.2, 10], [0, 8, 0])] + [box("leg-%d" % k, [0.3, 7.9, 0.3], [x, 3.95, z])
+                                                          for k, (x, z) in enumerate(((-5.8, -4.8), (5.8, -4.8),
+                                                                                      (-5.8, 4.8), (5.8, 4.8)))]
+        for name, parts in (("hall", house(SLIT)), ("table", table)):
+            (d / name).mkdir()
+            (d / name / "scene.json").write_text(json.dumps(scene_of(*parts)))
+        doc = {"format": "construct-world", "version": 1, "id": "w", "title": "Under a table",
+               "placements": [{"id": "hall", "construct": "hall/scene.json"},
+                              {"id": "table", "construct": "table/scene.json"}]}
+        (d / "world.json").write_text(json.dumps(doc))
+        rep = world.check(str(d / "world.json"), shell=True)
+        msgs = [x["message"] for x in rep["diagnostics"] if x["code"] == "shell-leak"]
+        self.assertEqual([m for m in msgs if m.startswith("the seam of")], [], msgs)
+        self.assertTrue(any(m.startswith("hall (") and "wall-east-a" in m for m in msgs), msgs)
 
     def test_a_slit_at_the_seam_is_found_across_the_two(self):
         rep = world.check(str(self.make(gap=0.3, building="hall")), shell=True)

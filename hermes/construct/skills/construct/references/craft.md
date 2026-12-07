@@ -187,9 +187,17 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
   only what it frames: the sight lines through the part's box (or through the box round declared parts that touch,
   two jambs under a head), or a gap with a declared part at its own mouth. A slit at the corner of a declared lattice,
   an open storey above it or a roof clear of the walls beside it is a leak of its own (the Kyoto machiya test, 6 Dec
-  2026). A declared part that is a solid box frames nothing: build the frame round the opening. A reason in
-  `defects.md` does not answer a gap, and a round is not kept while one is open. A world checks across the seams of
-  a building built in pieces (placements whose boxes touch, or that share `"building"`).
+  2026). A declared part that is a solid box frames nothing: build the frame round the opening. An open `tube`
+  declares its own open ends for what comes in through them into it (a worm's tube, a jet's core), when they are
+  wide enough to look through; an open lathe, cylinder or cone does not (it is a tyre or a rim as often as a pipe):
+  declare its mouth with `"opening": "vent"`. Air open to the sky that the outside looks down into is listed apart (`shell-court`: a court, or a
+  roof missing): roof it, or, for a real court (a light well, a roof terrace, a trench between a nave and its
+  gables), declare `"opening": "court"` on its floor or the walls round it; sight lines from above then pass, a slit
+  in its walls does not. A `terrain` or `globe` shape is a surface like any other when it bounds a body (the Samba's
+  roof panels); it is the site only when it lies under everything and spans it. Eye height is measured from the
+  ground (y 0 when foundations go below it). A reason in `defects.md` does not answer a gap or a court, and a round
+  is not kept while one is open. A world checks across the seams of a building built in pieces (placements whose
+  boxes touch, or that share `"building"`); a gap between one member's own parts is that member's.
 - **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
   <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
   override, in their words: never use it on your own.

@@ -321,12 +321,12 @@ def shell_pictures(scene, html, renders, browser=None, earlier=()):
         except (ValueError, KeyError, TypeError, scene_mod.SceneError):
             return out
         size = (res.get("cell_m") or 0.0) * shell.CELLS
-        rows, now = [], res["leaks"][:LEAK_PICTURES]
+        rows, now = [], (res["leaks"] + res.get("courts", []))[:LEAK_PICTURES]
         for k, s in enumerate(now, 1):
             rows.append(leak_row(s, "gap-%02d" % k, "gap %d: %.2g m wide, %.1f-%.1f m up, from yaw %d%s" % (
                 k, s["width_m"], s["height_m"][0], s["height_m"][1], s["best"]["yaw"],
                 " (%s)" % s["period"] if s.get("period") else ""), size))
-        for k, e in enumerate([e for e in earlier if not shell.same_site(e, res["leaks"])], 1):
+        for k, e in enumerate([e for e in earlier if not shell.same_site(e, res["leaks"] + res.get("courts", []))], 1):
             if len(rows) >= LEAK_PICTURES:
                 break
             rows.append(dict(leak_row(e, "was-%02d" % k, "where a gap was (round %s): closed now?" % e.get("round", "?"),
@@ -338,7 +338,7 @@ def shell_pictures(scene, html, renders, browser=None, earlier=()):
         if shots and rounds.contact_sheet(Path(renders) / "shell.png", shots, 3, browser, box=(480, 300)):
             out["leaks"] = "renders/shell.png"
         out["gaps"] = [shell.describe(s) for s in now]
-        out["more"] = len(res["leaks"]) - len(now) + res.get("more", 0)
+        out["more"] = len(res["leaks"]) + len(res.get("courts", [])) - len(now) + res.get("more", 0)
         out["declared"] = len(res["declared"])
         out["earlier"] = sum(1 for r in rows if r["name"].startswith("was-"))
     finally:

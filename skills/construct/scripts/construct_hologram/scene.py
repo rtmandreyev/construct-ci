@@ -767,7 +767,7 @@ PART_KEYS = {"id", "label", "role", "shape", "at", "rotate", "scale", "certainty
              "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy", "context",
              "reference", "data_line", "opening"}
 # what a part with "opening" frames (shell closure: the outside may see in through it, shell.py)
-OPENINGS = ("door", "window", "arcade", "vent", "hatch")
+OPENINGS = ("door", "window", "arcade", "vent", "hatch", "court")   # court: open to the sky (sight lines from above)
 PART_REQUIRED = {"id", "role", "shape", "certainty", "stage"}
 
 

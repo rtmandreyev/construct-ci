@@ -365,7 +365,7 @@ def check_summary(report, examples=3, reasons=None):
     photograph shows (which a round answers by a fix or a line in defects.md, except face-unshown: only a saved
     photograph or "inferred" answers it) whole, each other warning counted by code with a few examples, one
     hint a code."""
-    must = set(audit_mod.SOLID_VIEW_CODES) | set(audit_mod.FACE_CODES) | {"shell-leak"}
+    must = set(audit_mod.SOLID_VIEW_CODES) | set(audit_mod.FACE_CODES) | {"shell-leak", "shell-court"}
     out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}, "answered": {}}
     for d in report.get("diagnostics") or []:
         code = d.get("code")
@@ -389,7 +389,7 @@ def check_summary(report, examples=3, reasons=None):
     if report.get("stats"):
         out["stats"] = {k: report["stats"][k] for k in ("lines", "triangles", "instances") if k in report["stats"]}
     if report.get("shell") is not None:
-        out["shell"] = {k: report["shell"][k] for k in ("cell_m", "smallest_m", "leaks", "declared", "error")
+        out["shell"] = {k: report["shell"][k] for k in ("cell_m", "smallest_m", "leaks", "courts", "declared", "error")
                         if k in report["shell"]}
     return out
 
@@ -399,10 +399,12 @@ def shell_text(report):
     sh = report["shell"]
     if sh.get("error"):
         return "shell closure: not checked (%s)" % sh["error"]
-    rows = [d["message"] for d in report["diagnostics"] if d.get("code") == "shell-leak"]
+    rows = [d["message"] for d in report["diagnostics"] if d.get("code") in ("shell-leak", "shell-court")]
     head = "shell closure (finds gaps from %.2g m, cell %.2g m, %.1f s): %s%s" % (
         sh.get("smallest_m") or 2.5 * (sh["cell_m"] or 0), sh["cell_m"] or 0, sh["seconds"], "%d gap%s the outside sees into" % (sh["leaks"], "" if sh["leaks"] == 1 else "s")
-        if sh["leaks"] else "closed", "; %d through declared openings" % sh["declared"] if sh["declared"] else "")
+        if sh["leaks"] else "closed", ("; %d open to the sky (a court, or a roof missing)" % sh["courts"]
+                                       if sh.get("courts") else "") +
+        ("; %d through declared openings" % sh["declared"] if sh["declared"] else ""))
     return "\n".join([head] + ["  - " + r for r in rows])
 
 

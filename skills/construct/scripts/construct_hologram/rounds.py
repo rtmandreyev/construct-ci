@@ -1198,7 +1198,7 @@ def _shell_sites(doc, n, earlier):
     except (ValueError, KeyError, TypeError, scene_mod.SceneError):
         return None
     out = list(earlier)
-    for s in res["leaks"]:
+    for s in res["leaks"] + res.get("courts", []):
         if not shell.same_site(s, out):
             out.append({"round": n, "period": s.get("period"), "at": s["at"], "box": s["box"], "best": s["best"],
                         "left": s.get("left"), "right": s.get("right")})
@@ -1226,7 +1226,7 @@ def _shell_gate(rd):
         res = shell.cached(doc)
     except (OSError, ValueError, KeyError, TypeError, scene_mod.SceneError):
         return None
-    return list(res["leaks"]) + [{"more": res["more"]}] * bool(res.get("more"))
+    return list(res["leaks"]) + list(res.get("courts", [])) + [{"more": res["more"]}] * bool(res.get("more"))
 
 
 AUDIT_ITEM = "audit"   # the ledger item the audit's errors keep (one, updated each round)

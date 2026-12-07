@@ -48,11 +48,15 @@ LOOK = ((-10, 10),)  # viewers who only look for gaps (inner air is what RINGS s
                      # between two roofs (Hydrogen's pagoda, 6 Dec 2026)
 EYE, EYE_SHARE = 1.0, 0.3   # a level or rising ray that finds a gap enters at this height over the construct's foot or
                             # higher (metres; a share of its height for a small object): nobody looks from under a car
-VERSION = 3          # of the method: a cached result from another version is not read (3: declared openings frame
-                     # only the rays through them; sizes measured at the mouth)
+VERSION = 4          # of the method: a cached result from another version is not read (3: declared openings frame
+                     # only the rays through them; sizes measured at the mouth; 4: terrain bodies, courts, open
+                     # shapes' mouths, eye height over the ground, seam gaps need both members)
 SMALLEST = 2.5       # cells: the narrowest gap the check finds (measured: a slit seen square-on from 2 cells, a slot
                      # between two sloped roofs from 2.3; test_shell keeps it)
 MAX_SITES = 40       # leaks reported at most a period (the rest counted)
+MOUTH_MIN = 4        # cells: the narrowest mouth that frames rays (across it, in its plane)
+MOUTH_CROSS = 0.34   # a ray crosses an open shape's mouth (and is framed by it) when it is this steep to its plane
+COURT, COURT_M = 8, 2.0   # air over a gap's mouth open to the sky this wide (cells, and metres) reads as a court
 GROUP = 3            # cells: entry cells this near (in blocks of this many, touching) are one leak
 FRAGMENT = 40        # entry cells: a leak with fewer joins a bigger one of its kind within a metre
 ENTRY_CAP = 6000     # entry cells read at most per direction (a wide-open shell has many)
@@ -122,18 +126,49 @@ class _Lattice:
                     m |= ((1 << (k1 - k0 + 1)) - 1) << k0
             self.occ[i * self.nj + j] |= m
 
-    def declared(self, boxes, pad=1):
-        """The cells a declared opening frames, as i-slabs and j-slabs (None when there is none): each box and the
-        box round each set of boxes that touch, `pad` cells round."""
-        if not boxes:
-            self.dec = None
-            return
+    def declared(self, boxes, pad=1, courts=(), mouths=(), own=()):
+        """What declared openings frame, as slab sets (i-slabs, j-slabs) for `framing`: each box and the box round
+        each set of boxes that touch, `pad` cells round; a court's boxes carried up to the sky (rays from above only);
+        an open shape's mouths [(box, axis of its normal)] (rays that cross the mouth, not along it)."""
+        self.frames = {}
+        if boxes:
+            self.frames["base"] = self._slabs(_hulls(boxes, self.h), pad)
+        if courts:
+            top = self.hi[1] + MARGIN * self.h
+            self.frames["court"] = self._slabs([(lo, [hi[0], top, hi[2]]) for lo, hi in _hulls(courts, self.h)], pad)
+        for ax in (0, 1, 2):   # a mouth frames the rays through it: one too small to look through (a handrail's
+            # end, a stem) frames nothing, and none is padded
+            mine = [([v - self.h * (b == ax) for b, v in enumerate(lo)], [v + self.h * (b == ax) for b, v in enumerate(hi)])
+                    for (lo, hi), a in mouths if a == ax and
+                    min(hi[b] - lo[b] for b in range(3) if b != ax) >= MOUTH_MIN * self.h]   # a cell thick each
+            # way across the mouth: a steep ray steps two cells a slab
+            if mine:
+                self.frames["mouth%d" % ax] = self._slabs(mine, 0)
+        self.frames = {k: v for k, v in self.frames.items() if v is not None}
+        self.own = self._slabs(own, 1) if own and any(k.startswith("mouth") for k in self.frames) else None
+        self._combos = {}
+
+    def framing(self, r, mouths=False):
+        """The slab sets of what declared openings frame for a ray going `r` (with `mouths`: what open shapes' mouths
+        frame), or None."""
+        keys = tuple(k for k in sorted(self.frames) if (not mouths and (k == "base" or (k == "court" and r[1] < -0.05)))
+                     or (mouths and k.startswith("mouth") and abs(r[int(k[-1])]) >= MOUTH_CROSS))
+        if not keys:
+            return None
+        if keys not in self._combos:
+            sets = [self.frames[k] for k in keys]
+            self._combos[keys] = tuple([_or(*(x[lay][n] for x in sets)) for n in range(len(sets[0][lay]))]
+                                       for lay in (0, 1))
+        return self._combos[keys]
+
+    def _slabs(self, boxes, pad):
         h, o, W, WB, ni, nj = self.h, self.o, self.W, self.W // 8, self.ni, self.nj
         cols = {}
+
         def span(a, top):
             return (max(0, int(math.floor((lo[a] - o[a]) / h)) - pad),
                     min(top - 1, int(math.floor((hi[a] - o[a]) / h)) + pad))
-        for lo, hi in _hulls(boxes, h):
+        for lo, hi in boxes:
             (i0, i1), (j0, j1), (k0, k1) = span(0, ni), span(2, nj), span(1, W)
             if i1 < i0 or j1 < j0 or k1 < k0:
                 continue
@@ -142,12 +177,24 @@ class _Lattice:
                 for j in range(j0, j1 + 1):
                     cols[i * nj + j] = cols.get(i * nj + j, 0) | m
         if not cols:
-            self.dec = None
-            return
+            return None
         zero = bytes(WB)
         Di = [int.from_bytes(b"".join(cols[i * nj + j].to_bytes(WB, "little") if i * nj + j in cols else zero
                                       for j in range(nj)), "little") for i in range(ni)]
-        self.dec = (Di, _transpose(Di, nj, W))
+        return (Di, _transpose(Di, nj, W))
+
+    def open_sky(self, p, side):
+        """Whether the air over p is open to the sky across `side` x `side` columns (a court, or a roof missing)."""
+        i, j, k = self.cell(p)
+
+        def clear(ii, jj):
+            return 0 <= ii < self.ni and 0 <= jj < self.nj and not self.occ[ii * self.nj + jj] >> (k + 1)
+        step = max(1, side // 4)
+        for oi in range(-side + 1, 1, step):   # any such square of open columns with p in it (p by a wall too)
+            for oj in range(-side + 1, 1, step):
+                if all(clear(i + oi + a, j + oj + b) for a in range(side) for b in range(side)):
+                    return True
+        return False
 
     def cell(self, p):
         return (int((p[0] - self.o[0]) / self.h), int((p[2] - self.o[2]) / self.h), int((p[1] - self.o[1]) / self.h))
@@ -209,10 +256,12 @@ class _Lattice:
         return Fi, Fj
 
     def low(self, n_other):
-        """Cells of a slab below eye height (EYE metres over the construct's foot, or EYE_SHARE of its height if
-        less): no level or rising ray starts there."""
-        lift = min(EYE, EYE_SHARE * (self.hi[1] - self.lo[1]))
-        k = MARGIN + int(math.ceil(lift / self.h))
+        """Cells of a slab below eye height (EYE metres over the ground, or EYE_SHARE of the height over it if less;
+        the ground is the construct's foot unless it stands on y 0 with foundations under it): no level or rising ray
+        starts there."""
+        base = getattr(self, "ground", self.lo[1])
+        lift = min(EYE, EYE_SHARE * (self.hi[1] - base))
+        k = int(math.ceil((base + lift - self.o[1]) / self.h))
         if k <= MARGIN:
             return 0
         col = (1 << min(k, self.W)) - 1
@@ -229,6 +278,13 @@ class _Lattice:
         for j in list(range(MARGIN)) + list(range(n_other - MARGIN, n_other)):
             side |= col << (j * W)
         return above | side
+
+
+def _or(*xs):
+    out = 0
+    for x in xs:
+        out |= x
+    return out
 
 
 def _hulls(boxes, tol):
@@ -418,13 +474,18 @@ def _scan(lat, rings, timing):
     if not any(Ri):
         timing["entries"] = time.time() - t0
         return found, Ri
-    dec = getattr(lat, "dec", None)
     for (yaw, pitch, r), p in zip(dirs, plans):
         if p is None:
             continue
         lay, order, dj, dk = p
         F, A, R, L = (Fi, Ai, Ri, Li) if lay == "i" else (Fj, Aj, Rj, Lj)
+        dec = lat.framing(r) if hasattr(lat, "frames") else None
         D = None if dec is None else dec[0] if lay == "i" else dec[1]
+        dm = lat.framing(r, True) if hasattr(lat, "frames") else None
+        M = None if dm is None else dm[0] if lay == "i" else dm[1]
+        Pin = getattr(lat, "own", None)   # the open shapes' own boxes: a mouth frames only what comes in inside them
+        Pin = None if Pin is None else Pin[0] if lay == "i" else Pin[1]
+        through = 0   # rays that have crossed an open shape's mouth
         L = L if r[1] >= -1e-9 else 0
         cells, been = [], 0   # been: rays that have entered enclosed air before (only the first entry counts)
         framed = 0   # rays that have passed through what a declared opening frames
@@ -435,10 +496,13 @@ def _scan(lat, rings, timing):
             been = before | inside
             if D is not None:
                 framed = (_sh(framed, shift) & V) | (V & D[idx])
+            if M is not None:
+                through = (_sh(through, shift) & V) | (V & M[idx])
             if entry:
+                mine = (entry & through & Pin[idx]) if M is not None and Pin is not None else 0
                 for b in _bits(entry):
                     c, k = divmod(b, W)
-                    f = (framed >> b) & 1
+                    f = ((framed | mine) >> b) & 1
                     cells.append((idx, c, k, f) if lay == "i" else (c, idx, k, f))
                     if len(cells) >= ENTRY_CAP:
                         break
@@ -584,7 +648,7 @@ def _arc(yaws):
     return ys[(n + 1) % len(ys)], ys[n]
 
 
-def _sites(lat, found, R, parts, openings, h):
+def _sites(lat, found, R, parts, openings, h, mouths=None):
     """Entry cells of every direction, grouped into leaks: cells that touch (in blocks of GROUP cells) and came in
     alike (through what a declared opening frames, or not) are one leak, so a slit beside a declared lattice is a leak
     of its own; a fragment (a few rays) joins the leak of its kind beside it. Each leak is measured at its mouth: the
@@ -779,10 +843,14 @@ def _sites(lat, found, R, parts, openings, h):
                 break
         opening = None
         if framed:   # its rays came in through what a declared opening frames: name the one the middle ray crossed
-            opening = _framing(openings, p0, r, h) or next((x for x in (left, right) if x in openings), None) or \
-                min(openings, key=lambda pid: min(math.dist(p0, [(lo[a] + hi[a]) / 2 for a in range(3)])
-                                                  for lo, hi in openings[pid]), default=None)
-        elif left in openings or right in openings:   # a door beside its declared jamb
+            every = dict(mouths or {}, **openings)   # a mouth names what came in through it, never a side
+            opening = _framing(every, p0, r, h) or next((x for x in (left, right) if x in openings), None) or \
+                min(every, key=lambda pid: min(math.dist(p0, [(lo[a] + hi[a]) / 2 for a in range(3)])
+                                               for lo, hi in every[pid]), default=None)
+        # seen from above into air open to the sky: a court (or a roof missing), listed apart, never silently passed
+        # (nor passed for a declared part beside it: Sagrada's trench by a lancet facade)
+        court = not opening and pitch > 0 and lat.open_sky(gap or p0, max(COURT, int(math.ceil(COURT_M / h))))
+        if not opening and not court and (left in openings or right in openings):   # a door beside its jamb
             opening = left if left in openings else right
         yaws = [found[d][0] for d in per if found[d][1] != 90]
         frm, to = _arc(yaws) if yaws else (0, 0)
@@ -795,7 +863,7 @@ def _sites(lat, found, R, parts, openings, h):
                       "_dirs": set(per),
                       "pitches": sorted({found[d][1] for d in per}),
                       "best": {"yaw": yaw, "pitch": pitch}, "cells": len(cells),
-                      "left": left, "right": right, "through": through, "opening": opening})
+                      "left": left, "right": right, "through": through, "opening": opening, "court": court})
     # what came in through one declared opening (or openings a metre apart) is listed once: its biggest part, with
     # every view and cell
     # every view and cell; and a leak between the same parts as a bigger one a metre away is that leak (an eave open
@@ -812,7 +880,8 @@ def _sites(lat, found, R, parts, openings, h):
             m = next((m for m in out if m["opening"] is not None and (m["opening"] == o or near(m, st))), None)
         else:
             sides = {st["left"], st["right"]} - {None}
-            m = next((m for m in out if m["opening"] is None and sides & {m["left"], m["right"]} and near(m, st)), None)
+            m = next((m for m in out if m["opening"] is None and m["court"] == st["court"] and
+                      sides & {m["left"], m["right"]} and near(m, st)), None)
         if m is None:
             out.append(st)
             continue
@@ -855,8 +924,16 @@ def _framing(openings, p, r, h):
     return who
 
 
-def _opening_boxes(scene_parts, geo_parts, prefix=""):
-    """{part id: [(min, max)]} of the parts that frame a declared opening: "opening", a joint, a facade's openings."""
+def _ground(ext):
+    """The ground's height under a construct: y 0 when it stands there with foundations under it (at least three
+    quarters of its height above), else its foot."""
+    lo, hi = ext
+    return 0.0 if lo[1] < 0.0 < hi[1] and hi[1] >= 3.0 * -lo[1] else lo[1]
+
+
+def _opening_boxes(scene_parts, geo_parts, prefix="", courts=None):
+    """{part id: [(min, max)]} of the parts that frame a declared opening: "opening", a joint, a facade's openings;
+    the ids of courts ("opening": "court") go into `courts`."""
     by_id = {p.get("id"): p for p in scene_parts}
     out = {}
     for gp in geo_parts:
@@ -867,12 +944,65 @@ def _opening_boxes(scene_parts, geo_parts, prefix=""):
             or (shape.get("type") == "facade")
         if declared:
             out[pid] = [(b["min"], b["max"]) for b in gp.get("instances", [])]
+            if sp.get("opening") == "court" and courts is not None:
+                courts.add(pid)
     return out
 
 
-def leaks(tris, owner, ids, openings, cells=CELLS, rings=RINGS, extent=None):
+def _mouths(tris):
+    """The open ends of one part's surface (a tube, a cylinder, a cone or a lathe left open): each loop of edges only
+    one triangle has, as (box, axis of its normal)."""
+    from . import printing
+    edges = {}
+    for t in tris:
+        ks = [printing._key(q) for q in t]
+        if ks[0] == ks[1] or ks[1] == ks[2] or ks[0] == ks[2]:
+            continue
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            e = (ks[a], ks[b]) if ks[a] < ks[b] else (ks[b], ks[a])
+            edges[e] = edges.get(e, 0) + 1
+    nb = {}
+    for (u, v), n in edges.items():
+        if n == 1:
+            nb.setdefault(u, []).append(v)
+            nb.setdefault(v, []).append(u)
+    out, seen = [], set()
+    for start in nb:
+        if start in seen:
+            continue
+        loop, stack = [], [start]
+        seen.add(start)
+        while stack:   # the loop's vertices, in order where they form a ring
+            u = stack.pop()
+            loop.append(u)
+            for v in nb[u]:
+                if v not in seen:
+                    seen.add(v)
+                    stack.append(v)
+        if len(loop) < 3:
+            continue
+        n = [0.0, 0.0, 0.0]   # Newell's normal of the ring
+        for k, u in enumerate(loop):
+            v = loop[(k + 1) % len(loop)]
+            n[0] += (u[1] - v[1]) * (u[2] + v[2])
+            n[1] += (u[2] - v[2]) * (u[0] + v[0])
+            n[2] += (u[0] - v[0]) * (u[1] + v[1])
+        ax = max(range(3), key=lambda a: abs(n[a]))
+        out.append((([min(q[a] for q in loop) for a in range(3)], [max(q[a] for q in loop) for a in range(3)]), ax))
+    return out
+
+
+OPEN_SHAPES = ("tube",)   # shapes whose open ends are their own declared mouths, for what comes in through them into
+# their own inside (a tube worm's tube, a jet's core). Not a lathe, an open cylinder or a cone: those are tyres, rims,
+# decks and hoods as often as pipes, and their ends excused real wheel wells when tried (7 Dec): declare those
+# with "opening": "vent"
+
+
+def leaks(tris, owner, ids, openings, cells=CELLS, rings=RINGS, extent=None, courts=(), open_parts=(), ground=None):
     """The leaks of one shell: `tris` world-frame triangles, `owner` the index into `ids` of each, `openings` from
-    _opening_boxes, `extent` the box that sets the lattice (default: the triangles'). Returns (sites, info)."""
+    _opening_boxes (`courts` the ids among them that are courts), `open_parts` the owner indices of open shapes
+    (their ends are mouths), `ground` the height of the ground (default: the foot), `extent` the box that sets the
+    lattice (default: the triangles'). Returns (sites, info)."""
     timing = {}
     t0 = time.time()
     if not tris:
@@ -886,6 +1016,7 @@ def leaks(tris, owner, ids, openings, cells=CELLS, rings=RINGS, extent=None):
         return [], {"cell_m": None, "seconds": 0.0, "note": "no extent"}
     h = size / cells
     lat = _Lattice(tris, lo, hi, h)
+    lat.ground = lo[1] if ground is None else min(max(ground, lo[1]), hi[1])
     from . import printing
     by_part = {}
     for t, o in zip(tris, owner):
@@ -894,25 +1025,68 @@ def leaks(tris, owner, ids, openings, cells=CELLS, rings=RINGS, extent=None):
         for piece in printing._pieces(group):
             if printing._is_closed(piece):
                 lat.fill(piece)
+    base = [b for pid, bx in openings.items() if pid not in courts for b in bx]
+    mouths, named, own = [], {}, []
+    for o in open_parts:
+        if o in by_part:
+            got = _mouths(by_part[o])
+            mouths += got
+            if got:
+                named[ids[o]] = [bx for bx, _ in got]
+                for piece in printing._pieces(by_part[o]):   # each copy's own box
+                    pts = [q for t in piece for q in t]
+                    own.append(([min(q[a] for q in pts) for a in range(3)], [max(q[a] for q in pts) for a in range(3)]))
     timing["lattice"] = time.time() - t0
-    lat.declared([b for bx in openings.values() for b in bx])
+    lat.declared(base, courts=[b for pid in courts for b in openings.get(pid, [])], mouths=mouths, own=own)
     found, R = _scan(lat, rings, timing)
+    inside = any(R)
     t1 = time.time()
     sites = []
     if found:
-        sites = _sites(lat, found, R, _Parts(tris, owner, ids, 4 * h), openings, h)
+        sites = _sites(lat, found, R, _Parts(tris, owner, ids, 4 * h), openings, h, named)
     timing["sites"] = time.time() - t1
-    return sites, {"cell_m": round(h, 4), "seconds": round(time.time() - t0, 2),
+    return sites, {"cell_m": round(h, 4), "seconds": round(time.time() - t0, 2), "inside": inside,
                    "timing": {k: round(v, 2) for k, v in timing.items()}}
 
 
 # ---------------------------------------------------------------------------- a construct
 
+def _site_parts(parts):
+    """The indices of the parts that are the site, not the shell: context, role ground, and a `terrain` or `globe`
+    shape that is the ground (it spans the plan of everything else, is flat beside it and nothing stands lower, or it
+    is alone). A terrain
+    or globe that bounds a body (the Volkswagen Samba's 32 body panels) is a surface like any other."""
+    def box(p):
+        ins = p.get("instances") or []
+        if not ins:
+            return None
+        return ([min(b["min"][a] for b in ins) for a in range(3)], [max(b["max"][a] for b in ins) for a in range(3)])
+    site = {n for n, p in enumerate(parts) if p.get("context") or p.get("role") == "ground"}
+    land = [n for n, p in enumerate(parts) if n not in site and p.get("shape") in ("terrain", "globe")]
+    rest = [box(p) for n, p in enumerate(parts) if n not in site and n not in land]
+    rest = [b for b in rest if b]
+    if not rest:
+        return site | set(land)
+    lo = [min(b[0][a] for b in rest) for a in range(3)]
+    hi = [max(b[1][a] for b in rest) for a in range(3)]
+    for n in land:
+        b = box(parts[n])
+        if b is None:
+            site.add(n)
+            continue
+        plan = max(b[1][0] - b[0][0], b[1][2] - b[0][2])
+        spans = all(b[1][a] - b[0][a] >= 0.9 * (hi[a] - lo[a]) for a in (0, 2))
+        if spans and b[1][1] - b[0][1] <= 0.25 * plan and b[0][1] <= lo[1] + 0.01 * (hi[1] - lo[1]):
+            site.add(n)
+    return site
+
+
 def _surfaces(geometry, keep=None):
     """(triangles, owner part index, part ids, extent) from a compiled geometry: every filled surface in the parts
-    `keep` names (all when None), but context, ground and terrain (the site is not the shell: a building on it is
-    closed below by the lattice's ground)."""
+    `keep` names (all when None), but the site's (`_site_parts`: a building on it is closed below by the lattice's
+    ground)."""
     f, styles, parts = geometry["fills"], geometry["styles"], geometry["parts"]
+    site = _site_parts(parts)
     stride = 3 * len(geometry.get("fill_fields") or "xyzsp")
     vs = len(geometry.get("fill_fields") or "xyzsp")
     tris, own = [], []
@@ -920,8 +1094,7 @@ def _surfaces(geometry, keep=None):
     for n in range(0, len(f), stride):
         pi = int(styles[int(f[n + 3])][6])
         p = parts[pi]
-        if p.get("context") or p.get("role") == "ground" or p.get("shape") in ("terrain", "globe") or \
-                (keep is not None and p["id"] not in keep):
+        if pi in site or (keep is not None and p["id"] not in keep):
             continue
         t = ((f[n], f[n + 1], f[n + 2]), (f[n + vs], f[n + vs + 1], f[n + vs + 2]),
              (f[n + 2 * vs], f[n + 2 * vs + 1], f[n + 2 * vs + 2]))
@@ -942,25 +1115,30 @@ def check(scene, cells=CELLS, geometry=None):
     g = geometry or scene_mod.compile_scene(scene, solid=True)
     periods = history.period_ids(scene) if history.is_historical(scene) else [None]
     hyp = history.default_hypothesis(scene) if history.is_historical(scene) else None
-    openings = _opening_boxes(scene.get("parts", []), g["parts"])
-    out = {"leaks": [], "declared": [], "more": 0, "periods": [], "cell_m": None}
+    courts = set()
+    openings = _opening_boxes(scene.get("parts", []), g["parts"], courts=courts)
+    open_parts = {n for n, p in enumerate(g["parts"]) if p.get("shape") in OPEN_SHAPES}
+    out = {"leaks": [], "declared": [], "courts": [], "more": 0, "periods": [], "cell_m": None}
     for per in periods:
         keep = None
         if per is not None:
             keep = {p["id"] for p in scene["parts"] if history.in_state(scene, p, per, hyp)}
         tris, own, ids, ext = _surfaces(g, keep)
-        sites, info = leaks(tris, own, ids, openings, cells, extent=ext)
+        sites, info = leaks(tris, own, ids, openings, cells, extent=ext, courts=courts, open_parts=open_parts,
+                            ground=_ground(ext))
         out["cell_m"] = info.get("cell_m") if out["cell_m"] is None else out["cell_m"]
         out["periods"].append(dict(info, period=per))
         for s in sites:
             s["period"] = per
         dec = [s for s in sites if s["opening"]]
-        und = [s for s in sites if not s["opening"]]
+        und = [s for s in sites if not s["opening"] and not s.get("court")]
         out["declared"] += dec
+        out["courts"] += [s for s in sites if not s["opening"] and s.get("court")][:MAX_SITES]
         out["more"] += max(0, len(und) - MAX_SITES)
         out["leaks"] += und[:MAX_SITES]
     out["seconds"] = round(time.time() - t0, 2)
     out["smallest_m"] = round(SMALLEST * out["cell_m"], 4) if out["cell_m"] else None
+    out["inside"] = any(p.get("inside") for p in out["periods"])   # whether it has an inside of its own at all
     return out
 
 
@@ -1013,17 +1191,19 @@ def describe(s):
     frm, to = s["yaw"]
     yaws = ("yaw %d" % frm) if frm == to else ("yaws %d to %d" % (frm, to))
     sides = " | ".join(x for x in (s.get("left"), s.get("right")) if x) or "no part found beside it"
+    what = "air open to the sky (a court, or a roof missing)" if s.get("court") else "a gap"
     size = "%.2g m wide" % s["width_m"]
     if s.get("length_m") and s["length_m"] > s["width_m"]:
         size += " and %.2g m long" % s["length_m"]
-    return ("%sa gap about %s, %.1f to %.1f m up, at x %.1f z %.1f, seen from %s (%s, %d view%s): between %s, "
-            "showing %s inside" % ("%s: " % s["period"] if s.get("period") else "", size, s["height_m"][0],
+    return ("%s%s about %s, %.1f to %.1f m up, at x %.1f z %.1f, seen from %s (%s, %d view%s): between %s, "
+            "showing %s inside" % ("%s: " % s["period"] if s.get("period") else "", what, size, s["height_m"][0],
                                    s["height_m"][1], s["at"][0], s["at"][2], yaws, side_name(s["best"]["yaw"]),
                                    s["views"], "" if s["views"] == 1 else "s", sides, s.get("through") or "the inside"))
 
 
 # ---------------------------------------------------------------------------- a world
 
+PAIR_FINER = 2.5   # a pair is checked at twice the cells when the finer member's own cell is this much finer
 TOUCH = 0.05   # metres: placements whose boxes come this close touch (a terrace of houses, a building in pieces)
 
 
@@ -1110,7 +1290,7 @@ def world(doc, base_dir, g, resolver=None, cells=CELLS):
     hosts = {r["on"].partition("/")[0] for r in recs if r.get("on") and "/" not in r["on"]}
     groundish |= hosts
     tagged = {p["id"]: p.get("building") for p in doc.get("placements", [])}
-    scenes, out, seams = {}, {"members": {}, "seams": [], "cell_m": None}, []
+    scenes, out, seams, whole = {}, {"members": {}, "seams": [], "cell_m": None}, [], {}
 
     def member(r):
         if r["id"] not in scenes:
@@ -1148,7 +1328,8 @@ def world(doc, base_dir, g, resolver=None, cells=CELLS):
         res = cached(sc, cells)
         xf = xf_of(rec[pl])
         pad = max(1.0, 4 * (res.get("cell_m") or 0.0))
-        keep = [_xf_site(s, xf) for s in res["leaks"]]
+        keep = [_xf_site(s, xf) for s in res["leaks"] + res.get("courts", [])]
+        whole[pl] = (list(keep), res.get("inside", True))
         reach = math.dist(boxes[pl][0], boxes[pl][1])
         keep = [s for s in keep if not any(_at_seam(s, z, pad, reach) for _, z in zones.get(pl, []))]
         out["members"][pl] = {"construct": rec[pl]["construct"], "leaks": keep, "more": res.get("more", 0),
@@ -1161,13 +1342,19 @@ def world(doc, base_dir, g, resolver=None, cells=CELLS):
         if sa.get("format") not in scene_mod.FORMATS or sb.get("format") not in scene_mod.FORMATS:
             continue
         ra, rb = rec[a], rec[b]
-        key = "pair|%d|%d|%s|%s|%s|%s" % (VERSION, cells, _shape_key(sa), json.dumps([ra["at"], ra.get("yaw"), ra.get("rotate"),
+        # the pair's lattice: the union's, or finer (up to twice the cells) when one member is much smaller and its
+        # own check ran at a much finer cell (a radio on a table)
+        size = max(max(boxes[a][1][k], boxes[b][1][k]) - min(boxes[a][0][k], boxes[b][0][k]) for k in range(3))
+        fine = [m["cell_m"] for m in (out["members"].get(a), out["members"].get(b)) if m and m.get("cell_m")]
+        need = size / min(fine) if fine else cells
+        pair_cells = 2 * cells if need >= PAIR_FINER * cells else cells
+        key = "pair|%d|%d|%s|%s|%s|%s" % (VERSION, pair_cells, _shape_key(sa), json.dumps([ra["at"], ra.get("yaw"), ra.get("rotate"),
                                                                                         ra.get("scale")]),
                                            _shape_key(sb), json.dumps([rb["at"], rb.get("yaw"), rb.get("rotate"), rb.get("scale")]))
         z = [[max(boxes[a][0][k], boxes[b][0][k]) for k in range(3)], [min(boxes[a][1][k], boxes[b][1][k]) for k in range(3)]]
 
-        def run(sa=sa, sb=sb, ra=ra, rb=rb, z=z, a=a, b=b):
-            tris, own, names, opens = [], [], [], {}
+        def run(sa=sa, sb=sb, ra=ra, rb=rb, z=z, a=a, b=b, pc=pair_cells):
+            tris, own, names, opens, courts, open_parts = [], [], [], {}, set(), set()
             for pl, sc, r in ((a, sa, ra), (b, sb, rb)):
                 sel = history.select(sc) if history.is_historical(sc) else sc
                 gg = scene_mod.compile_scene(sel, solid=True)
@@ -1177,20 +1364,41 @@ def world(doc, base_dir, g, resolver=None, cells=CELLS):
                 names += ["%s/%s" % (pl, x) for x in nm]
                 tris += [tuple(tuple(xf.p(list(q))) for q in tri) for tri in t]
                 own += [base + x for x in o]
-                for pid, bx in _opening_boxes(sel.get("parts", []), gg["parts"]).items():
+                open_parts |= {base + n for n, p in enumerate(gg["parts"]) if p.get("shape") in OPEN_SHAPES}
+                mine = set()
+                for pid, bx in _opening_boxes(sel.get("parts", []), gg["parts"], courts=mine).items():
                     opens["%s/%s" % (pl, pid)] = [xf.box(lo, hi) for lo, hi in bx]
+                courts |= {"%s/%s" % (pl, pid) for pid in mine}
             ext = ([min(boxes[a][0][k], boxes[b][0][k]) for k in range(3)],
                    [max(boxes[a][1][k], boxes[b][1][k]) for k in range(3)])
-            sites, info = leaks(tris, own, names, opens, cells, extent=ext)
+            sites, info = leaks(tris, own, names, opens, pc, extent=ext, courts=courts, open_parts=open_parts,
+                                ground=_ground(ext))
             pad = max(1.0, 4 * (info.get("cell_m") or 0.0))
-            return {"leaks": [s for s in sites if not s["opening"] and _at_seam(s, z, pad, math.dist(*ext))],
-                    "declared": sum(1 for s in sites if s["opening"] and _at_seam(s, z, pad, math.dist(*ext))),
+
+            def seam(s):
+                return _at_seam(s, z, pad, math.dist(*ext))
+            return {"leaks": [s for s in sites if not s["opening"] and seam(s)],
+                    "declared": sum(1 for s in sites if s["opening"] and seam(s)),
                     "cell_m": info.get("cell_m")}
 
         res = _memo(key, run)
+        kept = []
         for s in res["leaks"]:
+            who = {x.partition("/")[0] for x in (s.get("left"), s.get("right")) if x}
+            mine = next(iter(who)) if s.get("left") and s.get("right") and len(who) == 1 else None
+            if mine and whole.get(mine, ([], False))[1]:
+                # a gap between one member's own parts, and that member has an inside of its own: it is that
+                # member's, judged by its own check at its own resolution (the Braun on Villa Savoye's table: a slit
+                # only the coarser pair lattice showed); listed under the member when its own check finds it there
+                # (Stortorget's stalls beside the Christmas tree), else not at all
+                own = [x for x in whole[mine][0] if same_site(x, [s])]
+                m = out["members"].get(mine)
+                if m is not None:
+                    m["leaks"] += [x for x in own if not same_site(x, m["leaks"], reach=0.0)]
+                continue
             s["seam"] = [a, b]
-        out["seams"] += [{"pair": [a, b], "leaks": res["leaks"][:MAX_SITES], "declared": res["declared"],
+            kept.append(s)
+        out["seams"] += [{"pair": [a, b], "leaks": kept[:MAX_SITES], "declared": res["declared"],
                           "cell_m": res["cell_m"]}]
     out["seconds"] = round(time.time() - t0, 2)
     return out

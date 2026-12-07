@@ -1320,16 +1320,20 @@ def check(world_path, resolver=None, shell=False):
         hint = diagnose_mod.AUDIT_HINTS["shell-leak"]
         for pl, m in (closure.get("members") or {}).items():
             for x in m["leaks"]:
-                diags.append({"severity": "warning", "code": "shell-leak", "path": "world.placements.%s" % pl,
-                              "message": "%s (%s): %s" % (pl, m["construct"], shell_mod.describe(x)), "hint": hint})
+                code = "shell-court" if x.get("court") else "shell-leak"
+                diags.append({"severity": "warning", "code": code, "path": "world.placements.%s" % pl,
+                              "message": "%s (%s): %s" % (pl, m["construct"], shell_mod.describe(x)),
+                              "hint": diagnose_mod.AUDIT_HINTS[code]})
             if m.get("more"):
                 diags.append({"severity": "warning", "code": "shell-leak", "path": "world.placements.%s" % pl,
                               "message": "%s: %d more gaps in its shell" % (pl, m["more"]), "hint": hint})
         for sm in closure.get("seams") or []:
             for x in sm["leaks"]:
-                diags.append({"severity": "warning", "code": "shell-leak", "path": "world.placements.%s" % sm["pair"][0],
+                code = "shell-court" if x.get("court") else "shell-leak"
+                diags.append({"severity": "warning", "code": code, "path": "world.placements.%s" % sm["pair"][0],
                               "message": "the seam of %s and %s: %s" % (sm["pair"][0], sm["pair"][1],
-                                                                        shell_mod.describe(x)), "hint": hint})
+                                                                        shell_mod.describe(x)),
+                              "hint": diagnose_mod.AUDIT_HINTS[code]})
     errors = sum(d["severity"] == "error" for d in diags)
     out_shell = {} if closure is None else {"shell": closure if closure.get("error") else {
         "members": len(closure["members"]), "seams": len(closure["seams"]), "seconds": closure["seconds"],

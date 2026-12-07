@@ -620,6 +620,29 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   wheel arches, the Sagrada Familia's nave gables, the state bench, the tea house, the Tompion clock, the Volkswagen
   Samba, Rain Harbour's Auric), the database 56 to 171 (47 new places), the worlds 58 to 164 (14 new places); the rest
   is old leaks split into their separate mouths (the tube worms' openings, the Sounion porch's intercolumniations).
+- **The check's own false alarms answered** (owner, 7 Dec, after the triage of the stricter check's new places:
+  TRIAGE.md's CHECK class). (1) A `terrain` or `globe` shape was always the site, so the Volkswagen Samba's 32 body
+  panels (its roof, rear apron and quarters) vanished and the bus read as open: now such a part is the site only when
+  it lies under everything and spans it (or is alone), and a body panel is a surface like any other. (2) A court open
+  to the sky (Sagrada's trench between the nave and its gable screens, Villa Savoye's ramp well and terrace) read as an
+  inside: air the outside looks down into that is open to the sky over at least 2 m (and 8 cells) is now listed apart,
+  `shell-court` ("a court, or a roof missing"), never passed in silence: it holds a round like a gap until it is roofed
+  or declared with the new kind `"opening": "court"` (sight lines from above pass, a slit in its walls does not).
+  (3) A world's seam pair was checked on the union's coarser lattice, so a slit between two of the Braun's own speaker
+  ribs showed only in the table and Braun pair: a gap between one member's own parts is now that member's when it has
+  an inside of its own (listed under it if its own finer check finds it there, else not at all: Stortorget's stall
+  gaps now read under the stall, not the Christmas tree), and a pair with a much smaller member is checked at twice the
+  cells. (4) An open `tube` declares its own open ends for what comes in through them into the tube itself, when
+  they are wide enough to look through (4 cells) and a ray crosses them at 20 degrees or more (the tube worms' tubes;
+  a handrail's end frames nothing). Lathes, open cylinders and cones were tried and left out: their ends excused real
+  holes (the Porsche's and the Aston Martin's wheel wells through the rims, the orrery's gear deck, the Revox's tape
+  pack), so the black hole's jet sheaths and the worms' chimney still need `"opening": "vent"`; eye height is measured from the ground (y 0 when foundations go below
+  it: the end station's door leaves were seen from under its floor). Method version 4. Tests: test_shell Checks (a
+  terrain roof closes a hall, a terrain site stays the ground; a roofless well with a gallery is a court, a declared
+  court passes and its wall slit does not; an open tube declares its mouth and the same lathe does not; eye height
+  over y 0)
+  and Worlds (a hall's own slit under a table reads under the hall). Re-measured on every example, the database and
+  the worlds: see work/shell-check/GATE-FIX-NEW-LEAKS.md.
 - **Worlds.** `check` on a world runs every member's shell closure in place, and checks members that form one building
   as one shell across their seams: placements whose boxes touch (not the site, nor what others stand on) or that share
   the new placement key `building`; a gap at a seam is reported once, by the pair.

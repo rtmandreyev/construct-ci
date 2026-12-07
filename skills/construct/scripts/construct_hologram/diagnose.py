@@ -165,6 +165,10 @@ AUDIT_HINTS = {
                   "fills it: a pier, a reveal, a spandrel, a closing slab), or put glass in it. If it is a real opening "
                   "(a door, a window, an arcade, a vent, an open hatch), declare it: \"opening\": \"door\" (window, "
                   "arcade, vent, hatch) on the part that frames it. A reason in defects.md does not answer it.",
+    "shell-court": "Air open to the sky that the outside looks down into: a court, or a roof missing. Roof it, or, if "
+                   "it is a real court (a light well, a roof terrace, a cloister), declare it: \"opening\": \"court\" "
+                   "on its floor or the walls round it (sight lines from above then pass). A reason in defects.md does "
+                   "not answer it.",
 }
 # check --fit's codes: the message says where; the hint says what to write
 FIT_HINTS = {
@@ -302,13 +306,17 @@ def shell_diagnostics(scene, diags):
         d = _diag("warning", "shell-leak", "$", shell_mod.describe(s), AUDIT_HINTS["shell-leak"])
         d["measured"] = {k: s[k] for k in ("period", "at", "height_m", "width_m", "yaw", "left", "right", "through")}
         diags.append(d)
+    for s in res.get("courts", []):
+        d = _diag("warning", "shell-court", "$", shell_mod.describe(s), AUDIT_HINTS["shell-court"])
+        d["measured"] = {k: s[k] for k in ("period", "at", "height_m", "width_m", "yaw", "left", "right", "through")}
+        diags.append(d)
     if res.get("more"):
         diags.append(_diag("warning", "shell-leak", "$", "%d more gaps in the shell like these (a construct's first %d "
                                                           "are listed a period)" % (res["more"], shell_mod.MAX_SITES),
                            AUDIT_HINTS["shell-leak"]))
     return {"cell_m": res["cell_m"], "smallest_m": shell_mod.smallest(res), "seconds": res["seconds"],
             "leaks": len(res["leaks"]) + res.get("more", 0),
-            "declared": len(res["declared"]),
+            "declared": len(res["declared"]), "courts": len(res.get("courts", [])),
             "declared_at": [{"period": s["period"], "opening": s["opening"], "at": s["at"], "height_m": s["height_m"]}
                             for s in res["declared"][:12]]}
 
