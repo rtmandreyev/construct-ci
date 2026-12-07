@@ -3957,7 +3957,10 @@ function BusyBar() {
       animation: 'construct-busy 1.3s ease-in-out infinite' } }) })
 }
 
-const FULL_TOP = 34   // Hermes's title bar: its window controls sit over the top of the page
+// Hermes's title bar: its window controls sit over the top of the page. The classic shell's bar is 34px; the redesigned
+// shell (data-shell="portal", Hermes Desktop after 0.23.6) drags the window from the top down to 79px, so a full-screen
+// view starts below that or its own header would move the window instead of taking clicks.
+const fullTop = () => (document.documentElement.getAttribute('data-shell') === 'portal' ? 79 : 34)
 
 function errorText(err) {
   const text = String((err && (err.message || err.detail)) || err || 'unknown error')
@@ -4037,7 +4040,7 @@ async function startChat(text) {
   const host = sdk.host
   const composer = host && host.composer
   try {
-    if (host && typeof host.newChat === 'function') host.newChat()
+    if (host && typeof host.newChat === 'function') await host.newChat()
     else if (CTX && typeof CTX.runAction === 'function') await CTX.runAction('session.new')
   } catch {
     /* the composer below still answers, or the clipboard does */
@@ -4940,11 +4943,11 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
   // full screen: the picture gives room to what is open under it (the library, the chosen construct's bar)
   if (card && card.kind === 'board') return jsx(BoardCard, { project, build: shownBuild, title: name, sessionId, height })
   const below = (isWorld ? 140 : 110) + (picking ? 360 : 0) + (arr.selected ? 50 : 0) + (choosing ? 200 : 0) + (fin.on ? 50 : 0)
-  const frameHeight = full ? 'calc(100vh - ' + (FULL_TOP + below) + 'px)' : height || 420
+  const frameHeight = full ? 'calc(100vh - ' + (fullTop() + below) + 'px)' : height || 420
   return jsxs('div', {
     // full screen: over the whole window below Hermes's title bar (its own controls stay clickable), on an opaque
     // ground (Hermes's page colours are see-through tints over its window)
-    style: full ? Object.assign({}, S.card, { position: 'fixed', top: FULL_TOP, left: 0, right: 0, bottom: 0, zIndex: 900, borderRadius: 0, margin: 0,
+    style: full ? Object.assign({}, S.card, { position: 'fixed', top: fullTop(), left: 0, right: 0, bottom: 0, zIndex: 900, borderRadius: 0, margin: 0,
       maxWidth: 'none', background: 'var(--ui-bg-chrome, var(--ui-bg-sidebar, #0b0b10))', display: 'flex', flexDirection: 'column',
       overflowY: 'auto' }) : S.card,
     children: [
@@ -5829,7 +5832,7 @@ function BoardCard({ project, build, title, sessionId, height, loaderUrl, wide }
     } catch (err) { setError(errorText(err)) } finally { setMaking('') }
   }
   const stale = !!(card && card.stale)
-  const frameHeight = full ? 'calc(100vh - ' + (FULL_TOP + 52) + 'px)' : height || 640
+  const frameHeight = full ? 'calc(100vh - ' + (fullTop() + 52) + 'px)' : height || 640
   // in a project view the trail above names the construct: the head keeps to the board and its buttons
   const head = jsx(Head, { icon: 'checklist', title: 'Evidence board',
     meta: [wide ? null : title || (card && card.title) || project, card && card.created ? 'made ' + when(card.created) : null],
@@ -5850,7 +5853,7 @@ function BoardCard({ project, build, title, sessionId, height, loaderUrl, wide }
       making ? jsx('div', { style: S.meta, children: making }) : null,
       error ? jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal' }), children: error }) : null] })
   return jsxs('div', {
-    style: full ? Object.assign({}, S.card, { position: 'fixed', top: FULL_TOP, left: 0, right: 0, bottom: 0, zIndex: 900, borderRadius: 0, margin: 0, maxWidth: 'none',
+    style: full ? Object.assign({}, S.card, { position: 'fixed', top: fullTop(), left: 0, right: 0, bottom: 0, zIndex: 900, borderRadius: 0, margin: 0, maxWidth: 'none',
       background: 'var(--ui-bg-chrome, var(--ui-bg-sidebar, #0b0b10))' }) : Object.assign({}, S.card, wide ? { maxWidth: 'none' } : {}),
     children: [head,
       making && shown ? jsxs('div', { style: Object.assign({}, S.bar, { borderTop: 0, borderBottom: '1px solid var(--ui-stroke-secondary)' }), children: [

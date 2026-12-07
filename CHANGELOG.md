@@ -166,6 +166,10 @@ dossier, period, calibrate, footprints and explain; `construct_world` op `record
 sources; `construct_edit` sets `analogy`. When the gateway still runs an older plugin than the files on disk, every
 answer says to restart it (`plugin_stale`). The skill no longer lets the agent write its own skills for Construct
 work: what it learns goes in the report.
+Ready for Hermes Desktop's redesigned shell: a full-screen card, world editor or Evidence Board starts below the
+redesign's 79-pixel window-drag band (34 in the classic shell), so its header takes clicks instead of moving the window;
+the Start buttons wait for the new chat Hermes now opens asynchronously; a renamed or deleted profile answers "no such
+profile" instead of an error.
 
 **Usage, from the Parthenon in Antigravity.** Once a host is agreed, the others are named in one line instead of
 the whole question again, and a run with no yes prints the question and exits 0. `--session host:id=model:role` and

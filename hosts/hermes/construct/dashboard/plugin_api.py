@@ -57,7 +57,10 @@ class TooLarge(NotFound):
 
 def data_dir():
     from plugins.plugin_storage import plugin_data_dir   # follows the profile the request acts for
-    return Path(plugin_data_dir("construct"))
+    try:
+        return Path(plugin_data_dir("construct"))
+    except FileNotFoundError:   # newer Hermes: the profile was renamed or deleted
+        raise NotFound("no such profile") from None
 
 
 def _project_folder(root, project):
