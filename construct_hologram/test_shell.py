@@ -427,13 +427,14 @@ class Worlds(unittest.TestCase):
     def test_a_gap_between_one_members_own_parts_is_that_members(self):
         # Stortorget: a stall's own gable gap was reported as a seam with the Christmas tree whose box covers it (and
         # Villa Savoye lived-in: a slit between two of the Braun's own ribs, only in the coarser pair lattice); a
-        # member with an inside of its own answers for its own gaps, under its own name
+        # member with an inside of its own, whose own check looks much closer than the pair's (here 2.7 times),
+        # answers for its own gaps, under its own name
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         d = Path(tmp.name)
-        table = [box("top", [12, 0.2, 10], [0, 8, 0])] + [box("leg-%d" % k, [0.3, 7.9, 0.3], [x, 3.95, z])
-                                                          for k, (x, z) in enumerate(((-5.8, -4.8), (5.8, -4.8),
-                                                                                      (-5.8, 4.8), (5.8, 4.8)))]
+        table = [box("top", [28, 0.2, 12], [0, 8, 0])] + [box("leg-%d" % k, [0.3, 7.9, 0.3], [x, 3.95, z])
+                                                          for k, (x, z) in enumerate(((-13.8, -5.8), (13.8, -5.8),
+                                                                                      (-13.8, 5.8), (13.8, 5.8)))]
         for name, parts in (("hall", house(SLIT)), ("table", table)):
             (d / name).mkdir()
             (d / name / "scene.json").write_text(json.dumps(scene_of(*parts)))

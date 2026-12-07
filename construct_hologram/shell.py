@@ -844,9 +844,10 @@ def _sites(lat, found, R, parts, openings, h, mouths=None):
         opening = None
         if framed:   # its rays came in through what a declared opening frames: name the one the middle ray crossed
             every = dict(mouths or {}, **openings)   # a mouth names what came in through it, never a side
-            opening = _framing(every, p0, r, h) or next((x for x in (left, right) if x in openings), None) or \
-                min(every, key=lambda pid: min(math.dist(p0, [(lo[a] + hi[a]) / 2 for a in range(3)])
-                                               for lo, hi in every[pid]), default=None)
+            opening = _framing(openings, p0, r, h) or _framing(mouths or {}, p0, r, h) or \
+                next((x for x in (left, right) if x in openings), None) or \
+                min(openings or every, key=lambda pid: min(math.dist(p0, [(lo[a] + hi[a]) / 2 for a in range(3)])
+                                                           for lo, hi in (openings or every)[pid]), default=None)
         # seen from above into air open to the sky: a court (or a roof missing), listed apart, never silently passed
         # (nor passed for a declared part beside it: Sagrada's trench by a lancet facade)
         court = not opening and pitch > 0 and lat.open_sky(gap or p0, max(COURT, int(math.ceil(COURT_M / h))))
@@ -1386,11 +1387,13 @@ def world(doc, base_dir, g, resolver=None, cells=CELLS):
         for s in res["leaks"]:
             who = {x.partition("/")[0] for x in (s.get("left"), s.get("right")) if x}
             mine = next(iter(who)) if s.get("left") and s.get("right") and len(who) == 1 else None
-            if mine and whole.get(mine, ([], False))[1]:
-                # a gap between one member's own parts, and that member has an inside of its own: it is that
-                # member's, judged by its own check at its own resolution (the Braun on Villa Savoye's table: a slit
-                # only the coarser pair lattice showed); listed under the member when its own check finds it there
-                # (Stortorget's stalls beside the Christmas tree), else not at all
+            own_cell = (out["members"].get(mine) or {}).get("cell_m") if mine else None
+            if mine and whole.get(mine, ([], False))[1] and own_cell and size / cells >= PAIR_FINER * own_cell:
+                # a gap between one member's own parts, the member has an inside of its own and its own check
+                # looks much closer than the pair can: it is that member's, judged at its own resolution (the Braun
+                # on Villa Savoye's table: a slit only the coarser pair lattice showed); listed under the member when
+                # its own check finds it there (Stortorget's stalls beside the Christmas tree), else not at all. Two
+                # houses of a terrace keep their seam gaps (Dresden's: a side closed by the neighbour only)
                 own = [x for x in whole[mine][0] if same_site(x, [s])]
                 m = out["members"].get(mine)
                 if m is not None:

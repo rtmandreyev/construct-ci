@@ -630,8 +630,9 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   or declared with the new kind `"opening": "court"` (sight lines from above pass, a slit in its walls does not).
   (3) A world's seam pair was checked on the union's coarser lattice, so a slit between two of the Braun's own speaker
   ribs showed only in the table and Braun pair: a gap between one member's own parts is now that member's when it has
-  an inside of its own (listed under it if its own finer check finds it there, else not at all: Stortorget's stall
-  gaps now read under the stall, not the Christmas tree), and a pair with a much smaller member is checked at twice the
+  an inside of its own and its own check looks at least 2.5 times closer than the pair's (listed under it if that
+  check finds it there, else not at all: Stortorget's stall gaps now read under the stall, not the Christmas tree;
+  Dresden's terrace houses keep their seam gaps), and a pair with a much smaller member is checked at twice the
   cells. (4) An open `tube` declares its own open ends for what comes in through them into the tube itself, when
   they are wide enough to look through (4 cells) and a ray crosses them at 20 degrees or more (the tube worms' tubes;
   a handrail's end frames nothing). Lathes, open cylinders and cones were tried and left out: their ends excused real

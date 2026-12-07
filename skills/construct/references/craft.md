@@ -197,7 +197,7 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
   roof panels); it is the site only when it lies under everything and spans it. Eye height is measured from the
   ground (y 0 when foundations go below it). A reason in `defects.md` does not answer a gap or a court, and a round
   is not kept while one is open. A world checks across the seams of a building built in pieces (placements whose
-  boxes touch, or that share `"building"`); a gap between one member's own parts is that member's.
+  boxes touch, or that share `"building"`).
 - **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
   <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
   override, in their words: never use it on your own.

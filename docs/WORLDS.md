@@ -93,8 +93,9 @@ reach 1,000 km from the origin, and an optional `origin: {lat, lon}` ties the wo
     that form one building: two placements whose boxes touch (within 5 cm; never the site or a placement others
     stand on as a whole) or that share `building` are checked as one shell, and a gap at their seam is reported once,
     by the pair (a member open at its seam alone is closed by its neighbour, or the slot between them is found). A
-    gap between one member's own parts is that member's when it has an inside of its own: listed under it if its
-    own check (at its own, finer cell) finds it, else not at all. A pair with a much smaller member (a radio on a
+    gap between one member's own parts is that member's when it has an inside of its own and its own check looks at
+    least 2.5 times closer than the pair's: listed under it if that check finds it, else not at all (a terrace's
+    houses keep their seam gaps: a side closed only by the neighbour). A pair with a much smaller member (a radio on a
     table) is checked at twice the cells.
     Each result is cached by what the members are made of and where they stand, so a world checked again is
     checked at once; `check --no-shell` leaves it out.
