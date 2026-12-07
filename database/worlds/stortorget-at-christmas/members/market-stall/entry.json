@@ -10,7 +10,7 @@
  "category": "architecture",
  "accuracy": "approximate",
  "made_with": {
-  "model": "GPT-6.1 Sol",
+  "model": "GPT-6.1 Sol; the 7 Dec gap fix (gable infills, eave and head boards, the serving hatch declared) made by Claude Opus 5.5",
   "tier": "masterpiece",
   "rounds": 6
  },

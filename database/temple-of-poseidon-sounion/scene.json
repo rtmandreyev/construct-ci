@@ -2916,7 +2916,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s01-capital",
@@ -3043,7 +3044,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n01-capital",
@@ -3170,7 +3172,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s02-capital",
@@ -3303,7 +3306,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n02-orig-capital",
@@ -3436,7 +3440,8 @@
     "sources": [
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n02-capital",
@@ -3575,7 +3580,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s03-capital",
@@ -3708,7 +3714,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n03-capital",
@@ -3841,7 +3848,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s04-capital",
@@ -3974,7 +3982,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n04-capital",
@@ -4107,7 +4116,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s05-capital",
@@ -4240,7 +4250,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n05-orig-capital",
@@ -4373,7 +4384,8 @@
     "sources": [
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n05-capital",
@@ -4512,7 +4524,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s06-capital",
@@ -4645,7 +4658,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n06-orig-capital",
@@ -4778,7 +4792,8 @@
     "sources": [
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n06-capital",
@@ -4917,7 +4932,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s07-capital",
@@ -5050,7 +5066,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n07-orig-capital",
@@ -5183,7 +5200,8 @@
     "sources": [
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n07-capital",
@@ -5322,7 +5340,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s08-capital",
@@ -5455,7 +5474,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n08-capital",
@@ -5582,7 +5602,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s09-capital",
@@ -5715,7 +5736,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n09-capital",
@@ -5842,7 +5864,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s10-capital",
@@ -5975,7 +5998,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n10-capital",
@@ -6102,7 +6126,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s11-capital",
@@ -6229,7 +6254,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n11-capital",
@@ -6356,7 +6382,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s12-capital",
@@ -6483,7 +6510,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n12-capital",
@@ -6610,7 +6638,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-s13-capital",
@@ -6737,7 +6766,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-n13-capital",
@@ -6864,7 +6894,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-e2-capital",
@@ -6991,7 +7022,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-w2-capital",
@@ -7118,7 +7150,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-e3-capital",
@@ -7245,7 +7278,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-w3-capital",
@@ -7372,7 +7406,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-e4-capital",
@@ -7499,7 +7534,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-w4-capital",
@@ -7626,7 +7662,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-e5-capital",
@@ -7753,7 +7790,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "col-w5-capital",
@@ -31628,7 +31666,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "porch-es-capital",
@@ -31755,7 +31794,8 @@
    "history": {
     "state": "surviving",
     "band_m": 0.11
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "porch-en-capital",
@@ -32005,7 +32045,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "porch-ws-capital",
@@ -32132,7 +32173,8 @@
      "blouet-1831-section",
      "stais-1900-plan"
     ]
-   }
+   },
+   "opening": "arcade"
   },
   {
    "id": "porch-wn-capital",

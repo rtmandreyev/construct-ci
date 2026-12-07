@@ -10,7 +10,7 @@
  "category": "architecture",
  "accuracy": "generic",
  "made_with": {
-  "model": "GPT-6.1 Sol",
+  "model": "GPT-6.1 Sol; the 7 Dec gap fix (the plaster infills carried to the plates, the head wall over the side screen, the gable infills) made by Claude Opus 5.5",
   "tier": null,
   "rounds": null
  },

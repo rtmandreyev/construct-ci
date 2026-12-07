@@ -469,7 +469,11 @@
     "profile": [
      [
       56.42,
-      1.95
+      16.2
+     ],
+     [
+      8.06,
+      16.2
      ],
      [
       8.06,
@@ -562,7 +566,11 @@
     "profile": [
      [
       56.42,
-      -6.55
+      16.7
+     ],
+     [
+      8.06,
+      16.7
      ],
      [
       8.06,
@@ -697,6 +705,47 @@
     "glow": 0.06,
     "weight": 0.7
    }
+  },
+  {
+   "role": "structure",
+   "certainty": "inferred",
+   "stage": 0,
+   "source": "ref-three-quarter",
+   "look": {
+    "fill": "dark",
+    "alpha": 0.82,
+    "glow": 0.06,
+    "weight": 0.7
+   },
+   "id": "rock-stratum-6-north",
+   "shape": {
+    "type": "extrude",
+    "profile": [
+     [
+      56.42,
+      -15.06
+     ],
+     [
+      56.42,
+      17.2
+     ],
+     [
+      8.06,
+      17.2
+     ],
+     [
+      8.06,
+      -15.06
+     ]
+    ],
+    "height": 6.0,
+    "axis": "y"
+   },
+   "at": [
+    0,
+    0.0,
+    0
+   ]
   },
   {
    "id": "rock-seam-0",

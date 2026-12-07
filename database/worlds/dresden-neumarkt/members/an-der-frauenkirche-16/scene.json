@@ -611,6 +611,66 @@
       }
     },
     {
+      "id": "f16-courtyard-paving-then",
+      "role": "structure",
+      "certainty": "inferred",
+      "stage": 1,
+      "source": "buergerhaus-analogy",
+      "look": {
+        "color": "#c7bda8",
+        "fill": "dark",
+        "alpha": 0.72,
+        "weight": 0.75
+      },
+      "history": {
+        "state": "lost",
+        "band_m": 1.5,
+        "sources": [
+          "mackowsky-1913",
+          "buergerhaus-analogy"
+        ]
+      },
+      "label": "East courtyard (Hof) paving (THEN)",
+      "opening": "court",
+      "shape": {
+        "type": "extrude",
+        "profile": [
+          [
+            -0.6847,
+            1.0283
+          ],
+          [
+            2.9452,
+            0.977
+          ],
+          [
+            -0.3289,
+            8.7298
+          ],
+          [
+            -3.5253,
+            6.8271
+          ],
+          [
+            -2.5957,
+            4.9333
+          ]
+        ],
+        "height": 0.1,
+        "axis": "y"
+      },
+      "at": [
+        0.0,
+        -0.09,
+        0.0
+      ],
+      "rotate": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "id": "f16-hinterhaus-roof-then",
       "label": "Hinterhaus pitched roof (THEN, inferred)",
       "role": "structure",

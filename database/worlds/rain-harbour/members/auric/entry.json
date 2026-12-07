@@ -10,7 +10,7 @@
  "category": "vehicle",
  "accuracy": "original",
  "made_with": {
-  "model": "GPT-6.1 Sol",
+  "model": "GPT-6.1 Sol; the 7 Dec gap fix (wheel-house walls and dust shields, the rear deck meeting the glass) made by Claude Opus 5.5",
   "tier": "masterpiece",
   "rounds": 12
  },

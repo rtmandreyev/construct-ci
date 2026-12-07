@@ -283,6 +283,7 @@
       "basis": ["jets", "jet-structure", "display-proportions"],
       "stage": 4,
       "floating": true,
+      "opening": "vent",
       "shape": {
         "type": "lathe",
         "profile": [[0.16, 1.08], [0.21, 1.4], [0.19, 1.85], [0.24, 2.35], [0.31, 2.95], [0.43, 3.6], [0.52, 4.1]],
@@ -299,6 +300,7 @@
       "basis": ["jets", "jet-structure", "display-proportions"],
       "stage": 4,
       "floating": true,
+      "opening": "vent",
       "shape": {
         "type": "lathe",
         "profile": [[0.16, 1.08], [0.21, 1.4], [0.19, 1.85], [0.24, 2.35], [0.31, 2.95], [0.43, 3.6], [0.52, 4.1]],

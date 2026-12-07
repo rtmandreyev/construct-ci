@@ -10,7 +10,7 @@
  "category": "machine",
  "accuracy": "approximate",
  "made_with": {
-  "model": "DeepSeek V4.1 Flash",
+  "model": "DeepSeek V4.1 Flash; the 7 Dec gap fix (the tape packs' backs closed) made by Claude Opus 5.5",
   "tier": "showcase",
   "rounds": 3
  },

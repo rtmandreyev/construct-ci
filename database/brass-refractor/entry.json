@@ -10,7 +10,7 @@
  "category": "object",
  "accuracy": "approximate",
  "made_with": {
-  "model": "DeepSeek",
+  "model": "DeepSeek; the 7 Dec gap fix (the tripod crown, polar body ends, leg shoes and counterweight ring closed) made by Claude Opus 5.5",
   "tier": "masterpiece",
   "rounds": 6
  },
