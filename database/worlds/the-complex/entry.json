@@ -23,7 +23,7 @@
  ],
  "featured": true,
  "added": "2026-12-04",
- "notes": "A fictional interferometer complex built from construct line models (first made as The Instrument for a website). Its constructs are exact copies; the layout is reconstructed for Construct from the website's plan: every placement at its planned position and heading, with the far arm segments as whole arm bays (the website kept only their outlines), the ring crane with its own rail, and without the two stretched arm ends and the drawn beam paths, which a Construct world cannot express. The builder was recorded only as 'Opus, medium effort' (the exact model is unknown). Its stills show its junction drum: the whole complex, two arms of several kilometres, reads as two lines from afar.",
+ "notes": "A fictional interferometer complex built from construct line models (first made as The Instrument for a website). Its constructs are exact copies; the layout is reconstructed for Construct from the website's plan: every placement at its planned position and heading, with the far arm segments as whole arm bays (the website kept only their outlines), the ring crane with its own rail, and without the two stretched arm ends and the drawn beam paths, which a Construct world cannot express. The builder was recorded only as 'Opus, medium effort' (the exact model is unknown). Its stills show its junction drum: the whole complex, two arms of several kilometres, reads as two lines from afar. Solid-view and shell fixes (6 Dec) made by Claude Opus 5.5.",
  "members": [
   {
    "id": "junction-drum",
