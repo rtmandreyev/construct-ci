@@ -4,18 +4,25 @@ A slit between two walls that should meet shows the inside (the Frauenkirche's c
 height slots with the galleries behind them, which no check and no critic saw). This module finds such gaps from the
 geometry alone, with no names: in every period, the construct's filled surfaces (glass included: a pane closes its
 window) are set into a voxel lattice, and air is looked at from about two hundred directions all around (every 5
-degrees at eye level and from 25 degrees up, every 10 degrees from 20 degrees below, every 15 degrees from 55 degrees up,
-and straight down; nothing is seen from under the ground). Air that at most SEEN directions see is inner air; inner air
-joined to a core no direction sees (an inside: a nave, a cabin, a body) is enclosed; a direction that sees enclosed air
-looks through a gap in the shell. Where its rays enter the enclosed air is the gap's mouth; mouths together are one
-leak, reported with where it is (height, plan position), from which yaws it shows (the viewer's yaw: 0 the front, 90
-the right side, as the page's camera), how wide it is and the parts on each side of it.
+degrees at eye level and from 25 degrees up, every 10 degrees from 20 degrees below, every 15 degrees from 55 degrees
+up, and straight down; nothing is seen from under the ground). Air that at most SEEN of them see is inner air; inner
+air joined to a core no direction sees (an inside: a nave, a cabin, a body) is enclosed; a direction that sees
+enclosed air looks through a gap in the shell (and so do 36 more, every 10 degrees from 10 degrees below, which only
+look). Where its rays enter the enclosed air, cells that touch are one leak (a few rays alone join the leak beside
+them), reported with where it is (height, plan position), from which yaws it shows (the viewer's yaw: 0 the front, 90
+the right side, as the page's camera), its size and the parts on each side of it: both measured on the triangles at
+its mouth, the narrowest place across the ray on the way in.
 
 A recess (a niche, a notch, a porch) is seen into all along and has no hidden core, so it is not a leak. An opening is
 declared, never guessed: a part with "opening" (door, window, arcade, vent, hatch) frames one, so does a part that
-moves on a joint (an opened lid), and a facade's own openings are declared by its shape; a leak whose mouth is in such
-a part's box, or whose sides are such parts, is listed apart as declared. The lattice's cell is the size limit, and
-it is reported: about the construct's longest side / CELLS (a gap narrower than two cells closes).
+moves on a joint (an opened lid), and a facade's own openings are declared by its shape. What such parts frame is
+their boxes and the box round those that touch (two jambs under a head, the curbs of a hatch). The rays that passed
+through it into the inside look through the declared opening and are listed apart, as declared; the rays that did not
+are a leak of their own, even right beside a declared opening (a slit at the corner of a declared lattice, an open
+storey above it: the Kyoto machiya fault test of 6 Dec 2026), unless a part at the leak's own mouth is declared (a
+door beside its jamb). The lattice's cell sets the size limit, and it is reported: a ray needs free cells between the
+cells a gap's two sides mark, so the check finds gaps from SMALLEST cells across (about the construct's longest side
+/ CELLS each); a narrower gap may close.
 
 Standard library only: the lattice is held as Python integers, one bit a cell, a whole slab of cells one integer, so a
 direction's sweep is a few hundred integer operations. The result is cached by the scene's hash.
@@ -35,11 +42,19 @@ CELLS = 320          # lattice cells along the construct's longest side
 MARGIN = 4           # cells of open air around the construct (the bottom margin is the ground)
 CORE = 2             # an inside has hidden air this many cells clear of everything else
 SEEN = 12            # air seen by at most this many directions is inner air
-RINGS = ((0, 5), (25, 5), (-20, 10), (55, 15))   # (pitch of the viewer, yaw step), degrees; and straight down
+RINGS = ((0, 5), (25, 5), (-20, 10), (55, 15))   # (pitch of the viewer, yaw step), degrees; and straight down: the
+                                                 # directions that say what air is inner
+LOOK = ((-10, 10),)  # viewers who only look for gaps (inner air is what RINGS say): from just below the eaves, a slot
+                     # between two roofs (Hydrogen's pagoda, 6 Dec 2026)
 EYE, EYE_SHARE = 1.0, 0.3   # a level or rising ray that finds a gap enters at this height over the construct's foot or
                             # higher (metres; a share of its height for a small object): nobody looks from under a car
-VERSION = 2          # of the method: a cached result from another version is not read
+VERSION = 3          # of the method: a cached result from another version is not read (3: declared openings frame
+                     # only the rays through them; sizes measured at the mouth)
+SMALLEST = 2.5       # cells: the narrowest gap the check finds (measured: a slit seen square-on from 2 cells, a slot
+                     # between two sloped roofs from 2.3; test_shell keeps it)
 MAX_SITES = 40       # leaks reported at most a period (the rest counted)
+GROUP = 3            # cells: entry cells this near (in blocks of this many, touching) are one leak
+FRAGMENT = 40        # entry cells: a leak with fewer joins a bigger one of its kind within a metre
 ENTRY_CAP = 6000     # entry cells read at most per direction (a wide-open shell has many)
 _EPS = 1.2345e-4
 
@@ -106,6 +121,33 @@ class _Lattice:
                 if k1 >= k0:
                     m |= ((1 << (k1 - k0 + 1)) - 1) << k0
             self.occ[i * self.nj + j] |= m
+
+    def declared(self, boxes, pad=1):
+        """The cells a declared opening frames, as i-slabs and j-slabs (None when there is none): each box and the
+        box round each set of boxes that touch, `pad` cells round."""
+        if not boxes:
+            self.dec = None
+            return
+        h, o, W, WB, ni, nj = self.h, self.o, self.W, self.W // 8, self.ni, self.nj
+        cols = {}
+        def span(a, top):
+            return (max(0, int(math.floor((lo[a] - o[a]) / h)) - pad),
+                    min(top - 1, int(math.floor((hi[a] - o[a]) / h)) + pad))
+        for lo, hi in _hulls(boxes, h):
+            (i0, i1), (j0, j1), (k0, k1) = span(0, ni), span(2, nj), span(1, W)
+            if i1 < i0 or j1 < j0 or k1 < k0:
+                continue
+            m = ((1 << (k1 - k0 + 1)) - 1) << k0
+            for i in range(i0, i1 + 1):
+                for j in range(j0, j1 + 1):
+                    cols[i * nj + j] = cols.get(i * nj + j, 0) | m
+        if not cols:
+            self.dec = None
+            return
+        zero = bytes(WB)
+        Di = [int.from_bytes(b"".join(cols[i * nj + j].to_bytes(WB, "little") if i * nj + j in cols else zero
+                                      for j in range(nj)), "little") for i in range(ni)]
+        self.dec = (Di, _transpose(Di, nj, W))
 
     def cell(self, p):
         return (int((p[0] - self.o[0]) / self.h), int((p[2] - self.o[2]) / self.h), int((p[1] - self.o[1]) / self.h))
@@ -189,6 +231,34 @@ class _Lattice:
         return above | side
 
 
+def _hulls(boxes, tol):
+    """The boxes, and the box round each set of them that touch (within `tol`): what declared parts frame together."""
+    boxes = [([float(v) for v in lo], [float(v) for v in hi]) for lo, hi in boxes]
+    n = len(boxes)
+    up = list(range(n))
+
+    def root(a):
+        while up[a] != a:
+            up[a] = up[up[a]]
+            a = up[a]
+        return a
+    order = sorted(range(n), key=lambda a: boxes[a][0][0])
+    for x, a in enumerate(order):   # sweep along x: only boxes that overlap in x can touch
+        for b in order[x + 1:]:
+            if boxes[b][0][0] > boxes[a][1][0] + tol:
+                break
+            if all(boxes[a][0][k] - tol <= boxes[b][1][k] and boxes[b][0][k] - tol <= boxes[a][1][k] for k in (1, 2)):
+                up[root(a)] = root(b)
+    groups = {}
+    for a in range(n):
+        groups.setdefault(root(a), []).append(boxes[a])
+    out = list(boxes)
+    for g in groups.values():
+        if len(g) > 1:
+            out.append(([min(b[0][k] for b in g) for k in range(3)], [max(b[1][k] for b in g) for k in range(3)]))
+    return out
+
+
 def _transpose(slabs, n_to, W):
     """j-slabs (slab j, chunk i) <-> i-slabs (slab i, chunk j), whole columns at a time."""
     WB = W // 8
@@ -268,10 +338,12 @@ def _seal(lat, rings, timing):
     Ai, Aj = lat.open_air(nj), lat.open_air(ni)
     Li, Lj = lat.low(nj), lat.low(ni)
     dirs = directions(rings)
+    counted = len(dirs)
+    dirs += [d for d in directions(LOOK) if d[1] != 90]
     Ci = [[0] * 5 for _ in range(ni)]
     Cj = [[0] * 5 for _ in range(nj)]
     plans = []
-    for yaw, pitch, r in dirs:
+    for n_dir, (yaw, pitch, r) in enumerate(dirs):
         if abs(r[0]) < 1e-9 and abs(r[2]) < 1e-9:   # straight down: above each column's highest surface
             full = (1 << W) - 1
             for i in range(ni):
@@ -288,6 +360,8 @@ def _seal(lat, rings, timing):
             order = list(range(nj)) if r[2] > 0 else list(range(nj - 1, -1, -1))
             p = ("j", order, r[0] / abs(r[2]), r[1] / abs(r[2]))
         plans.append(p)
+        if n_dir >= counted:
+            continue
         F, A, C = (Fi, Ai, Ci) if p[0] == "i" else (Fj, Aj, Cj)
         for idx, V, _ in _sweep(F, p[1], p[2], p[3], W, A):   # every ray: what air is open is not a viewpoint
             _add(C[idx], V)
@@ -330,6 +404,7 @@ def _seal(lat, rings, timing):
     R = [(R[i] | (R[i] << 1) | (R[i] >> 1) | (R[i] << W) | (R[i] >> W) | (R[i - 1] if i else 0) |
           (R[i + 1] if i + 1 < ni else 0)) & inner[i] for i in range(ni)]
     Rj = _transpose(R, nj, W)
+    lat.inner = inner   # air few directions see: a gap's mouth is where a ray coming in reaches it
     timing["enclosed"] = time.time() - t0
     return Fi, Fj, Ai, Aj, Li, Lj, R, Rj, dirs, plans
 
@@ -343,28 +418,34 @@ def _scan(lat, rings, timing):
     if not any(Ri):
         timing["entries"] = time.time() - t0
         return found, Ri
+    dec = getattr(lat, "dec", None)
     for (yaw, pitch, r), p in zip(dirs, plans):
         if p is None:
             continue
         lay, order, dj, dk = p
         F, A, R, L = (Fi, Ai, Ri, Li) if lay == "i" else (Fj, Aj, Rj, Lj)
+        D = None if dec is None else dec[0] if lay == "i" else dec[1]
         L = L if r[1] >= -1e-9 else 0
         cells, been = [], 0   # been: rays that have entered enclosed air before (only the first entry counts)
+        framed = 0   # rays that have passed through what a declared opening frames
         for idx, V, shift in _sweep(F, order, dj, dk, W, A, L):
             before = _sh(been, shift)
             inside = V & R[idx]
             entry = inside & ~before
             been = before | inside
+            if D is not None:
+                framed = (_sh(framed, shift) & V) | (V & D[idx])
             if entry:
                 for b in _bits(entry):
                     c, k = divmod(b, W)
-                    cells.append((idx, c, k) if lay == "i" else (c, idx, k))
+                    f = (framed >> b) & 1
+                    cells.append((idx, c, k, f) if lay == "i" else (c, idx, k, f))
                     if len(cells) >= ENTRY_CAP:
                         break
             if len(cells) >= ENTRY_CAP:
                 break
         if cells:
-            found.append((yaw, pitch, r, cells))
+            found.append((yaw, pitch, r, cells, p))
     timing["entries"] = time.time() - t0
     return found, Ri
 
@@ -373,6 +454,12 @@ def _scan(lat, rings, timing):
 
 def _tri_dist2(p, t):
     """Squared distance from p to triangle t."""
+    q = _tri_closest(p, t)
+    return sum((p[i] - q[i]) ** 2 for i in range(3))
+
+
+def _tri_closest(p, t):
+    """The point of triangle t nearest p."""
     a, b, c = t
     ab = [b[i] - a[i] for i in range(3)]
     ac = [c[i] - a[i] for i in range(3)]
@@ -403,7 +490,7 @@ def _tri_dist2(p, t):
             den = 1.0 / (va + vb + vc)
             v, w = vb * den, vc * den
             q = [a[i] + ab[i] * v + ac[i] * w for i in range(3)]
-    return sum((p[i] - q[i]) ** 2 for i in range(3))
+    return q
 
 
 class _Parts:
@@ -437,6 +524,53 @@ class _Parts:
                 best, who = d, self.ids[self.owner[n]]
         return who
 
+    def closest(self, p, reach=2):
+        """The nearest point of any surface near p, or None."""
+        key = [int(math.floor(p[a] / self.s)) for a in range(3)]
+        cand = set(self.b.get("big", []))
+        for dx in range(-reach, reach + 1):
+            for dy in range(-reach, reach + 1):
+                for dz in range(-reach, reach + 1):
+                    cand.update(self.b.get((key[0] + dx, key[1] + dy, key[2] + dz), ()))
+        best, at = None, None
+        for n in cand:
+            q = _tri_closest(p, self.tris[n])
+            d = sum((p[i] - q[i]) ** 2 for i in range(3))
+            if best is None or d < best:
+                best, at = d, q
+        return at
+
+    def hit(self, p, d, t0, t1):
+        """The nearest t in [t0, t1] where the ray p + t d crosses a triangle near p + t1 d, or None."""
+        q = [p[a] + d[a] * 0.5 * (t0 + t1) for a in range(3)]
+        key = [int(math.floor(q[a] / self.s)) for a in range(3)]
+        cand = set(self.b.get("big", []))
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    cand.update(self.b.get((key[0] + dx, key[1] + dy, key[2] + dz), ()))
+        best = None
+        for n in cand:
+            a, b, c = self.tris[n]
+            e1 = [b[i] - a[i] for i in range(3)]
+            e2 = [c[i] - a[i] for i in range(3)]
+            pv = (d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0])
+            det = sum(e1[i] * pv[i] for i in range(3))
+            if abs(det) < 1e-12:
+                continue
+            tv = [p[i] - a[i] for i in range(3)]
+            u = sum(tv[i] * pv[i] for i in range(3)) / det
+            if u < -1e-9 or u > 1 + 1e-9:
+                continue
+            qv = (tv[1] * e1[2] - tv[2] * e1[1], tv[2] * e1[0] - tv[0] * e1[2], tv[0] * e1[1] - tv[1] * e1[0])
+            v = sum(d[i] * qv[i] for i in range(3)) / det
+            if v < -1e-9 or u + v > 1 + 1e-9:
+                continue
+            t = sum(e2[i] * qv[i] for i in range(3)) / det
+            if t0 <= t <= t1 and (best is None or t < best):
+                best = t
+        return best
+
 
 # ---------------------------------------------------------------------------- leaks
 
@@ -451,12 +585,109 @@ def _arc(yaws):
 
 
 def _sites(lat, found, R, parts, openings, h):
-    """Entry cells of every direction, grouped into leaks (cells within a metre or three cells of each other)."""
-    q = max(3, int(round(1.0 / h)))
+    """Entry cells of every direction, grouped into leaks: cells that touch (in blocks of GROUP cells) and came in
+    alike (through what a declared opening frames, or not) are one leak, so a slit beside a declared lattice is a leak
+    of its own; a fragment (a few rays) joins the leak of its kind beside it. Each leak is measured at its mouth: the
+    narrowest place across the ray that came in, traced back toward the viewer through the cells its sweep passed;
+    its width and length there, on the triangles, and the parts on each side. Leaks between the same parts a metre
+    apart are one (an eave open on four sides), and so is what came in through one declared opening."""
+    W = lat.W
+    span = max(lat.hi[a] - lat.lo[a] for a in range(3))
+
+    def state(i, j, k):   # 0 surface or ground, 1 enclosed, 2 open
+        if not (0 <= i < lat.ni and 0 <= j < lat.nj) or k >= W:
+            return 2
+        if k < 0 or not (lat.free[i * lat.nj + j] >> k) & 1:
+            return 0
+        return 1 if (R[i] >> (j * W + k)) & 1 else 2
+
+    def inside(p):
+        return 0 <= (p[0] - lat.o[0]) / h < lat.ni and 0 <= (p[2] - lat.o[2]) / h < lat.nj and \
+            (p[1] - lat.o[1]) / h < W
+
+    def run(p, d, cap, exact):
+        """Metres from p along d to the first surface (on its triangles, when `exact` and they are found), or None
+        when the way is open (it leaves the lattice) or longer than `cap`."""
+        t, step = 0.0, 0.5 * h
+        while t <= cap + h:
+            t += step
+            x = (p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t)
+            if not inside(x):
+                return None
+            if state(*lat.cell(x)) == 0:
+                hit = parts.hit(p, d, max(0.0, t - 2 * h), t + h) if exact else None
+                got = hit if hit is not None else t - 0.5 * step
+                return got if got <= cap else None
+        return None
+
+    def frame(r):
+        side = (r[2], 0.0, -r[0])   # across the ray, level; and across both
+        n = math.hypot(side[0], side[2]) or 1.0
+        side = (side[0] / n, 0.0, side[2] / n)
+        up = (r[1] * side[2] - r[2] * side[1], r[2] * side[0] - r[0] * side[2], r[0] * side[1] - r[1] * side[0])
+        n = math.sqrt(sum(v * v for v in up)) or 1.0
+        return side, tuple(v / n for v in up)
+
+    def across(pb, r, wide, exact):
+        """The narrowest free way across the ray at pb: (axis, run along it, run back, width), or None."""
+        got = None
+        side, up = frame(r)
+        tries = [side, up]
+        if exact:   # and square to the nearest surface (a slit at a slant), across the ray
+            q = parts.closest(pb)
+            if q is not None:
+                v = [q[a] - pb[a] for a in range(3)]
+                dot = sum(v[a] * r[a] for a in range(3))
+                v = [v[a] - dot * r[a] for a in range(3)]
+                n = math.sqrt(sum(x * x for x in v))
+                if n > 1e-9:
+                    tries.append(tuple(x / n for x in v))
+        for ax in tries:
+            a1 = run(pb, ax, wide, exact)
+            if a1 is None:
+                continue
+            a2 = run(pb, (-ax[0], -ax[1], -ax[2]), wide - a1, exact)
+            if a2 is None:
+                continue
+            if a1 + a2 < wide:
+                wide, got = a1 + a2, (ax, a1, a2, a1 + a2)
+        return got
+
+    def narrowest(cell, r, plan):
+        """(point, axis, run along it, run back, width): the place, stepping back out along the ray that entered
+        `cell` (the very cells its sweep went through), where the free way across the ray is narrowest (found on the
+        lattice, measured on the triangles); None when there is no such place."""
+        lay, order, dj, dk = plan
+        idx, c, k = (cell[0], cell[1], cell[2]) if lay == "i" else (cell[1], cell[0], cell[2])
+        n = len(order)
+        se = idx if order[0] == 0 else n - 1 - idx
+        best, wide, path = None, span, []
+        for sn in range(se, -1, -1):
+            cc, kk = c - (round(se * dj) - round(sn * dj)), k - (round(se * dk) - round(sn * dk))
+            at = (order[sn], cc, kk) if lay == "i" else (cc, order[sn], kk)
+            pb = lat.centre(*at)
+            if not (0 <= at[0] < lat.ni and 0 <= at[1] < lat.nj and 0 <= kk < W) or \
+                    not all(lat.lo[a] - h <= pb[a] <= lat.hi[a] + h for a in range(3)):
+                break
+            if state(*at) == 0:
+                continue
+            path.append(pb)
+            got = across(pb, r, wide, False)
+            if got:
+                wide, best = got[3], len(path) - 1
+        if best is None:
+            return None
+        mouth = None
+        for pb in path[max(0, best - 2):best + 3]:
+            got = across(pb, r, mouth[4] if mouth else 2 * wide + 2 * h, True)
+            if got and (mouth is None or got[3] < mouth[4]):
+                mouth = (pb,) + got
+        return mouth
+
     blocks = {}
-    for d, (yaw, pitch, r, cells) in enumerate(found):
+    for d, (yaw, pitch, r, cells, _) in enumerate(found):
         for c in cells:
-            blocks.setdefault((c[0] // q, c[1] // q, c[2] // q), {}).setdefault(d, []).append(c)
+            blocks.setdefault((c[0] // GROUP, c[1] // GROUP, c[2] // GROUP, c[3]), {}).setdefault(d, []).append(c[:3])
     seen, out = set(), []
     for key in blocks:
         if key in seen:
@@ -469,7 +700,7 @@ def _sites(lat, found, R, parts, openings, h):
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):
                     for dz in (-1, 0, 1):
-                        nb = (kk[0] + dx, kk[1] + dy, kk[2] + dz)
+                        nb = (kk[0] + dx, kk[1] + dy, kk[2] + dz, kk[3])
                         if nb in blocks and nb not in seen:
                             seen.add(nb)
                             stack.append(nb)
@@ -477,80 +708,82 @@ def _sites(lat, found, R, parts, openings, h):
         for kk in comp:
             for d, cs in blocks[kk].items():
                 per.setdefault(d, []).extend(cs)
-        out.append(per)
-    out.sort(key=lambda per: -sum(len(c) for c in per.values()))
-    W = lat.W
+        out.append((per, key[3]))
+    out.sort(key=lambda pf: -sum(len(c) for c in pf[0].values()))
+    # a fragment (a few rays: few cells, or three directions at most) joins the biggest leak of its kind whose cells
+    # come within a metre of it
+    q = max(GROUP, int(round(1.0 / h)))
+    near, kept = {}, []
+    for per, framed in out:
+        n = sum(len(c) for c in per.values())
+        coarse = {(c[0] // q, c[1] // q, c[2] // q) for cs in per.values() for c in cs}
+        if n < FRAGMENT or len(per) <= 3:
+            keys = ((b[0] + dx, b[1] + dy, b[2] + dz, framed) for b in coarse
+                    for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1))
+            to = next((near[k] for k in keys if k in near), None)
+            if to is not None:
+                for d, cs in per.items():
+                    kept[to][0].setdefault(d, []).extend(cs)
+                continue
+        for b in coarse:
+            near.setdefault(b + (framed,), len(kept))
+        kept.append((per, framed))
+    out = kept
+    counted = {True: 0, False: 0}
 
-    def state(i, j, k):   # 0 surface or ground, 1 enclosed, 2 open
-        if not (0 <= i < lat.ni and 0 <= j < lat.nj) or k >= W:
-            return 2
-        if k < 0 or not (lat.free[i * lat.nj + j] >> k) & 1:
-            return 0
-        return 1 if (R[i] >> (j * W + k)) & 1 else 2
+    def measure(framed):   # the mouths of the leaks listed (and of the first declared ones) are measured
+        counted[framed] += 1
+        return counted[framed] <= (12 if framed else MAX_SITES)
 
     sites = []
-    for per in out:
+    for per, framed in out:
         cells = {c for cs in per.values() for c in cs}
         ys = sorted(lat.centre(*c)[1] for c in cells)
         xs = [lat.centre(*c)[0] for c in cells]
         zs = [lat.centre(*c)[2] for c in cells]
         best = max(per, key=lambda d: len(per[d]))
-        yaw, pitch, r, _ = found[best]
-        # the gap's width across the ray, at each height, from the best direction's entry cells
-        side = (r[2], 0.0, -r[0])
-        n = math.hypot(side[0], side[2]) or 1.0
-        side = (side[0] / n, 0.0, side[2] / n)
-        rows = {}
-        for c in per[best]:
-            p = lat.centre(*c)
-            rows.setdefault(c[2], []).append(p[0] * side[0] + p[2] * side[2])
-        widths = sorted(max(v) - min(v) + h for v in rows.values())
-        width = widths[len(widths) // 2]
-        # the parts on each side and the one seen through it, from the middle of the best direction's cells
+        yaw, pitch, r, _, plan = found[best]
+        # the gap's size where it is narrowest, measured on the triangles; its two sides the parts beside it
         mid = sorted(per[best], key=lambda c: c[2])[len(per[best]) // 2]
-        left = right = through = gap = None
         p0 = lat.centre(*mid)
-        reach = int(2 * width / h) + 6   # half-cells across, each way
-        for back in range(1, 4 * q + 2):   # step back out through the gap until both its sides are found
-            pb = (p0[0] - r[0] * back * h * 0.5, p0[1] - r[1] * back * h * 0.5, p0[2] - r[2] * back * h * 0.5)
-            if state(*lat.cell(pb)) == 0:
-                break
-            got = []
-            for sgn in (-1, 1):
-                for s in range(1, reach):
-                    p = (pb[0] + sgn * side[0] * s * h * 0.5, pb[1], pb[2] + sgn * side[2] * s * h * 0.5)
-                    if state(*lat.cell(p)) == 0:
-                        got.append(p)
-                        break
-                else:
-                    got.append(None)
-            if left is None and got[0]:
-                left = parts.nearest(got[0])
-            if right is None and got[1]:
-                right = parts.nearest(got[1])
-            if got[0] and got[1]:
-                gap = [round((got[0][a] + got[1][a]) / 2, 2) for a in range(3)]
-            if left and right:
-                break
-        for s in range(1, 8 * (lat.ni + lat.nj + W)):
-            p = (p0[0] + r[0] * s * h * 0.5, p0[1] + r[1] * s * h * 0.5, p0[2] + r[2] * s * h * 0.5)
-            st = state(*lat.cell(p))
+        mouth = narrowest(mid, r, plan) if measure(framed) else None
+        left = right = through = gap = length = None
+        if mouth:
+            pb, ax, a1, a2, width = mouth
+            for e in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)):   # how far it runs: along the plan's axes or
+                if abs(sum(e[a] * ax[a] for a in range(3))) > 0.7:         # up, across its width, closed at both ends
+                    continue
+                l1, l2 = run(pb, e, span, True), run(pb, tuple(-v for v in e), span, True)
+                if l1 is not None and l2 is not None and l1 + l2 > (length or 0):
+                    length = round(l1 + l2, 3)
+            e1 = tuple(pb[a] + ax[a] * (a1 + 0.25 * h) for a in range(3))
+            e2 = tuple(pb[a] - ax[a] * (a2 + 0.25 * h) for a in range(3))
+            left, right = sorted((parts.nearest(e1) or "", parts.nearest(e2) or ""))
+            left, right = left or None, right or None
+            gap = [round(pb[a] + ax[a] * (a1 - a2) / 2, 2) for a in range(3)]
+        else:   # no narrow place found (a gap as wide as the construct): the width of the rays that came in
+            side, _ = frame(r)
+            rows = {}
+            for c in per[best]:
+                pc = lat.centre(*c)
+                rows.setdefault(c[2], []).append(pc[0] * side[0] + pc[2] * side[2])
+            widths = sorted(max(v) - min(v) + h for v in rows.values())
+            width = widths[len(widths) // 2]
+        for st_ in range(1, 8 * (lat.ni + lat.nj + W)):
+            pc = (p0[0] + r[0] * st_ * h * 0.5, p0[1] + r[1] * st_ * h * 0.5, p0[2] + r[2] * st_ * h * 0.5)
+            st = state(*lat.cell(pc))
             if st == 0:
-                through = parts.nearest(p)
+                through = parts.nearest(pc)
                 break
-            if st == 2 and s > 4:
+            if st == 2 and st_ > 4:
                 break
         opening = None
-        for c in cells:
-            p = lat.centre(*c)
-            for pid, boxes in openings.items():
-                if any(all(b[0][a] - 2 * h <= p[a] <= b[1][a] + 2 * h for a in range(3)) for b in boxes):
-                    opening = pid
-                    break
-            if opening:
-                break
-        if not opening:
-            opening = next((x for x in (left, right) if x in openings), None)
+        if framed:   # its rays came in through what a declared opening frames: name the one the middle ray crossed
+            opening = _framing(openings, p0, r, h) or next((x for x in (left, right) if x in openings), None) or \
+                min(openings, key=lambda pid: min(math.dist(p0, [(lo[a] + hi[a]) / 2 for a in range(3)])
+                                                  for lo, hi in openings[pid]), default=None)
+        elif left in openings or right in openings:   # a door beside its declared jamb
+            opening = left if left in openings else right
         yaws = [found[d][0] for d in per if found[d][1] != 90]
         frm, to = _arc(yaws) if yaws else (0, 0)
         sites.append({"height_m": [round(ys[0] - lat.lo[1], 3), round(ys[-1] - lat.lo[1], 3)],
@@ -558,11 +791,68 @@ def _sites(lat, found, R, parts, openings, h):
                       "at": gap or [round(sum(xs) / len(xs), 2), round(sum(ys) / len(ys), 2), round(sum(zs) / len(zs), 2)],
                       "box": [[round(min(xs), 2), round(ys[0], 2), round(min(zs), 2)],
                               [round(max(xs), 2), round(ys[-1], 2), round(max(zs), 2)]],
-                      "width_m": round(width, 4), "yaw": [frm, to], "views": len(per),
+                      "width_m": round(width, 4), "length_m": length, "yaw": [frm, to], "views": len(per),
+                      "_dirs": set(per),
                       "pitches": sorted({found[d][1] for d in per}),
                       "best": {"yaw": yaw, "pitch": pitch}, "cells": len(cells),
                       "left": left, "right": right, "through": through, "opening": opening})
-    return sites
+    # what came in through one declared opening (or openings a metre apart) is listed once: its biggest part, with
+    # every view and cell
+    # every view and cell; and a leak between the same parts as a bigger one a metre away is that leak (an eave open
+    # on four sides)
+    out = []
+    reach = max(1.0, 4 * h)
+
+    def near(m, st):
+        return all(m["box"][0][a] - reach <= st["box"][1][a] and st["box"][0][a] - reach <= m["box"][1][a]
+                   for a in range(3))
+    for st in sites:
+        o = st["opening"]
+        if o is not None:
+            m = next((m for m in out if m["opening"] is not None and (m["opening"] == o or near(m, st))), None)
+        else:
+            sides = {st["left"], st["right"]} - {None}
+            m = next((m for m in out if m["opening"] is None and sides & {m["left"], m["right"]} and near(m, st)), None)
+        if m is None:
+            out.append(st)
+            continue
+        lo = [min(m["box"][0][a], st["box"][0][a]) for a in range(3)]
+        hi = [max(m["box"][1][a], st["box"][1][a]) for a in range(3)]
+        m["box"] = [lo, hi]
+        m["y"] = [lo[1], hi[1]]
+        m["height_m"] = [min(m["height_m"][0], st["height_m"][0]), max(m["height_m"][1], st["height_m"][1])]
+        m["cells"] += st["cells"]
+        m["pitches"] = sorted(set(m["pitches"]) | set(st["pitches"]))
+        m["_dirs"] |= st["_dirs"]
+    for st in out:
+        dirs = st.pop("_dirs")
+        st["views"] = len(dirs)
+        yaws = [found[d][0] for d in dirs if found[d][1] != 90]
+        st["yaw"] = list(_arc(yaws)) if yaws else [0, 0]
+    return out
+
+
+def _framing(openings, p, r, h):
+    """The declared part whose box the ray to p crossed nearest p (traced back toward the viewer), or None."""
+    best, who = None, None
+    for pid, boxes in openings.items():
+        for lo, hi in boxes:
+            t0, t1, ok = 0.0, math.inf, True
+            for k in range(3):
+                a, b, d = lo[k] - 2 * h, hi[k] + 2 * h, -r[k]
+                if abs(d) < 1e-12:
+                    if not a <= p[k] <= b:
+                        ok = False
+                        break
+                    continue
+                u, v = (a - p[k]) / d, (b - p[k]) / d
+                t0, t1 = max(t0, min(u, v)), min(t1, max(u, v))
+                if t0 > t1:
+                    ok = False
+                    break
+            if ok and (best is None or t0 < best):
+                best, who = t0, pid
+    return who
 
 
 def _opening_boxes(scene_parts, geo_parts, prefix=""):
@@ -605,6 +895,7 @@ def leaks(tris, owner, ids, openings, cells=CELLS, rings=RINGS, extent=None):
             if printing._is_closed(piece):
                 lat.fill(piece)
     timing["lattice"] = time.time() - t0
+    lat.declared([b for bx in openings.values() for b in bx])
     found, R = _scan(lat, rings, timing)
     t1 = time.time()
     sites = []
@@ -669,7 +960,13 @@ def check(scene, cells=CELLS, geometry=None):
         out["more"] += max(0, len(und) - MAX_SITES)
         out["leaks"] += und[:MAX_SITES]
     out["seconds"] = round(time.time() - t0, 2)
+    out["smallest_m"] = round(SMALLEST * out["cell_m"], 4) if out["cell_m"] else None
     return out
+
+
+def smallest(res):
+    """The narrowest gap a result could find, metres (from its cell)."""
+    return res.get("smallest_m") or (SMALLEST * res["cell_m"] if res.get("cell_m") else None)
 
 
 def _cache_dir():
@@ -680,7 +977,7 @@ def cached(scene, cells=CELLS):
     """check(), kept by the hash of what the surfaces are made of (the parts, the periods, the seed; never the
     authoring a round rewrites), the method's version and cells: a check of an unchanged construct is instant."""
     shape = {k: scene.get(k) for k in ("format", "seed", "parts", "history")}   # what the surfaces are made of
-    key = hashlib.sha256(("%s|%d|%d|%d|%s" % (scene_mod.canonical_sha256(shape), VERSION, cells, SEEN, RINGS))
+    key = hashlib.sha256(("%s|%d|%d|%d|%s|%s" % (scene_mod.canonical_sha256(shape), VERSION, cells, SEEN, RINGS, LOOK))
                          .encode()).hexdigest()[:40]
     path = _cache_dir() / ("%s.json" % key)
     try:
@@ -716,8 +1013,11 @@ def describe(s):
     frm, to = s["yaw"]
     yaws = ("yaw %d" % frm) if frm == to else ("yaws %d to %d" % (frm, to))
     sides = " | ".join(x for x in (s.get("left"), s.get("right")) if x) or "no part found beside it"
-    return ("%sa gap about %.2g m wide, %.1f to %.1f m up, at x %.1f z %.1f, seen from %s (%s, %d view%s): between %s, "
-            "showing %s inside" % ("%s: " % s["period"] if s.get("period") else "", s["width_m"], s["height_m"][0],
+    size = "%.2g m wide" % s["width_m"]
+    if s.get("length_m") and s["length_m"] > s["width_m"]:
+        size += " and %.2g m long" % s["length_m"]
+    return ("%sa gap about %s, %.1f to %.1f m up, at x %.1f z %.1f, seen from %s (%s, %d view%s): between %s, "
+            "showing %s inside" % ("%s: " % s["period"] if s.get("period") else "", size, s["height_m"][0],
                                    s["height_m"][1], s["at"][0], s["at"][2], yaws, side_name(s["best"]["yaw"]),
                                    s["views"], "" if s["views"] == 1 else "s", sides, s.get("through") or "the inside"))
 

@@ -314,7 +314,12 @@ def _rounds(args):
             if st["tier"] in ("masterpiece", "timeboxed", "unbounded") or e["stop"]:
                 sys.stdout.write(rounds.summary(e) + "\n")
             else:
-                sys.stdout.write("round %d recorded (%s); details in rounds.md\n" % (e["round"], "kept" if e["kept"] else "reverted"))
+                sys.stdout.write("round %d recorded (%s); details in rounds.md\n" % (
+                    e["round"], "baseline" if e["baseline"] else "kept" if e["kept"] else
+                    "not kept: the audit fails or the outside sees in" if e.get("shell_held") or e.get("audit_held")
+                    else "reverted"))
+                if e.get("unclean"):
+                    sys.stdout.write("%s.\n" % (e["unclean"][0].upper() + e["unclean"][1:]))
             if st["status"] == "running":
                 sys.stdout.write("brief: %s (the next round starts from it, in a fresh session)\n" % brief.write(folder))
         elif args.action == "extend" and args.rounds is not None:   # more rounds past the cap, asked for by the person
@@ -384,7 +389,8 @@ def check_summary(report, examples=3, reasons=None):
     if report.get("stats"):
         out["stats"] = {k: report["stats"][k] for k in ("lines", "triangles", "instances") if k in report["stats"]}
     if report.get("shell") is not None:
-        out["shell"] = {k: report["shell"][k] for k in ("cell_m", "leaks", "declared", "error") if k in report["shell"]}
+        out["shell"] = {k: report["shell"][k] for k in ("cell_m", "smallest_m", "leaks", "declared", "error")
+                        if k in report["shell"]}
     return out
 
 
@@ -394,8 +400,8 @@ def shell_text(report):
     if sh.get("error"):
         return "shell closure: not checked (%s)" % sh["error"]
     rows = [d["message"] for d in report["diagnostics"] if d.get("code") == "shell-leak"]
-    head = "shell closure (to %.2g m, %.1f s): %s%s" % (
-        sh["cell_m"] or 0, sh["seconds"], "%d gap%s the outside sees into" % (sh["leaks"], "" if sh["leaks"] == 1 else "s")
+    head = "shell closure (finds gaps from %.2g m, cell %.2g m, %.1f s): %s%s" % (
+        sh.get("smallest_m") or 2.5 * (sh["cell_m"] or 0), sh["cell_m"] or 0, sh["seconds"], "%d gap%s the outside sees into" % (sh["leaks"], "" if sh["leaks"] == 1 else "s")
         if sh["leaks"] else "closed", "; %d through declared openings" % sh["declared"] if sh["declared"] else "")
     return "\n".join([head] + ["  - " + r for r in rows])
 

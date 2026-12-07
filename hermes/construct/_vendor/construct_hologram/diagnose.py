@@ -306,7 +306,8 @@ def shell_diagnostics(scene, diags):
         diags.append(_diag("warning", "shell-leak", "$", "%d more gaps in the shell like these (a construct's first %d "
                                                           "are listed a period)" % (res["more"], shell_mod.MAX_SITES),
                            AUDIT_HINTS["shell-leak"]))
-    return {"cell_m": res["cell_m"], "seconds": res["seconds"], "leaks": len(res["leaks"]) + res.get("more", 0),
+    return {"cell_m": res["cell_m"], "smallest_m": shell_mod.smallest(res), "seconds": res["seconds"],
+            "leaks": len(res["leaks"]) + res.get("more", 0),
             "declared": len(res["declared"]),
             "declared_at": [{"period": s["period"], "opening": s["opening"], "at": s["at"], "height_m": s["height_m"]}
                             for s in res["declared"][:12]]}

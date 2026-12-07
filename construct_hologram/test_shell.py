@@ -96,6 +96,83 @@ class Gaps(unittest.TestCase):
         self.assertTrue(diagnose.diagnose(scene_of(*house(DOORWAY + JAMBS)))["ok"])
 
 
+# the Kyoto machiya fault test (6 Dec 2026): the east wall holds a declared window (jambs, sill and head, all "window"),
+# and right beside it a corner slit 0.2 m wide and an undeclared opening above the head. 1.4.0 as first built merged the
+# three mouths and excused them all through the declared window's box
+MACHIYA = [box("wall-east-n", [0.3, 5, 2.8], [4.85, 2.5, 2.6]),                  # z 1.2 .. 4.0
+           box("wall-east-s", [0.3, 5, 2.7], [4.85, 2.5, -2.15]),                # z -3.5 .. -0.8: a slit to the south wall
+           box("wall-east-sill", [0.3, 1.0, 2.0], [4.85, 0.5, 0.2]),
+           box("wall-east-lintel", [0.3, 0.6, 2.0], [4.85, 3.3, 0.2]),           # y 3.0 .. 3.6
+           box("wall-east-top", [0.3, 0.8, 2.0], [4.85, 4.6, 0.2]),              # y 4.2 .. 5.0: open between, undeclared
+           box("window-jamb-s", [0.3, 1.6, 0.1], [4.85, 1.8, -0.75], opening="window"),
+           box("window-jamb-n", [0.3, 1.6, 0.1], [4.85, 1.8, 1.15], opening="window"),
+           box("window-sill", [0.3, 0.1, 2.0], [4.85, 1.05, 0.2], opening="window"),
+           box("window-head", [0.3, 0.1, 2.0], [4.85, 2.55, 0.2], opening="window")]
+
+
+class Declared(unittest.TestCase):
+    """A declared opening excuses only the rays it frames: a gap beside it is a leak of its own."""
+
+    def test_gaps_beside_a_declared_window_are_leaks_and_the_window_is_declared(self):
+        r = shell.check(scene_of(*house(MACHIYA)), cells=CELLS)
+        self.assertEqual(len(r["declared"]), 1, [shell.describe(s) for s in r["declared"]])
+        self.assertTrue(r["declared"][0]["opening"].startswith("window-"))
+        self.assertLess(r["declared"][0]["at"][1], 2.6)
+        rows = [(s["at"][1], s["at"][2], s["width_m"]) for s in r["leaks"]]
+        self.assertTrue(any(z < -3.3 and abs(w - 0.2) < 2 * r["cell_m"] for _, z, w in rows), rows)   # the corner slit
+        self.assertTrue(any(3.5 < y < 4.3 and -0.8 < z < 1.2 for y, z, _ in rows), rows)          # the opening above
+        self.assertEqual(len(r["leaks"]), 2, [shell.describe(s) for s in r["leaks"]])
+
+    def test_a_declared_window_alone_is_closed(self):
+        east = [dict(p) for p in MACHIYA if p["id"] != "wall-east-top"]
+        east[0] = box("wall-east-n", [0.3, 5, 2.8], [4.85, 2.5, 2.6])
+        east[1] = box("wall-east-s", [0.3, 5, 3.2], [4.85, 2.5, -2.4])   # to the corner: no slit
+        east.append(box("wall-east-top", [0.3, 1.4, 2.0], [4.85, 4.3, 0.2]))
+        r = shell.check(scene_of(*house(east)), cells=CELLS)
+        self.assertEqual(r["leaks"], [], [shell.describe(s) for s in r["leaks"]])
+        self.assertEqual(len(r["declared"]), 1)
+
+
+class Resolution(unittest.TestCase):
+    """The check finds the gaps it says it finds (from shell.SMALLEST cells), and a gap's size is its real size."""
+
+    def test_a_slit_of_the_smallest_size_is_found_wherever_it_falls_and_measured(self):
+        h = 10.4 / CELLS
+        w = shell.SMALLEST * h
+        for off in (0.0, 0.25, 0.5, 0.75):
+            east = [box("wall-east-a", [0.3, 5, 4 + off * h - w / 2], [4.85, 2.5, -2 + (off * h - w / 2) / 2]),
+                    box("wall-east-b", [0.3, 5, 4 - off * h - w / 2], [4.85, 2.5, 2 + (off * h + w / 2) / 2])]
+            r = shell.check(scene_of(*house(east)), cells=CELLS)
+            self.assertEqual(len(r["leaks"]), 1, off)
+            self.assertLess(abs(r["leaks"][0]["width_m"] - w), 0.5 * h, (off, r["leaks"][0]["width_m"]))
+        self.assertAlmostEqual(r["smallest_m"], w, places=3)
+
+    def test_a_wide_slot_is_reported_at_its_real_size(self):
+        east = [box("wall-east-a", [0.3, 5, 3.4], [4.85, 2.5, -2.3]), box("wall-east-b", [0.3, 5, 3.4], [4.85, 2.5, 2.3]),
+                box("wall-east-top", [0.3, 1.0, 1.2], [4.85, 4.5, 0])]   # a slot 1.2 m wide, 4 m tall
+        s = shell.check(scene_of(*house(east)), cells=CELLS)["leaks"][0]
+        self.assertAlmostEqual(s["width_m"], 1.2, delta=0.05)
+        self.assertAlmostEqual(s["length_m"], 4.0, delta=0.1)
+        self.assertIn("a gap about 1.2 m wide and 4 m long", shell.describe(s))
+
+    def test_a_slot_between_two_roofs_seen_from_just_below(self):
+        """Hydrogen's pagoda (6 Dec 2026): its top roof slid 0.6 m east leaves a 0.23 m slot over the roof below, 2.3
+        cells at its 0.1 m lattice; a viewer a little below the eaves sees into the attic. 1.4.0 as first built missed
+        it."""
+        roof = lambda pid, size, height, at: {"id": pid, "shape": {"type": "roof", "size": [size, size], "height": height,
+                                                                     "style": "hip", "ridge": "x", "overhang": 0.0},
+                                              "at": at}
+        parts = [box("core", [3.1, 3.8, 3.1], [0, 1.9, 0]), box("soffit", [5.952, 0.1, 5.952], [0, 3.27, 0]),
+                 roof("roof", 6.2, 0.416, [0, 3.35, 0]), roof("roof-mid", 4.836, 0.832, [0, 3.51, 0]),
+                 roof("roof-upper", 3.472, 1.184, [0.6, 3.766, 0])]
+        sc = scene_of(*parts)
+        r = shell.check(sc, cells=int(round(6.2 / 0.1014)))
+        self.assertGreaterEqual(len(r["leaks"]), 1, r["cell_m"])
+        s = r["leaks"][0]
+        self.assertGreater(s["at"][0], 1.5)   # the east rim
+        self.assertLess(abs(s["width_m"] - 0.23), 0.08)
+
+
 class Check(unittest.TestCase):
     """`construct check` reports the gaps at once (cached by what the surfaces are made of)."""
 
@@ -114,7 +191,7 @@ class Check(unittest.TestCase):
 
     def test_check_lists_the_gap_and_summary_asks_for_an_answer(self):
         code, text = self.run_check()
-        self.assertIn("shell closure (to ", text)
+        self.assertIn("shell closure (finds gaps from ", text)
         self.assertIn("1 gap the outside sees into", text)
         self.assertIn("between wall-east-a | wall-east-b", text)
         _, js = self.run_check("--summary")
@@ -177,6 +254,80 @@ class Rounds(unittest.TestCase):
         self.assertIsNone(e.get("stop"))
         self.assertIn("the first version stands, the gaps lead the ledger", e["shell"])
         self.assertIn("not a quality stop yet", e["gate"])
+
+
+class Gate(unittest.TestCase):
+    """The round gate holes the machiya and pagoda tests found (6 Dec 2026): a hand-made packet was recorded, a dry run
+    said a leaky round would be accepted, and a first round with its roof floating and leaks open was kept as a clean
+    baseline."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.path = self.folder / "scene.json"
+        self.closed, self.slit = scene_of(*house(CLOSED)), scene_of(*house(SLIT))
+        # the machiya's front house: its roof stands clear of the walls (the audit's `floating`) and the eaves are open
+        self.lifted = scene_of(*([p for p in house(CLOSED) if p["id"] != "roof"] +
+                                 [box("roof", [10.4, 0.3, 8.4], [0, 6.5, 0])]))
+        self.path.write_text(json.dumps(self.closed), encoding="utf-8")
+        rounds.start(self.path, folder=self.folder, now=100)
+
+    def answer(self, **kw):
+        return _round_answer(self.folder, rounds.state(self.folder)["round"], **kw)
+
+    def record(self, doc, **kw):
+        _check_in(self.folder, doc)
+        return rounds.record(self.folder, self.answer(**kw), self.path, compact=False, critic_model="claude-opus-5-5")
+
+    def test_a_packet_not_made_by_rounds_packet_is_refused(self):
+        _check_in(self.folder, self.closed)
+        st = rounds.state(self.folder)
+        for k in ("packet_sha256", "packet"):   # a hand-made packet: the checkpoint and the step, no seal
+            st.pop(k)
+        rounds._save(self.folder, "state.json", st)
+        answer = self.answer()
+        for call in (rounds.check, rounds.record):
+            with self.assertRaises(rounds.RoundsError) as cm:
+                call(self.folder, answer)
+            self.assertIn("no packet made by `construct rounds packet`", str(cm.exception))
+        self.assertEqual(rounds.state(self.folder)["history"], [])
+
+    def test_the_dry_run_runs_the_gates_record_runs(self):
+        self.record(self.closed)
+        _check_in(self.folder, self.slit)
+        text = rounds.check(self.folder, self.answer(scores=dict.fromkeys(rounds.tiers.CRITERIA, 3), defects=[]))
+        self.assertIn("would NOT keep this version, whatever the critic picked", text)
+        self.assertIn("1 gap in its shell", text)
+        self.assertNotIn("accept", text)
+
+    def test_a_dirty_baseline_is_kept_but_said_plainly_and_no_later_round_is_kept_until_it_is_clean(self):
+        _check_in(self.folder, self.lifted)
+        text = rounds.check(self.folder, self.answer())
+        self.assertIn("the baseline is NOT CLEAN: 1 audit error (floating", text)
+        e = rounds.record(self.folder, self.answer(), self.path, compact=False, critic_model="claude-opus-5-5")
+        self.assertTrue(e["kept"] and e["baseline"])   # by design: there is nothing to go back to
+        self.assertIn("the baseline is not clean: 1 audit error (floating", e["unclean"])
+        self.assertIn("gap", e["unclean"])
+        self.assertIn("The baseline is not clean", rounds.summary(e))
+        self.assertIn("(NOT CLEAN)", (self.folder / rounds.LOG).read_text())
+        items = {i.get("source"): i for i in rounds.ledger(self.folder)["items"]}
+        for src in ("audit", "shell"):
+            self.assertEqual((items[src]["status"], items[src]["severity"]), ("open", "critical"), src)
+        self.assertIn("roof", items["audit"]["parts"])
+        # the critic prefers a later version that still floats: not kept
+        e = self.record(self.lifted, scores=dict.fromkeys(rounds.tiers.CRITERIA, 3), defects=[])
+        self.assertFalse(e["kept"])
+        self.assertTrue(e["audit_held"])
+        self.assertIsNone(e["stop"])
+        # a version with the roof set down but a slit: still not kept
+        e = self.record(self.slit)
+        self.assertFalse(e["kept"])
+        self.assertTrue(e["shell_held"])
+        e = self.record(self.closed, fixed=(items["audit"]["id"], items["shell"]["id"]))
+        self.assertTrue(e["kept"])
+        items = {i.get("source"): i for i in rounds.ledger(self.folder)["items"]}
+        self.assertEqual((items["audit"]["status"], items["shell"]["status"]), ("fixed", "fixed"))
 
 
 class Worlds(unittest.TestCase):

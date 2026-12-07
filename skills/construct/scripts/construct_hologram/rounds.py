@@ -1229,6 +1229,78 @@ def _shell_gate(rd):
     return list(res["leaks"]) + [{"more": res["more"]}] * bool(res.get("more"))
 
 
+AUDIT_ITEM = "audit"   # the ledger item the audit's errors keep (one, updated each round)
+
+
+def _audit_gate(rd):
+    """The audit's errors in the judged version (a part floating, a roof on nothing: what `construct check` fails
+    on), as [{"code", "path", "message"}]; [] when it passes; None when it is not a construct the audit reads."""
+    from . import diagnose, params, scene as scene_mod
+    try:
+        doc = json.loads(Path(rd, "scene.json").read_text(encoding="utf-8"))
+        doc = params.expand(doc) if params.is_params(doc) else doc
+        if doc.get("format") not in scene_mod.FORMATS:
+            return None
+        rep = diagnose.diagnose(doc)
+    except (OSError, ValueError, KeyError, TypeError, scene_mod.SceneError):
+        return None
+    out = []
+    for d in rep["diagnostics"]:
+        if d["severity"] == "error":
+            m = re.search(r"parts\[(\d+)\]", d["path"])
+            k = int(m.group(1)) if m else -1
+            part = doc["parts"][k].get("id") if 0 <= k < len(doc.get("parts") or []) and \
+                isinstance(doc["parts"][k], dict) else None
+            out.append({"code": d["code"], "path": d["path"], "message": d["message"], "part": part})
+    return out
+
+
+def _audit_text(errors):
+    return "%d audit error%s (%s)" % (len(errors), "" if len(errors) == 1 else "s", "; ".join(
+        "%s %s: %s" % (e["code"], e["path"], e["message"][:140]) for e in errors[:3]))
+
+
+def _audit_item(led, n, errors, judged):
+    """Keep the ledger's audit item: open (critical) with the errors the judged version has, fixed once a kept version
+    has none. Returns a ledger line ("+id" when added), or None."""
+    item = next((i for i in led["items"] if i.get("source") == AUDIT_ITEM), None)
+    if not errors:
+        if item and judged and item["status"] != "fixed":
+            item["status"] = "fixed"
+            item["history"].append("r%02d fixed: the audit finds no error" % n)
+            return "%s -> fixed (audit passes)" % item["id"]
+        return None
+    title = ("the audit fails: %s (`construct check` lists them)" % _audit_text(errors))[:600]
+    parts = sorted({e["part"] for e in errors if e.get("part")})[:12]
+    fix = "answer each error `construct check` gives (a part that floats is set on what holds it); a round is never " \
+          "kept while one is open"
+    if item is None:
+        item = {"id": _new_id(led), "title": title, "criterion": "assembly", "severity": "critical", "parts": parts,
+                "fix": fix, "first_round": n, "status": "open", "rounds_attempted": 0, "source": AUDIT_ITEM,
+                "history": ["r%02d new (audit): %s" % (n, title[:200])]}
+        led["items"].append(item)
+        return "+" + item["id"]
+    before = item["status"]
+    item.update({"title": title, "parts": parts, "status": "open" if before != "regressed" else before})
+    if before == "fixed":
+        item["status"] = "regressed"
+    item["history"].append("r%02d audit: %s" % (n, _audit_text(errors)[:200]))
+    return "%s %s -> %s" % (item["id"], before, item["status"]) if item["status"] != before else None
+
+
+def _held(gaps, errors):
+    """Why a version is never kept (the gaps in its shell, the audit's errors), or None."""
+    why = []
+    if errors:
+        why.append(_audit_text(errors))
+    if gaps:
+        rows = [g for g in gaps if "more" not in g]
+        k = len(rows) + sum(g["more"] for g in gaps if "more" in g)
+        why.append("%d gap%s in its shell the outside sees into (%s)" % (k, "" if k == 1 else "s", "; ".join(
+            shell_mod_describe(g) for g in rows[:2])))
+    return "; ".join(why) or None
+
+
 def _shell_item(led, n, gaps, judged):
     """Keep the ledger's shell item: open with the gaps the version shows (critical: the outside sees in), fixed
     once a kept version has none. Returns a ledger line ("+id" when added), or None."""
@@ -1276,6 +1348,12 @@ def _checked(folder, answer):
         raise RoundsError("round %d's packet was closed unjudged by `rounds stop`: make the round's packet again "
                           "(`construct rounds packet`)" % n)
     sealed = st.get("packet_sha256")
+    if not sealed:
+        # a packet made by hand (md files, no renders, no all-around sheet: the machiya fault test, 6 Dec 2026) is
+        # not a round: a critic judges only what `rounds packet` wrote and sealed
+        raise RoundsError("round %d has no packet made by `construct rounds packet` (the run holds no seal for it): a "
+                          "critic judges only a sealed packet. Make the round's packet (`construct rounds packet`) and "
+                          "give it to a fresh critic" % n)
     if sealed and "%d:%s" % (n, sealed) in st.get("answered", []):
         raise RoundsError("this packet's answer is recorded: a blind verdict is not rewritten. A new answer needs a "
                           "new packet (`construct rounds packet`)")
@@ -1309,12 +1387,27 @@ def check(folder, answer):
     RoundsError with every problem; returns a line saying it would be accepted (never the verdict: the pair stays
     blind until it is recorded)."""
     answer = json.loads(json.dumps(answer))
-    st, n, _, _, _, _, _, slip = _checked(folder, answer)
+    st, n, rd, _, _, key, _, slip = _checked(folder, answer)
     vote = vote_contradiction(answer)
     if vote and n not in st.get("vote_returned", []):
         raise RoundsError("record would send this answer back once: " + vote)
-    return "the answer is valid: `rounds record` would accept it for round %d%s (dry run: nothing written)" % (
+    # the gates record runs on the judged version (the machiya and pagoda tests, 6 Dec 2026: a dry run that skipped
+    # them said a leaky round would be accepted)
+    held = _held(_shell_gate(rd), _audit_gate(rd))
+    lk = _load(rd, "likeness.json", None) or {}
+    locked = _outline_lock(st, lk.get("views") or []) if key is not None else []
+    text = "the answer is valid: `rounds record` would record it for round %d%s" % (
         n, "; its scene hash has a slip, which record corrects" if slip else "")
+    if key is None and held:
+        text += (", as the baseline (the first version stands), but the baseline is NOT CLEAN: %s; they would open "
+                 "critical items in the ledger, and no later round is kept until they are closed" % held)
+    elif held:
+        text += (", but it would NOT keep this version, whatever the critic picked: %s (round %d stays the best)" % (
+            held, st["best_round"]))
+    elif locked:
+        text += (", but it would not keep this version even if the critic picked it: the outline lock (%s)" %
+                 "; ".join(locked))
+    return text + " (dry run: nothing written)"
 
 
 def record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
@@ -1370,9 +1463,11 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
     if locked:   # detail rounds must not undo the shape: the critic's pick is recorded, the best stays
         won = False
     gaps = _shell_gate(rd)   # gaps in the shell the outside sees into, on the judged version (shell.py)
+    errors = _audit_gate(rd)   # and the audit's errors (what `construct check` fails on)
     shell_held = bool(gaps) and won and key is not None
-    if shell_held:   # never kept while the outside sees in: the best stays, the gaps lead the ledger
-        won = False
+    audit_held = bool(errors) and won and key is not None
+    if shell_held or audit_held:   # never kept while the outside sees in or the audit fails: the best stays, they lead
+        won = False                # the ledger
     byid = {i["id"]: i for i in led["items"]}
     line = []
     for it in answer["reconcile"]["items"]:
@@ -1424,6 +1519,10 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         shell_line = _shell_item(led, n, gaps, won or key is None)
         if shell_line:
             (added if shell_line.startswith("+") else line).append(shell_line.lstrip("+"))
+    if errors is not None:
+        audit_line = _audit_item(led, n, errors, won or key is None)
+        if audit_line:
+            (added if audit_line.startswith("+") else line).append(audit_line.lstrip("+"))
     led["items"] = _sorted(led["items"])
     _save(folder, LEDGER, led)
     started = st.get("round_started_active", 0.0)
@@ -1477,6 +1576,14 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
                                 "the best" % ("; ".join(locked), st["best_round"])
     if shell_held:
         entry["shell_held"] = True
+    if audit_held:
+        entry["audit_held"] = True
+    if errors:
+        entry["audit"] = _audit_text(errors) + (": not kept, round %d stays the best" % st["best_round"]
+                                                if audit_held else "")
+    if key is None and (gaps or errors):   # the first version stands (there is nothing to go back to), but not clean
+        entry["unclean"] = ("the baseline is not clean: %s. They are open critical items in the ledger, and no later "
+                            "round is kept until they are closed" % _held(gaps, errors))
     if gaps:
         entry["shell"] = ("%d gap%s in the shell the outside sees into (%s)%s" % (
             len(gaps), "" if len(gaps) == 1 else "s", "; ".join(shell_mod_describe(g) for g in gaps[:3]),
@@ -1507,9 +1614,10 @@ def _record(folder, answer, scene_path=None, model=None, now=None, compact=True,
         entry["likeness_gate"] = "every criterion at 3, but the likeness mark (%s) is not met: %s" % (
             compare_mod.mark_text(), "; ".join("%s IoU %.3f, outline %.2f%%" % (v["view"], v["iou"], v["edge"] * 100)
                                                for v in lk_views if not v["mark"]))
-    if quality and gaps:   # never a clean stop while the outside sees in through a gap
+    if quality and (gaps or errors):   # never a clean stop while the outside sees in or the audit fails
         quality = False
-        entry["gate"] = "every criterion at 3, but not a quality stop yet: %s" % entry["shell"]
+        entry["gate"] = "every criterion at 3, but not a quality stop yet: %s" % "; ".join(
+            x for x in (entry.get("audit"), entry.get("shell")) if x)
         st["gate"] = {"round": n, "text": entry["gate"]}
     gate = _solid_view_gate(folder, rd) if quality else None
     if gate:   # every criterion at 3, but what the solid view shows is not answered: the run goes on (finding 51)
@@ -1717,9 +1825,11 @@ def _write_log(folder, e, led, stop):
     kept = "baseline" if e["baseline"] else "kept (won against round %d)" % e["against"] if e["kept"] else \
         "reverted by the outline lock (round %d stays the best)" % e["against"] if e.get("outline_lock") else \
         "not kept: gaps in its shell (round %d stays the best)" % e["against"] if e.get("shell_held") else \
+        "not kept: the audit fails (round %d stays the best)" % e["against"] if e.get("audit_held") else \
         ("reverted (tied with round %d, which stays the best)" if e.get("tie") else "reverted (lost to round %d)") % e["against"]
-    lines = ["", "## Round %02d: %s, %.1f min, %.1f min active, critic %.1f min" % (
-        e["round"], kept, e["minutes"], e["active_minutes"], e.get("critic_minutes", 0.0)),
+    lines = ["", "## Round %02d: %s%s, %.1f min, %.1f min active, critic %.1f min" % (
+        e["round"], kept, " (NOT CLEAN)" if e.get("unclean") else "", e["minutes"], e["active_minutes"],
+        e.get("critic_minutes", 0.0)),
              "Scores: " + ", ".join("%s %d%s" % (k, v, " (%s)" % e["moved"][k] if k in e["moved"] else "")
                                     for k, v in e["scores"].items()),
              "Verdict: %s" % e["verdict"],
@@ -1738,6 +1848,10 @@ def _write_log(folder, e, led, stop):
             v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
     if e.get("outline_lock"):
         lines.append("Not accepted as best: %s." % e["outline_lock"])
+    if e.get("unclean"):
+        lines.append("**%s.**" % (e["unclean"][0].upper() + e["unclean"][1:]))
+    if e.get("audit"):
+        lines.append("Audit: %s." % e["audit"])
     if e.get("shell"):
         lines.append("Shell closure: %s." % e["shell"])
     if e.get("likeness_gate"):
@@ -1776,9 +1890,12 @@ def summary(e):
         else "reverted by the outline lock (the working scene is round %d again)" % e["best_round"] if e.get("outline_lock")
         else "not kept: the outside sees in through gaps in its shell (the working scene is round %d again)" % e["best_round"]
         if e.get("shell_held")
+        else "not kept: the audit fails (the working scene is round %d again)" % e["best_round"] if e.get("audit_held")
         else "reverted: %s round %d (the working scene is round %d again)" % ("tied with" if e.get("tie") else "lost to",
                                                                             e["against"], e["best_round"]),
         e["minutes"], e["active_minutes"], e["critic_minutes"])
+    if e.get("unclean"):
+        head += " " + e["unclean"][0].upper() + e["unclean"][1:] + "."
     out = [head, "Changed: " + (", ".join("[%s] %s" % (c["ledger"], c["change"][:70]) for c in e["changes"]) or "nothing tagged")]
     out.append("The critic (%s) asks: " % (e.get("critic_model") or "model not recorded")
                + ("; ".join(r[:110] for r in e["requests"]) or "nothing"))
@@ -1786,6 +1903,8 @@ def summary(e):
         out.append("To repair next (top of the ledger): " + "; ".join(r[:100] for r in e["regressions"]))
     elif e["regressions"]:
         out.append("Worse than round %d: %s" % (e["against"], "; ".join(r[:100] for r in e["regressions"])))
+    if e.get("audit"):
+        out.append("Audit: %s; answer each (`construct check` lists them)." % e["audit"])
     if e.get("shell"):
         out.append("Shell closure: %s; close them or declare real openings (`construct check` lists them)." % e["shell"])
     if e.get("contradiction"):

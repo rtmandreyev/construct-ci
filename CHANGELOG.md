@@ -567,8 +567,9 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   while its GPU hung left its GPU process adopted by launchd, holding memory (`render.kill_helpers`).
 - **Shell closure: no slit the outside sees into** (owner, 4 Dec: the Frauenkirche's corner stair towers had
   full-height slots with the galleries behind them, and a round-12 critic scored it with them: the fixed views look at
-  corners edge-on). `check` now looks at every construct from about two hundred directions all round (every 5 degrees
-  at eye level and from 25 degrees up, every 10 from 20 degrees below, every 15 from 55 degrees up, straight down;
+  corners edge-on). `check` now looks at every construct from about two hundred and forty directions all round (every
+  5 degrees at eye level and from 25 degrees up, every 10 from 10 and 20 degrees below, every 15 from 55 degrees up,
+  straight down;
   each period) and lists each gap the outside sees into, `shell-leak`: how wide, how high, from which yaws, the parts
   on each side and what shows through. Interior is geometry, never a name: the filled surfaces (glass included, so a
   pane closes its window) go into a voxel lattice (the construct's longest side / 320), air that at most 12 directions
@@ -578,9 +579,47 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   openings; those are listed apart. Standard library only (a slab of cells is one Python integer), cached by what the
   surfaces are made of. Measured (first check, compile included, every period, on a shared Mac under load): median 2.5 s a construct, at most 24.8 s, over 146 scenes; the Frauenkirche, two periods of 24,000 triangles each, 8 to 20 s; a check of an unchanged construct is at once. `check --no-shell` leaves it out.
 - **The gate.** `check --summary` lists every `shell-leak` to answer, and a reason in `defects.md` never answers one.
-  `rounds record` never keeps a version the outside sees into: the critic's pick is recorded, the best round stays, and
-  the gaps lead the ledger as one critical item (fixed once a kept version is closed); a first version with gaps
-  stands, and no round is a quality stop while one is open.
+  `rounds record` never keeps a version the outside sees into, nor one the audit fails: the critic's pick is
+  recorded, the best round stays, and the gaps and errors lead the ledger as critical items (fixed once a kept version
+  is clean); a first version with them stands, said plainly not to be clean, and no round is a quality stop while
+  one is open.
+- **The gap gate's loopholes closed** (owner, 6 Dec: two tests, a Kyoto machiya with planted faults and Hydrogen's
+  Horyu-ji pagoda, found them). (1) A declared opening excused every gap whose mouth touched its box: on the
+  machiya's front house a corner slit, an open upper storey and a roof standing clear of its walls merged with the
+  declared ground-floor lattice and read "closed". Now each ray is followed through the lattice, and only the sight
+  lines that pass through a declared part's box (or the box round declared parts that touch: two jambs under a head)
+  are declared; a gap with a declared part at its own mouth is declared too (a door beside its jamb); every other
+  mouth is a leak of its own, and leaks between the same parts a metre apart are one. The machiya's three now read as
+  leaks (the upper storey, the roof clear of the rear wall, the corner slit); the lattice's frame, the rear passage
+  and the kura's door stay declared. Two of its "correct" openings are not framed by what declares them, and now say
+  so: the lattice's frame is a facade, which stands on its base, so it is drawn 0.7 m above the lower part of the
+  lattice it was meant to frame (with the frame moved over the lattice, the corner slit reads alone, 0.12 m wide
+  and 4.9 m long); and the courtyard's arcade is a solid box, so the passage's undeclared end onto the open courtyard
+  reads as a leak. (2) `rounds record` refuses a packet that
+  `rounds packet` did not make and seal: the machiya's hand-made packet, md files only and no seal in the run, would
+  have been recorded (the seal was checked only when there was one). (3) `rounds record --dry-run` runs every check record runs: the seal, the
+  answer, the gaps in the shell, the audit's errors and the outline lock, and says whether record would keep the
+  version. (4) The audit's errors gate a round like gaps do: a version with one (the machiya's roof floating
+  over its walls) is never kept after round 1. Round 1 still stands as the baseline, but the round's report, its log
+  heading ("NOT CLEAN") and the dry run say plainly that it is not clean, and each error and gap is an open critical
+  ledger item (`audit`, `shell`) until a kept version closes it. (5) Shell closure said "to 0.1 m" yet missed the
+  pagoda's 0.23 m slot between two sloped roofs: no direction threaded it. A ring of viewers 10 degrees below the
+  eaves (every 10 degrees of yaw, 36 directions more) finds it; the check now finds gaps from two and a half cells
+  (a slit seen square-on from 2, the pagoda's slot from 2.3) and says so ("finds gaps from 0.25 m, cell 0.1 m"). A
+  gap's size was the spread of the rays that reached the inside, so wide openings read small (the pagoda's 0.37 m
+  slit all round as "1 m", a 0.5 m soffit cut as "0.1 m"): it is now measured on the triangles at its mouth, the
+  narrowest place across the ray on the way in, width and length ("0.2 m wide and 5 m long"). Method version 3:
+  every cached result is read again. Time on Dresden's members (six, uncached, one after the other on the
+  same Mac): 43.7 s before, 44.3 s after (each 0.92 to 1.12 times); Dresden's world check, first time, 549 s before,
+  766 s after on a loaded Mac. Tests: test_shell (Declared: gaps beside a declared window are leaks and the window is declared; Resolution:
+  a slit of the smallest size found wherever it falls on the lattice and measured, a wide slot at its real size, the
+  pagoda's slot; Gate: a hand-made packet refused, the dry run's gates, a dirty baseline kept but said plainly, then
+  no round kept until it is clean), each failing on the engine before. The stricter check on the shipped examples and
+  the database (nothing edited; the list and close-ups went to the owner): examples 22 gaps to 72 (35 at places the
+  old check listed none, every one of them excused before by a declared opening's box: Neuschwanstein, the Nissan's
+  wheel arches, the Sagrada Familia's nave gables, the state bench, the tea house, the Tompion clock, the Volkswagen
+  Samba, Rain Harbour's Auric), the database 56 to 171 (47 new places), the worlds 58 to 164 (14 new places); the rest
+  is old leaks split into their separate mouths (the tube worms' openings, the Sounion porch's intercolumniations).
 - **Worlds.** `check` on a world runs every member's shell closure in place, and checks members that form one building
   as one shell across their seams: placements whose boxes touch (not the site, nor what others stand on) or that share
   the new placement key `building`; a gap at a seam is reported once, by the pair.

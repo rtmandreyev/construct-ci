@@ -2195,6 +2195,10 @@ def _check_in(folder, scene_doc, best=None, seed=0):
     rounds.step(folder, st, "packet")
     st = rounds.state(folder)
     st["packet_at"] = st["last_step_at"]
+    pk = Path(folder, "packets", "round-%02d" % st["round"])   # sealed, as `rounds packet` leaves it
+    (pk / "step-1").mkdir(parents=True, exist_ok=True)
+    (pk / "step-1" / "packet.json").write_text(json.dumps({"scene": "round %d" % st["round"]}))
+    st["packet"], st["packet_sha256"] = str(pk), rounds._seal(pk)
     rounds._save(folder, "state.json", st)
 
 

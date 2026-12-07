@@ -109,8 +109,10 @@ step:
    The critic and the author do not discuss the judgement: no questions, explanations or coaching.
    The only pre-record contact allowed is the validator-only correction below.
 4. **`python3 ${HERMES_SKILL_DIR}/scripts/cli.py rounds record answer.json`.** `--dry-run` first checks the answer exactly as
-   `record` would and writes nothing. **On validator rejection, relay only the validator's message to the
-   same critic, once**, using the unchanged sealed packet. Do not edit the answer yourself, suggest scores,
+   `record` would and writes nothing: the seal, the answer, and the gates on the judged version (gaps in its shell,
+   the audit's errors, the outline lock), saying whether record would keep it. Only a packet `rounds packet`
+   made and sealed is recorded: a packet made by hand is refused. **On validator rejection, relay only the
+   validator's message to the same critic, once**, using the unchanged sealed packet. Do not edit the answer yourself, suggest scores,
    invent defects or add author commentary. If that retry is rejected, discard the unrecorded answer and give
    the unchanged packet to a fresh critic with no earlier answer or commentary. If the original critic is
    unavailable, use a fresh critic directly. Packet-integrity failures need a valid packet restored or
@@ -130,6 +132,11 @@ step:
      revert.
    - **Lost overall: revert.** The working scene, and its artwork, become the best round again.
      Next round, try a different fix.
+   - **Never kept while the audit fails or the outside sees in.** A version with an error `python3 ${HERMES_SKILL_DIR}/scripts/cli.py check`
+     gives (a roof floating over its walls) or an undeclared gap in its shell is not kept, whatever the critic
+     picked: the best stays, and each leads the ledger as a critical item. The first round still stands as the
+     baseline (there is nothing to go back to), but the run says plainly that it is not clean, and the items stay
+     open until a kept version closes them.
 
    Absolute scores are recorded but decide nothing.
 5. **Report the round in chat,** every round.

@@ -178,13 +178,18 @@ What Prague's full-detail buildings taught (the solid view shows all of it; the 
 - **Close the shell.** Walls, roofs and cornices that should meet, meet: a slot between two of them shows the
   inside (galleries, a stair, the void under a roof) to anyone walking round, while the front, side and back views
   look at the corners edge-on, so a critic may not see it (the Frauenkirche's stair-tower slits, 4 Dec 2026). `check`
-  looks from all round (about two hundred directions, every period) and lists each gap the outside sees into
-  (`shell-leak`: how wide, how high, from which yaws, the parts on each side, what shows through it). Close it: carry
-  the wall, roof or cornice on, add the pier, reveal, spandrel or closing slab that fills it, or put glass in it. A
-  real opening (a door, a window, an arcade, a vent, an open hatch) is declared on the part that frames it,
-  `"opening": "door"`, and is then listed apart; a part on a joint and a facade's own openings are declared already.
-  A reason in `defects.md` does not answer a gap, and a round is not kept while one is open. A world checks across
-  the seams of a building built in pieces (placements whose boxes touch, or that share `"building"`).
+  looks from all round (about two hundred and forty directions, every period) and lists each gap the outside sees into
+  (`shell-leak`: how wide and how long, measured at its mouth, how high, from which yaws, the parts on each side, what
+  shows through it); its first line says the narrowest gap it can find (two and a half cells of its lattice). Close
+  it: carry the wall, roof or cornice on, add the pier, reveal, spandrel or closing slab that fills it, or put glass in
+  it. A real opening (a door, a window, an arcade, a vent, an open hatch) is declared on the part that frames it,
+  `"opening": "door"`; a part on a joint and a facade's own openings are declared already. A declaration excuses
+  only what it frames: the sight lines through the part's box (or through the box round declared parts that touch,
+  two jambs under a head), or a gap with a declared part at its own mouth. A slit at the corner of a declared lattice,
+  an open storey above it or a roof clear of the walls beside it is a leak of its own (the Kyoto machiya test, 6 Dec
+  2026). A declared part that is a solid box frames nothing: build the frame round the opening. A reason in
+  `defects.md` does not answer a gap, and a round is not kept while one is open. A world checks across the seams of
+  a building built in pieces (placements whose boxes touch, or that share `"building"`).
 - **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
   <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
   override, in their words: never use it on your own.
