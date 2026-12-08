@@ -776,9 +776,9 @@ scene without its rounds, verdicts and next steps, so no still can show them; th
 The renderer's headless browser removes its profile folder when it closes, and sweeps the ones killed
 runs left behind (64 folders, 103 MB, were found in one temporary folder).
 
-**Before release: the 1.4 audit's fixes** (1.4 against 1.3.2, on 189 real projects and 36 runs). This branch is
-`1.4.0.dev0` (product, pyproject, the Hermes plugin and skill), so runs, packs and exports made on it say so (the
-Blender manifest takes it as `1.4.0-dev0`).
+**Before release: the 1.4 audit's fixes** (1.4 against 1.3.2, on 189 real projects and 36 runs). Builds of this
+release before it was out said `1.4.0.dev0` (product, pyproject, the Hermes plugin and skill), so runs, packs and
+exports made on them say so (the Blender manifest takes it as `1.4.0-dev0`).
 - **1.3's assembly and quality stop are back** (the owner's decisions): see Assembly order and the second critic
   above. A round summary says why the floor holds a run back ("Not stopped: the masterpiece floor: ..."), and the
   status and report name the floor once ("Masterpiece floor: NOT MET — round 2 is below 3 on proportions; open major

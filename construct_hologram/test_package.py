@@ -486,7 +486,7 @@ class Versions(unittest.TestCase):
         if not (root / "PUBLISHING.md").exists():
             self.skipTest("not a checkout")
         v = re.escape(product.VERSION)
-        # a development build (1.4.0.dev0) keeps its version in the hand-kept fields; what names the latest release
+        # a development build (X.Y.Z.dev0) keeps its version in the hand-kept fields; what names the latest release
         # (PUBLISHING.md, the upstream tag) still names it: the newest dated release in the CHANGELOG
         released = product.VERSION if ".dev" not in product.VERSION else re.search(
             r"(?m)^## (\d+\.\d+\.\d+) — \d{4}-\d\d-\d\d$", (root / "CHANGELOG.md").read_text(encoding="utf-8")).group(1)
