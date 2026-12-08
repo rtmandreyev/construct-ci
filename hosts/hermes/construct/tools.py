@@ -580,7 +580,7 @@ def publish(slug, build_id, out, scene, tail="", kind="construct", extra_card=No
             "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene), "engine": runtime.version()}
     card.update(runtime.scene_stamp(scene))
     card.update(extra_card or {})
-    shown = runtime.show(slug, build_id, page, card, thumb=Path(out) / "thumb.png")
+    shown = runtime.show(slug, build_id, page, card, thumb=Path(out) / "thumb.png", site=Path(out) / "site")
     runtime.prune(Path(out).parent)
     _record_metrics(slug)
     loader = shown / "loader.html"

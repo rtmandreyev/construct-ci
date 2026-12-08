@@ -2,7 +2,9 @@
 
 Routes (mounted at /api/plugins/construct/):
     GET /projects                        the Constructs page: each project with its builds, kits and files, newest first
-    GET /view?project=&build=            one build: its page (the full HTML), its loader and its card
+    GET /view?project=&build=            one build: its page (the full HTML), its loader and its card; a world too
+                                         large to travel whole: its page in pieces (site/index.html) and "pieces"
+    GET /piece?project=&build=&file=     one file of a world in pieces (site/pieces/<file>, gzip), as base64
     GET /thumb?project=&build=           its small still, as a data URL
     GET /kit?project=&kit=&page=         a model kit's page (assembly: its steps in 3D; booklet), its loader and card
     GET /item?project=&item=             a file a project made (an export, a film), as a data URL, with its summary
@@ -37,6 +39,11 @@ HERE = Path(__file__).resolve().parent.parent
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 BUILD = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 PAGE_MAX = 192 * 1024 * 1024   # a page (a big world's is tens of megabytes; it travels gzipped)
+# A world whose page is larger than this opens in pieces when its build has them (site/, written by the plugin's
+# build: child.py's PIECES_FROM, the same number, which says how it was measured); a smaller page keeps the single page.
+PIECES_FROM = 32 * 1024 * 1024
+PIECE = re.compile(r"^(?:p\d{4}(?:-\d{1,4})?\.bin|geometry\.json\.gz|solid\.json\.gz)$")
+PIECE_MAX = 25 * 1024 * 1024   # the engine splits a piece before 24 MiB (render.PIECE_FILE_MAX): every file under 25 MiB
 THUMB_MAX = 2 * 1024 * 1024
 ITEM_MAX = 48 * 1024 * 1024
 LIST_MAX = 200
@@ -561,6 +568,9 @@ def view(root, project, build=None, member=None):
     """A build's page; `member`: a world drawn as an overview, one of its constructs whole (members/<member>/)."""
     folder = build_dir(root, project, build)
     if member is None:
+        if _in_pieces(folder):   # its page in pieces: the card asks for each through /piece, nearest first
+            return dict(_page(folder / "site" / "index.html", folder / "loader.html"), card=_card(folder), kind="construct",
+                        pieces={"project": project, "build": folder.name})
         return dict(_page(folder / "construct.html", folder / "loader.html"), card=_card(folder),
                     kind="board" if _is_board(folder) else "construct")
     if not isinstance(member, str) or not MEMBER.match(member) or ".." in member:
@@ -569,6 +579,32 @@ def view(root, project, build=None, member=None):
     if page.parent.parent != (folder / "members").resolve():
         raise NotFound("no such member")
     return dict(_page(page, folder / "loader.html"), card=_card(folder), kind="construct", member=member)
+
+
+def _in_pieces(folder):
+    """A build opened in pieces: its page over PIECES_FROM and its pieces beside it (site/index.html, site/pieces/)."""
+    page, site = folder / "construct.html", folder / "site"
+    if not (site / "index.html").is_file() or not (site / "pieces").is_dir() or (site / "index.html").is_symlink():
+        return False
+    return not page.is_file() or page.stat().st_size > PIECES_FROM
+
+
+def piece(root, project, build, name):
+    """One file of a world in pieces, by its name as the page asks for it (site/pieces/<name>): the gzip bytes as
+    base64; the page unpacks them. Only a build opened in pieces, only a name of the pieces' own patterns, only a file
+    inside its pieces folder, and none over PIECE_MAX."""
+    if build is None:
+        raise NotFound("no such build")
+    folder = build_dir(root, project, build)
+    if not isinstance(name, str) or not PIECE.match(name) or not _in_pieces(folder):
+        raise NotFound("no such piece")
+    pieces = (folder / "site" / "pieces").resolve()
+    path = pieces / name
+    if path.is_symlink() or not path.is_file() or path.resolve().parent != pieces:
+        raise NotFound("no such piece")
+    if path.stat().st_size > PIECE_MAX:
+        raise TooLarge("too large to show here: a piece is larger than %d MB" % (PIECE_MAX // 1048576))
+    return {"file": name, "data": base64.b64encode(path.read_bytes()).decode("ascii")}
 
 
 def kit(root, project, kit_id, page="assembly"):
@@ -1063,6 +1099,10 @@ if APIRouter is not None:
     @router.get("/view")
     def get_view(project: str, build: str = None, member: str = None):
         return _answer(view, project, build, member)
+
+    @router.get("/piece")
+    def get_piece(project: str, build: str, file: str):
+        return _answer(piece, project, build, file)
 
     @router.get("/thumb")
     def get_thumb(project: str, build: str = None):

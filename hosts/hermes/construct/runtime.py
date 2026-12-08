@@ -591,11 +591,19 @@ def prune(folder, keep=KEEP_BUILDS):
         remove_tree(old)
 
 
-def show(slug, build, page, card, thumb=None):
-    """Put a built page where chat and the gallery read it: shown/<slug>/<build>/ with its loader and card."""
+def show(slug, build, page, card, thumb=None, site=None):
+    """Put a built page where chat and the gallery read it: shown/<slug>/<build>/ with its loader and card; `site`:
+    a world too large to travel whole, in pieces (index.html and pieces/*), which its card loads instead."""
     folder = shown_root() / slug / build
     folder.mkdir(parents=True, exist_ok=True)
     link_or_copy(page, folder / "construct.html")
+    if site and (Path(site) / "index.html").is_file() and (Path(site) / "pieces").is_dir():
+        remove_tree(folder / "site")
+        (folder / "site" / "pieces").mkdir(parents=True)
+        link_or_copy(Path(site) / "index.html", folder / "site" / "index.html")
+        for f in sorted(Path(site, "pieces").iterdir()):
+            if f.is_file() and not f.is_symlink():
+                link_or_copy(f, folder / "site" / "pieces" / f.name)
     if thumb and Path(thumb).is_file():
         link_or_copy(thumb, folder / "thumb.png")
     write_loader(folder / "loader.html", card.get("title"))

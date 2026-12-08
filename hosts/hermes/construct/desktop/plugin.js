@@ -28,6 +28,10 @@ const BUILD_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
 const SHOWN = /[\\/]shown[\\/]([a-z0-9][a-z0-9-]{0,62})[\\/](\d{8}-\d{6}-[0-9a-f]{4})[\\/](loader|construct)\.html$/
 const SHOWN_KIT = /[\\/]shown[\\/]([a-z0-9][a-z0-9-]{0,62})[\\/]kits[\\/](\d{8}-\d{6}-[0-9a-f]{4})[\\/]loader\.html$/
 const PAGE_MAX = 192 * 1024 * 1024
+// a world too large to travel whole opens in pieces: the page asks for each (the loader relays), this half fetches
+// that one file from the backend (/piece) and sends its bytes back; the page asks nearest the camera first
+const PIECE_FILE = /^(?:p\d{4}(?:-\d{1,4})?\.bin|geometry\.json\.gz|solid\.json\.gz)$/
+const PIECE_MAX = 25 * 1024 * 1024
 const LOADER_MAX = 256 * 1024
 const MODEL_MAX = 48 * 1024 * 1024
 const KEYS = new Set(['p', 's', 'r', 'm', 'l', 't', 'h', ' ', '1', '2', '3', '4', '5', '6', 'ArrowLeft', 'ArrowRight'])
@@ -669,10 +673,15 @@ async function pageSession(host, fresh) {
   return id
 }
 
-async function gunzipText(b64) {
+function bytesOf(b64) {
   const bin = atob(b64)
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return bytes
+}
+
+async function gunzipText(b64) {
+  const bytes = bytesOf(b64)
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   const text = await new Response(stream).text()
   if (text.length > PAGE_MAX) throw new Error('too large')
@@ -690,6 +699,7 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
   const [shown, setShown] = useState(false)
   const cameraWait = useRef(null)
   const kindRef = useRef(kind)   // what the backend says the page is (a board shown from a chat's build) wins
+  const piecesRef = useRef(null)   // {project, build}: the page is a world in pieces, fetched one file at a time
 
   const post = useCallback(message => {
     const frame = frameRef.current
@@ -698,13 +708,14 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
 
   const deliver = useCallback(() => {
     if (!readyRef.current || !htmlRef.current) return
-    post({ type: 'construct:page', html: htmlRef.current, kind: kindRef.current })
+    post({ type: 'construct:page', html: htmlRef.current, kind: kindRef.current, pieces: !!piecesRef.current })
     setShown(true)
   }, [post])
 
   useEffect(() => {
     let live = true
     htmlRef.current = null
+    piecesRef.current = null
     readyRef.current = false
     setFailed('')
     setShown(false)
@@ -728,6 +739,9 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
         }
         htmlRef.current = html
         kindRef.current = view.kind === 'board' ? 'board' : kind
+        const pc = view.pieces
+        piecesRef.current = pc && typeof pc === 'object' && SLUG.test(String(pc.project)) && BUILD.test(String(pc.build))
+          ? { project: pc.project, build: pc.build } : null
         if (view.card && onCard) onCard(view.kind === 'board' ? Object.assign({}, view.card, { kind: 'board', stale: view.stale === true }) : view.card)
         // the plugin's current loader, also for a card shown before an update (its message keeps the old one)
         const loader = view.loader
@@ -769,6 +783,28 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
       if (d.type === 'construct:loader-ready') {
         readyRef.current = true
         deliver()
+      } else if (d.type === 'construct:piece') {
+        // one file of a world in pieces, by its name only; the backend checks it again and finds it in the build
+        const pc = piecesRef.current
+        const id = d.id
+        if (typeof id !== 'number' || !Number.isInteger(id) || id < 1 || id > 1e6) return
+        if (!pc || typeof d.file !== 'string' || !PIECE_FILE.test(d.file)) {
+          post({ type: 'construct:piece', id, status: 404 })
+          return
+        }
+        rest('/piece?' + query({ project: pc.project, build: pc.build, file: d.file }), { timeoutMs: 120000 }).then(got => {
+          if (piecesRef.current !== pc) return   // the card moved on to another page
+          const b64 = got && got.file === d.file ? got.data : null
+          if (typeof b64 !== 'string' || b64.length > PIECE_MAX * 4 / 3 + 4) {
+            post({ type: 'construct:piece', id, status: 502 })
+            return
+          }
+          const bytes = bytesOf(b64)
+          const now = frameRef.current
+          if (now && now.contentWindow) now.contentWindow.postMessage({ type: 'construct:piece', id, bytes: bytes.buffer }, '*', [bytes.buffer])
+        }, err => {
+          if (piecesRef.current === pc) post({ type: 'construct:piece', id, status: /413|too large/i.test(String((err && err.message) || err)) ? 413 : 404 })
+        })
       } else if (d.type === 'construct:state' && onState) {
         onState({ ready: d.ready === true, mode: d.mode === 'provenance' ? 'provenance' : 'light', solid: d.solid === true,
           hasSolid: d.hasSolid === true, step: typeof d.step === 'number' && d.step >= 0 && d.step < 1000 ? d.step : 0,

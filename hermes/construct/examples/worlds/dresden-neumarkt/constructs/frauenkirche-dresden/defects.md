@@ -1,0 +1,3 @@
+
+- choir-wall-m12 (off-centre-opening): a curved infill sector of the choir apse wall, drawn in plan coordinates (its frame sits at the church's origin), so the check's "host axis" is not the wall's; the parts it names are its own -now twin and the jambs of the axial east window at z = -1.42/+1.42 m, symmetric about the choir axis z = 0 between the piers at -22/+22 deg, as Gurlitt 1900 fig. 32 draws the axial window centred in the apse (measured on the plate to about 0.05 m); moving them 14.94 m would put them off the church.
+- choir-wall-p12 (off-centre-opening): the same, its mirror (z > 0): the axial east window's jamb at z = +1.42 m and its own -now twin; the window is centred on the choir axis per Gurlitt 1900 fig. 32.

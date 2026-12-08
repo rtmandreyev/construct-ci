@@ -103,6 +103,36 @@ def programs():
             "blender": runfilm.find_blender()}
 
 
+# A world whose page is larger than this opens on its card in pieces (the backend's PIECES_FROM, the same number):
+# measured on this Mac, a page costs the card about 41 ms a megabyte before its first picture on a first open (22 to
+# gzip it for the trip, 19 to read it), and a world in pieces draws its first picture in 1.0 to 1.5 s (Dresden), so
+# the single page is the slower from about 24 to 37 MB; the shipped worlds under it keep the single page.
+PIECES_FROM = 32 * 1024 * 1024
+
+
+def _is_world(scene):
+    from construct_hologram import studio
+    return studio._is_world_file(scene)
+
+
+def _pieces_note(audit, kept):
+    """The build's note on its pieces, said as the plugin uses them: kept, its card opens them; else no note."""
+    try:
+        lines = audit.read_text(encoding="utf-8").split("\n")
+    except OSError:
+        return
+    mark = "  note: written in pieces for a web host: "
+    out = []
+    for line in lines:
+        if line.startswith(mark):
+            if not kept:
+                continue
+            line = line.replace("; serve the folder over http (docs/WORLDS.md)",
+                                "; too large to travel whole, its card opens it in pieces, nearest first")
+        out.append(line)
+    audit.write_text("\n".join(out), encoding="utf-8")
+
+
 def build(spec):
     argv = ["build", spec["scene"], "--out", spec["out"]]
     for k in ("palette", "identity"):
@@ -110,8 +140,17 @@ def build(spec):
             argv += ["--" + k, spec[k]]
     if spec.get("asset_root"):
         argv += ["--asset-root", spec["asset_root"]]
+    world = _is_world(spec["scene"])
+    if world:   # a world is also written in pieces (site/), kept only when its page is too large to travel whole
+        argv += ["--pieces"]
     code = _cli(argv)
     page = Path(spec["out"], "construct.html")
+    site = Path(spec["out"], "site")
+    if world and site.is_dir():
+        keep = page.is_file() and page.stat().st_size > PIECES_FROM
+        if not keep:
+            shutil.rmtree(site, ignore_errors=True)
+        _pieces_note(Path(spec["out"], "audit.txt"), keep)
     if spec.get("thumb") and page.is_file():
         from construct_hologram import render
         if render.find_browser():

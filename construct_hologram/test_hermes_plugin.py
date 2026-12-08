@@ -205,8 +205,27 @@ class Plugin(unittest.TestCase):
                     self.assertIsNone(re.search(r"^[^#\n]*os\.environ\b(?!\s*\.get\s*\()", line), "%s:%d" % (rel, n))
                     self.assertNotIn("os.system(", line, "%s:%d" % (rel, n))
                     self.assertNotIn("shell=True", line, "%s:%d" % (rel, n))
-            self.assertLess(p.stat().st_size, 1024 * 1024, rel)
+            # Hermes's plugin scanner notes a file over 1 MB (tools/plugin_guard.py: MAX_PLUGIN_SINGLE_FILE_KB = 1024,
+            # an "oversized_file" finding of severity medium) and never refuses it: medium findings alone leave the
+            # verdict "safe" (tools/skills_guard.py _determine_verdict), and a safe verdict installs
+            # (plugin_guard.should_allow_plugin_install). Only a shipped world's scenes run over (Dresden's measured
+            # houses, up to 1.4 MB); the plugin's own code, skills and pages stay under 1 MB.
+            limit = 2 * 1024 * 1024 if rel.parts[:2] == ("examples", "worlds") and p.suffix == ".json" else 1024 * 1024
+            self.assertLess(p.stat().st_size, limit, rel)
         self.assertNotRegex((self.clean / "README.md").read_text(encoding="utf-8"), r"/Users/[A-Za-z]|/home/[a-z]")
+
+    def test_dresden_ships_whole_and_compiles_from_the_package(self):
+        """Dresden's Neumarkt ships (owner, 7 Dec: "I want Dresden shipped anyway"): every construct it places is in the
+        package, byte for byte the repository's, and the world compiles from the package alone."""
+        from construct_hologram import world as c_world
+        src, pkg = ROOT / "examples" / "worlds" / "dresden-neumarkt", self.pkg / "examples" / "worlds" / "dresden-neumarkt"
+        doc = json.loads((pkg / "world.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(doc["placements"]), 33)
+        for q in doc["placements"]:
+            self.assertEqual((pkg / q["construct"]).read_bytes(), (src / q["construct"]).read_bytes(), q["construct"])
+        self.assertEqual(c_world.validate(doc), [])
+        geo = c_world.compile_world(doc, base_dir=pkg)   # every member found and compiled from the package
+        self.assertEqual(len({p["id"].split("/")[0] for p in geo["parts"]}), 33)
 
     def test_package_is_deterministic(self):
         def digest(root):
@@ -445,6 +464,172 @@ class Plugin(unittest.TestCase):
         js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
         self.assertIn("construct:open-member", js)
         self.assertIn("Back to the world", js)
+
+    # ------------------------------------------------------------------ a world in pieces (owner, 8 Dec)
+
+    def _pieces_build(self, d, page_bytes=64):
+        """A shown build with a page and its pieces beside it (site/index.html, site/pieces/*), as runtime.show
+        leaves a world too large to travel whole."""
+        build = Path(d, "shown", "big", "20261208-030000-abcd")
+        (build / "site" / "pieces").mkdir(parents=True)
+        Path(build, "loader.html").write_text("<!doctype html><title>Big</title><body data-page=\"construct.html\">")
+        Path(build, "construct.html").write_text("<!doctype html><title>Big</title>the single page" + "x" * page_bytes)
+        Path(build, "site", "index.html").write_text('<!doctype html><title>Big</title><script id="hologram-geometry" '
+                                                     'type="application/json"></script>the page in pieces')
+        for name, data in (("geometry.json.gz", b"\x1f\x8bG"), ("solid.json.gz", b"\x1f\x8bS"), ("p0000.bin", b"\x1f\x8b0"),
+                           ("p0001-1.bin", b"\x1f\x8b1")):
+            Path(build, "site", "pieces", name).write_bytes(data)
+        return build
+
+    def test_a_world_over_the_threshold_opens_in_pieces(self):
+        import base64
+        keep = self.api.PIECES_FROM
+        with tempfile.TemporaryDirectory() as d:
+            build = self._pieces_build(d, page_bytes=4096)
+            try:
+                self.api.PIECES_FROM = 1 << 20   # the page under it: today's single page, exactly, pieces or not
+                v = self.api.view(d, "big", build.name)
+                self.assertIn("the single page", v["html"])
+                self.assertNotIn("pieces", v)
+                with self.assertRaises(self.api.NotFound):
+                    self.api.piece(d, "big", build.name, "p0000.bin")   # not opened in pieces: none served
+                self.api.PIECES_FROM = 1024      # over it: the page in pieces, and where the card asks for them
+                v = self.api.view(d, "big", build.name)
+                self.assertIn("the page in pieces", v["html"])
+                self.assertEqual(v["pieces"], {"project": "big", "build": build.name})
+                self.assertEqual(v["kind"], "construct")
+                shutil.rmtree(build / "site" / "pieces")   # no pieces beside it: the single page, as before
+                self.assertIn("the single page", self.api.view(d, "big", build.name)["html"])
+            finally:
+                self.api.PIECES_FROM = keep
+        # a world under the threshold, built by the plugin: no pieces kept; over it, kept, shown and served
+        with tempfile.TemporaryDirectory() as d:
+            child = _load(self.pkg / "child.py", "construct_plugin_child_under_test")
+            scene = self.pkg / "examples" / "worlds" / "the-shed" / "world.json"
+            argv = []
+            real = child._cli
+            child._cli = lambda a: (argv.append(list(a)), real(a))[1]
+            try:
+                self.assertEqual(child.build({"scene": str(scene), "out": str(Path(d, "small"))}), 0)
+                self.assertIn("--pieces", argv[-1])
+                self.assertTrue(Path(d, "small", "construct.html").is_file())
+                self.assertFalse(Path(d, "small", "site").exists())   # under PIECES_FROM: the single page only
+                self.assertNotIn("pieces", Path(d, "small", "audit.txt").read_text(encoding="utf-8"))
+                child.PIECES_FROM = 0
+                self.assertEqual(child.build({"scene": str(scene), "out": str(Path(d, "big"))}), 0)
+            finally:
+                child._cli = real
+            argv.clear()   # a construct is never built in pieces (the engine refuses --pieces for one)
+            child._cli = lambda a: (argv.append(list(a)), 0)[1]
+            try:
+                child.build({"scene": str(V2 / "book.json"), "out": str(Path(d, "book"))})
+            finally:
+                child._cli = real
+            self.assertEqual(argv, [["build", str(V2 / "book.json"), "--out", str(Path(d, "book"))]])
+            site = Path(d, "big", "site")
+            self.assertTrue((site / "index.html").is_file())
+            self.assertIn("its card opens it in pieces", Path(d, "big", "audit.txt").read_text(encoding="utf-8"))
+            folder = self.mod.runtime.show("shed-pieces", "20261208-031500-beef", Path(d, "big", "construct.html"),
+                                           {"title": "The shed"}, site=site)
+            served = sorted(p.name for p in (folder / "site" / "pieces").iterdir())
+            self.assertEqual(served, sorted(p.name for p in (site / "pieces").iterdir()))
+            keep = self.api.PIECES_FROM
+            self.api.PIECES_FROM = 0
+            try:
+                v = self.api.view(self.data, "shed-pieces", folder.name)
+                self.assertIn("text/x-construct-later", v["html"])   # the page's code, its scripts waiting for the JSON
+                self.assertEqual(v["pieces"]["build"], folder.name)
+                for name in served:
+                    got = self.api.piece(self.data, "shed-pieces", folder.name, name)
+                    self.assertEqual(base64.b64decode(got["data"]), (site / "pieces" / name).read_bytes(), name)
+            finally:
+                self.api.PIECES_FROM = keep
+
+    def test_the_piece_route_refuses_what_is_not_a_piece(self):
+        import base64
+        keep = (self.api.PIECES_FROM, self.api.PIECE_MAX)
+        with tempfile.TemporaryDirectory() as d:
+            build = self._pieces_build(d)
+            Path(d, "secret.bin").write_bytes(b"secret")
+            self.api.PIECES_FROM = 0
+            try:
+                got = self.api.piece(d, "big", build.name, "p0001-1.bin")   # a good piece: its bytes, as they are
+                self.assertEqual((got["file"], base64.b64decode(got["data"])), ("p0001-1.bin", b"\x1f\x8b1"))
+                self.assertEqual(base64.b64decode(self.api.piece(d, "big", build.name, "geometry.json.gz")["data"]), b"\x1f\x8bG")
+                for bad in ("../construct.html", "../../loader.html", "pieces/p0000.bin", "p0000.bin/../p0001-1.bin",
+                            "P0000.bin", "p000.bin", "p00000.bin", "p0000.bin.gz", "x.bin", "index.html", "", ".",
+                            "p0000-.bin", "/etc/passwd", "p0000.bin\x00", None, 5):
+                    with self.assertRaises(self.api.NotFound, msg=repr(bad)):
+                        self.api.piece(d, "big", build.name, bad)
+                with self.assertRaises(self.api.NotFound):   # missing
+                    self.api.piece(d, "big", build.name, "p0009.bin")
+                os.symlink(Path(d, "secret.bin"), build / "site" / "pieces" / "p0002.bin")   # a link out of the build
+                with self.assertRaises(self.api.NotFound):
+                    self.api.piece(d, "big", build.name, "p0002.bin")
+                for project, b in (("../big", build.name), ("big", "../big"), ("big", "20261208-030000-zzzz"),
+                                   ("big", None), ("nope", build.name)):
+                    with self.assertRaises(self.api.NotFound):
+                        self.api.piece(d, project, b, "p0000.bin")
+                self.api.PIECE_MAX = 2   # oversize: too large, said so (413), never sent
+                with self.assertRaises(self.api.TooLarge):
+                    self.api.piece(d, "big", build.name, "p0000.bin")
+            finally:
+                self.api.PIECES_FROM, self.api.PIECE_MAX = keep
+        api = (self.pkg / "dashboard" / "plugin_api.py").read_text(encoding="utf-8")
+        self.assertIn('@router.get("/piece")', api)
+        self.assertIn("GET /piece?project=&build=&file=", api)
+
+    def test_pieces_travel_the_same_road_at_every_step(self):
+        # the threshold is one number in the build (child.py) and the backend; the piece names and size cap are the
+        # same in the backend, the Desktop half and the loader; the single page keeps its 192 MB guard
+        child = (self.pkg / "child.py").read_text(encoding="utf-8")
+        api = (self.pkg / "dashboard" / "plugin_api.py").read_text(encoding="utf-8")
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        loader = (self.pkg / "templates" / "loader.html").read_text(encoding="utf-8")
+        mb = lambda pattern, text: int(re.search(pattern, text).group(1))
+        self.assertEqual({mb(r"\nPIECES_FROM = (\d+) \* 1024 \* 1024", child), mb(r"\nPIECES_FROM = (\d+) \* 1024 \* 1024", api)}, {32})
+        self.assertEqual({mb(r"PIECE_MAX = (\d+) \* 1024 \* 1024", api), mb(r"const PIECE_MAX = (\d+) \* 1024 \* 1024", js),
+                          mb(r"var MAXP = (\d+) \* 1024 \* 1024", loader)}, {25})
+        names = r"p\d{4}(?:-\d{1,4})?\.bin|geometry\.json\.gz|solid\.json\.gz"
+        self.assertIn(names, api.replace("\\\\", "\\"))
+        self.assertIn(names, js)
+        self.assertIn(names, loader)
+        for text in (js, loader):
+            self.assertIn("construct:piece", text)
+        self.assertIn("'/piece?'", js)
+        self.assertIn("pieces: !!piecesRef.current", js)
+        self.assertIn('d.pieces === true && kind === "construct" ? PIECES : ""', loader)
+        # the engine writes what the card asks for: its base and the names above
+        self.assertEqual(render.write_pieces.__defaults__[-1], "pieces/")
+        self.assertIn('"p%04d%s.bin"', (HERE / "render.py").read_text(encoding="utf-8"))
+
+    def test_dresden_opens_in_pieces_from_the_plugin_alone(self):
+        """Dresden's Neumarkt (206 MB as one page, over the card's 192 MB): built by the plugin's own child on its
+        vendored engine from the world it ships, shown, and every file its page asks for served by /piece."""
+        import base64
+        import gzip
+        world = self.pkg / "examples" / "worlds" / "dresden-neumarkt" / "world.json"
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d, "build")
+            spec = Path(d, "spec.json")
+            spec.write_text(json.dumps({"scene": str(world), "out": str(out)}))
+            code, _, err = self.mod.runtime.run_child("build", spec, timeout=1800)
+            self.assertEqual(code, 0, err[-2000:])
+            self.assertGreater((out / "construct.html").stat().st_size, self.api.PIECES_FROM)
+            folder = self.mod.runtime.show("dresden-pieces", "20261208-040000-d0d0", out / "construct.html",
+                                           {"title": "Neumarkt"}, site=out / "site")
+        v = self.api.view(self.data, "dresden-pieces", folder.name)
+        self.assertEqual(v["pieces"], {"project": "dresden-pieces", "build": folder.name})
+        self.assertLess(len(v["html"]), 2 * 1024 * 1024)
+        geo = json.loads(gzip.decompress(base64.b64decode(self.api.piece(self.data, "dresden-pieces", folder.name,
+                                                                          "geometry.json.gz")["data"])))
+        files = geo["pieces"]["files"]
+        self.assertEqual(len({f["placement"] for f in files}), 33)
+        for f in files:   # every piece the page will ask for: served, under the cap, its runs' bytes all there
+            got = base64.b64decode(self.api.piece(self.data, "dresden-pieces", folder.name, f["file"])["data"])
+            self.assertLess(len(got), self.api.PIECE_MAX)
+            self.assertEqual(len(gzip.decompress(got)), sum(n for _, _, n in f["runs"]), f["file"])
+        self.api.piece(self.data, "dresden-pieces", folder.name, "solid.json.gz")
 
     def test_inspect_board_shows_the_evidence_board(self):
         """construct_inspect board=true: the evidence board, shown in the chat like a build (no new tool), but never
@@ -1078,6 +1263,7 @@ class Plugin(unittest.TestCase):
         # a world that ships with the plugin, as the user's own (its constructs brought in)
         menu = self.call("construct_start")
         self.assertIn("the-shed", [x["name"] for x in menu["worlds"]])
+        self.assertIn("dresden-neumarkt", [x["name"] for x in menu["worlds"]])   # owner, 7 Dec: shipped anyway
         ex = self.until_done(self.call("construct_world", {"op": "new", "example": "the-shed"}))
         self.assertTrue(ex.get("success"), ex)
         self.assertEqual([p["id"] for p in ex["world"]["placements"]], ["shed", "samba", "vespa", "bench", "chair"])

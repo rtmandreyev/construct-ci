@@ -1,0 +1,179 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*-plinth*",
+        "*-socle*"
+      ],
+      "name": "granite-plinth",
+      "color": "#76726a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*-mullion*",
+        "*-frame*",
+        "*-door*",
+        "*-shutter*",
+        "*-recess*"
+      ],
+      "name": "dark-timber-joinery",
+      "color": "#382a20",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*-downpipe*"
+      ],
+      "name": "weathered-copper-pipe",
+      "color": "#584a3b",
+      "finish": "brushed",
+      "metallic": 0.65,
+      "roughness": 0.42
+    },
+    {
+      "parts": [
+        "*-sign-trim*"
+      ],
+      "name": "bakery-sign-frame",
+      "color": "#3c3730",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.75
+    },
+    {
+      "parts": [
+        "*-sign*",
+        "*-fascia*"
+      ],
+      "name": "bakery-signboard",
+      "color": "#d6ccb4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*-surround*",
+        "*-sill*",
+        "*-cornice*",
+        "*-pilaster*",
+        "*-capital*",
+        "*-pediment*",
+        "*-cartouche*",
+        "*-medallion*",
+        "*-corbel*",
+        "*-apron*",
+        "*-baluster*",
+        "*-balustrade*",
+        "*-handrail*",
+        "*-keystone*",
+        "*-panel*",
+        "*-coping*",
+        "*-portal*",
+        "*-pier*",
+        "*-string*",
+        "*-lisen*",
+        "*-oriel-wall*",
+        "*-oriel-cheek*"
+      ],
+      "name": "elbe-sandstone-trim",
+      "color": "#ded6c4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.80
+    },
+    {
+      "parts": [
+        "*-vorderhaus-then*",
+        "*-seitenfluegel-then*",
+        "*-hinterhaus-then*",
+        "*-courtyard-wall-then*"
+      ],
+      "name": "baroque-ochre-plaster-then",
+      "color": "#cec0a2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*-walls-mass-now*",
+        "*-attic-now*"
+      ],
+      "name": "reconstructed-yellow-ochre-now",
+      "color": "#d4b158",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.83
+    },
+    {
+      "parts": [
+        "*-firewall*",
+        "*-chimney*"
+      ],
+      "name": "party-firewall-plaster",
+      "color": "#c7bda8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-dormer-wall*",
+        "*-dormer-cheek*"
+      ],
+      "name": "dormer-plaster-cheeks",
+      "color": "#d4cbb8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*-roof*-then*",
+        "*-dormer-cap*-then*"
+      ],
+      "name": "historic-clay-tile-then",
+      "color": "#5b4840",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-roof*",
+        "*-dormer-cap*"
+      ],
+      "name": "dresden-red-clay-roof-now",
+      "color": "#8b4536",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#2d4050",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-ochre-plaster",
+      "color": "#d4b158",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    }
+  ]
+}

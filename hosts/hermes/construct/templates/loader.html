@@ -158,6 +158,36 @@
     else setTimeout(hook, 0);
   }) + ")();<\/script>";
 
+  // Runs inside a world too large to travel whole, written in pieces (its page is the site's index.html): the page
+  // fetches "pieces/<file>" (its JSON first, then a piece a placement, nearest the camera first); a frame here cannot
+  // fetch, so each such request goes to the host, which asks the plugin's backend for that one file (/piece) and sends
+  // its bytes back. Anything else the page fetches goes on as it would.
+  var PIECES = "<script>(" + String(function () {
+    var NAME = /^pieces\/(p\d{4}(?:-\d{1,4})?\.bin|geometry\.json\.gz|solid\.json\.gz)$/;
+    var MAXP = 25 * 1024 * 1024;   // the plugin's PIECE_MAX: the engine keeps every piece under 25 MiB
+    var real = typeof window.fetch === "function" ? window.fetch.bind(window) : null;
+    var waiting = {}, next = 1;
+    window.addEventListener("message", function (e) {
+      if (e.source !== parent) return;
+      var d = e.data;
+      if (!d || typeof d !== "object" || d.type !== "construct:piece" || typeof d.id !== "number" || !waiting[d.id]) return;
+      var ok = waiting[d.id];
+      delete waiting[d.id];
+      if (d.bytes instanceof ArrayBuffer && d.bytes.byteLength <= MAXP) ok(new Response(d.bytes, { status: 200 }));
+      else ok(new Response("", { status: typeof d.status === "number" && d.status >= 400 && d.status < 600 ? d.status : 404 }));
+    });
+    window.fetch = function (url, opts) {
+      var m = typeof url === "string" ? NAME.exec(url) : null;
+      if (!m) return real ? real(url, opts) : Promise.reject(new TypeError("fetch is not available here"));
+      return new Promise(function (ok) {
+        var id = next++;
+        waiting[id] = ok;
+        try { parent.postMessage({ type: "construct:piece", id: id, file: m[1] }, "*"); }
+        catch (err) { delete waiting[id]; ok(new Response("", { status: 503 })); }
+      });
+    };
+  }) + ")();<\/script>";
+
   // Runs inside a kit's booklet: its links to the 3D steps go to the card's 3D tab instead of leaving the frame.
   var BOOKLET = "<script>(" + String(function () {
     document.addEventListener("click", function (e) {
@@ -216,7 +246,7 @@
     var add;
     if (kind === "construct" || kind === "assembly") {
       if (html.indexOf('id="hologram-geometry"') < 0) return;
-      add = CARD_CSS + RELAY;
+      add = CARD_CSS + (d.pieces === true && kind === "construct" ? PIECES : "") + RELAY;
     } else if (kind === "booklet") {
       if (/<script/i.test(html)) return;   // a booklet is static: anything with a script is not one
       add = BOOKLET;

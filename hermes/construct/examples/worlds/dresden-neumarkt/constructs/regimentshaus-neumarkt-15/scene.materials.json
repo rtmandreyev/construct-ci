@@ -1,0 +1,323 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*",
+        "*plinth*"
+      ],
+      "name": "granite-plinth",
+      "color": "#736e65",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*glazing*"
+      ],
+      "name": "window-glass",
+      "color": "#334756",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*wm-*now*frame*",
+        "*wm-*now*mullion*",
+        "*wm-*now*oculus-bar*"
+      ],
+      "name": "wm-ochre-timber-now",
+      "color": "#9c7838",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.58
+    },
+    {
+      "parts": [
+        "*we-*now*frame*"
+      ],
+      "name": "we-greygreen-timber-now",
+      "color": "#7d8278",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*ww-*now*frame*",
+        "*ww-*now*mullion*"
+      ],
+      "name": "ww-dark-frame-now",
+      "color": "#313438",
+      "finish": "paint",
+      "metallic": 0.1,
+      "roughness": 0.52
+    },
+    {
+      "parts": [
+        "*frame*"
+      ],
+      "name": "dark-window-frame",
+      "color": "#2d2a27",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*juliet*",
+        "*ds-*"
+      ],
+      "name": "dark-ironwork",
+      "color": "#24272b",
+      "finish": "paint",
+      "metallic": 0.25,
+      "roughness": 0.52
+    },
+    {
+      "parts": [
+        "*cruciform*",
+        "*mullion*"
+      ],
+      "name": "window-mullion-bar",
+      "color": "#ece7db",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*fascia*"
+      ],
+      "name": "shop-fascia",
+      "color": "#262320",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*wm-wall-s1-now",
+        "*wm-eg*now*",
+        "*wm-ledge*now"
+      ],
+      "name": "wm-eg-stone-now",
+      "color": "#b5aea2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*wm-wall*now",
+        "*wm-zw-body-now",
+        "*wm-zw-gable-now",
+        "*wm-belvedere-shaft-now"
+      ],
+      "name": "wm-taupe-now",
+      "color": "#cbc4b8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*wm-*now*"
+      ],
+      "name": "wm-stone-trim-now",
+      "color": "#d9d2c6",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*we-wall-s1-now"
+      ],
+      "name": "we-eg-now",
+      "color": "#c4b698",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*we-wall*now",
+        "*bw-em-now"
+      ],
+      "name": "we-ochre-now",
+      "color": "#d8c698",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*we-*now*"
+      ],
+      "name": "we-cream-trim-now",
+      "color": "#e7dfd0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*ww-wall*now",
+        "*ww-*rev*",
+        "*ww-*jamb*"
+      ],
+      "name": "ww-grey-now",
+      "color": "#c8c6c1",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*ww-roof*now*",
+        "*ww-cap-now*"
+      ],
+      "name": "ww-zinc-roof-now",
+      "color": "#666b70",
+      "finish": "paint",
+      "metallic": 0.35,
+      "roughness": 0.46
+    },
+    {
+      "parts": [
+        "*ww-dorm*now*"
+      ],
+      "name": "ww-dormer-dark-now",
+      "color": "#313438",
+      "finish": "paint",
+      "metallic": 0.25,
+      "roughness": 0.5
+    },
+    {
+      "parts": [
+        "*wm-dorm*now*",
+        "*wm-belvedere-cap-now"
+      ],
+      "name": "wm-zinc-dormer-now",
+      "color": "#9d9e9a",
+      "finish": "paint",
+      "metallic": 0.25,
+      "roughness": 0.52
+    },
+    {
+      "parts": [
+        "*roof*now*",
+        "*cap-now*",
+        "*we-dorm*now-cap"
+      ],
+      "name": "terracotta-roof-now",
+      "color": "#a64936",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wall-s1-then"
+      ],
+      "name": "eg-dark-plaster-then",
+      "color": "#5c554b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wm-wall*then",
+        "*wm-zw-body-then",
+        "*wm-zw-gable-then",
+        "*wm-belvedere-shaft-then",
+        "*bw-mw-then"
+      ],
+      "name": "wm-plaster-then",
+      "color": "#968f82",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*we-wall*then",
+        "*bw-em-then",
+        "*we-dorm*then-body"
+      ],
+      "name": "we-plaster-then",
+      "color": "#9c8d74",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*ww-wall*then",
+        "*ww-dorm*then-body"
+      ],
+      "name": "ww-plaster-then",
+      "color": "#8a8378",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*we-roof*then*",
+        "*we-cap-then*",
+        "*we-dorm*then-cap"
+      ],
+      "name": "we-slate-roof-then",
+      "color": "#45494f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*roof*then*",
+        "*cap*then*",
+        "*dorm*then-cap"
+      ],
+      "name": "weathered-clay-then",
+      "color": "#5c453c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wm-*then*"
+      ],
+      "name": "wm-sandstone-then",
+      "color": "#b8b0a1",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*we-*then*"
+      ],
+      "name": "we-sandstone-then",
+      "color": "#beb39d",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*ww-*then*"
+      ],
+      "name": "ww-sandstone-then",
+      "color": "#aba394",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    }
+  ]
+}
