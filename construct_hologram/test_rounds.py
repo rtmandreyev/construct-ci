@@ -734,11 +734,86 @@ class RoundStop(unittest.TestCase):
     def test_status_names_the_stop_when_the_budget_is_exhausted(self):
         st = self.edit(active_seconds=7300.0)
         out = rounds.status(self.folder, now=st["last_step_at"])
-        self.assertIn("The budget is exhausted (the 120-minute ceiling on active time)", out)
-        self.assertIn("`construct rounds stop` closes the run", out)
+        self.assertIn("Budget spent, not stopped: the 120-minute ceiling on active time.", out)
+        self.assertIn("stop it with `construct rounds stop`", out)
+        self.assertIn("the round in flight is recorded as not judged", out)   # its packet is issued
         self.assertNotIn("Next:", out)
         self.set(active_seconds=60.0)
         self.assertNotIn("exhausted", rounds.status(self.folder, now=st["last_step_at"]))
+
+    # Dresden's neumarkt-13 (7 Dec): left `running` at step `recorded`, its project's budget.json spent, its own round
+    # cap and time ceiling not. Here the same shape in small: one judged round, a budget of 1 round, a cap of 12.
+    def neumarkt_13(self, changed=False):
+        from . import budget
+        budget.set_budget(self.folder, rounds=1)
+        st = self.set(max_rounds=12)
+        self.assertEqual((st["status"], st["step"], st["round"]), ("running", "recorded", 2))
+        if changed:   # the working scene changed since round 1 was judged, no change tagged, no packet issued
+            doc = json.loads(json.dumps(self.doc))
+            doc["title"] = "Test, edited after the round"
+            self.path.write_text(json.dumps(doc), encoding="utf-8")
+        return st
+
+    def test_a_read_never_changes_a_run_whose_budget_is_spent(self):
+        self.neumarkt_13()
+        state, log = (self.folder / rounds.STATE).read_bytes(), self.log()
+        out = rounds.status(self.folder)
+        self.assertIn("Budget spent, not stopped: the round budget of 1 rounds was spent. No round is left to judge; "
+                      "stop it with `construct rounds stop` (the best round, 1, stays the result).", out)
+        self.assertNotIn("Paused", out)
+        self.assertNotIn("Next:", out)
+        self.assertEqual((self.folder / rounds.STATE).read_bytes(), state)   # status wrote nothing
+        self.assertEqual(self.log(), log)
+        rep = rounds.report(self.folder)
+        self.assertIn("Best: round 1. Not stopped (running).", rep)
+        self.assertNotIn("Stopped:", rep)
+        self.assertIn("Budget spent, not stopped: the round budget of 1 rounds was spent.", rep)
+        self.assertEqual((self.folder / rounds.STATE).read_bytes(), state)   # report appends to the log only
+        self.assertEqual(rounds.state(self.folder)["status"], "running")
+        # a run paused at its budget by an earlier engine is not reported as stopped either
+        self.set(status="paused", pause={"kind": "budget", "why": "the budget", "round": 2, "step": "recorded"})
+        self.assertIn("Not stopped (paused).", rounds.report(self.folder))
+        self.assertIn("stop it with `construct rounds stop`", rounds.status(self.folder))
+
+    def test_stop_counts_the_projects_round_budget_as_spent(self):
+        self.neumarkt_13()
+        st, msg = rounds.stop(self.folder)   # no --reason needed: the budget the person set is spent
+        self.assertEqual((st["status"], st["stop"]), ("stopped", "the round budget of 1 rounds was spent"))
+        self.assertEqual(st["stop_command"]["kind"], "budget")
+        self.assertIn("STOP: the round budget of 1 rounds was spent.", msg)
+        self.assertNotIn("person's request", msg)
+        self.assertNotIn("extend", msg)   # neither extend reopens a budget.json stop
+        self.assertNotIn("unjudged", st)   # nothing was in flight and the scene is the best round's
+        self.assertIn("stopped (the round budget of 1 rounds was spent)", rounds.status(self.folder))
+        self.assertIn("Stopped: the round budget of 1 rounds was spent.", rounds.report(self.folder))
+
+    def test_a_stop_at_step_recorded_says_the_last_judged_round_stands(self):
+        self.neumarkt_13(changed=True)
+        st, msg = rounds.stop(self.folder)
+        said = ("No round was in flight: round 2 had not begun (step recorded, no packet issued), and the last judged "
+                "round, round 1, stands; the working scene, changed since, is round 1 again.")
+        self.assertIn(said, msg)
+        self.assertNotIn("Round 2 was in flight", msg)
+        self.assertEqual(tiers.critic_hash(json.loads(self.path.read_text())),
+                         tiers.critic_hash(json.loads((self.folder / "checkpoints/round-01/scene.json").read_text())))
+        self.assertIn(said[:-1] + " (closed by `rounds stop`).", rounds.status(self.folder))
+        self.assertIn(said[:-1] + " (closed by `rounds stop`).", rounds.report(self.folder))
+
+    def test_a_stopped_run_does_not_offer_its_extension_again(self):
+        """The Frauenkirche: extended by a round on its cap, then stopped on the raised cap."""
+        self.set(max_rounds=1)
+        rounds.stop(self.folder)
+        rounds.extend_rounds(self.folder, 1)
+        self.assertIn("1 more round at the person's request", rounds.status(self.folder))
+        self.set(round=3)
+        st, _ = rounds.stop(self.folder)
+        self.assertEqual(st["stop"], "the 2-round cap (best: round 1)")
+        out = rounds.status(self.folder)
+        self.assertNotIn("more round at the person's request", out)
+        self.assertIn("active minutes of 120, critic", out)   # the 120 is the author's ceiling, not the critic's
+        (self.folder / "build.txt").write_text("written after the stop")   # a build: not a round, not counted
+        later = rounds.status(self.folder, now=st["last_step_at"] + 600)
+        self.assertIn("; %.1f active minutes of 120," % (st["active_seconds"] / 60), later)   # a stopped clock stands
 
     def test_a_stopped_run_is_left_as_it_is(self):
         self.edit(active_seconds=7300.0)

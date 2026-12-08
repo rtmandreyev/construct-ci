@@ -186,9 +186,10 @@ def pause(folder, now=None):
     return st
 
 
-def _budget_pause(folder, st, now=None):
+def _budget_pause(folder, st, now=None, pause=True):
     """Pause the run at its budget (budget.py), its resume point recorded; returns why, or None. A run paused at its
-    budget resumes by itself once the budget allows another round (the person raised it)."""
+    budget resumes by itself once the budget allows another round (the person raised it). With pause False (`rounds
+    status`, a read) a running run is never paused: the reason is only returned."""
     from . import budget
     why = budget.check(folder)
     if why is None:
@@ -199,7 +200,7 @@ def _budget_pause(folder, st, now=None):
             with open(Path(folder, LOG), "a", encoding="utf-8") as f:
                 f.write("\n**Resumed: the budget allows another round.**\n")
         return None
-    if st.get("status") == "running":
+    if st.get("status") == "running" and pause:
         tick(st, now, folder)
         st["paused"] = True   # the time until it is taken up again is not counted
         st["status"] = "paused"
@@ -316,10 +317,21 @@ def _refuse_requested_stop(st):
         raise RoundsError("the run %s; more time or rounds do not reopen it" % st.get("stop"))
 
 
-def exhausted(st):
+def _round_budget(folder):
+    """The round budget (budget.json, the project's or its world's) when it is spent, in the words `rounds stop`
+    stops with, or None. A token budget is not a round budget: it pauses the run, it does not close it."""
+    from . import budget
+    for owner, b, kind in budget.governing(folder):
+        if b.get("rounds") and budget.spent(owner)["rounds"] >= b["rounds"]:
+            return "the %sround budget of %d rounds was spent" % ("" if kind == "own" else "world's ", b["rounds"])
+    return None
+
+
+def exhausted(st, folder=None):
     """The budget a running run has used up, in the words `record` stops with, or None. The same arithmetic as
     record: the round cap once its last round is judged, then the time ceiling (the author's and the critic's time
-    where the tier counts both, else the active time), on the clocks as they stand."""
+    where the tier counts both, else the active time), on the clocks as they stand; with the run's folder, then the
+    round budget the person set (budget.json)."""
     lim = st.get("limit_seconds")
     if st.get("max_rounds") and st["round"] > st["max_rounds"]:
         return "the %d-round cap (best: round %s)" % (st["max_rounds"], st.get("best_round"))
@@ -327,7 +339,7 @@ def exhausted(st):
         return "the %d-minute ceiling on working time, the critic's included" % (lim // 60)
     if lim and st.get("active_seconds", 0.0) >= lim:
         return "the %d-minute ceiling on active time" % (lim // 60)
-    return None
+    return _round_budget(folder) if folder is not None else None
 
 
 def stop(folder, reason=None, scene_path=None, now=None):
@@ -345,7 +357,7 @@ def stop(folder, reason=None, scene_path=None, now=None):
     if st["status"] == "stopped":
         return st, "the run has already stopped (%s): nothing to do" % st.get("stop", "stopped")
     reason = " ".join(str(reason or "").split())[:200]
-    budget = exhausted(st)
+    budget = exhausted(st, folder)
     if budget is None and not reason:
         raise RoundsError("no budget is exhausted (round %d of %s, %s): the stop rules still run. To end it anyway, "
                           "at the person's request: `construct rounds stop --reason \"why\"`" % (
@@ -404,7 +416,7 @@ def stop(folder, reason=None, scene_path=None, now=None):
         out.insert(0, "No round was judged: there is no best round, and the working scene stays as it is.")
     elif budget and "ceiling" in budget:
         out.append("More time only at the person's request: `construct rounds extend MINUTES`.")
-    elif budget:
+    elif budget and "cap" in budget:
         out.append("More rounds only at the person's request: `construct rounds extend --rounds N`.")
     return st, "\n".join(out)
 
@@ -416,12 +428,18 @@ def _clock_text(st):
 
 
 def _unjudged_text(st, after=""):
-    """The line `rounds stop` leaves for the round it closed in flight, or None."""
+    """The line `rounds stop` leaves for the round it closed in flight, or None. At step recorded no packet was
+    issued and no round begun: the last judged round stands (the working scene, changed since, goes back to the best)."""
     cmd = st.get("stop_command") or {}
     n = cmd.get("unjudged_round")
     if n is None:
         return None
     u = next((x for x in reversed(st.get("unjudged", [])) if x["round"] == n), {})
+    if (u.get("step") or cmd.get("step")) == "recorded":
+        last = max((h["round"] for h in st.get("history", [])), default="none")
+        return "No round was in flight: round %d had not begun (step recorded, no packet issued), and the last " \
+               "judged round, round %s, stands%s%s." % (n, last, "; the working scene, changed since, is round %s "
+                                                        "again" % st.get("best_round") if u.get("restored") else "", after)
     return "Round %d was in flight (step %s) and was not judged: not a loss or a win%s%s." % (
         n, u.get("step") or cmd.get("step"), "; the working scene is round %s again" % st.get("best_round")
         if u.get("restored") else "", after)
@@ -1815,7 +1833,7 @@ def _floor_report(st, led):
     if not floor:
         return "Masterpiece floor: met."
     stop = str(st.get("stop", ""))
-    budget = st.get("status") == "stopped" and ("cap" in stop or "ceiling" in stop) and \
+    budget = st.get("status") == "stopped" and ("cap" in stop or "ceiling" in stop or "round budget" in stop) and \
         (st.get("stop_command") or {}).get("kind") != "request"
     return "Masterpiece floor: NOT MET — %s.%s" % (
         floor, " Budget exhausted, not masterpiece completion; deliver the best round with its open defects." if budget else "")
@@ -1943,10 +1961,12 @@ def status(folder, now=None):
     from . import budget
     st = state(folder)
     resumed = st.get("resumed")
-    tick(st, now, folder)
-    _save(folder, STATE, st)
-    if st["status"] in ("running", "paused"):
-        _budget_pause(folder, st, now)
+    if st["status"] != "stopped":   # a stopped run's clock stands: files written after it (a build) are not rounds
+        tick(st, now, folder)   # shown, not saved: a read never changes a run (the next step counts the same time)
+    if resumed:   # a run resumed from a pack is taken up by the first `rounds` command, this one (portable.py)
+        _save(folder, STATE, st)
+    if st["status"] == "paused":   # the person raised the budget: the run paused at it resumes (that pause's own rule)
+        _budget_pause(folder, st, now, pause=False)
     led = ledger(folder)
     nxt = {"authoring": "edit the scene on at most %d ledger items, tag each edit (`rounds change`), then `rounds packet`"
                         % MAX_ITEMS,
@@ -1959,10 +1979,11 @@ def status(folder, now=None):
     elif st["tier"] in tiers.IN_ALL:  # timeboxed: the critic's time counts too
         ceiling = "; %.1f of %d minutes in all" % ((st["active_seconds"] + critic_s) / 60, lim // 60)
     else:
-        ceiling = " of %d active" % (lim // 60)
+        ceiling = ""
+    active = " of %d" % (lim // 60) if lim and st["tier"] not in tiers.IN_ALL else ""   # the ceiling is the author's
     lines = ["Run: %s, tier %s, %s%s." % (st["scene"], st["tier"], st["status"], " (%s)" % st["stop"] if st.get("stop") else ""),
-             "Round %d, step %s; best round %s; %.1f active minutes, critic %.1f minutes%s." % (
-                 st["round"], st["step"], st["best_round"], st["active_seconds"] / 60, critic_s / 60, ceiling),
+             "Round %d, step %s; best round %s; %.1f active minutes%s, critic %.1f minutes%s." % (
+                 st["round"], st["step"], st["best_round"], st["active_seconds"] / 60, active, critic_s / 60, ceiling),
              "Ledger: %s." % ", ".join("%d %s" % (sum(1 for i in led["items"] if i["status"] == s), s) for s in STATUSES)]
     floor_report = _floor_report(st, led)
     if floor_report:
@@ -1975,7 +1996,7 @@ def status(folder, now=None):
                      "Round %d scored every criterion at 3 under an earlier 1.4 build, which held the stop for a critic "
                      "of another family; this run did not ask for that (--confirm-family), so the next recorded round "
                      "settles it, whatever its critic's family: every criterion at 3 stops the run." % a["round"])
-    if st.get("extension_reason"):
+    if st.get("extension_reason") and st["status"] != "stopped":
         lines.append(st["extension_reason"] + ". The round cap and time ceiling still apply.")
     if st.get("gate"):
         lines.append("Round %d: %s." % (st["gate"]["round"], st["gate"]["text"]))
@@ -1991,11 +2012,9 @@ def status(folder, now=None):
             (p.get("resume") or "")[:1].upper() + (p.get("resume") or "")[1:]))
     if st["status"] == "stopped" and _unjudged_text(st):
         lines.append(_unjudged_text(st, " (closed by `rounds stop`)"))
-    spent = exhausted(st) if st["status"] in ("running", "paused") else None
+    spent = _spent_text(st, folder)
     if spent:
-        lines.append("The budget is exhausted (%s): no round is left to judge. `construct rounds stop` closes the run; "
-                     "the best round (%s) stays the result, and a round in flight is recorded as not judged."
-                     % (spent, st["best_round"]))
+        lines.append(spent)
     if st["status"] == "running" and not spent:
         lines.append("Next: " + nxt.get(st["step"], "continue"))
         if (Path(folder) / "brief.md").is_file() and st["step"] in ("authoring", "recorded"):
@@ -2004,13 +2023,25 @@ def status(folder, now=None):
     return "\n".join(lines)
 
 
+def _spent_text(st, folder):
+    """For a run not stopped whose budget is spent: the line status and report show (neither writes the run)."""
+    spent = exhausted(st, folder) if st["status"] in ("running", "paused") else None
+    if not spent:
+        return None
+    flight = st.get("step") in ("checkpointed", "packet") or bool(st.get("changes"))
+    return ("Budget spent, not stopped: %s. No round is left to judge; stop it with `construct rounds stop` (the best "
+            "round, %s, stays the result%s)." % (spent, st["best_round"],
+                                                  ", and the round in flight is recorded as not judged" if flight else ""))
+
+
 def report(folder):
     """The final report: the best round, the curve, the minutes and the known limits as skill gaps."""
     st = state(folder)
     led = ledger(folder)
+    stopped = "Stopped: %s." % st.get("stop") if st.get("status") == "stopped" else "Not stopped (%s)." % st["status"]
     lines = ["## Final report", "",
-             "Best: round %s. Stopped: %s. %.1f active minutes (critic %.1f more) over %d rounds." % (
-                 st["best_round"], st.get("stop", st["status"]), st["active_seconds"] / 60,
+             "Best: round %s. %s %.1f active minutes (critic %.1f more) over %d rounds." % (
+                 st["best_round"], stopped, st["active_seconds"] / 60,
                  st.get("critic_seconds", 0.0) / 60, len(st["history"])), "",
              "| round | result | minutes | min score | sum |", "|---|---|---|---|---|"]
     floor_report = _floor_report(st, led)
@@ -2018,6 +2049,8 @@ def report(folder):
         lines[4:4] = [floor_report, ""]
     if st.get("status") == "stopped" and _unjudged_text(st):   # `rounds stop` closed a round in flight
         lines[3:3] = [_unjudged_text(st, " (closed by `rounds stop`)")]
+    if _spent_text(st, folder):   # spent but not stopped: said, never written into the run
+        lines[3:3] = [_spent_text(st, folder)]
     for h in st["history"]:
         lines.append("| %d | %s | %.1f | %d | %d |" % (h["round"], "baseline" if h["baseline"] else "kept" if h["kept"]
                                                     else "reverted", h["minutes"], min(h["scores"].values()),

@@ -814,6 +814,7 @@ exports made on them say so (the Blender manifest takes it as `1.4.0-dev0`).
   round is reverted. Caps, clocks, the ledger and the history stay as they were; rounds.md, `status` and `report`
   show the stop, `status` names `rounds stop` when a running run's budget is exhausted, and a stopped run is left as
   it is. MCP `construct_rounds` has the action `stop` (with `reason`).
+- **A spent budget, read** (7 December): `rounds status`/`report` never pause, write or (once stopped) clock a run, `rounds stop` counts budget.json's rounds as spent, and a stop at step `recorded` says the last judged round stands.
 
 ## 1.3.2 — 2026-11-13
 
