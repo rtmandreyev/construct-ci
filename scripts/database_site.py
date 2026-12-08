@@ -371,6 +371,16 @@ def _link(url):
     return u if re.match(r"^https?://", u) else None
 
 
+def description(rec):
+    """An entry's page in one line, from its record: its title, group and model (the page's meta description, and the
+    link preview's when its scene has no summary of its own)."""
+    ent = rec["entry"]
+    return ("%s: %s, made with %s. Its record, its stills and the live %s." % (
+        ent.get("title") or rec["id"], ent.get("group") or ("a world" if rec["kind"] == "world" else "a construct"),
+        (ent.get("made_with") or {}).get("model") or "Construct",
+        "world" if rec["kind"] == "world" else "construct"))[:300]
+
+
 def entry_page(rec, extra=None, nav=""):
     """An entry's page: its still with the live construct a click away, its record beside it, then its sources,
     photographs, members and licence. `extra`: links the rest of the site adds (film, kit, a page of its own)."""
@@ -473,10 +483,7 @@ def entry_page(rec, extra=None, nav=""):
             % (up, nav.replace('href="', 'href="' + up) if nav else "", up, stage, record, "".join(more),
                e(PROPRIETARY_NOTE) if prop else "%s by %s, from the Construct database, %s." % (
                    e(ent.get("title") or rec["id"]), e(ent.get("author") or ""), e(lic))))
-    desc = "%s: %s, made with %s. Its record, its stills and the live %s." % (
-        ent.get("title") or rec["id"], ent.get("group") or ("a world" if rec["kind"] == "world" else "a construct"),
-        made.get("model") or "Construct", kind_word)
-    return _doc("%s, Construct database" % (ent.get("title") or rec["id"]), body, up, desc[:300], extra.get("head", ""),
+    return _doc("%s, Construct database" % (ent.get("title") or rec["id"]), body, up, description(rec), extra.get("head", ""),
                 script=ENTRY_JS, robots="noai, noimageai" if prop else None)
 
 

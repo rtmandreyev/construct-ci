@@ -14,7 +14,9 @@ need them.
 
 | If you want to… | read |
 | --- | --- |
-| see what is new in 1.4: then and now, on the two shipped examples | [NEW-IN-1.4.md](NEW-IN-1.4.md) |
+| see what is new in 1.4: then and now, Dresden's Neumarkt, the Evidence Board, the database, the shell check | [NEW-IN-1.4.md](NEW-IN-1.4.md) |
+| rebuild a thing as it was and as it stands (then and now), and check it against a source held back | [HISTORICAL.md](HISTORICAL.md) |
+| see what a construct, a world or a dossier stands on, drawn as a drawing sheet | [BOARD.md](BOARD.md) |
 | add a construct to the database by pull request, or read what an entry records | [DATABASE.md](DATABASE.md) |
 | see what is new in 1.3: worlds, one feature each | [NEW-IN-1.3.md](NEW-IN-1.3.md) |
 | place constructs together in a world, in Hermes or by hand | [for/worlds-walkthrough.md](for/worlds-walkthrough.md) and [WORLDS.md](WORLDS.md) |
@@ -44,7 +46,7 @@ need them.
 | contribute, or build Construct into your own tools | [DEVELOPMENT.md](DEVELOPMENT.md) |
 | read the scene and geometry format, for apps | [CONTRACT.md](../CONTRACT.md) |
 | write your own adapter: a construct into another format, tool or craft | [ADAPTERS.md](ADAPTERS.md) |
-| read what changed in each version | [CHANGELOG.md](../CHANGELOG.md) and the release notes for [v1.3.0](releases/v1.3.0.md), [v1.2.0](releases/v1.2.0.md), [v1.1.0](releases/v1.1.0.md), [v1.0.0](releases/v1.0.0.md), [v0.3.0](releases/v0.3.0.md) and [v0.2.1](releases/v0.2.1.md) |
+| read what changed in each version | [CHANGELOG.md](../CHANGELOG.md) and the release notes for [v1.4.0](releases/v1.4.0.md), [v1.3.0](releases/v1.3.0.md), [v1.2.0](releases/v1.2.0.md), [v1.1.0](releases/v1.1.0.md), [v1.0.0](releases/v1.0.0.md), [v0.3.0](releases/v0.3.0.md) and [v0.2.1](releases/v0.2.1.md) |
 | publish the examples gallery yourself | [PUBLISHING.md](../PUBLISHING.md) |
 
 ## Glossary

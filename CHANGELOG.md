@@ -45,6 +45,17 @@ how it is known, and the result checked against a source held back. [docs/HISTOR
   `picture` or `researched` read as the same), and `construct explain world.json` writes its report with the
   licences.
 
+**Two then-and-nows ship.** The Parthenon and the Temple of Apollo at Corinth (`examples/parthenon-then-and-now`,
+`examples/apollo-at-corinth-then-and-now`), each with what its evidence board reads: the build input, the open
+questions, the reported check, the reasons for known defects and the openly licensed photographs with their
+credits (never the dossier's texts or the held-out material). Both are on the Constructs page's "start from" list,
+marked Then & Now; Open copies one in, board inputs included, with no model turn. The walkthrough, on the command
+line and in Hermes: [docs/NEW-IN-1.4.md](docs/NEW-IN-1.4.md). Hermes's Check says "No independent check" with the
+reason when a construct's check holds only consistency comparisons. Open on a shipped then-and-now makes its evidence
+board with the build, so its view opens with its board (a board being made is waited for, never made twice, and
+published even when no page followed it); Open on any shipped construct you already have opens yours, with
+Another copy beside it; a tile's board button reads "Make board" until there is one.
+
 **The construct database.** `database/`, beside the gallery: every construct that passes the checks, each with its
 record (`entry.json`: author, licence, the model, tier and rounds that made it, the critic's verdict and scores,
 period, an optional place on Earth, sources, and the licence of every reference photograph). Contributions come as
@@ -62,8 +73,66 @@ constructs already there is not an entry. `scripts/database.py site` writes a br
 worlds as toggles, each opening its built page. Seeded with the 1.4 gallery's 50 constructs (featured, with the
 gallery's curation verdicts) and its two worlds made as worlds (Stortorget at Christmas, Rain Harbour), Sounion and
 the Stari Most, VIGIL (without its fins), CANTICLE and the skull cyborg, and six constructs back from the repository's
-history. The gallery itself is unchanged.
+history. Its site, which now is the published site, is below.
 [docs/DATABASE.md](docs/DATABASE.md)
+
+**One site: the database shows the gallery.** The published site is now the construct database: a browsing page
+(search, filters by group, licence, period and model, sort; the gallery view of the `featured` entries, or
+everything) and a page for every entry at `db/<id>/` with its stills, its record and its live construct one click
+away (a world's in pieces, nearest first); on a phone the still comes first. The gallery's old addresses send the
+reader on; the films, kits, pipeline and models that come alive are in the tour (`tour.html`).
+`scripts/check_links.py` checks every link in the documents and the built site. [docs/DATABASE.md](docs/DATABASE.md)
+
+**Proprietary entries.** `"licence": "proprietary"`, under `database/LICENSE-PROPRIETARY`: all rights reserved,
+viewable on the site only. The tooling carries it through: a proprietary entry is never marked for training, never
+offered for download, and its page says so; `database.py training-set` copies only the CC BY entries marked for
+training, with their credits. CANTICLE's hall is proprietary from 4 December 2026 (a copy taken earlier under CC BY
+4.0 stays under it). Their scene files are not in the repository: they are kept in a private folder
+(`CONSTRUCT_PRIVATE_DB`, default `~/construct-private-db`); the repository keeps the record, the stills and the
+licence. `database.py check` and the site build read the private copies when present and work without them (the page
+then shows the still with "Live view not built here").
+
+**New entries.** Dresden's Neumarkt with the Frauenkirche (a measured world of 33 constructs, CC BY 4.0), and,
+proprietary, the Kagerō, the LYRA studio (22 constructs), The Complex (18 constructs, its layout reconstructed) and
+the album film Uneen:Seen's frozen constructs (a new group, "Uneen:Seen film"). The Kagerō and the LYRA pieces were
+migrated with `construct migrate-corners` to the corners they were built with.
+The films' brass refractor and Soyuz are featured again.
+
+**Link previews.** The gallery's pages carry Open Graph and Twitter tags, so a shared link shows its picture:
+each example's hero, each world's still, the index's 2:1 hero, by absolute address and with their sizes, and each
+example's own one-line summary as the description. A page built with `construct build` carries its title and
+summary, and no picture, since it does not know where it will be published.
+
+**Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
+workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
+
+- **`construct pack`.** One self-describing pack (a zip or a folder): a manifest with a checksum for every file and
+  the engine's version and commit; for a world, each member's own project with its state (rounds, best round and
+  scores, status, open audit and solid-view warnings, open ledger items, the next action); sources with their rights;
+  the decisions recorded; the usage so far (opt-in); a generated HANDOFF.md for whoever resumes. It only reads; what
+  can be made again is left out and listed; a coordinator's notes are carried as attachments, never interpreted.
+- **`construct resume`.** Every checksum verified (a changed, missing or added file refuses the pack); a newer
+  engine's pack refused; an older one's upgraded through the engine's migrations after a verified backup; the project
+  restored with a world's members beside it, its copies pointed at them; where to start printed. A run that was going
+  on resumes paused, never finished.
+- **A run in its own folder.** A project whose rounds keep their state in `run/` (`rounds start --dir run`) is
+  found there by pack (its status and next action), resume, budget (its rounds, the project's budget.json at the
+  top governing the run) and the Hermes panels; it is no longer packed as "not started".
+- **Budgets.** `construct budget <project|world> --rounds N [--tokens N]` (tokens only with usage on; none unless
+  set). Checked after each round and at packet time: at the limit the run pauses with its resume point recorded,
+  never stops; `rounds status`, `world list` and the Desktop's metrics show what is spent.
+- **Every surface.** The command line, the skill, MCP (`construct_rounds` actions `pack`, `resume`, `budget`) and
+  Hermes (`construct_command`; still 13 tools).
+- **A world's members not placed yet.** From the Prague field test, where 42 of a world's buildings were projects
+  beside it with placeholders standing in: a world's pack carries the members its plan names (`world record
+  --members`, kept as `authoring.members`; Hermes `construct_world` record `members`) and those named at packing
+  (`--with`, `--with-glob`), shown in HANDOFF.md as "not placed yet" with their own state and restored beside the
+  world. A project that looks related (the world's name's first words, or `for_world`) but is not in the pack is
+  named in a WARNING and in HANDOFF.md, never taken in silently.
+- **The handoff travels into the folder.** resume writes the pack's HANDOFF.md and its attachments/ into the
+  restored project (byte for byte, never interpreted) and names them, so an agent given only the folder sees the
+  handoff and the coordinator's notes; packing it again writes a new handoff and keeps the attachments.
+- **MCP `rounds record`** now takes the `critic_model` and `critic_session` its schema offered.
 
 **The flagship path by default.** A historical construct or a world of a real place is made to the standard of the
 flagship worlds: a plan with its honest cost (a construct to this standard takes 2 to 4 hours of active work and
@@ -410,17 +479,6 @@ to `repeat`, that `at` is the first copy, with an example.
   record theirs. The usage readers keep model calls (Hermes's `api_call_count`, Claude Code's responses), tool
   names (Hermes's `tool_name`, Claude Code, Codex, Antigravity) and Hermes's parent sessions.
 
-**Two then-and-nows ship.** The Parthenon and the Temple of Apollo at Corinth (`examples/parthenon-then-and-now`,
-`examples/apollo-at-corinth-then-and-now`), each with what its evidence board reads: the build input, the open
-questions, the reported check, the reasons for known defects and the openly licensed photographs with their
-credits (never the dossier's texts or the held-out material). Both are on the Constructs page's "start from" list,
-marked Then & Now; Open copies one in, board inputs included, with no model turn. The walkthrough, on the command
-line and in Hermes: [docs/NEW-IN-1.4.md](docs/NEW-IN-1.4.md). Hermes's Check says "No independent check" with the
-reason when a construct's check holds only consistency comparisons. Open on a shipped then-and-now makes its evidence
-board with the build, so its view opens with its board (a board being made is waited for, never made twice, and
-published even when no page followed it); Open on any shipped construct you already have opens yours, with
-Another copy beside it; a tile's board button reads "Make board" until there is one.
-
 **The construct page's panels keep apart.** With provenance on, the legend was drawn over the then-and-now panel
 (periods, Ghosts, Fit period, Order, the hypotheses and the grade) in a card in Hermes, and a construct made in
 rounds pushed the panel off a small frame. Whatever the frame and wherever a host's card puts the legend, the page
@@ -684,37 +742,6 @@ run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
   scene.json --force` (Hermes: `construct_command netlogo-remark`) marks the recording's lines and recomputes the
   lock over them, refusing a broken lock, and the warning names it (`docs/NETLOGO.md`, vocabulary).
 
-**Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
-workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
-
-- **`construct pack`.** One self-describing pack (a zip or a folder): a manifest with a checksum for every file and
-  the engine's version and commit; for a world, each member's own project with its state (rounds, best round and
-  scores, status, open audit and solid-view warnings, open ledger items, the next action); sources with their rights;
-  the decisions recorded; the usage so far (opt-in); a generated HANDOFF.md for whoever resumes. It only reads; what
-  can be made again is left out and listed; a coordinator's notes are carried as attachments, never interpreted.
-- **`construct resume`.** Every checksum verified (a changed, missing or added file refuses the pack); a newer
-  engine's pack refused; an older one's upgraded through the engine's migrations after a verified backup; the project
-  restored with a world's members beside it, its copies pointed at them; where to start printed. A run that was going
-  on resumes paused, never finished.
-- **A run in its own folder.** A project whose rounds keep their state in `run/` (`rounds start --dir run`) is
-  found there by pack (its status and next action), resume, budget (its rounds, the project's budget.json at the
-  top governing the run) and the Hermes panels; it is no longer packed as "not started".
-- **Budgets.** `construct budget <project|world> --rounds N [--tokens N]` (tokens only with usage on; none unless
-  set). Checked after each round and at packet time: at the limit the run pauses with its resume point recorded,
-  never stops; `rounds status`, `world list` and the Desktop's metrics show what is spent.
-- **Every surface.** The command line, the skill, MCP (`construct_rounds` actions `pack`, `resume`, `budget`) and
-  Hermes (`construct_command`; still 13 tools).
-- **A world's members not placed yet.** From the Prague field test, where 42 of a world's buildings were projects
-  beside it with placeholders standing in: a world's pack carries the members its plan names (`world record
-  --members`, kept as `authoring.members`; Hermes `construct_world` record `members`) and those named at packing
-  (`--with`, `--with-glob`), shown in HANDOFF.md as "not placed yet" with their own state and restored beside the
-  world. A project that looks related (the world's name's first words, or `for_world`) but is not in the pack is
-  named in a WARNING and in HANDOFF.md, never taken in silently.
-- **The handoff travels into the folder.** resume writes the pack's HANDOFF.md and its attachments/ into the
-  restored project (byte for byte, never interpreted) and names them, so an agent given only the folder sees the
-  handoff and the coordinator's notes; packing it again writes a new handoff and keeps the attachments.
-- **MCP `rounds record`** now takes the `critic_model` and `critic_session` its schema offered.
-
 **From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
 the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
 blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders
@@ -741,11 +768,6 @@ older ones keep previews and drop their page and geometry when a kept scene rebu
 building run (12 rounds) it went from 482 MB to 199 MB. Renders now stay for at most three rounds (the best whole,
 the newest recorded as previews, one not yet recorded untouched); every other round's images go, listed in
 `compacted.json`, and its kept scene draws them again with `construct review`.
-
-**Link previews.** The gallery's pages carry Open Graph and Twitter tags, so a shared link shows its picture:
-each example's hero, each world's still, the index's 2:1 hero, by absolute address and with their sizes, and each
-example's own one-line summary as the description. A page built with `construct build` carries its title and
-summary, and no picture, since it does not know where it will be published.
 
 **Fixes.** **The critic's packet is blind again**: since the rounds loop began, `rounds packet` included the
 review still `rounds.png`, which draws the run's whole history (each round kept or reverted, the best, the minutes,
@@ -792,30 +814,6 @@ Blender manifest takes it as `1.4.0-dev0`).
   round is reverted. Caps, clocks, the ledger and the history stay as they were; rounds.md, `status` and `report`
   show the stop, `status` names `rounds stop` when a running run's budget is exhausted, and a stopped run is left as
   it is. MCP `construct_rounds` has the action `stop` (with `reason`).
-
-### Database and gallery
-
-**One site: the database shows the gallery.** The published site is now the construct database: a browsing page
-(search, filters by group, licence, period and model, sort; the gallery view of the `featured` entries, or
-everything) and a page for every entry at `db/<id>/` with its stills, its record and its live construct one click
-away (a world's in pieces, nearest first); on a phone the still comes first. The gallery's old addresses send the
-reader on; the films, kits, pipeline and models that come alive are in the tour (`tour.html`).
-`scripts/check_links.py` checks every link in the documents and the built site. [docs/DATABASE.md](docs/DATABASE.md)
-
-**Proprietary entries.** `"licence": "proprietary"`, under `database/LICENSE-PROPRIETARY`: all rights reserved,
-viewable on the site only. The tooling carries it through: a proprietary entry is never marked for training, never
-offered for download, and its page says so; `database.py training-set` copies only the CC BY entries marked for
-training, with their credits. CANTICLE's hall is proprietary from 4 December 2026 (a copy taken earlier under CC BY
-4.0 stays under it). Their scene files are not in the repository: they are kept in a private folder
-(`CONSTRUCT_PRIVATE_DB`, default `~/construct-private-db`); the repository keeps the record, the stills and the
-licence. `database.py check` and the site build read the private copies when present and work without them (the page
-then shows the still with "Live view not built here").
-
-**New entries.** Dresden's Neumarkt with the Frauenkirche (a measured world of 33 constructs, CC BY 4.0), and,
-proprietary, the Kagerō, the LYRA studio (22 constructs), The Complex (18 constructs, its layout reconstructed) and
-the album film Uneen:Seen's frozen constructs (a new group, "Uneen:Seen film"). The Kagerō and the LYRA pieces were
-migrated with `construct migrate-corners` to the corners they were built with.
-The films' brass refractor and Soyuz are featured again.
 
 ## 1.3.2 — 2026-11-13
 

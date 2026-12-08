@@ -46,6 +46,12 @@ Construct; all of them build with this release.
 | [![Tea house](tea-house/thumb.jpg)](tea-house/) | [Tea house](tea-house/) | fast | GPT-6.1 Sol |
 | [![Arturia MiniFreak](arturia-minifreak/thumb.jpg)](arturia-minifreak/) | [Arturia MiniFreak](arturia-minifreak/) | fast | DeepSeek V4.1 Flash |
 
+**Then and now.** Two historical constructs, each a building as it was and as it stands, with its periods, its
+competing readings of what is lost and the check against figures held back from the build:
+[the Parthenon](parthenon-then-and-now/) (Gemini 4 Hydrogen, then GPT-6.1 Sol, 17 rounds) and
+[the Temple of Apollo at Corinth](apollo-at-corinth-then-and-now/) (GPT-6.1 Sol, masterpiece, 13 rounds). Each folder
+carries what its evidence board reads ([what's new in 1.4](../docs/NEW-IN-1.4.md)).
+
 **Films.** [films/](films/) holds the scenes of three constructs that assemble across a piece of
 music ([film mode](../docs/FILM.md)), listed in [films.json](films.json). Their videos are in the
 [gallery's film section](https://rtmandreyev.github.io/construct/tour.html#films) only.

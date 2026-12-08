@@ -783,7 +783,8 @@ rank. A construct without a history is exactly as it was.
 
 ## Not in 1.4.0
 
-Photogrammetry or meshes from photographs (constructs stay part-based and declared); Construct fetching data itself;
-whole lost cities at once (the format allows it; 1.4.0 proves one ruin and two places). Historical worlds that switch
-period across all their placements are prepared for (world `history.periods`, placement `periods`, each construct's
-own periods) and come later.
+Photogrammetry or meshes from photographs (constructs stay part-based and declared); Construct looking for data by
+itself (`construct fetch` saves only the addresses the agent gives it); whole lost cities at once (the format allows
+it; 1.4.0 ships two ruins, the Parthenon and Corinth, and one measured place, Dresden's Neumarkt). A world's periods
+already drive each placed construct's own (world `history.periods`, a placement's `period_map`, each construct's own
+periods).

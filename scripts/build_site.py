@@ -859,6 +859,14 @@ def build(out, films_dir=None, kits=False, jobs=3, cache=None):
     if failed:
         raise SystemExit("%d live pages failed to build:\n%s" % (len(failed), "\n".join(
             "  %s: %s" % (k, v) for k, v in sorted(failed.items()))))
+    for rec in recs:   # every other entry's page has a link preview too: its still, its scene's summary or its record
+        extra = extras.setdefault(rec["path"], {"links": []})
+        if "head" not in extra:
+            hero = database_site._stills(rec)[0]
+            text = _summary(rec["source"] / "scene.json") if rec["source"] and rec["kind"] != "world" else None
+            extra["head"] = social("%s, Construct" % (rec["entry"].get("title") or rec["id"]),
+                                   one_line(text or database_site.description(rec), 160), rec["path"],
+                                   rec["path"] + hero if hero else None, jpeg_size(rec["folder"] / hero) if hero else None)
     database_site.write_assets(out)
     database_site.write_pages(recs, out, extras, nav=NAV)
     (out / "index.html").write_text(database_site.index_page(recs, nav=NAV, head_extra=social(

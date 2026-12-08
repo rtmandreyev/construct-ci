@@ -224,6 +224,12 @@ class ExamplesGallery(unittest.TestCase):
             self.assertEqual(samba["og:url"], site.SITE_URL + "db/volkswagen-t1-samba/")
             scene_ = json.loads((site.EXAMPLES / "volkswagen-t1-samba" / "scene.json").read_text(encoding="utf-8"))
             self.assertTrue(scene_["subject"]["summary"].startswith(samba["og:description"].rstrip("…")[:60]))
+            for r in recs:   # every entry's page, from the gallery or not, a world's and its members' too
+                tags = meta((out / r["path"] / "index.html").read_text(encoding="utf-8"))
+                self.assertEqual(tags.get("og:url"), site.SITE_URL + r["path"], r["path"])
+                self.assertTrue(tags.get("og:title") and tags.get("og:description") and tags.get("twitter:card"), r["path"])
+            dresden = meta((out / "db" / "worlds" / "dresden-neumarkt" / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(dresden["og:image"], site.SITE_URL + "db/worlds/dresden-neumarkt/hero.jpg")
             for page in pages:   # every preview picture is absolute and is in the site
                 for url in re.findall(r'<meta (?:property="og:image"|name="twitter:image") content="([^"]+)"',
                                       page.read_text(encoding="utf-8")):

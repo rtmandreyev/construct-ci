@@ -61,7 +61,7 @@ search every construct, orbit it, replay the assembly and read its record; <a hr
 | are planning a change to your **home or garden** | Your shed, room or garden as a model to try the change on first: a deck, shelves, an extension, a new layout. A planning model, not a survey | [Try it on a copy](docs/for/home-and-garden.md) |
 | want to customise or restore a **vehicle** | Your car, bike or scooter from its published sizes and your photos, your parts told apart from the factory's: try wheels or a new colour, plan a restoration, make a model of it | [Your vehicle](docs/for/your-vehicle.md) |
 | need a part that is **missing or broken** | A knob, bracket or cover drawn to the thing it fits, as a print or a CAD file someone can make | [Make the part](docs/for/replace-a-part.md) |
-| want **a place from a photo**: a square, a street, a building, your neighbourhood | One photograph is enough to start (Stortorget, from one); more pictures make it closer, up to a digital twin, house by house, each part saying how it is known | [Stortorget, start to finish](examples/worlds/stortorget/) |
+| want **a place from a photo**: a square, a street, a building, your neighbourhood | One photograph is enough to start (Stortorget, from one); more pictures make it closer, up to a measured world, house by house, each part saying how it is known ([Dresden's Neumarkt](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/): 33 constructs on surveyed footprints, then and now, published in pieces that load nearest first) | [Stortorget, start to finish](examples/worlds/stortorget/) |
 | want **your things together in one place** | Your house with your furniture, your car and scooter under it, a ship over the roof: whole constructs placed at real size, arranged by asking or by hand | [Worlds, step by step](docs/for/worlds-walkthrough.md) |
 | want a **model kit of your own thing** | Your scooter, house or guitar as a kit to print, glue and paint, with a booklet ([one to open](https://rtmandreyev.github.io/construct/examples/vespa-gs150/kit/assembly.html)) | [A kit of your own](docs/for/a-kit-of-your-own.md) |
 | want to **show someone what you mean** | A model a builder, a fabricator or a friend can turn and measure, and a file for their own tools | [Show what you mean](docs/for/show-what-you-mean.md) |
@@ -74,17 +74,51 @@ search every construct, orbit it, replay the assembly and read its record; <a hr
 | make **images or a visual identity** | Designed objects that stay the same from every camera and in every medium, instead of being redrawn for each picture, and that can be combined: stills, profile pictures, loops, a film's sets and screens ([Sonastra](docs/MADE-WITH-CONSTRUCT.md#sonastra): the starship ARGUS in Spotify images and Canvas loops, and in a film as a hologram, a technical drawing and a studio model) | [Made with Construct](docs/MADE-WITH-CONSTRUCT.md) |
 | work in **film and motion** | A construct that assembles across your track, pausing, surging and flaring with the music, shimmering with a vocal stem ([three films](https://rtmandreyev.github.io/construct/tour.html#films)); keyed reveals in Blender; a world's named views as shots | [Film mode](docs/for/film-and-motion.md) |
 | are an **educator or researcher** | An agent-based model's run drawn as a construct, compared, printed, filmed | [Models come alive](docs/for/educators-and-researchers.md) |
-| work in a **museum or archive** | Reconstructions where every part says how it is known (measured, traced, seen in a photo, designed), sources cited and the critic's verdict kept: [Tompion's clock](https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/) from the Royal Collection's record, [Stortorget](examples/worlds/stortorget/) house by house | [Honest reconstructions](docs/for/museums-and-archives.md) |
-| are a **developer** | A scene contract that is data, a check that returns each problem with its path and a fix, the same scene always built the same; a command line, an MCP server, skills, and a Hermes plugin with thirteen tools (`construct_world`, `construct_export`…) | [Build on it](docs/for/developers.md) |
+| work in a **museum or archive** | Reconstructions where every part says how it is known (measured, traced, seen in a photo, designed), sources cited and the critic's verdict kept: [Tompion's clock](https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/) from the Royal Collection's record, [Stortorget](examples/worlds/stortorget/) house by house. A building or a place then and now, with competing readings of what is lost, a check against figures held back from the build, and an Evidence Board of its sources ([the Parthenon](examples/parthenon-then-and-now/), [Dresden's Neumarkt](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/)) | [Honest reconstructions](docs/for/museums-and-archives.md), [Historical mode](docs/HISTORICAL.md) |
+| are a **developer** | A scene contract that is data, a check that returns each problem with its path and a fix (a gap the outside sees into among them, which no masterpiece round keeps), the same scene always built the same; a command line, an MCP server, skills, and a Hermes plugin with thirteen tools (`construct_world`, `construct_export`…); work packed and resumed on another host; an open database of 84 constructs and 5 worlds to add to by pull request | [Build on it](docs/for/developers.md) |
 
-## New in 1.3
+## New in 1.4
+
+Every change with pictures and the commands to try it: **[What's new in 1.4, a walkthrough](docs/NEW-IN-1.4.md)**.
+
+- **Then and now.** Ask for a building as it was and as it stands, and get one construct with both. Switch periods
+  and the lost parts sink and come back. Each part says whether it survives, was lost, restored or added later, and
+  how it is known; competing readings of what is lost stay side by side. A check against figures the build never
+  saw says how close it came. Two ship to try: [the Parthenon](examples/parthenon-then-and-now/) and
+  [the Temple of Apollo at Corinth](examples/apollo-at-corinth-then-and-now/). [Historical mode](docs/HISTORICAL.md)
+- **Dresden's Neumarkt, a measured world.** 33 constructs, the Frauenkirche among them, stood on surveyed footprints
+  and measured terrain, as the square was around 1930 and as it stands now. Open it on the site, where it loads in
+  pieces, nearest first. [The world on the site](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/)
+- **The Evidence Board.** One page that shows what a construct stands on, drawn as a drawing sheet: click a source
+  and every part resting on it lights up; figures are drawn as dimensions; a line type shows how each part is known;
+  stand where a photograph was taken and lay it over the drawing. `construct board <project>`, or Evidence board in
+  Hermes. [The Evidence Board](docs/BOARD.md)
+- **One site for every construct.** The construct database is now the site: 84 constructs and 5 worlds, each with
+  its record (the model and rounds that made it, the critic's scores, its sources and licences). Search it, filter
+  it, open any of it live; the gallery is its featured view. Add yours by pull request.
+  [The construct database](docs/DATABASE.md)
+- **No gap the outside sees into.** `construct check` looks at every construct from about 240 directions and names
+  each slit you could see inside through, with the parts on each side; a real door or window is declared as one.
+  Masterpiece rounds never keep a version with such a gap, or one the audit fails, and the critic sees the construct
+  from all round. [The walkthrough](docs/NEW-IN-1.4.md#no-gap-the-outside-sees-into)
+- **Big worlds, whole and quick.** A world's page draws every part of every construct and skips what is off screen.
+  `construct build world.json --out build --pieces` writes it as a folder for any static web host that draws at once
+  and fills in nearest the camera first. [Worlds](docs/WORLDS.md#limits)
+- **Take work anywhere.** `construct pack` packs a construct or a whole world with its rounds and state, and
+  `construct resume` picks it up with another agent, model or host. [Portable work](docs/PORTABLE.md)
+- **In Hermes Desktop.** Then and now, the Evidence Board and How it was made (your rounds, time, and, if you say
+  yes, the tokens each host used), with no new tab and no new tool. The plugin is prepared for Desktop's redesigned
+  shell: full-screen views start below its taller window-drag band. [Construct for Hermes](hosts/hermes/construct/README.md)
+
+<details>
+<summary><b>New in 1.3</b></summary>
 
 Every change with pictures and the commands to try it: **[What's new in 1.3, a walkthrough](docs/NEW-IN-1.3.md)**.
 
 - **Worlds.** Whole constructs placed together in one scene, each keeping its own parts. Put your chair, clock and
   synthesizer in your house, your cars under it and a ship over the roof, or build a street, a market square or a game
   level. The world's audit says what overlaps, what runs into the house it stands in, and what stands where a door
-  opens. Six worlds ship to start from. [Worlds, step by step](docs/for/worlds-walkthrough.md) · [the format](docs/WORLDS.md)
+  opens. Six worlds ship to start from. [Worlds, step by step](docs/for/worlds-walkthrough.md) and [the format](docs/WORLDS.md)
 - **A world from a picture, in masterpiece mode.** Attach a photo or a concept picture. Hermes plans the pieces,
   builds each new construct in its own masterpiece rounds with a fresh critic and places them at real size. Then it
   runs the world itself through rounds against the picture. Two worlds were made this way, each from one picture:
@@ -99,6 +133,8 @@ Every change with pictures and the commands to try it: **[What's new in 1.3, a w
   default, and its artwork (signs, labels, screens) exports as textures in glTF and OBJ.
 - **Sturdier masterpiece rounds**, from two long runs: ties recorded, artwork kept in checkpoints, references
   carried from round to round, more time on request (`rounds extend`), colour judged in the solid view.
+
+</details>
 
 <details>
 <summary><b>New in 1.2</b></summary>
@@ -198,7 +234,7 @@ the way a modelling program shows it. [Museums and archives →](docs/for/museum
   <a href="https://rtmandreyev.github.io/construct/films/arecibo-observatory/"><img src="docs/media/film-arecibo-observatory.gif" width="32%" alt="The Arecibo Observatory assembling across a piece of music"></a>
 </p>
 
-**Game engines and Blender.** The FJ62 in Godot, knocked apart into its pieces, and the same car going from light to a finished model. [Game developers →](docs/for/game-developers.md) · [3D artists →](docs/for/3d-artists.md)
+**Game engines and Blender.** The FJ62 in Godot, knocked apart into its pieces, and the same car going from light to a finished model. [Game developers →](docs/for/game-developers.md), [3D artists →](docs/for/3d-artists.md)
 
 <p align="center">
   <img src="docs/media/godot-fj62-pieces.gif" width="49%" alt="The Toyota Land Cruiser FJ62 in Godot, falling apart into its pieces and settling">
@@ -411,7 +447,7 @@ only when asked (`--estimate`), as an estimate at API list prices, never a bill 
 
 ### What is tested where
 
-Every change runs the whole test suite (about 550 tests) on macOS, Linux and Windows, with Python 3.10 and the
+Every change runs the whole test suite (about 1,100 tests) on macOS, Linux and Windows, with Python 3.10 and the
 current Python, in continuous integration. What needs an outside program is tested where that program is:
 
 | Path | Needs | Tested |
@@ -431,6 +467,7 @@ release. If it fails for you on Linux or Windows, please open an issue.
 
 | If you want to… | read |
 | --- | --- |
+| see everything new in 1.4: then and now, Dresden, the Evidence Board, the database, the shell check | [What's new in 1.4](docs/NEW-IN-1.4.md) |
 | see everything new in 1.3, the worlds one by one | [What's new in 1.3](docs/NEW-IN-1.3.md) |
 | make a world, in Hermes or by hand, and the format | [Worlds, step by step](docs/for/worlds-walkthrough.md) and [Worlds](docs/WORLDS.md) |
 | rebuild something as it was and as it stands (then and now), and check it against a source held back | [Historical mode](docs/HISTORICAL.md) |
@@ -461,7 +498,7 @@ release. If it fails for you on Linux or Windows, please open an issue.
 | see how reconstructing, modifying and inventing are one pipeline | [The design-freedom continuum](docs/for/documentation-to-product.md#the-design-freedom-continuum) |
 | know where the method comes from | [About](docs/ABOUT.md) |
 | add a construct of yours to the open database, by pull request | [The construct database](docs/DATABASE.md) |
-| see what changed | [CHANGELOG.md](CHANGELOG.md) and the [1.3.0](docs/releases/v1.3.0.md), [1.2.0](docs/releases/v1.2.0.md), [1.1.0](docs/releases/v1.1.0.md) and [1.0.0](docs/releases/v1.0.0.md) release notes |
+| see what changed | [CHANGELOG.md](CHANGELOG.md) and the [1.4.0](docs/releases/v1.4.0.md), [1.3.0](docs/releases/v1.3.0.md), [1.2.0](docs/releases/v1.2.0.md), [1.1.0](docs/releases/v1.1.0.md) and [1.0.0](docs/releases/v1.0.0.md) release notes |
 
 The full index is in [docs/README.md](docs/README.md).
 
