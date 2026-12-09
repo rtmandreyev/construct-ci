@@ -210,6 +210,22 @@ class Compile(unittest.TestCase):
         self.assertGreater(world.WORLD_EXTENT, scene.MAX_EXTENT)
         self.assertFalse(hasattr(world, "WORLD_MAX_LINES"))   # a page draws what is on screen: no cap throws detail away
 
+    def test_a_world_over_the_budget_is_refused_unless_asked_whole(self):
+        # the owner, 8 Dec: pieces by default, but a person may still have a big world whole (build/export --whole)
+        doc = place({"id": "a", "construct": lit("cd.json")}, {"id": "b", "construct": lit("cd.json"), "at": [5, 0, 0]})
+        with unittest.mock.patch.object(world, "WORLD_MAX_SOLID_TRIS", 1):
+            with self.assertRaises(world.WorldError) as e:
+                world.compile_world(doc, solid=True)
+            self.assertIn("--whole", str(e.exception))
+            self.assertIn("--world-detail overview", str(e.exception))
+            try:
+                world.WHOLE[0] = True
+                g = world.compile_world(doc, solid=True)
+            finally:
+                world.WHOLE[0] = False
+            self.assertEqual(len(g["world"]["placements"]), 2)
+        self.assertEqual(world.compile_world(doc, solid=True)["world"]["placements"][1]["id"], "b")   # in budget: as before
+
 
 class Audit(unittest.TestCase):
     def test_overlap_unsupported_and_scale_are_said(self):

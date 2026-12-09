@@ -667,6 +667,9 @@ def add_commands(sub):
                    help="a world: draw each construct whole (full) or without its detail parts, each whole on its own "
                         "page (overview); auto (the default, else the world's presentation.world_detail) is full: the "
                         "page draws what is on screen (docs/WORLDS.md)")
+    p.add_argument("--whole", action="store_true",
+                   help="a world over the budget of 2,000,000 solid triangles: build it whole anyway (one page that may "
+                        "be slow to open, or not open, on a smaller machine; the default refuses it: docs/WORLDS.md)")
     p.add_argument("--pieces", action="store_true",
                    help="a world: also write it as a folder for a static web host (OUT/site: index.html and one piece "
                         "a placement, each under 25 MiB), drawn at once and filled in nearest first (docs/WORLDS.md)")
@@ -720,6 +723,9 @@ def add_commands(sub):
                    help="glTF: merge every part that does not move into one mesh per material (for game engines)")
     p.add_argument("--colliders", action="store_true",
                    help="glTF: a box collider per part, <part>-convcolonly (a collision shape in Godot), moving with its joint")
+    p.add_argument("--whole", action="store_true",
+                   help="a world over the budget of 2,000,000 solid triangles: export it whole anyway (one file that "
+                        "may be slow to open on a smaller machine; the default refuses it)")
     p.add_argument("--pieces", nargs="?", const="loose", choices=("loose", "glued"),
                    help="glTF: the pieces it would break into, each a rigid body with convex shapes (OMI_physics_body; "
                         "a RigidBody3D in Godot), interlocked parts together, made to settle rather than burst; "
@@ -1510,6 +1516,9 @@ def run(args):
                 sys.stdout.write("invalid scene (%d problem%s)\n%s\n" % (n, "" if n == 1 else "s", report["repair_text"]))
             return 0 if report["ok"] else 1
         if args.command == "build":
+            if getattr(args, "whole", False):
+                from . import world as world_mod
+                world_mod.WHOLE[0] = True
             _, report, text = build(args.scene, args.out, args.asset_root, args.v1, frame=args.frame,
                                     palette=args.palette, identity=args.identity, film=args.film,
                                     world_detail=args.world_detail, pieces=args.pieces)
@@ -1721,6 +1730,7 @@ def run(args):
             return 0
         if args.command == "export" and _is_world_file(args.scene):
             from . import world as world_mod, export as export_mod
+            world_mod.WHOLE[0] = bool(getattr(args, "whole", False))
             try:
                 s = world_mod.export(args.scene, args.out, args.format, args.wire, args.pose, args.materials,
                                      args.merge, args.colliders, {None: False, "loose": True}.get(args.pieces, args.pieces),
