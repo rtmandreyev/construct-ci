@@ -45,6 +45,9 @@ WORLD_EXTENT = 1.0e6          # metres from the origin: a city with room to spar
 # needs (the pieces on screen, the parts a pixel or more). A memory guard would be measured first (the build's
 # report gives what a page holds); none is set
 WORLD_MAX_SOLID_TRIS = 2000000
+# a person may ask for a world over that budget whole anyway (construct build --whole, construct export --whole: one
+# page or one file that may be slow to open, or not open, on a smaller machine); the default refuses it, as before
+WHOLE = [False]
 SKY_RENDER = 6.0              # a sky placement is drawn this many world radii away, at its real angular size
 TOP = {"format", "version", "id", "title", "summary", "origin", "placements", "presentation", "animation", "authoring",
        "sources", "history"}   # sources and history: historical worlds (docs/HISTORICAL.md)
@@ -423,7 +426,15 @@ def compile_world(doc, base_dir=".", resolver=None, solid=False, _depth=0, _stac
         records.append(rec)
     n = len(out.lines) // 9, len(out.fills) // 15, len(out.points) // 7
     if solid and n[1] > WORLD_MAX_SOLID_TRIS:
-        raise WorldError("world budget exceeded: %d solid triangles (max %d)" % (n[1], WORLD_MAX_SOLID_TRIS))
+        if not WHOLE[0]:
+            raise WorldError("world budget exceeded: %d solid triangles (max %d). Build it at overview detail "
+                             "(--world-detail overview: each construct whole on its own page), or, to have it whole "
+                             "anyway, add --whole (one page or file that may be slow to open, or not open, on a smaller "
+                             "machine)" % (n[1], WORLD_MAX_SOLID_TRIS))
+        if _depth == 0:
+            import sys
+            sys.stderr.write("note: %d solid triangles, over the world budget of %d: built whole as asked (--whole); "
+                             "it may be slow to open on a smaller machine\n" % (n[1], WORLD_MAX_SOLID_TRIS))
     g = _finish(doc, out, records, n, solid)
     if shown == "overview":   # a world drawn whole is written as it always was
         g["world"]["detail"] = shown

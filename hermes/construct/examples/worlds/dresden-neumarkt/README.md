@@ -8,16 +8,13 @@ periods of one world. It is a **measured world**: 24 footprints surveyed from th
 ground from its 1 m terrain model, ten dated photographs from about 1898 to 2024 in its record. It was made by Gemini
 4 Hydrogen in masterpiece rounds, builder and critic with a fresh critic each round, and is under CC BY 4.0.
 
-<p align="center"><img src="blender-then-square.jpg" width="95%" alt="Dresden's Neumarkt around 1930 in Blender, from high over the south-west: the Frauenkirche's dark stone dome in the middle of the square, the Baroque houses around it, the Johanneum on the left"></p>
-<p align="center"><sub>THEN, from high over the south-west (the world's <code>then-square</code> view), in Blender with
-Construct's add-on, each construct finished with its own material map.</sub></p>
-
 <p align="center">
   <img src="blender-then-square.jpg" width="49%" alt="THEN, around 1930">
   <img src="blender-now-square.jpg" width="49%" alt="NOW, 2026, from the same place">
 </p>
-<p align="center"><sub>THEN and NOW from the same place. Switch the period and the houses that were lost or rebuilt
-change; nothing else moves.</sub></p>
+<p align="center"><sub>THEN (around 1930) and NOW (2026) from high over the south-west, the world's <code>then-square</code>
+and <code>now-square</code> views, in Blender with Construct's add-on, each construct finished with its own material
+map. Switch the period and the houses that were lost or rebuilt change; nothing else moves.</sub></p>
 
 ## Who it is for
 
@@ -43,14 +40,18 @@ with the same lens as near as it could be matched by hand.
   <img src="blender-1898.jpg" width="49%" alt="The world at THEN from the same place">
 </p>
 <p align="center"><sub>Left, the Neumarkt around 1898, photographer not identified (Library of Congress, public domain);
-right, the world at THEN from the same place. CAPTION-1898</sub></p>
+right, the world at THEN from the same place. The church, its dark stone and the houses on its right stand where the
+photograph has them. The world's camera stands lower than the photographer did, so the square's ground fills the
+front of the picture where the photograph looks down on the Luther monument and the people crossing.</sub></p>
 
 <p align="center">
   <img src="refs/01-west-square-1930.jpg" width="49%" alt="The photograph: the west side of the square in 1930, the Hotel Stadt Berlin's long curved front, the Frauenkirche behind on the right, cars and cyclists">
   <img src="blender-1930.jpg" width="49%" alt="The world at THEN from the same place">
 </p>
 <p align="center"><sub>Left, the west side of the square in 1930, A. Frankl (Bundesarchiv, B 145 Bild-P019711,
-CC BY-SA 3.0 de); right, the world at THEN from the same place. CAPTION-1930</sub></p>
+CC BY-SA 3.0 de); right, the world at THEN from the same place. The Hotel Stadt Berlin with its name across the front and the sign on its
+roof, the houses beyond it and the church behind line up with the photograph. The world leaves out the cars, the
+people and the awnings, and its fronts are plain where the photograph shows carved window surrounds.</sub></p>
 
 ### NOW
 
@@ -59,16 +60,25 @@ CC BY-SA 3.0 de); right, the world at THEN from the same place. CAPTION-1930</su
   <img src="blender-2015.jpg" width="49%" alt="The world at NOW from the same place">
 </p>
 <p align="center"><sub>Left, the Frauenkirche in August 2015, Fred Romero (CC BY 2.0); right, the world at NOW from the
-same place. CAPTION-2015</sub></p>
+same place. The church, its four corner towers, the Luther monument at its foot and the
+rebuilt houses on the left line up with the photograph. The world draws the church in one pale sandstone with dark
+bands where the real one is a patchwork of dark salvaged stones and light new ones, and its fronts carry the windows,
+cornices and roofs but not the carving.</sub></p>
 
 <p align="center">
   <img src="refs/06-juedenhof-2024.jpg" width="49%" alt="The photograph: the square from the Jüdenhof in January 2024, the Friedensbrunnen in front, the Frauenkirche behind, the rebuilt houses on the left">
   <img src="blender-2024.jpg" width="49%" alt="The world at NOW from the same place">
 </p>
 <p align="center"><sub>Left, the square from the Jüdenhof in January 2024, Dguendel (CC BY 4.0); right, the world at NOW
-from the same place. CAPTION-2024</sub></p>
+from the same place. The Friedensbrunnen, the row of rebuilt houses on the left and the church
+behind line up with the photograph. The world's church is paler and more even than the real stone, its square has no
+paving pattern, and nobody is in it.</sub></p>
 
-CLOSENESS-PARAGRAPH
+**How close is it?** Where it was measured, close: the surveyed footprints and the slope of the ground, with the
+heights from the plans and photographs, put the church, the houses and the open square where the photographs have
+them, and from each photograph's place the main lines meet. Where it was not, plainer: the fronts have their windows, cornices and roofs but not their carving, shop
+signs, weathering or people, and the sandstone and the plaster are each one even colour. The photographs' places are
+inferred from what they show, so each camera was matched by hand, and the lens as near as it could be.
 
 ## The Frauenkirche
 
@@ -114,12 +124,11 @@ construct export examples/worlds/dresden-neumarkt/world.json --period now --out 
 `out/dresden/site/` is 36 files, the largest 1.3 MB: it draws at once and fills in nearest the camera first, the
 first picture in 1.0 to 1.5 s. `out/dresden/construct.html` is the same world as one file (about 205 MB) for offline
 use. THEN and NOW switch the whole square, and its views come in pairs from the same place (`then-juedenhof`,
-`now-juedenhof`). The first `check` of the whole world takes about a quarter of an hour; then it is cached. Or open it
+`now-juedenhof`). The first `check` of the whole world took 37 minutes on the Mac it was made on; then it is cached. Or open it
 on the site: [Dresden's Neumarkt](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/).
 
-It ships in the Hermes plugin with the other worlds: **Open** on the Worlds tab makes it yours. Its page as one file
-(206 MB) is over the 192 MB a card shows, so the card says it is too large to show there; build it in pieces as
-above, or open it on the site.
+It ships in the Hermes plugin with the other worlds: **Open** on the Worlds tab makes it yours, and its card opens it
+in pieces, nearest the camera first, as the site does.
 
 ## What is in this folder
 
