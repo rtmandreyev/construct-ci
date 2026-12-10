@@ -792,11 +792,18 @@ void main() {
     const add = (style) => { styles.push(style); return styles.length - 1; };
     // a hovering subject keeps its survey ground below it (presentation.float)
     const R = this.R, cx = this.C[0], cz = this.C[2], y = this.ground - (g.presentation.float || 0) - 0.0005;
+    // everything drawn here lies in this box (the object's bounds, grown by the grid and the projector below): the
+    // depth range starts at its nearest point when the eye is outside it (matrices), never cutting what is drawn
+    const box = [g.bounds.min.slice(), g.bounds.max.slice()];
+    const grow = (x0, y0, z0, x1, y1, z1) => { box[0] = [Math.min(box[0][0], x0), Math.min(box[0][1], y0), Math.min(box[0][2], z0)];
+      box[1] = [Math.max(box[1][0], x1), Math.max(box[1][1], y1), Math.max(box[1][2], z1)]; };
+    grow(cx, y, cz, cx, y, cz);
     if (at.grid) {
       const span = Math.max(g.bounds.max[0] - g.bounds.min[0], g.bounds.max[2] - g.bounds.min[2], R) * 2.6;
       const raw = span / 14, p10 = Math.pow(10, Math.floor(Math.log10(raw)));
       const step = [1, 2, 5, 10].map((m) => m * p10).find((s) => s >= raw) || raw;
       const n = Math.min(40, Math.ceil(span / step / 2));
+      grow(cx - n * step, y, cz - n * step, cx + n * step, y, cz + n * step);
       const sMinor = add([7, 0.16, 0.7, 0, 0, 3, -1, -1, 0]), sMajor = add([7, 0.3, 0.8, 0, 0, 2, -1, -1, 0]);
       for (let i = -n; i <= n; i++) {
         const s = i % 5 === 0 ? sMajor : sMinor;
@@ -806,7 +813,8 @@ void main() {
     }
     if (at.projector) {
       // an emitter below the object: rings, a light cone to its footprint, rising motes
-      const base = y - 0.06 * R, ring = add([0, 0.85, 1.4, 2.4, 0, 0, -1, -1, 0]), ray = add([4, 0.22, 0.7, 0.6, 0, 1, -1, -1, 0]);
+      const base = y - 0.06 * R; grow(cx - 0.3 * R, base, cz - 0.3 * R, cx + 0.3 * R, base, cz + 0.3 * R);
+      const ring = add([0, 0.85, 1.4, 2.4, 0, 0, -1, -1, 0]), ray = add([4, 0.22, 0.7, 0.6, 0, 1, -1, -1, 0]);
       const rr = [0.12, 0.2, 0.3].map((k) => k * R), N = 48;
       for (const r of rr) for (let i = 0; i < N; i++) {
         const a0 = 2 * Math.PI * i / N, a1 = 2 * Math.PI * (i + 1) / N;
@@ -825,6 +833,7 @@ void main() {
       }
       this.moteStyle = mote;
     }
+    this.drawnBox = box;
     const joined = (a, b) => { const out = new Float32Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; };
     this.styles = styles; this.allLines = joined(g.lines, lines); this.allPoints = joined(g.points, points);
     this.objectLines = g.lines.length / 9; this.envLines = lines.length / 9;
@@ -1646,7 +1655,17 @@ void main() {
     const eye = V.add(cam.target, [cam.dist * Math.sin(y) * Math.cos(p), cam.dist * Math.sin(p), cam.dist * Math.cos(y) * Math.cos(p)]);
     const view = lookAt(eye, cam.target, Math.abs(cam.pitch) > 88 ? [0, 0, -1] : [0, 1, 0]);
     // a world's sky placements (a planet at its real angular size) lie far past the rest: the camera sees them too
-    const near = Math.max(cam.dist * 0.01, 0.001), far = cam.dist + Math.max(this.R * 10, this.geo.bounds.sky_far || 0);
+    // the near plane: 1 % of the distance, or (from outside everything drawn, this.drawnBox) half the way to the
+    // box's nearest point, which gives the depth buffer far finer steps across a world seen from outside (8 Dec:
+    // surfaces a few millimetres apart shimmered in a world's solid view). Inside the box (a street, a room): as before.
+    let near = Math.max(cam.dist * 0.01, 0.001);
+    const bx = this.drawnBox;
+    if (bx) {
+      let d2 = 0;
+      for (let a = 0; a < 3; a++) { const v = eye[a] < bx[0][a] ? bx[0][a] - eye[a] : eye[a] > bx[1][a] ? eye[a] - bx[1][a] : 0; d2 += v * v; }
+      near = Math.max(near, Math.min(0.5 * Math.sqrt(d2), cam.dist * 0.5));
+    }
+    const far = cam.dist + Math.max(this.R * 10, this.geo.bounds.sky_far || 0);
     // an optional screen-space offset: the object framed off-centre (room for type, a layout)
     const sh = this.opt.shift || [0, 0];
     const post = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, sh[0], sh[1], 0, 1];

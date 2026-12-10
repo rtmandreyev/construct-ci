@@ -395,6 +395,11 @@ default, now with both ways out in the message: `--world-detail overview`, or `c
 `construct export --whole` for one page or one file anyway (it may be slow to open on a smaller machine).
 [docs/WORLDS.md](docs/WORLDS.md)
 
+**From Canticle: a large world's solid view without shimmer.** Seen from outside everything it draws (the world,
+its grid and projector), the page starts its depth range at half the distance to that box instead of at 1 % of the
+camera's distance, so surfaces a few millimetres apart no longer fight across a world of a hundred metres and more.
+Inside it (a street, a room, a close-up) the range is as before.
+
 **From Prague: what the solid view draws see-through.** The solid view took any part whose id said window, glass or
 canopy for glass, even when its finish map said copper or stone: the Old Town Hall's façade rectangles, mullions,
 lintels and the Orloj's canopy were drawn clear. A rule of the finish map that names a part now wins over its name
