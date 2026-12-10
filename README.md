@@ -22,6 +22,8 @@ and rebuild, and every one of them follows.
 A world can be asked for in plain words, put together from constructs you already have, or made from a single
 picture. Given one picture of a place, it builds the place zero-shot. [Stortorget](examples/worlds/stortorget/),
 Stockholm's old square, was made from a single photograph and stands almost exactly as the photograph shows it.
+[Dresden's Neumarkt](examples/worlds/dresden-neumarkt/) goes further: a real square measured house by house, on
+surveyed footprints, as it was around 1930 and as it stands now, set beside photographs of both.
 [Rain Harbour](examples/worlds/rain-harbour/) is a game level made from one concept picture, ready to open in Godot,
 Unity or Unreal. And a world comes apart again, construct by construct: rearrange it by hand in Hermes, or take any
 one construct out to open, export or reuse on its own.
@@ -81,14 +83,29 @@ search every construct, orbit it, replay the assembly and read its record; <a hr
 
 Every change with pictures and the commands to try it: **[What's new in 1.4, a walkthrough](docs/NEW-IN-1.4.md)**.
 
+<p align="center">
+  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/refs/04-sw-square-c1898.jpg" width="49%" alt="The photograph: Dresden's Neumarkt around 1898 from high on its south-west side, the Frauenkirche in the middle"></a>
+  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/blender-1898.jpg" width="49%" alt="Dresden's Neumarkt as a world at THEN, in Blender, from the same place"></a>
+</p>
+<p align="center">
+  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/refs/08-sw-square-2015.jpg" width="49%" alt="The photograph: the rebuilt Frauenkirche in 2015 from the south-west side of the square"></a>
+  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/blender-2015.jpg" width="49%" alt="The same world at NOW, in Blender, from the same place"></a>
+</p>
+<p align="center"><sub>Dresden's Neumarkt, then and now. Left, photographs of the square around 1898 (photographer not
+identified, Library of Congress, public domain) and in 2015 (Fred Romero, CC BY 2.0); right, the world at THEN and at
+NOW, rendered in Blender from where each was taken. <a href="examples/worlds/dresden-neumarkt/">How close it comes, picture
+by picture</a>.</sub></p>
+
+- **Dresden's Neumarkt, a real square then and now.** 33 constructs, the Frauenkirche among them, on footprints
+  surveyed in the city's open data and its 1 m terrain, as the square was around 1930 and as it stands in 2026.
+  Switch the period and the houses that were lost or rebuilt change. Ten dated photographs from 1898 to 2024 are in
+  its record, and it loads in pieces, nearest first. [The example](examples/worlds/dresden-neumarkt/) and
+  [the world on the site](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/)
 - **Then and now.** Ask for a building as it was and as it stands, and get one construct with both. Switch periods
   and the lost parts sink and come back. Each part says whether it survives, was lost, restored or added later, and
   how it is known; competing readings of what is lost stay side by side. A check against figures the build never
-  saw says how close it came. Two ship to try: [the Parthenon](examples/parthenon-then-and-now/) and
-  [the Temple of Apollo at Corinth](examples/apollo-at-corinth-then-and-now/). [Historical mode](docs/HISTORICAL.md)
-- **Dresden's Neumarkt, a measured world.** 33 constructs, the Frauenkirche among them, stood on surveyed footprints
-  and measured terrain, as the square was around 1930 and as it stands now. Open it on the site, where it loads in
-  pieces, nearest first. [The world on the site](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/)
+  saw says how close it came: [the Parthenon](examples/parthenon-then-and-now/), 10 of 12 within band, and
+  [the Temple of Apollo at Corinth](examples/apollo-at-corinth-then-and-now/) ship to try. [Historical mode](docs/HISTORICAL.md)
 - **The Evidence Board.** One page that shows what a construct stands on, drawn as a drawing sheet: click a source
   and every part resting on it lights up; figures are drawn as dimensions; a line type shows how each part is known;
   stand where a photograph was taken and lay it over the drawing. `construct board <project>`, or Evidence board in
@@ -100,7 +117,7 @@ Every change with pictures and the commands to try it: **[What's new in 1.4, a w
 - **No gap the outside sees into.** `construct check` looks at every construct from about 240 directions and names
   each slit you could see inside through, with the parts on each side; a real door or window is declared as one.
   Masterpiece rounds never keep a version with such a gap, or one the audit fails, and the critic sees the construct
-  from all round. [The walkthrough](docs/NEW-IN-1.4.md#no-gap-the-outside-sees-into)
+  from all round. Every construct that ships was checked, and the gaps found were closed or declared. [The walkthrough](docs/NEW-IN-1.4.md#5-no-gap-the-outside-sees-into)
 - **Big worlds, whole and quick.** A world's page draws every part of every construct and skips what is off screen.
   `construct build world.json --out build --pieces` writes it as a folder for any static web host that draws at once
   and fills in nearest the camera first. [Worlds](docs/WORLDS.md#limits)
@@ -108,7 +125,7 @@ Every change with pictures and the commands to try it: **[What's new in 1.4, a w
   `construct resume` picks it up with another agent, model or host. [Portable work](docs/PORTABLE.md)
 - **In Hermes Desktop.** Then and now, the Evidence Board and How it was made (your rounds, time, and, if you say
   yes, the tokens each host used), with no new tab and no new tool. The plugin is prepared for Desktop's redesigned
-  shell: full-screen views start below its taller window-drag band. [Construct for Hermes](hosts/hermes/construct/README.md)
+  shell. [Construct for Hermes](hosts/hermes/construct/README.md)
 
 <details>
 <summary><b>New in 1.3</b></summary>
@@ -193,6 +210,23 @@ And one construct taken through all of it, step by step: **[A longcase clock, en
 </details>
 
 ## Examples
+
+**Then and now.** [Dresden's Neumarkt](examples/worlds/dresden-neumarkt/) is a real square as one world of 33
+constructs, around 1930 and in 2026, on surveyed footprints and measured ground, set beside photographs of the square
+from 1898 to 2024. [The Parthenon](examples/parthenon-then-and-now/) is the temple as built in 432 BC and as it
+stands, checked against figures the build never saw: 10 of 12 within band. [The Temple of Apollo at
+Corinth](examples/apollo-at-corinth-then-and-now/) holds two readings of its lost cella side by side.
+[What's new in 1.4 →](docs/NEW-IN-1.4.md)
+
+<p align="center">
+  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/blender-then-square.jpg" width="98%" alt="Dresden's Neumarkt around 1930 in Blender, from high over the south-west: the Frauenkirche's dome in the middle of the square, the Baroque houses around it"></a>
+</p>
+<p align="center">
+  <a href="examples/parthenon-then-and-now/"><img src="examples/parthenon-then-and-now/blender-then.jpg" width="49%" alt="The Parthenon as built in 432 BC, in Blender"></a>
+  <a href="examples/parthenon-then-and-now/"><img src="examples/parthenon-then-and-now/blender-now.jpg" width="49%" alt="The Parthenon as it stands today, from the same place"></a>
+</p>
+<p align="center"><sub>Dresden's Neumarkt at THEN; the Parthenon at THEN and NOW from the same place. Each exported for one
+period and rendered in Blender with Construct's add-on, finished with its own material maps.</sub></p>
 
 **Worlds.** Rain Harbour and Stortorget were each made in Hermes from one picture and one request, zero-shot. Rain
 Harbour is a game level from a concept picture: 21 constructs placed 50 times, every sign in real English and

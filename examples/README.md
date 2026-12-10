@@ -5,6 +5,22 @@ and a hero image. See them live, assembling, in the [gallery](https://rtmandreye
 construct database's site, where each has its page and its record. Some were made with earlier versions of
 Construct; all of them build with this release.
 
+**Then and now, first.** A real place and two temples, each as it was and as it stands, with every part saying
+how it is known and the result set beside the photographs ([what's new in 1.4](../docs/NEW-IN-1.4.md)):
+
+| | example | what it is | model |
+|---|---|---|---|
+| [![Dresden's Neumarkt](worlds/dresden-neumarkt/thumb.jpg)](worlds/dresden-neumarkt/) | [Dresden's Neumarkt with the Frauenkirche](worlds/dresden-neumarkt/) | a measured world of 33 constructs, around 1930 and in 2026 | Gemini 4 Hydrogen |
+| [![The Parthenon](parthenon-then-and-now/thumb.jpg)](parthenon-then-and-now/) | [The Parthenon, then and now](parthenon-then-and-now/) | 432 BC and the ruin today; 10 of 12 held-out figures within band | Gemini 4 Hydrogen, then GPT-6.1 Sol |
+| [![The Temple of Apollo at Corinth](apollo-at-corinth-then-and-now/thumb.jpg)](apollo-at-corinth-then-and-now/) | [The Temple of Apollo at Corinth, then and now](apollo-at-corinth-then-and-now/) | as built and the seven columns standing; two readings of its cella | GPT-6.1 Sol |
+
+Dresden's folder holds the world and its constructs, the same bytes as its database entry, and four of its
+photographs beside renders from the same places. The two temples each carry what their evidence board reads: the
+build input, the open questions, the reported check, the reasons for known defects and the openly licensed
+photographs with their credits.
+
+**Constructs.**
+
 | | example | mode | model |
 |---|---|---|---|
 | [![Toyota Land Cruiser FJ62](toyota-land-cruiser-fj62/thumb.jpg)](toyota-land-cruiser-fj62/) | [Toyota Land Cruiser FJ62](toyota-land-cruiser-fj62/) | masterpiece | Claude Opus 5.5 |
@@ -46,12 +62,6 @@ Construct; all of them build with this release.
 | [![Tea house](tea-house/thumb.jpg)](tea-house/) | [Tea house](tea-house/) | fast | GPT-6.1 Sol |
 | [![Arturia MiniFreak](arturia-minifreak/thumb.jpg)](arturia-minifreak/) | [Arturia MiniFreak](arturia-minifreak/) | fast | DeepSeek V4.1 Flash |
 
-**Then and now.** Two historical constructs, each a building as it was and as it stands, with its periods, its
-competing readings of what is lost and the check against figures held back from the build:
-[the Parthenon](parthenon-then-and-now/) (Gemini 4 Hydrogen, then GPT-6.1 Sol, 17 rounds) and
-[the Temple of Apollo at Corinth](apollo-at-corinth-then-and-now/) (GPT-6.1 Sol, masterpiece, 13 rounds). Each folder
-carries what its evidence board reads ([what's new in 1.4](../docs/NEW-IN-1.4.md)).
-
 **Films.** [films/](films/) holds the scenes of three constructs that assemble across a piece of
 music ([film mode](../docs/FILM.md)), listed in [films.json](films.json). Their videos are in the
 [gallery's film section](https://rtmandreyev.github.io/construct/tour.html#films) only.
@@ -70,8 +80,10 @@ folder's LICENSE says.
 
 Product and place names belong to their owners. Each construct of a real thing is an independent
 reconstruction from public references, not an official model (KESTREL is invented, and SERUM 2 / 61 an
-unaffiliated concept designed from a public manual, not endorsed by Xfer Records); the scenes cite their sources,
-and no reference photograph is included here.
+unaffiliated concept designed from a public manual, not endorsed by Xfer Records); the scenes cite their sources.
+The reference pictures included here are credited where they are shown: the photographs of Stortorget, Dresden and the
+two temples are openly licensed or in the public domain, and Rain Harbour's concept picture is published with the
+world by the person who made it.
 
 Build the gallery yourself: `python3 scripts/build_site.py --out site --no-films` (or `--films DIR` with the
 films' videos), then serve `site/` with

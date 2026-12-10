@@ -56,6 +56,25 @@ board with the build, so its view opens with its board (a board being made is wa
 published even when no page followed it); Open on any shipped construct you already have opens yours, with
 Another copy beside it; a tile's board button reads "Make board" until there is one.
 
+**Dresden's Neumarkt ships as an example, first.** `examples/worlds/dresden-neumarkt/` holds the database's measured
+world (its world.json and its 33 constructs, the same bytes as `database/worlds/dresden-neumarkt/`, CC BY 4.0) with
+four of its credited photographs (about 1898, 1930, 2015, 2024) beside Blender renders of the world from the same
+places, and its page says where the result is close and where it is not; the Parthenon and Corinth pages show their
+photographs the same way. Dresden comes first in the README's examples, the examples index, the site's worlds and the
+database's curated order (the worlds' group first, then the Parthenon and Corinth leading theirs), and the database
+entry names its folder (`gallery`), so the site builds its live world from there. The Hermes plugin ships it too (owner, 7 Dec:
+"I want Dresden shipped anyway"), seven worlds in all: Hermes's plugin scanner notes a file over 1 MB as a medium
+finding and installs (its verdict stays safe), so the plugin's test allows a shipped world's scenes up to 2 MB and
+keeps everything else under 1 MB; its card opens it in pieces (next paragraph). The walkthrough
+([docs/NEW-IN-1.4.md](docs/NEW-IN-1.4.md)) is rewritten in 1.3's form: numbered chapters, each a thing you can open,
+with its renders, reference pairs, commands and numbers.
+
+**Big worlds open in Hermes in pieces.** A world whose page is over 32 MB (measured: the single page costs a card
+about 41 ms a megabyte before its first picture on a first open, pieces draw first in 1.0-1.5 s) is built by the
+plugin in pieces too, and its card loads them one file at a time through the host (a new /piece route: slug, build,
+name, inside the build, 25 MiB a piece), nearest the camera first; Dresden's 206 MB page opens on its card. Smaller
+pages keep the single page, and PAGE_MAX (192 MB) still guards it.
+
 **The construct database.** `database/`, beside the gallery: every construct that passes the checks, each with its
 record (`entry.json`: author, licence, the model, tier and rounds that made it, the critic's verdict and scores,
 period, an optional place on Earth, sources, and the licence of every reference photograph). Contributions come as
@@ -370,6 +389,11 @@ page beside the world's (`members/`). A double-click opens a construct whole ove
 with Back to the world). Ten 4,096-copy houses: a 27 MB page instead of 104 MB, 60 fps instead of 48. `auto` (the
 default) and `full` draw every construct whole (an earlier 1.4 build made `auto` an overview over a budget; see
 below), and exports stay whole.
+
+**A world over the budget, whole when asked for.** A world past 2,000,000 solid triangles is still refused by
+default, now with both ways out in the message: `--world-detail overview`, or `construct build --whole` /
+`construct export --whole` for one page or one file anyway (it may be slow to open on a smaller machine).
+[docs/WORLDS.md](docs/WORLDS.md)
 
 **From Prague: what the solid view draws see-through.** The solid view took any part whose id said window, glass or
 canopy for glass, even when its finish map said copper or stone: the Old Town Hall's façade rectangles, mullions,

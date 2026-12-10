@@ -73,7 +73,7 @@ and import that instead.
 far off over the roof, imported with the add-on and lit at dusk. Each is the gallery's construct, unchanged, finished
 with its own material map.</sub></p>
 
-The six worlds that ship are in [examples/worlds](../../examples/worlds/): this Villa, the shed, KESTREL at Saturn, a
+The worlds that ship are in [examples/worlds](../../examples/worlds/): Dresden's Neumarkt then and now, this Villa, the shed, KESTREL at Saturn, a
 street with the Duomo, the Sainte-Chapelle, the Sagrada Família and Neuschwanstein at their real sizes, Rain Harbour's
 night street, Stortorget's square. In Hermes Desktop you can
 arrange one by hand first (drag, turn, lift; **Save**), then export it ([worlds, step by step](worlds-walkthrough.md)).

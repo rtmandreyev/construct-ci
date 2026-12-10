@@ -1,44 +1,188 @@
 # What's new in 1.4, a walkthrough
 
-1.4 is about **then and now**: a building as it was and as it is, as one construct, with every part saying how it is
-known, competing readings of what is lost kept side by side, and a check against figures the build never saw. Two
-finished then-and-nows ship with Construct to try it on: the Parthenon and the Temple of Apollo at Corinth. A whole
-real place made this way ships in the database: Dresden's Neumarkt, around 1930 and today. This page goes through the
-examples on the command line, then in Hermes, then the rest of what changed: the database as the one site, the shell
-check, big worlds, portable work and how it was made. The rules behind then and now are in
-[Historical mode](HISTORICAL.md); the evidence board in [The Evidence Board](BOARD.md); the full list of changes in
-the [changelog](../CHANGELOG.md).
+1.4 is about **then and now**: a real building or a real place as it was and as it stands, as one construct, every
+part saying whether it survives, was lost or was rebuilt, and how it is known. Worlds of real places now stand on
+surveyed footprints and measured ground, and the result is checked: against figures the build never saw, and here,
+against the photographs. This page goes through what ships, one thing each, from the largest to the smallest: a whole
+square in Dresden, two Greek temples, the page that shows what each one stands on, the site that holds them all, and
+the check that keeps a construct closed. Then the rest of what changed. The full list is in the
+[changelog](../CHANGELOG.md), the rules in [Historical mode](HISTORICAL.md).
 
 In the commands below, `construct` is short for `python3 construct_hologram/cli.py` in a checkout of Construct.
 
-- [Then and now with the shipped examples](#then-and-now-with-the-shipped-examples)
-- [On the command line](#on-the-command-line)
-- [In Hermes](#in-hermes)
-- [What is in an example's folder](#what-is-in-an-examples-folder)
-- [Dresden's Neumarkt: a measured world](#dresdens-neumarkt-a-measured-world)
-- [One site: the construct database](#one-site-the-construct-database)
-- [No gap the outside sees into](#no-gap-the-outside-sees-into)
+- [What then and now is](#what-then-and-now-is)
+- [1. Dresden's Neumarkt: a real square, then and now](#1-dresdens-neumarkt-a-real-square-then-and-now)
+- [2. The Parthenon then and now, and Corinth](#2-the-parthenon-then-and-now-and-corinth)
+- [3. The Evidence Board](#3-the-evidence-board)
+- [4. One site: the construct database](#4-one-site-the-construct-database)
+- [5. No gap the outside sees into](#5-no-gap-the-outside-sees-into)
 - [Big worlds, whole and quick](#big-worlds-whole-and-quick)
 - [Take work anywhere](#take-work-anywhere)
-- [How it was made: rounds, time and tokens](#how-it-was-made-rounds-time-and-tokens)
-- [Photographs are researched](#photographs-are-researched)
-- [Evidence is saved by tools](#evidence-is-saved-by-tools)
+- [In Hermes](#in-hermes)
+- [Evidence is acquired by tools](#evidence-is-acquired-by-tools)
 - [Smaller changes](#smaller-changes)
+- [The constructs that ship](#the-constructs-that-ship)
 
-<p align="center"><img src="../examples/parthenon-then-and-now/hero.jpg" width="95%" alt="The Parthenon as built in 432 BC, in lines of light: the peristyle of Doric columns, the pediments and the inferred marble roof, Athena inside the cella, labels for the east octastyle and the north flank"></p>
-<!-- PICTURE: the Parthenon's page switched to NOW (the ruin), from the same view, beside the hero above; from out/parthenon/construct.html?period=now -->
+## What then and now is
 
-## Then and now with the shipped examples
+A construct can now carry **periods** (THEN, NOW and any dated one between) and each of its parts a **state** in
+time: surviving, lost, restored or added later, with a band in metres for what is reconstructed. Where scholars
+disagree about what is lost, each reading is a named **hypothesis**, kept side by side and shown one at a time. Every
+part still says how it is known, now on a seven-step scale from measured to inferred, and the audit turns that into
+a grade for each period (well documented, mostly documented, partly or mostly reconstructed). A grade the scene claims
+is checked both ways: claiming too much and claiming too little are both errors.
 
-| Example | Periods | Readings of what is lost | Its check |
-|---|---|---|---|
-| [The Parthenon](../examples/parthenon-then-and-now/) | as built (432 BC); the ruin in 2019 to 2021 photographs | a continuous pitched roof; a hypaethral light well (Fergusson) | 10 of 12 held-out figures within band |
-| [Apollo at Corinth](../examples/apollo-at-corinth-then-and-now/) | as built (c. 560 to 540 BC); the ruin as documented 2007 to 2018 | a traditional closed cross-wall; Andrikou's adyton with side accesses | no independent check: consistency checks only, and the import report says why |
+It is still one construct. It builds, exports and prints like any other, one period at a time, and on its page
+**N** steps through the periods: the lost parts sink to their footprints and come back, and the camera stays where
+it is. When the research held some figures back, `construct calibrate` measures the finished construct against them,
+and the result is reported as it fell.
 
-Each is an ordinary construct with periods and hypotheses: it builds, exports and prints like any other, one period
-at a time. Each also carries what its evidence board reads, so the board can be made from the example as it ships.
+Each picture on this page is the construct or world as it ships, exported for one period, imported into Blender with
+Construct's own add-on and rendered in Cycles with each construct's finished material map. Where a photograph is
+beside it, the render is taken from where the photograph was taken.
 
-## On the command line
+## 1. Dresden's Neumarkt: a real square, then and now
+
+<p align="center">
+  <img src="../examples/worlds/dresden-neumarkt/blender-then-square.jpg" width="49%" alt="The square around 1930, from high over the south-west">
+  <img src="../examples/worlds/dresden-neumarkt/blender-now-square.jpg" width="49%" alt="The same square in 2026 from the same place: the rebuilt church and houses, the Hilton on the north side where older houses stood">
+</p>
+<p align="center"><sub>THEN and NOW from the same place, the world's <code>then-square</code> and <code>now-square</code>
+views, in Blender with Construct's add-on. Switch the period and the houses that went or came change; nothing else moves.</sub></p>
+
+[Dresden's Neumarkt](../examples/worlds/dresden-neumarkt/) is the square around the Frauenkirche, made as one world
+of 33 constructs: the church, the Johanneum, the Coselpalais, two monuments and a fountain, and the houses on every
+side, each built for this world. It has two periods: **THEN**, about 1930 to 1933, and **NOW**, 2026. In between, the
+square was destroyed in February 1945; the church was rebuilt from 1994 to 2005 and the houses around it
+after. The world shows both ends of that.
+
+**Measured, not placed by eye.** A world of a real place now says where each building stands and how that is
+known. Here 24 of the footprints are surveyed, read from the Saxon land survey's open cadastre (GeoSN ALKIS); the
+ground under the square is its 1 m terrain model (GeoSN DGM1), with the world's origin at the Frauenkirche, so the
+square slopes as it does. Every placement carries that provenance (position, orientation, footprint, each with its
+certainty, source and band), and the page draws each footprint on the ground: solid where surveyed, dashed where
+traced, dotted where placed from photographs.
+
+```json
+{"id": "neumarkt-ground", "construct": "constructs/neumarkt-ground/scene.json",
+ "provenance": {"tier": "landmark", "position": {"certainty": "verified", "source": "geosn-dgm1", "band_m": 1.0}}}
+```
+
+### How close it is to the photographs
+
+The world was made from research, not from one picture. Its record keeps ten dated photographs of the square from
+about 1898 to 2024, each credited, each with where it was taken from. Here are four of them beside the world, rendered
+from the photograph's own place with the world's matching saved view. THEN first:
+
+<p align="center">
+  <img src="../examples/worlds/dresden-neumarkt/refs/04-sw-square-c1898.jpg" width="49%" alt="The photograph: the Neumarkt around 1898 from high on its south-west side, the Frauenkirche in the middle, the Luther monument in front of it">
+  <img src="../examples/worlds/dresden-neumarkt/blender-1898.jpg" width="49%" alt="The world at THEN from the same place">
+</p>
+<p align="center"><sub>Left, the Neumarkt around 1898 (photographer not identified, Library of Congress, public domain); right, the world at
+THEN from the same place. The church, its dark stone and the houses on its right stand where the
+photograph has them. The world's camera stands lower than the photographer did, so the square's ground fills the
+front of the picture where the photograph looks down on the Luther monument and the people crossing.</sub></p>
+
+<p align="center">
+  <img src="../examples/worlds/dresden-neumarkt/refs/01-west-square-1930.jpg" width="49%" alt="The photograph: the west side of the square in 1930, the Hotel Stadt Berlin's curved front and the Frauenkirche behind it, cars in front">
+  <img src="../examples/worlds/dresden-neumarkt/blender-1930.jpg" width="49%" alt="The world at THEN from the same place">
+</p>
+<p align="center"><sub>Left, the west side of the square in 1930 (A. Frankl, Bundesarchiv B 145 Bild-P019711,
+CC BY-SA 3.0 de); right, the world at THEN from the same place. The Hotel Stadt Berlin with its name across the front and the sign on its
+roof, the houses beyond it and the church behind line up with the photograph. The world leaves out the cars, the
+people and the awnings, and its fronts are plain where the photograph shows carved window surrounds.</sub></p>
+
+And NOW, the square rebuilt:
+
+<p align="center">
+  <img src="../examples/worlds/dresden-neumarkt/refs/08-sw-square-2015.jpg" width="49%" alt="The photograph: the rebuilt Frauenkirche in 2015 from the south-west side of the square">
+  <img src="../examples/worlds/dresden-neumarkt/blender-2015.jpg" width="49%" alt="The world at NOW from the same place">
+</p>
+<p align="center"><sub>Left, the Frauenkirche in August 2015 (Fred Romero, CC BY 2.0); right, the world at NOW from the
+same place. The church, its four corner towers, the Luther monument at its foot and the
+rebuilt houses on the left line up with the photograph. The world draws the church in one pale sandstone with dark
+bands where the real one is a patchwork of dark salvaged stones and light new ones, and its fronts carry the windows,
+cornices and roofs but not the carving.</sub></p>
+
+<p align="center">
+  <img src="../examples/worlds/dresden-neumarkt/refs/06-juedenhof-2024.jpg" width="49%" alt="The photograph: the square from the Jüdenhof in January 2024, the Friedensbrunnen in front, the Frauenkirche behind">
+  <img src="../examples/worlds/dresden-neumarkt/blender-2024.jpg" width="49%" alt="The world at NOW from the same place">
+</p>
+<p align="center"><sub>Left, the square from the Jüdenhof in January 2024 (Dguendel, CC BY 4.0); right, the world at NOW
+from the same place. The Friedensbrunnen, the row of rebuilt houses on the left and the church
+behind line up with the photograph. The world's church is paler and more even than the real stone, its square has no
+paving pattern, and nobody is in it.</sub></p>
+
+**How close is it?** Where it was measured, close: the surveyed footprints and the slope of the ground, with the
+heights from the plans and photographs, put the church, the houses and the open square where the photographs have
+them, and from each photograph's place the main lines meet. Where it was not, plainer: the fronts have their windows, cornices and roofs but not their carving, shop
+signs, weathering or people, and the sandstone and the plaster are each one even colour. The photographs' places are
+inferred from what they show, so each camera was matched by hand, and the lens as near as it could be.
+
+### The Frauenkirche
+
+<p align="center"><img src="../examples/worlds/dresden-neumarkt/blender-frauenkirche.jpg" width="95%" alt="The Frauenkirche close, in Blender: the stone bell of its dome, the lantern, the four corner towers and the tall windows"></p>
+
+The church is the world's largest construct: 728 parts, its dome and lantern, the four stair towers, the portals and
+the windows, in both periods, from Gurlitt's survey (1900 and 1901), Sponsel's history (1893) and the 1726 and 1735
+sections, with the rebuild's engineers for NOW. It ran 15 masterpiece rounds, the last three (the shell and the dormer
+fixes) built and judged by Claude Opus 5.5 after Gemini 4 Hydrogen's twelve. Each of the world's houses says the
+same of itself: who built it, in how many rounds, what the last critic still asked for.
+
+### Open it in pieces
+
+A world this size (32 constructs and 11,820 parts at THEN) opens as pieces:
+
+```sh
+construct build examples/worlds/dresden-neumarkt/world.json --out out/dresden --pieces
+python3 -m http.server -d out/dresden/site 8000     # then open http://localhost:8000/
+```
+
+`out/dresden/site/` is what a web host serves: 36 files, the largest 1.3 MB. The page draws at once and fills in
+nearest the camera first, six pieces at a time; the first picture shows in 1.0 to 1.5 s, where the single page
+(`out/dresden/construct.html`, about 205 MB, for offline use) takes 3.4 to 4.0 s. THEN and NOW switch the whole
+square, and its views come in pairs from the same place (`then-juedenhof`, `now-juedenhof`). On the site it is
+[one click away](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/).
+
+`construct check examples/worlds/dresden-neumarkt/world.json` checks every member in place and the houses that touch
+as one shell across its 63 seams (chapter 5). It passes with 35 warnings: overlaps between neighbours, and three places
+where a seam between two houses leaves a gap the outside sees into (two openings to the sky behind Neumarkt 7, one
+0.66 m gap between two roofs). The first check of the whole world took 37 minutes on the Mac it was made on, nearly
+all of it the shell; after that it is cached and takes seconds.
+
+**The check against what it never saw.** Six figures were held back from the build. The world came out at 0 of 6
+within band, and that is recorded as it was run. What it showed became
+[three rules](HISTORICAL.md#three-rules-adopted-after-dresden-owner-2026-11-13): a source whose own drawings disagree
+widens the band; what a drawing does not show is neither claimed nor checked; every check names its endpoints before
+the run. They are judged on fresh sites, not on the figures already seen.
+
+The world was made by Gemini 4 Hydrogen, builder and critic, with a fresh critic each round, in four world rounds
+after the houses' own; the critic's last verdict was "improve", and its record keeps what it still asked for. It is
+in the database under CC BY 4.0 with its members and its credited photographs, and in
+[`examples/worlds/dresden-neumarkt/`](../examples/worlds/dresden-neumarkt/).
+
+## 2. The Parthenon then and now, and Corinth
+
+<p align="center">
+  <img src="../examples/parthenon-then-and-now/blender-then.jpg" width="49%" alt="The Parthenon as built in 432 BC, in Blender: the whole peristyle, the pediments and the marble roof">
+  <img src="../examples/parthenon-then-and-now/blender-now.jpg" width="49%" alt="The Parthenon as it stands today from the same place: the colonnades with their gaps, no roof, the cella walls gone">
+</p>
+<p align="center"><sub>The same construct at THEN (432 BC) and NOW, from the same place: the second picture is the first
+with the parts the scene marks lost taken away.</sub></p>
+
+[The Parthenon](../examples/parthenon-then-and-now/) is a building as it was and as it stands: as built in 432 BC,
+and the ruin as photographs of 2019 to 2021 show it, in 596 parts. Its roof is lost, so it is held as two
+hypotheses: a continuous pitched roof, and a hypaethral light well after Fergusson. It ran 17 rounds, built by
+Gemini 4 Hydrogen and then GPT-6.1 Sol.
+
+<p align="center">
+  <img src="../examples/parthenon-then-and-now/dossier/photos/parthenon-ne-2021.jpg" width="49%" alt="The photograph: the Parthenon from the north-east in June 2021, the east front on the left, the north colonnade running away to the right">
+  <img src="../examples/parthenon-then-and-now/blender-ne-2021.jpg" width="49%" alt="The construct at NOW from the same place">
+</p>
+<p align="center"><sub>Left, the Parthenon from the north-east, June 2021 (George E. Koronaios, CC BY-SA 4.0, one of the
+photographs in the example's dossier); right, the construct at NOW from the same place. The east front, the north colonnade running away and what is left of the east pediment line
+up with the photograph. The marble is one even colour where the real stone is weathered gold with the restorers' new
+white blocks in it, and the restoration's scaffold and crane are not part of the construct.</sub></p>
 
 **1. Build it and look at both periods.**
 
@@ -46,29 +190,18 @@ at a time. Each also carries what its evidence board reads, so the board can be 
 construct build examples/parthenon-then-and-now/scene.json --out out/parthenon
 ```
 
-Open `out/parthenon/construct.html`. It opens as built. **N** moves to the next period (the ruin: lost parts drift
-down to their footprints), **H** to the next hypothesis, **E** switches the assembly between the evidence order and
-the build order, and **P** colours each part by how it is known. The grade in the corner is the measure the audit
-computed, never the scene's own claim; click it for its bars. `construct.html?period=now` opens on the ruin.
+Open `out/parthenon/construct.html`. It opens as built. **N** moves to the next period, **H** to the next
+hypothesis, **E** switches the assembly between the evidence order and the build order, and **P** colours each part
+by how it is known. The grade in the corner is the one the audit computed, never the scene's own claim; click it for
+its bars. `construct.html?period=now` opens on the ruin.
 
-**2. Make the evidence board.**
-
-```sh
-construct board examples/parthenon-then-and-now --out out/parthenon-board.html
-```
-
-The board is one page of what the construct stands on, drawn as a drawing sheet: the sources as numbered balloons,
-the figures as dimensions, how each part is known as its line type (continuous, dashed, phantom, dim). Its tabs hold
-the figures by publication, the photographs, the sources, the open questions and the check. The timeline below the
-drawing has a stop for each period, dated event and photograph; at either end it says how many stops lie off screen.
-
-- **Hypotheses.** In the band below the drawing, switch the hypothesis. The parts the new reading brings are lit,
-  drawn over the walls in front of them; the parts it takes away stay in the conflict colour; a note says what
-  changed, with the reading's confidence, note and sources. On Corinth the competing parts are inside the cella:
-  this is how you see them.
-- **Photographs.** On the Photos tab (or with "show where N photos were taken" under Lines), each photograph that
-  has a viewpoint is a named marker in the drawing. Click one to stand where it was taken; the picture is beside the
-  drawing, and "Lay it over the drawing" compares the two.
+**2. The check against figures the build never saw.** Before the build, the research step set figures aside: column
+heights and diameters, spacings, the architrave, the cella frieze, the curvature, how many columns stand today.
+`construct dossier import` holds them out of the build, with a leak check, and `construct calibrate` measures the
+frozen construct against them through a map written before the result is seen. The Parthenon came out at **10 of 12
+within band**. Counted apart, 7 of the 9 figures the build never saw, and all 3 it had seen. The two outside are said:
+the architrave's height (1.35 m in the survey) and the number of peristyle columns standing today (42). Six more are
+not mapped to anything the construct builds, so they are listed and not counted.
 
 **3. Read the report.**
 
@@ -80,113 +213,86 @@ construct explain examples/parthenon-then-and-now/scene.json \
   --defects examples/parthenon-then-and-now/defects.md
 ```
 
-It says, in plain words, how sure each period is and why, what survives, the check's result (blind and non-blind
-figures counted apart), the known fit defects with their reasons, and the open questions. For Corinth, use
-`verification/calibration.json`; its report says there is no independent check and why.
+It says in plain words how sure each period is and why, what survives, the check's result with the blind and
+non-blind figures apart, the known fit defects with their reasons, and the open questions.
 
-**4. Export one period.**
+**4. Export one period.** Every export is one period and one hypothesis, with each part's provenance on it:
 
 ```sh
-construct export examples/apollo-at-corinth-then-and-now/scene.json --period now --out out/corinth-ruin.glb
+construct export examples/parthenon-then-and-now/scene.json --period now --out out/parthenon-ruin.glb
 ```
 
-Every export is one period (and one hypothesis), its provenance kept on each part.
+### The Temple of Apollo at Corinth
 
-**5. Make it your own.** An example's folder is a project: copy it and work in the copy
-(`cp -R examples/parthenon-then-and-now my-parthenon`). Its rounds, pack and budget work as for any project
-([Portable work](PORTABLE.md)).
+<p align="center">
+  <img src="../examples/apollo-at-corinth-then-and-now/dossier/photos/north.jpg" width="49%" alt="The photograph: the seven standing columns of the Temple of Apollo at Corinth from the north, the mountain behind">
+  <img src="../examples/apollo-at-corinth-then-and-now/blender-north.jpg" width="49%" alt="The construct at NOW from the same place">
+</p>
+<p align="center"><sub>Left, the temple from the north, June 2018 (George E. Koronaios, CC0); right, the construct at NOW
+from the same place. The seven columns stand where the photograph has them: the architrave blocks over those on
+the left, the shaft that has lost its capital, the last column on the right with its capital. The construct's stone is
+clean and pale where the real limestone is weathered brown and grey, and the broken foundations are drawn as one even
+platform.</sub></p>
 
-**Long runs keep at most three rounds' renders.** The best round's whole, the newest recorded round's as previews,
-and a round still with its critic untouched; every other round's images go, its scene and answers stay, and
-`construct review checkpoints/round-NN/scene.json --out <folder>` draws them again (`construct compact` does the
-same to an older run).
+[The Temple of Apollo at Corinth](../examples/apollo-at-corinth-then-and-now/) (GPT-6.1 Sol, 13 masterpiece rounds)
+is the harder case: seven of its columns stand. As built (about 560 to 540 BC) the inside of its cella is
+disputed, so it carries two readings: a traditional closed cross-wall, and Andrikou's adyton with side accesses.
 
-## In Hermes
+<p align="center"><img src="../examples/apollo-at-corinth-then-and-now/blender-then.jpg" width="95%" alt="The Temple of Apollo at Corinth as built, in Blender: the full peristyle of monolithic columns, the pediments and the roof"></p>
 
-**1. Open one.** Constructs page, then **Shipped constructs to start from**. The two then-and-nows carry a
-**Then & Now** mark. **Open** makes the example yours with no chat and no model turn: its scene and everything its
-board reads are copied into a new project, it is built, and its project view opens.
+There is no independent check here: what could be compared had been used to build it. The example says so, and its
+report says why: its comparisons are consistency checks, labelled as such and never counted as a result.
 
-**2. The project view.** At the top, the trail back (**Constructs**, the construct, and what is open in it), the
-**Then & Now** mark and the grade the audit computed. Below it:
+Each example's folder is a project: copy it and work in the copy (`cp -R examples/parthenon-then-and-now
+my-parthenon`). It carries what its evidence board reads: the build input (`build/`), the open questions and the
+openly licensed photographs with their credits (`dossier/`), the check as reported (`ground-truth/` or
+`verification/`) and the reasons for known defects (`defects.md`). Never the dossier's own texts, the held-out
+material or anything copyrighted.
 
-- **As built** and **Today**: the construct's page at that period (the page's own buttons switch it too);
-- **Evidence board**: the first time, **Make the evidence board** (it is made in the background from the files the
-  example brought; a minute or two with photographs). It opens in the large frame with **Full screen** and **Open
-  in browser**; a source's link opens in the browser. When the construct or its dossier changes afterwards, the board
-  says it is older than the construct and offers **Make it again**;
-- **Check**: the held-out check as `calibrate` reported it, "10 of 12 within band" for the Parthenon, or "No
-  independent check" with the reason for Corinth;
-- **Report**: **Write the report** runs `construct explain` in the background and keeps the result; it is marked
-  when the construct changed after it.
+## 3. The Evidence Board
 
-**3. On the board.** The same board as on the command line: switch the hypothesis in the band below the drawing to
-see what changes, and open the Photos tab to stand where each photograph was taken.
+<p align="center"><img src="media/historic/board-parthenon.jpg" width="95%" alt="The Parthenon's evidence board: the temple drawn as a drawing sheet in lines of light, numbered balloons for the sources, dimensions for the figures, a title block with the period, the grade and the line legend, the timeline of stops below"></p>
 
-**4. How it was made.** The info control on the tile, or **How it was made** in the project view: Construct's own
-record (mode, rounds, the best round's scores, why it stopped, time, the engine version, the models by role), and
-the tokens and cost only for the hosts you agreed may be read. A shipped example was made elsewhere, so most of it
-says "not recorded", and the panel says why.
+```sh
+construct board examples/parthenon-then-and-now --out out/parthenon-board.html
+```
 
-**5. Find them again.** The **Historical** filter on the Constructs page shows every construct with periods; with it
-on, a tile opens straight on its evidence board.
+The board is one page of what a construct stands on, drawn as a drawing sheet. The construct is in the middle, and
+how each part is known is its line type: continuous for measured or traced, dashed for by analogy, phantom for a
+reconstruction, dim for inferred. The figures are dimensions on the drawing, and where the model's span differs
+from the documented figure by more than its tolerance, the dimension says both. The sources are numbered balloons:
+click one and every part resting on it lights up. Its tabs hold the figures by publication (each publication its own
+column, disagreements marked), the photographs, the sources, the open questions and the check, sealed until
+`calibrate` has reported. Below the drawing, a timeline of stops: each period, each dated event, each year with
+photographs.
 
-Or ask in a chat: "show me the then and now of the Parthenon" starts the same example in the conversation, and
-"make me a then and now of <a building>" starts your own ([Historical mode](HISTORICAL.md) has the checklist the
-agent follows).
+<p align="center">
+  <img src="media/historic/board-photo.jpg" width="49%" alt="Standing where a photograph was taken: the drawing seen from the photograph's camera, the photograph beside it">
+  <img src="media/historic/board-hypothesis.jpg" width="49%" alt="Corinth's board with the adyton hypothesis: the parts the reading brings lit inside the cella">
+</p>
+<p align="center"><sub>Left, the Parthenon's board standing where a photograph was taken, ready to lay the photograph over
+the drawing. Right, Corinth's board with Andrikou's adyton: the parts the reading brings are lit, drawn over the walls
+in front of them.</sub></p>
 
-## What is in an example's folder
+- **Stand where a photograph was taken.** On the Photos tab, each photograph with a viewpoint is a marker in the
+  drawing. Click one and the camera takes its place and angle; **Lay it over the drawing** compares the two. The
+  board calls it an approximate viewpoint: a photograph's camera comes only from Construct's own record (the view
+  the builder compared it with) or a scene view its words name, never a guess.
+- **Switch the hypothesis.** The parts the new reading brings are lit, those it takes away stay in the conflict
+  colour, and a note says what changed, with the reading's confidence and sources.
+- **A world** gets a tag per construct and each construct's own board on a click.
 
-| Path | What it is |
-|---|---|
-| `scene.json`, `scene.materials.json` | the construct, with its periods, hypotheses and each part's history; its finishes |
-| `build/` | the build input the dossier became: facts and sources as graded on import, and the import report |
-| `dossier/open_questions.md` | what the evidence does not settle |
-| `dossier/photos/` | the openly licensed photographs and drawings, each credited in `credits.json` |
-| `ground-truth/` or `verification/` | the check as `calibrate` reported it (the held-out figures appear here only as compared) |
-| `defects.md` | why each known fit defect stays |
+It writes one self-contained page that opens in any WebGL2 browser and fetches nothing. In Hermes it is **Evidence
+board** on a construct's project view. [The Evidence Board](BOARD.md)
 
-Not shipped: the dossier's own texts and publications, the raw held-out material and anything copyrighted.
+## 4. One site: the construct database
 
-## Dresden's Neumarkt: a measured world
-
-<p align="center"><img src="../database/worlds/dresden-neumarkt/hero.jpg" width="95%" alt="Dresden's Neumarkt as it was around 1930, in lines of light: the Frauenkirche's dome in the middle of the square, the houses around it, each with its own label, on the measured terrain with its contour lines"></p>
-
-The Neumarkt in Dresden, with the Frauenkirche, as one world of 33 constructs: the church, the Johanneum, the
-monuments and the houses around the square, each built in its own masterpiece rounds, stood on the surveyed
-footprints and the measured terrain of the city's open data, with two periods: THEN (about 1930 to 1933) and NOW
-(2026). Its reference photographs, from about 1898 to 2024, are dated and credited in its record, and what the
-sources could not settle is graded so. It was made by Gemini 4 Hydrogen, and its record keeps what the last critic
-still asked for. Its held-out check came out at 0 of 6 within band, recorded as it was run, and the
-[three rules adopted after it](HISTORICAL.md#three-rules-adopted-after-dresden-owner-2026-11-13) came from that result.
-
-- **Open it.** On the site, [its page](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/) has its
-  stills, its record and the live world a click away. The live world loads in pieces: the page draws at once and fills
-  in nearest the camera first. THEN and NOW switch the whole square, and its views come in pairs from the same place
-  (`then-juedenhof`, `now-juedenhof`).
-- **Build it yourself.** It is in the database under CC BY 4.0, with its members and its credited photographs:
-
-  ```sh
-  construct build database/worlds/dresden-neumarkt/world.json --out out/dresden --pieces
-  python3 -m http.server -d out/dresden/site 8000     # then open http://localhost:8000/
-  ```
-
-  `out/dresden/construct.html` is the same world as one file, for offline use (about 205 MB); the folder in
-  `out/dresden/site/` is what a web host serves (36 files, the largest piece 1.3 MB).
-- **Check it.** `construct check database/worlds/dresden-neumarkt/world.json` checks every member in place and the
-  houses that touch as one shell (below); the first check of the whole world takes about a quarter of an hour, then
-  it is cached.
-
-<!-- PICTURE: Dresden's Neumarkt at NOW from the same view as the hero above (the rebuilt square, 2026); from the world's page, view now-square -->
-
-## One site: the construct database
-
-The published site is now the construct database: 84 constructs and 5 worlds, each with its record (who made it,
-the model, tier and rounds, the critic's verdict and scores, the period, a place on Earth, the sources, and the licence
-of every reference photograph). Its front page is a browsing page: search with <kbd>/</kbd>, filter by group,
-licence, period and model, sort, and switch between the gallery view (the featured entries) and everything. Every
-entry has its own page with its still and the live construct one click away; the gallery's old addresses send you
-on to it. Shared links show a picture and a line of text.
+The published site is now the [construct database](https://rtmandreyev.github.io/construct/): 84 constructs and 5
+worlds, each with its record. Who made it and with which model, tier and rounds, the critic's verdict and scores, the
+period, a place on Earth, the sources and the licence of every reference photograph. Search with <kbd>/</kbd>,
+filter by group, licence, period and model, sort, and switch between the gallery (the featured entries) and
+everything. Every entry has its own page with its stills and its live construct one click away; a world's loads in
+pieces. The gallery's old addresses send you on, and a shared link shows a picture and a line of text.
 
 ```sh
 python3 scripts/database.py site --out ../database-site     # the database's pages, on your machine
@@ -194,49 +300,53 @@ python3 scripts/database.py add path/to/project --author "Your Name" --group "Bu
 python3 scripts/database.py check <id>                       # what the pull request's check runs
 ```
 
-Entries are under CC BY 4.0 and may be used to train models; those that cannot be (the NetLogo-derived ones, the
-Stortorget world, and a few proprietary ones, the author's own projects, shown on the site and nothing more) say so.
-Contributions come as pull requests, each commit signed off. [The construct database](DATABASE.md)
+Entries are under CC BY 4.0 and may be used to train models. Those that cannot be say so: the NetLogo-derived ones,
+the Stortorget world (CC BY-SA 4.0, like the photograph it was made to match) and a few proprietary ones, shown on
+the site and nothing more. A reference photograph is published only under a licence that allows it, with its credit;
+any other stays a cited source. Contributions come as pull requests, each commit signed off.
+[The construct database](DATABASE.md)
 
-<!-- PICTURE: the site's browsing page, gallery view, with the filters open; from the built site's index.html -->
+## 5. No gap the outside sees into
 
-## No gap the outside sees into
+<p align="center"><img src="media/historic/shell-before-after.png" width="95%" alt="Four gaps close up, before (top) and after (bottom): a slit beside a VW T1's windscreen post, a gap at a side window's pillar, a gap under the roof's front edge, and a gap between a Land Cruiser's front wing and its tyre, each circled in red, the parts on either side in magenta; below, each gap closed"></p>
+<p align="center"><sub>Top, four gaps <code>check</code> found in the gallery's constructs, close up as the critic's packet
+shows them, the parts on either side in magenta; bottom, the same places after. From the left: the VW T1 Samba's
+windscreen post (8.1 cm), a side window's pillar (2 cm), the roof's front edge (8.2 cm), the Land Cruiser FJ62's front
+wing over its tyre (11.9 cm).</sub></p>
 
-`construct check` now looks at every construct from about two hundred and forty directions all round, in each
-period, and lists each gap the outside sees into (`shell-leak`): how wide and how high it is, from which directions
-it shows, the parts on each side and what shows through. A niche, a porch or a notch is no gap; a pane of glass
-closes its window. A real opening is declared on the part that frames it, `"opening": "door"` (or `window`,
-`arcade`, `vent`, `hatch`, `court`), and is listed apart.
+`construct check` now looks at every construct from about 240 directions, in each period, and lists each gap the
+outside sees into (`shell-leak`): how wide and how high it is, from which directions it shows, the parts on each side
+and what shows through. A niche, a porch or a notch is no gap, and a pane of glass closes its window. A real opening
+is declared on the part that frames it (`"opening": "door"`, or `window`, `arcade`, `vent`, `hatch`, `court`) and is
+listed apart.
 
 ```sh
 construct check examples/villa-savoye/scene.json
 ```
 
 ends with a line such as `shell closure (finds gaps from 0.17 m, cell 0.067 m, 4.9 s): closed; 2 through declared
-openings`. `check --summary` lists every `shell-leak` for the round to answer, and a reason in `defects.md` never
-answers one: the gap is closed or the opening declared. `check --no-shell` leaves the check out.
+openings`. Before the fix the same line read `7 gaps the outside sees into`. Run on every construct that ships, the
+check found real gaps in the gallery's cars, houses and props; each was closed, or its opening declared, and the fixed
+scenes are the ones in this release. `check --summary` lists every `shell-leak` for the round to answer, and a reason
+in `defects.md` never answers one.
 
 In masterpiece rounds it is a gate: `rounds record` never keeps a version the outside sees into, or one the audit
-fails; the critic's pick is recorded, the best round stays, and the gaps lead the ledger until a kept version is
-clean. Every packet carries `around.png`, the solid view from sixteen directions, and, when there are gaps,
-`shell.png`, each gap close up with the parts on each side marked. In a world, members that touch, or that share a
-`building` key, are checked as one shell across their seam.
+fails. Every packet carries `around.png`, the solid view from sixteen directions, and, when there are gaps,
+`shell.png`, the pictures above. In a world, members that touch, or that share a `building` key, are checked as one
+shell across their seam.
 
-A part drawn only as lines that stands clear of every surface (a mast, a wire, a lamp post) warns `no-surface`,
-says whether it is a mark that belongs on a surface or an object that needs a solid, and holds back a quality stop
-until it is fixed or has its reason in `defects.md`.
-
-<!-- PICTURE: a critic packet's shell.png, one gap close up with the parts on each side in magenta; from any round packet of a construct with a planted slit (testdata) -->
+A part drawn only as lines that stands clear of every surface (a mast, a wire, a lamp post) warns `no-surface`, and
+a pane whose edge stands clear of its body warns `glass-gap`.
 
 ## Big worlds, whole and quick
 
 A world's page now draws every part of every construct: no line or triangle cap switches it to an overview. Each
 placement is a piece of the page with its own box, and a piece wholly outside the view is not drawn, which changes no
-pixel. The page carries its numbers packed, so it is smaller and quicker to read. `construct build world.json --out
-build --pieces` also writes `build/site/`, a folder any static web host serves, every file under 25 MiB: it draws at
-once and fills in nearest the camera first, six pieces at a time. On Dresden, the single page shows its first picture
-in 3.4 to 4.0 s; in pieces, in 1.0 to 1.5 s. A construct placed eight times or more (stalls, lamps, trees) is drawn
-once for all its copies. [Worlds](WORLDS.md#limits)
+pixel. The page carries its numbers packed, so it is smaller and quicker to read. A construct placed eight times or
+more (stalls, lamps, trees) is drawn once for all its copies. `--pieces` writes the folder Dresden opens from (chapter
+1), every file under 25 MiB. A world past 2,000,000 solid triangles is still refused, with both ways out in the
+message: `--world-detail overview`, or `construct build --whole` and `construct export --whole` for one page or one
+file anyway (it may be slow to open on a smaller machine). [Worlds](WORLDS.md#limits)
 
 ## Take work anywhere
 
@@ -247,49 +357,75 @@ construct budget my-world --rounds 6            # a round budget up front
 ```
 
 A construct or a world, with its rounds, ledger, sources and decisions, goes to another agent, model, host or
-workflow and goes on from where it was; a run that was going on resumes paused, never finished. When a run's time
-runs out in the middle of a round, `construct rounds stop` closes it with the stop it would have recorded (or, with
-no budget spent, `--reason` and "at the person's request"). [Portable work](PORTABLE.md)
+workflow and goes on from where it was; a run that was going on resumes paused, never finished. When a run's time runs
+out in the middle of a round, `construct rounds stop` closes it with the stop it would have recorded.
+[Portable work](PORTABLE.md)
 
-## How it was made: rounds, time and tokens
+`construct metrics <project> --html` shows a project's time and rounds and, for the hosts you agree to, its tokens
+and tool calls on Hermes, Claude Code, Codex and Antigravity, per round, the builder and critic apart. Nothing is read
+before you say yes for a host (`construct metrics --usage on --host claude-code`), only usage numbers are read, and
+nothing leaves the machine.
 
-`construct metrics <project> --html` shows a project's time and rounds, and, for the hosts you agree to, its tokens
-and tool calls on Hermes, Claude Code, Codex and Antigravity, per round and per accepted round, the builder and
-critic apart. Nothing is read before you say yes for a host (`construct metrics --usage on --host claude-code`), only
-usage numbers are read, and nothing leaves the machine. In Hermes Desktop the same record is behind the info control
-on every card and tile, **How it was made**.
+## In Hermes
 
-The Hermes plugin is also prepared for Hermes Desktop's redesigned shell: a full-screen card, world editor or Evidence
-Board starts below its taller window-drag band, so its header takes clicks; the Start buttons wait for the new chat
-Hermes opens.
+No new tab and no new tool. On the Constructs page, **Shipped constructs to start from** lists the Parthenon and
+Corinth with a **Then & Now** mark; **Open** copies one in with everything its board reads, builds it and opens its
+project view, with no chat and no model turn. The project view has **As built** and **Today**, **Evidence board**
+(made in the background the first time, in the large frame after), **Check** ("10 of 12 within band" for the
+Parthenon, "No independent check" with the reason for Corinth) and **Report**. **How it was made**, behind the info
+control on every card and tile, shows Construct's own record (mode, rounds, the best round's scores, why it stopped,
+time, the engine version, the models by role) and the tokens only for the hosts you agreed may be read. The
+**Historical** filter shows every construct with periods.
 
-## Photographs are researched
+Or ask in a chat: "show me the then and now of the Parthenon" starts the same example, and "make me a then and now
+of …" starts your own ([Historical mode](HISTORICAL.md) has the checklist the agent follows). A world whose page would be
+over 32 MB opens on its card in pieces, nearest the camera first, as on the site: Dresden's does. The plugin is
+prepared for Hermes Desktop's redesigned shell. [Construct for Hermes](../hosts/hermes/construct/README.md)
 
-A world, a measured world and a named subject now research every photograph, drawing and postcard of each building the agent can find online, with no question first and no licence filter, each saved with `construct fetch`, which records its source URL, and the date and licence added when known. Pictures you attach anchor the date and the views; say "only these photos" to keep it to yours. Each construct lists its faces (front, rear, left, right, roof, court) with the picture that shows each or `"inferred"`; `construct check` warns `face-inferred` for each guessed face, `check --summary` lists it for the round to answer, and the critic's packet names it, so a guessed front is never judged as researched. A cited face counts only when its photograph is saved in `dossier/photos/` and its `credits.json` entry lists that face; otherwise `check` warns `face-unshown`, and where no photograph exists `"inferred"` is the honest answer. Licences are enforced only on what is published: the database, a public pack and the repository's examples. [Historical mode](HISTORICAL.md#photographs-in-either-kind-of-world)
+## Evidence is acquired by tools
 
-## Evidence is saved by tools
+What a construct stands on is now saved by a tool; the agent only points at it, and `check` holds every claim to it.
 
-What a construct stands on is acquired by a tool; the agent only points at it, and `check` holds every claim to it.
-
-`construct fetch <url> [<url> ...] --into <project>` saves an image (kept only if its bytes are a real JPEG, PNG, GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/`, and a page (HTML, plain text, the text of a PDF where the standard library can read it) in `dossier/pages/` as a small text snapshot headed by its URL, the time and the sha256 of the response. It writes each entry itself, in `credits.json` or `pages/index.json`: the file, the page, when, the hashes, the size. The agent adds only what it saw (the faces, what it shows, the viewpoint, and the author, date and licence the page states). `check` warns `credit-unfetched` for an entry the tool did not write and `credit-altered` for a file changed since; a reason in defects.md answers neither. A file the user attached is saved the same way from its path. Without a network the command says the host must fetch, and how. [Historical mode](HISTORICAL.md#photographs-in-either-kind-of-world)
-
-A verified fact now carries `quote`, the exact sentence or table row of its source, and `as_written` when the page writes the figure otherwise ("25.5 in" for 0.648 m). `check` warns `fact-unquoted` (no quote), `quote-missing` (the quote is not in the snapshot `fetch` saved of the source's page, compared ignoring case and spacing) and `number-not-in-quote` (the value is not in the quote, as written or converted between in, ft, mm, cm and m within 0.5%). No reason in defects.md answers them: fetch and quote, or grade the fact inferred. `dossier import` keeps a dossier fact's quote and lists each figure read in a source that no saved page backs. [Quoted facts](PROVENANCE.md#facts-not-only-parts)
-
-On a clean background (a cut-out, plain white, or a grey gradient behind a coloured object), `construct trace-photo dossier/photos/front.jpg --out traces/body.json --mask mask.png` reads the outline from the pixels: deterministic, standard library only (PNG here, JPEG, GIF and WebP through the browser the review uses), with the photo's sha256 and every parameter recorded in the trace. A model's trace stays the way for a busy photo, and names the saved photo it was traced on. [Tracing](../construct_hologram/skill/references/tracing.md)
-
-A traced outline (a profile, a path, a curve, a loft) now names its trace: `"basis": [..., {"kind": "trace", "file": "traces/body.json"}]` (the part stub `construct trace` writes carries it). `check` warns `traced-no-trace` for a part whose outline is traced but whose basis names no trace file in the project (a box or a cylinder sized from a drawing has no outline and needs none), `trace-unbacked` for a trace whose photo matches no picture saved in `dossier/photos/`, and with `--verify-traces` `trace-edited` for a `trace-photo` trace whose outline its tool, re-run with the recorded parameters, no longer gives. An outline placed by eye is inferred, whatever it cites.
-
-A design built from real things can now say what each part rests on, in its `basis`: a fact **measured** from a source (`{"kind": "measured", "fact": ..., "scale": 1.5}`), a sourced **principle** quoted from its saved page (`{"kind": "principle", "source": ..., "note": ..., "quote": ...}`) or the design's own **decision** (`{"kind": "decision", "note": ...}`). `check` warns `principle-unquoted`; the legend (P) and the evidence board show the three kinds. [New things from real ones](for/invent-from-what-exists.md#say-what-each-part-rests-on)
+- **Photographs are researched.** A world, a measured world and a named subject research every photograph, drawing
+  and postcard of each building the agent can find, each saved with `construct fetch`, which records its source,
+  date and licence. Each construct lists its faces (front, rear, left, right, roof, court) with the picture that
+  shows each, or `"inferred"`; `check` warns `face-inferred` for each guessed face, so a guessed front is never
+  judged as researched. Licences are enforced only on what is published: the database, a public pack and the
+  examples.
+- **`construct fetch <url> … --into <project>`** saves an image (only a real JPEG, PNG, GIF or WebP) in
+  `dossier/photos/`, and a page as a small text snapshot headed by its URL, the time and the sha256 of the response,
+  and writes each credit entry itself. `check` warns `credit-unfetched` for an entry the tool did not write and
+  `credit-altered` for a file changed since.
+- **Quoted facts.** A verified fact carries `quote`, the exact sentence or table row of its source; `check` warns
+  when the quote is not in the saved snapshot (`quote-missing`) or the number is not in the quote
+  (`number-not-in-quote`). [Quoted facts](PROVENANCE.md#facts-not-only-parts)
+- **Traced outlines name their trace.** `construct trace-photo` reads an outline from a photo on a clean background,
+  deterministic and recorded; a traced part names its trace, and `check` warns `traced-no-trace` and
+  `trace-unbacked` otherwise.
+- **What a design rests on.** A part of an original design may say what each choice rests on: a **measured** fact, a
+  sourced **principle**, or the design's own **decision**. [New things from real ones](for/invent-from-what-exists.md#say-what-each-part-rests-on)
 
 ## Smaller changes
 
 - **A lens per view.** A view may carry `fov`, its field of view in degrees; stills, boards, films and Hermes use it
   (`construct world view --eye --target --fov`).
-- **Short commands.** "make me a construct of …", "make me a world of …", "make me a measured world of …" and "then and
-  now: …" start the flagship workflow; in Hermes, `/construct make|world|measured|then-and-now <it>`.
+- **Short commands.** "make me a construct of …", "make me a world of …", "make me a measured world of …" and "then
+  and now: …" start the flagship workflow; in Hermes, `/construct make|world|measured|then-and-now <it>`.
 - **The flagship path by default.** A historical construct or a world of a real place is planned with its honest cost
   (2 to 4 hours of active work for a construct to this standard), in masterpiece rounds; **fast** is offered as a
   stated draft.
 - **A second critic, when asked for.** `rounds start --confirm-family` holds an all-3 verdict until a critic of
   another model family agrees.
+- **Long runs keep at most three rounds' renders.** The rest are drawn again on request
+  (`construct review checkpoints/round-NN/scene.json --out <folder>`); `construct compact` does the same to an older
+  run.
 - **Copies almost free.** A construct may hold 8,192 copies (was 1,024) and 64,000 triangles (was 48,000).
+
+## The constructs that ship
+
+The plugin ships 26 constructs (24 in 1.3): new are the two then-and-nows, the Parthenon and the Temple of Apollo at
+Corinth, each with what its evidence board reads. Seven worlds ship: the six of 1.3 and Dresden's Neumarkt, which
+**Open** on the Worlds tab copies in like the others, and its card opens it in pieces, nearest the camera first: a
+world whose page would be over 32 MB is built in pieces in Hermes too, and the card loads them one file at a time. Every construct that ships
+was checked for gaps the outside sees into, and those the check found were closed or declared.
+More in [Historical mode](HISTORICAL.md), [The Evidence Board](BOARD.md) and [The construct database](DATABASE.md).

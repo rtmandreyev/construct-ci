@@ -27,12 +27,16 @@ python3 construct_hologram/cli.py export my-villa.json --out my-villa.glb --piec
 
 ## Examples
 
-Six worlds ship in [examples/worlds](../examples/worlds/): four made of the constructs the plugin ships (the
-Villa adds a table designed for it), and two made in Hermes from a single picture each, which bring their own
-constructs and artwork with them. In Hermes, `construct_world` with `op: new` and `example` makes one the user's own.
+Seven worlds ship in [examples/worlds](../examples/worlds/): Dresden's Neumarkt, a measured world of a real square
+then and now; four made of the constructs the plugin ships (the Villa adds a table designed for it); and two made in
+Hermes from a single picture each, which bring their own constructs and artwork with them. In Hermes, `construct_world`
+with `op: new` and `example` makes one the user's own, Dresden too. A world whose page would be over 32 MB (Dresden's
+is 206 MB as one file) is built in pieces in Hermes, and its card loads them one file at a time, nearest the camera
+first.
 
 | World | What it holds |
 |---|---|
+| [Dresden's Neumarkt](../examples/worlds/dresden-neumarkt/) | The square around the Frauenkirche around 1930 and in 2026: 33 constructs on surveyed footprints and the 1 m terrain, two periods, ten dated photographs in its record and four set beside renders from the same places; opens in pieces, nearest first |
 | [Rain Harbour, a night street](../examples/worlds/rain-harbour/) | A game level from a concept picture: a 60 m wet street, its towers, eight bilingual neon signs and a drivable hero car; 21 constructs placed 50 times, made in masterpiece rounds, then 12 world rounds |
 | [Stortorget at Christmas](../examples/worlds/stortorget/) | Stockholm's old square at its Christmas market, from a photograph: eight houses researched one by one, one stall placed 41 times, the spruce, the lamp |
 | [The shed and the things around it](https://rtmandreyev.github.io/construct/worlds/the-shed/) | The garden shed with its planned deck and log store, a VW T1 Samba by the log store, a Vespa GS 150 by the door, State Bench and Rietveld's Red-Blue Chair inside, the chair by the door |
@@ -327,6 +331,11 @@ Hermes the card shows it, with **Back to the world**). Measured on a Retina Mac,
 
 Exports are always whole: an overview is the page's, never the model's. The caption says when a world is an overview,
 and the build's report gives the lines drawn and whole.
+
+**A world over the budget.** A world's solid surfaces are capped at 2,000,000 triangles, for the page and for an
+export alike. Past that, `construct build` and `construct export` refuse it and say so. Build it at
+`--world-detail overview` instead (each construct whole on its own page), or, if you want it whole anyway, add
+`--whole`: you get one page or one file, which may be slow to open, or not open, on a smaller machine.
 
 **Instancing.** A construct placed at least eight times (Stortorget's 41 market stalls, Prague's 34, a row of
 lamps) is written to the page once and drawn by the GPU in one draw for all its copies: its lines, fills and points in
