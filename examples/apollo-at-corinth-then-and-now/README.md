@@ -33,6 +33,27 @@ NOW from the same place. From here too the columns line up: the two standing apa
 its capital) and the corner with its architrave. The construct's ground is flat; in the photograph the foundations
 are broken and the site is strewn with blocks.</sub></p>
 
+## In Blender
+
+Exported for each period and finished with Construct's Blender add-on and its material map
+([scene.materials.json](scene.materials.json)), rendered in Cycles. The pairs are one camera each, THEN left and NOW
+right.
+
+<p align="center">
+  <img src="blender-west-then.jpg" width="49%" alt="The temple as built from the west, in Blender: six columns across the front, the pediment and the roof">
+  <img src="blender-west-now.jpg" width="49%" alt="The same view today: the columns that still stand, the architrave over the corner ones, the platform under the rest">
+</p>
+<p align="center">
+  <img src="blender-above-then.jpg" width="49%" alt="The temple as built from high over the south-east, in Blender: the tiled roof over the long peristyle of monolithic columns">
+  <img src="blender-above-now.jpg" width="49%" alt="The same view today: the seven columns at the south-west corner on what is left of the platform">
+</p>
+<p align="center">
+  <img src="blender-colonnade-then.jpg" width="49%" alt="Inside the south colonnade as built, in Blender: the monolithic columns on the left, the cella wall on the right, the light at the far end">
+  <img src="blender-corner-now.jpg" width="49%" alt="The south-west corner today from below, in Blender: the capitals and the architrave blocks that still stand on them">
+</p>
+<p align="center"><sub>From the west, then and now; from high over the south-east, then and now; walking the south
+colonnade as built; the standing corner today from below.</sub></p>
+
 ## Try it
 
 ```sh

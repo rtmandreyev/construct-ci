@@ -184,6 +184,13 @@ photographs in the example's dossier); right, the construct at NOW from the same
 up with the photograph. The marble is one even colour where the real stone is weathered gold with the restorers' new
 white blocks in it, and the restoration's scaffold and crane are not part of the construct.</sub></p>
 
+<p align="center">
+  <img src="../examples/parthenon-then-and-now/blender-corner-then.jpg" width="49%" alt="The Parthenon's north-east corner as built, in Blender, from below: the corner column, the frieze of triglyphs and metopes, the cornice">
+  <img src="../examples/parthenon-then-and-now/blender-corner-now.jpg" width="49%" alt="The same corner today from the same place: the columns and entablature that stand, the sky through the colonnade">
+</p>
+<p align="center"><sub>One camera, both periods: the north-east corner as built and today. More in the example's
+<a href="../examples/parthenon-then-and-now/#in-blender">In Blender</a>.</sub></p>
+
 **1. Build it and look at both periods.**
 
 ```sh
@@ -233,6 +240,13 @@ from the same place. The seven columns stand where the photograph has them: the 
 the left, the shaft that has lost its capital, the last column on the right with its capital. The construct's stone is
 clean and pale where the real limestone is weathered brown and grey, and the broken foundations are drawn as one even
 platform.</sub></p>
+
+<p align="center">
+  <img src="../examples/apollo-at-corinth-then-and-now/blender-west-then.jpg" width="49%" alt="The Temple of Apollo at Corinth as built, from the west, in Blender: six columns across the front, the pediment, the roof">
+  <img src="../examples/apollo-at-corinth-then-and-now/blender-west-now.jpg" width="49%" alt="The same view today: the columns that still stand, the architrave over the corner ones, the platform under the rest">
+</p>
+<p align="center"><sub>From the west, as built and today. More in the example's
+<a href="../examples/apollo-at-corinth-then-and-now/#in-blender">In Blender</a>.</sub></p>
 
 [The Temple of Apollo at Corinth](../examples/apollo-at-corinth-then-and-now/) (GPT-6.1 Sol, 13 masterpiece rounds)
 is the harder case: seven of its columns stand. As built (about 560 to 540 BC) the inside of its cella is
@@ -305,6 +319,21 @@ the Stortorget world (CC BY-SA 4.0, like the photograph it was made to match) an
 the site and nothing more. A reference photograph is published only under a licence that allows it, with its credit;
 any other stays a cited source. Contributions come as pull requests, each commit signed off.
 [The construct database](DATABASE.md)
+
+One of the proprietary ones, the Kagero, a 2077 ground-effect hypercar made from a written brief (Gemini 4 Argon as
+builder and critic, 14 rounds, its side windows and dorsal fin edited by Claude), finished in Blender with Construct's
+add-on: its scene stays out of the repository, its record and stills are on the site.
+
+<p align="center">
+  <img src="media/kagero/blender-hero.jpg" width="49%" alt="The Kagero in Blender at dusk from the front three-quarter: the low carbon nose with its cyan light strips, the bubble canopy, the rear wing">
+  <img src="media/kagero/blender-rear.jpg" width="49%" alt="The Kagero from the rear three-quarter at dusk: the red light bar across the tail, the diffuser, the rear wing and the dorsal fin">
+</p>
+<p align="center">
+  <img src="media/kagero/blender-open.jpg" width="49%" alt="The Kagero with its dihedral doors and canopy open, the two seats and the yoke inside">
+  <img src="media/kagero/blender-wheel.jpg" width="49%" alt="A front wheel of the Kagero close: the split spokes of the centre-lock wheel and the yellow brake caliper behind them">
+</p>
+<p align="center"><sub>The Kagero at dusk from the front and the rear, with its doors and canopy open, and a front wheel
+close. More in <a href="media/kagero/">docs/media/kagero</a>: the side and the top.</sub></p>
 
 ## 5. No gap the outside sees into
 

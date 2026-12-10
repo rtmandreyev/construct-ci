@@ -27,6 +27,23 @@ NOW from the same place. The east front, the north colonnade running away and wh
 up with the photograph. The marble is one even colour where the real stone is weathered gold with the restorers' new
 white blocks in it, and the restoration's scaffold and crane are not part of the construct.</sub></p>
 
+## In Blender
+
+The construct exported once for each period and finished with Construct's Blender add-on and its material map
+([scene.materials.json](scene.materials.json)), rendered in Cycles. Each pair is one camera: THEN on the left, NOW on
+the right, so what was lost is what changes.
+
+<p align="center">
+  <img src="blender-corner-then.jpg" width="49%" alt="The north-east corner as built, in Blender: the corner column under the entablature, the triglyphs and metopes of the frieze, the cornice and the edge of the pediment">
+  <img src="blender-corner-now.jpg" width="49%" alt="The same corner today from the same place: the corner columns and the entablature still standing, the sky through the colonnade where the cella stood">
+</p>
+<p align="center">
+  <img src="blender-above-then.jpg" width="49%" alt="The Parthenon from high over the south-east as built, in Blender: the marble roof, the two pediments and the peristyle">
+  <img src="blender-above-now.jpg" width="49%" alt="The same view today: no roof, the peristyle with its gaps, what is left of the cella walls inside">
+</p>
+<p align="center"><sub>The north-east corner from below, then and now; from high over the south-east, then and now, with
+the continuous pitched roof (the default reading) on the temple as built.</sub></p>
+
 ## Try it
 
 ```sh
