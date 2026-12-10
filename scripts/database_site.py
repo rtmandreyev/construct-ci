@@ -40,6 +40,9 @@ MODELS = [(r"\bsol\b", "GPT-6.1 Sol"), (r"chatgpt|\bgpt(?!-6\.1 sol)", "ChatGPT"
           (r"^none|computed", "Computed from a run")]
 MEMBERS_GROUP = "World members"
 WORLDS_GROUP = "Worlds"
+# the curated order opens on these (owner, 7 Dec: Dresden at the top, the Parthenon next): the worlds' group comes
+# first, and in each group these lead in this order, the rest by title
+LEAD = ("dresden-neumarkt", "parthenon-then-and-now", "apollo-at-corinth-then-and-now")
 e = html.escape
 
 
@@ -298,10 +301,11 @@ def _options(name, label, values):
 def index_page(recs, nav="", head_extra="", intro=None):
     """The browsing page: the gallery view (featured) by default, or everything; every card is in the HTML, so it
     reads without its script, which filters, sorts and remembers the view in the address."""
-    groups = list(dbm.GROUPS) + [WORLDS_GROUP, MEMBERS_GROUP]
+    groups = [WORLDS_GROUP] + list(dbm.GROUPS) + [MEMBERS_GROUP]
     shown = [r for r in recs if r["kind"] != "member" or r["world"]["entry"].get("featured") or True]
     order = {g: i for i, g in enumerate(groups)}
     shown.sort(key=lambda r: (order.get(r["entry"].get("group") or (WORLDS_GROUP if r["kind"] == "world" else MEMBERS_GROUP), 99),
+                              LEAD.index(r["id"]) if r["kind"] != "member" and r["id"] in LEAD else len(LEAD),
                               (r["entry"].get("title") or r["id"]).casefold()))
     licences = sorted({("proprietary" if licence_of(r) == dbm.PROPRIETARY else licence_of(r)) for r in shown} - {""})
     lic_opts = [(v, "All rights reserved (proprietary)" if v == "proprietary" else v) for v in licences]

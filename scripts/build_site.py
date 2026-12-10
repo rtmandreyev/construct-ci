@@ -192,12 +192,12 @@ def _load_beyond():
     return json.loads(path.read_text(encoding="utf-8"))["beyond"] if path.exists() else []
 
 
-WORLDS_ORDER = ["rain-harbour", "stortorget", "villa-savoye-lived-in", "the-shed", "a-street-of-landmarks",
-                "kestrel-at-saturn"]
+WORLDS_ORDER = ["dresden-neumarkt", "rain-harbour", "stortorget", "villa-savoye-lived-in", "the-shed",
+                "a-street-of-landmarks", "kestrel-at-saturn"]
 
 
 def _load_worlds():
-    """The worlds that ship (examples/worlds/<slug>/world.json), the two made from a picture first."""
+    """The worlds that ship (examples/worlds/<slug>/world.json): Dresden first, then the two from a picture."""
     found = {p.parent.name: p.parent for p in (EXAMPLES / "worlds").glob("*/world.json")}
     order = [s for s in WORLDS_ORDER if s in found] + sorted(s for s in found if s not in WORLDS_ORDER)
     out = []

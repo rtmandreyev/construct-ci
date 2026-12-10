@@ -472,7 +472,7 @@ class Worlds(unittest.TestCase):
                 DB.add(project(d, name=name), db, title=title, group=group, author="A. Builder")
             out, page = self.site(db, d)
             groups = re.findall(r'<section class="grp" data-group="([^"]+)">', page)
-            self.assertEqual(groups, list(DB.GROUPS) + ["Worlds", "World members"])
+            self.assertEqual(groups, ["Worlds"] + list(DB.GROUPS) + ["World members"])   # Dresden's group first
             cards = re.findall(r'<a class="card" href="(db/[^"]+)"[^>]* data-group="([^"]+)"[^>]*data-title="([^"]+)"', page)
             furniture = [t for _, g, t in cards if g == "Furniture"]
             self.assertEqual(furniture, ["Alpha chair", "Zulu chair"])   # titles A to Z within a group
@@ -483,6 +483,16 @@ class Worlds(unittest.TestCase):
             for words in ('data-view="gallery"', 'data-view="all"', 'id="q"', 'id="group"', 'id="licence"',
                           'id="period"', 'id="model"', 'id="sort"'):
                 self.assertIn(words, page)
+
+    def test_the_shipped_gallery_opens_on_dresden_then_the_parthenon(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import database_site
+        page = database_site.index_page(database_site.records())   # owner, 7 Dec: Dresden at the top
+        ids = [h.rstrip("/").split("/")[-1] for h in re.findall(r'<a class="card" href="(db/[^"]+)"', page)]
+        self.assertEqual(ids[0], "dresden-neumarkt")
+        self.assertLess(ids.index("parthenon-then-and-now"), ids.index("apollo-at-corinth-then-and-now"))
+        built = [i for i in ids if i in ("parthenon-then-and-now", "apollo-at-corinth-then-and-now", "sainte-chapelle")]
+        self.assertEqual(built, ["parthenon-then-and-now", "apollo-at-corinth-then-and-now", "sainte-chapelle"])
 
     def test_an_entry_page_holds_its_still_its_record_and_its_live_construct_on_request(self):
         with tempfile.TemporaryDirectory() as d:
