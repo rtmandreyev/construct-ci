@@ -79,9 +79,10 @@ from the photograph's own place with the world's matching saved view. THEN first
   <img src="../examples/worlds/dresden-neumarkt/blender-1898.jpg" width="49%" alt="The world at THEN from the same place">
 </p>
 <p align="center"><sub>Left, the Neumarkt around 1898 (photographer not identified, Library of Congress, public domain); right, the world at
-THEN from the same place. The church, its dark stone and the houses on its right stand where the
-photograph has them. The world's camera stands lower than the photographer did, so the square's ground fills the
-front of the picture where the photograph looks down on the Luther monument and the people crossing.</sub></p>
+THEN from the same place. The church, its dark stone, the houses on both sides and the open square in
+front of it line up with the photograph, seen from above the square as the photographer saw it. The world's square is
+empty where the photograph has people and carts, and its fronts are plain where the photograph shows carving and shop
+signs.</sub></p>
 
 <p align="center">
   <img src="../examples/worlds/dresden-neumarkt/refs/01-west-square-1930.jpg" width="49%" alt="The photograph: the west side of the square in 1930, the Hotel Stadt Berlin's curved front and the Frauenkirche behind it, cars in front">
@@ -121,7 +122,12 @@ inferred from what they show, so each camera was matched by hand, and the lens a
 
 ### The Frauenkirche
 
-<p align="center"><img src="../examples/worlds/dresden-neumarkt/blender-frauenkirche.jpg" width="95%" alt="The Frauenkirche close, in Blender: the stone bell of its dome, the lantern, the four corner towers and the tall windows"></p>
+<p align="center">
+  <img src="../examples/worlds/dresden-neumarkt/blender-frauenkirche-then.jpg" width="49%" alt="The Frauenkirche around 1930, close, in Blender: the dark sandstone of the dome, the lantern, the corner towers and the tall windows">
+  <img src="../examples/worlds/dresden-neumarkt/blender-frauenkirche.jpg" width="49%" alt="The rebuilt Frauenkirche today from the same place: the pale new sandstone with dark bands of salvaged stone">
+</p>
+<p align="center"><sub>The church THEN and NOW from one camera. More stills, from above and at dusk, in the example's
+<a href="../examples/worlds/dresden-neumarkt/#in-blender">In Blender</a>.</sub></p>
 
 The church is the world's largest construct: 728 parts, its dome and lantern, the four stair towers, the portals and
 the windows, in both periods, from Gurlitt's survey (1900 and 1901), Sponsel's history (1893) and the 1726 and 1735
