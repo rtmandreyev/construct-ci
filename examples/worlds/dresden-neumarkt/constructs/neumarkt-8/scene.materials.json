@@ -1,0 +1,232 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*",
+        "*plinth*"
+      ],
+      "name": "granite-plinth",
+      "color": "#78736a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*hof-pave*"
+      ],
+      "name": "courtyard-granite",
+      "color": "#8d867b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.9
+    },
+    {
+      "parts": [
+        "*glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#2d4050",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*eg-timber*",
+        "n8-corner-eg-wall-then",
+        "n8-nm-belt-1f-then",
+        "n8-lh1-belt-1f-then"
+      ],
+      "name": "dark-timber-shopfront",
+      "color": "#3a2c22",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.64
+    },
+    {
+      "parts": [
+        "*eg-now-frame",
+        "*eg-now-mullion*",
+        "*eg-then*",
+        "*then-frame",
+        "*then-mullion*"
+      ],
+      "name": "dark-joinery",
+      "color": "#2d3033",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*frame",
+        "*mullion*"
+      ],
+      "name": "casement-joinery",
+      "color": "#5e645b",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.6
+    },
+    {
+      "parts": [
+        "n8-nm-sign-now"
+      ],
+      "name": "now-fascia-stone",
+      "color": "#dfd5c2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "n8-nm-apotheke-sign-then"
+      ],
+      "name": "then-apothecary-sign",
+      "color": "#242824",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.68
+    },
+    {
+      "parts": [
+        "*corner-lantern-then"
+      ],
+      "name": "apothecary-lantern",
+      "color": "#3a2c22",
+      "finish": "brushed",
+      "metallic": 0.4,
+      "roughness": 0.5
+    },
+    {
+      "parts": [
+        "*eg-wall-now"
+      ],
+      "name": "now-eg-sandstone",
+      "color": "#dfd5c2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*belt*-now",
+        "*string*-now",
+        "*eaves-now",
+        "*pil*-now",
+        "*frieze*-now",
+        "*sill",
+        "*sturz",
+        "*jamb*",
+        "*apron*",
+        "*eg-arch*-now",
+        "*zwerch-pediment-now",
+        "*zwerch-volute*",
+        "*zwerch-arch-surround*",
+        "*corner-corbel-now",
+        "*corner-statue-now",
+        "*corner-canopy-now",
+        "*chimney*-now"
+      ],
+      "name": "now-cream-sandstone",
+      "color": "#e6dcc8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*dorm*-dormer-wall",
+        "*zwerch-body-now"
+      ],
+      "name": "now-dormer-cheek",
+      "color": "#dcd2be",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*roof*-now",
+        "*dorm*-dormer-cap"
+      ],
+      "name": "now-red-clay-tiles",
+      "color": "#a64533",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*wall-now",
+        "*brandmauer-now"
+      ],
+      "name": "now-taupe-plaster",
+      "color": "#b6aba8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*belt*-then",
+        "*eaves-then",
+        "*pil*-then",
+        "*zwerch-pediment-then"
+      ],
+      "name": "then-weathered-sandstone",
+      "color": "#b8aa92",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*roof*-then",
+        "*dorm*-then-dormer-cap"
+      ],
+      "name": "then-weathered-clay",
+      "color": "#63483f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*sewing-*-wall-then",
+        "*hinterhaus-*-wall-then",
+        "*lh2-dorm-then-dormer-wall"
+      ],
+      "name": "then-rear-plaster",
+      "color": "#bdb3a0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*wall-then",
+        "*brandmauer-then",
+        "*zwerch-body-then",
+        "*chimney*-then",
+        "*dorm*-then-dormer-wall"
+      ],
+      "name": "then-ochre-plaster",
+      "color": "#c6b79c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-sandstone",
+      "color": "#e6dcc8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    }
+  ]
+}

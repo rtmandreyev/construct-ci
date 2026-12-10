@@ -1,0 +1,259 @@
+{
+ "materials": [
+  {
+   "parts": [
+    "*plinth*"
+   ],
+   "name": "granite-plinth",
+   "color": "#73706a",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "*mullion*",
+    "*rpent*frame*",
+    "n2-qf-sign-now"
+   ],
+   "name": "dark-window-joinery",
+   "color": "#2a2826",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.62
+  },
+  {
+   "parts": [
+    "*flagpole*",
+    "*rail*",
+    "*post*"
+   ],
+   "name": "wrought-iron",
+   "color": "#232528",
+   "finish": "brushed",
+   "metallic": 0.65,
+   "roughness": 0.45
+  },
+  {
+   "parts": [
+    "*awning*"
+   ],
+   "name": "shopfront-awning",
+   "color": "#383431",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.9
+  },
+  {
+   "parts": [
+    "*gf-band-now"
+   ],
+   "name": "sandstone-ashlar-2026",
+   "color": "#b8aa9b",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.84
+  },
+  {
+   "parts": [
+    "*gf-timber-back-then",
+    "*gf-bay*-then-jamb*",
+    "*gf-bay*-then-head",
+    "*gf-bay*-then-sill"
+   ],
+   "name": "timber-shopfront-1930",
+   "color": "#3b352f",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.72
+  },
+  {
+   "parts": [
+    "*fascia*",
+    "*sign*then"
+   ],
+   "name": "signboard-1930",
+   "color": "#dcd4c3",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.78
+  },
+  {
+   "parts": [
+    "*qf-sign-text*"
+   ],
+   "name": "qf-sign-gold",
+   "color": "#b89b5e",
+   "finish": "brushed",
+   "metallic": 0.7,
+   "roughness": 0.35
+  },
+  {
+   "parts": [
+    "n2-front-mass-now"
+   ],
+   "name": "weigelsches-pink-stucco-2026",
+   "color": "#cfa699",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "n2-front-mass-then"
+   ],
+   "name": "weigelsches-cream-stucco-1930",
+   "color": "#ccc2b2",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.85
+  },
+  {
+   "parts": [
+    "n2-rear-mass-now",
+    "n2-rear-penthouse-now"
+   ],
+   "name": "toepfer-qf-plaster-2026",
+   "color": "#b7b1a6",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "n2-rear-mass-then*"
+   ],
+   "name": "toepfer-plaster-1930",
+   "color": "#a89e8e",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  },
+  {
+   "parts": [
+    "n2-west-wing-now",
+    "n2-east-wing-now"
+   ],
+   "name": "courtyard-stucco-2026",
+   "color": "#dfd6c7",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "n2-west-wing-then*",
+    "n2-east-wing-then*"
+   ],
+   "name": "courtyard-plaster-1930",
+   "color": "#bfb5a4",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  },
+  {
+   "parts": [
+    "*front-roof-core-lo-now",
+    "*front-slope-lo*now",
+    "*dormer-lo*-now-cap",
+    "*front-roof-seams-lo-now",
+    "*wing*roof-now",
+    "*hof-roof-apron-now"
+   ],
+   "name": "terracotta-mansard-2026",
+   "color": "#a84a38",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "*front-roof-core-hi-now",
+    "*front-roof-crown-now",
+    "*front-slope-hi*now",
+    "*front-slope-cr*now",
+    "*dormer-hi*-now-cap",
+    "*mansard-cheek-now",
+    "*penthouse-roof-now"
+   ],
+   "name": "zinc-upper-mansard-2026",
+   "color": "#474c52",
+   "finish": "paint",
+   "metallic": 0.35,
+   "roughness": 0.48
+  },
+  {
+   "parts": [
+    "*roof*then*",
+    "*slope*then*",
+    "*dormer*-then-cap",
+    "*mansard-cheek-then"
+   ],
+   "name": "historic-slate-1930",
+   "color": "#4e4944",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.85
+  },
+  {
+   "parts": [
+    "*chimney-*-now"
+   ],
+   "name": "chimney-stucco-2026",
+   "color": "#e2dcd0",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.84
+  },
+  {
+   "parts": [
+    "*chimney-*-then"
+   ],
+   "name": "chimney-stucco-1930",
+   "color": "#cfc7b7",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  },
+  {
+   "parts": [
+    "*glazing*"
+   ],
+   "name": "architectural-glazing",
+   "color": "#324452",
+   "finish": "glass",
+   "metallic": 0.0,
+   "roughness": 0.08
+  },
+  {
+   "parts": [
+    "*now*"
+   ],
+   "name": "stucco-trim-2026",
+   "color": "#ebe5da",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.78
+  },
+  {
+   "parts": [
+    "*then*"
+   ],
+   "name": "stucco-trim-1930",
+   "color": "#e3ddd0",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "*"
+   ],
+   "name": "default-stucco",
+   "color": "#ebe5da",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  }
+ ]
+}

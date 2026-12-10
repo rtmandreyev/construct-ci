@@ -1,0 +1,27 @@
+This folder (examples/worlds/dresden-neumarkt/) is licensed differently from the rest of Construct.
+
+Dresden's Neumarkt with the Frauenkirche is an entry of the construct database (database/worlds/dresden-neumarkt/),
+and this folder holds the same world and the same constructs, byte for byte. The world (world.json), its constructs
+(constructs/), its stills and renders and its page (README.md) are licensed under:
+
+  Creative Commons Attribution 4.0 International (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+  Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Credit when reusing it: "Dresden's Neumarkt with the Frauenkirche, made with Construct by Gemini 4 Hydrogen, CC BY
+4.0." The buildings are real places; their names belong to them, and no endorsement is implied.
+
+The photographs in refs/ are not covered by that licence. Each keeps its own, and each is credited under its picture
+on README.md and in the database entry's record (database/worlds/dresden-neumarkt/entry.json):
+
+  refs/01-west-square-1930.jpg   A. Frankl, 1930, Bundesarchiv B 145 Bild-P019711, CC BY-SA 3.0 de
+    https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P019711,_Dresden,_Neumarkt_mit_Frauenkirche.jpg
+  refs/04-sw-square-c1898.jpg    circa 1898, photographer not identified, Library of Congress (ppmsca.52545), public domain
+    https://commons.wikimedia.org/wiki/File:Dresden._Frauenkirche_mit_Neumarkt_LOC_ppmsca.52545.jpg
+  refs/06-juedenhof-2024.jpg     Dguendel, 26 January 2024, CC BY 4.0
+    https://commons.wikimedia.org/wiki/File:Dresden,_Neumarkt,_Frauenkirche_und_Friedensbrunnen.jpg
+  refs/08-sw-square-2015.jpg     Fred Romero, 21 August 2015, CC BY 2.0
+    https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(5).jpg
+
+They are included unchanged. The rest of Construct, outside this folder, is under the Apache License 2.0 (see the
+LICENSE file at the root of the repository).

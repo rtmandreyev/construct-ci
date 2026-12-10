@@ -1,0 +1,234 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfoot*",
+        "*west-apron-sub*"
+      ],
+      "name": "subfooting-stone",
+      "color": "#4f4b45",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "*plinth*",
+        "*courtyard-base*",
+        "*west-apron*",
+        "gate-*-base",
+        "gate-curb-*"
+      ],
+      "name": "elbe-sandstone-plinth",
+      "color": "#9f9686",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*courtyard-paving*"
+      ],
+      "name": "courtyard-paving",
+      "color": "#a9a295",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*bollard*"
+      ],
+      "name": "basalt-bollard",
+      "color": "#464442",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*glazing*",
+        "*fan-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#253442",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.14
+    },
+    {
+      "parts": [
+        "*-recess*"
+      ],
+      "name": "window-recess-shadow",
+      "color": "#182129",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "*-mullions"
+      ],
+      "name": "sash-mullions",
+      "color": "#f2efe6",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.6
+    },
+    {
+      "parts": [
+        "corps-mass",
+        "corps-chimney-*"
+      ],
+      "name": "corps-yellow-stucco",
+      "color": "#ead078",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "npav-mass",
+        "wwing-mass"
+      ],
+      "name": "wing-yellow-stucco",
+      "color": "#e8c86e",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*roof*",
+        "*mansard-slope*",
+        "*-hood"
+      ],
+      "name": "terracotta-mansard-roof",
+      "color": "#8c3a2b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*urn*",
+        "*putti*",
+        "*statue*",
+        "*trophy*",
+        "*cuirass*",
+        "*shield*",
+        "*relief*",
+        "*cartouche*",
+        "*scroll*"
+      ],
+      "name": "sculpted-sandstone",
+      "color": "#d2cbbe",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*banner*-text*"
+      ],
+      "name": "banner-ink",
+      "color": "#1f2226",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.7
+    },
+    {
+      "parts": [
+        "*text*",
+        "*medallion*"
+      ],
+      "name": "gilt-bronze-plaque",
+      "color": "#b89642",
+      "finish": "brushed",
+      "metallic": 0.75,
+      "roughness": 0.36
+    },
+    {
+      "parts": [
+        "*gate-center-*",
+        "*gate-side-*",
+        "*gate-grille-*",
+        "*balcony-rail*",
+        "*balcony-bars*",
+        "*balcony-side*",
+        "*lamp*",
+        "*lantern*",
+        "*table-*"
+      ],
+      "name": "wrought-iron",
+      "color": "#1f2226",
+      "finish": "brushed",
+      "metallic": 0.55,
+      "roughness": 0.45
+    },
+    {
+      "parts": [
+        "*plaque-now*"
+      ],
+      "name": "plaque-backing",
+      "color": "#1f2226",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.6
+    },
+    {
+      "parts": [
+        "*parasol-canopy*"
+      ],
+      "name": "parasol-canvas",
+      "color": "#e9e0ca",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*terrace-deck*",
+        "*terrace-seams*",
+        "*parasol-pole*"
+      ],
+      "name": "terrace-timber",
+      "color": "#6e4e35",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.72
+    },
+    {
+      "parts": [
+        "*banner*"
+      ],
+      "name": "exhibition-banner",
+      "color": "#f4f1e8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*sign-*",
+        "*menu-box*"
+      ],
+      "name": "signboard-frame",
+      "color": "#3a251d",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.68
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "dresden-sandstone",
+      "color": "#d8d2c5",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    }
+  ]
+}

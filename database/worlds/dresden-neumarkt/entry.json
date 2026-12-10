@@ -339,6 +339,7 @@
   "thumb.jpg"
  ],
  "featured": true,
+ "gallery": "examples/worlds/dresden-neumarkt",
  "added": "2026-12-04",
  "notes": "A measured world of Dresden's Neumarkt around the Frauenkirche, then (1930 to 1933) and now (2026), built in masterpiece rounds by Gemini 4 Hydrogen (builder and critic, a fresh critic each round) and checked with Construct 1.4 (78c7764); the Frauenkirche is its round 13. Three members (friedensbrunnen, friedrich-august-denkmal, lutherdenkmal) show critic-stale only because their scene text changed in the corners migration; their geometry is the one the critic judged. The stills are from the world's round 4 review, before the Frauenkirche's round 13.",
  "members": [
