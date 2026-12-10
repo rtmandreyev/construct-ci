@@ -45,14 +45,14 @@ right.
 </p>
 <p align="center">
   <img src="blender-above-then.jpg" width="49%" alt="The temple as built from high over the south-east, in Blender: the tiled roof over the long peristyle of monolithic columns">
-  <img src="blender-above-now.jpg" width="49%" alt="The same view today: the seven columns at the south-west corner on what is left of the platform">
+  <img src="blender-above-now.jpg" width="49%" alt="The ruin today from the same direction, closer: the columns that still stand at the south-west corner, the architrave on the corner ones, what is left of the platform">
 </p>
 <p align="center">
   <img src="blender-colonnade-then.jpg" width="49%" alt="Inside the south colonnade as built, in Blender: the monolithic columns on the left, the cella wall on the right, the light at the far end">
   <img src="blender-corner-now.jpg" width="49%" alt="The south-west corner today from below, in Blender: the capitals and the architrave blocks that still stand on them">
 </p>
-<p align="center"><sub>From the west, then and now; from high over the south-east, then and now; walking the south
-colonnade as built; the standing corner today from below.</sub></p>
+<p align="center"><sub>From the west, then and now; from high over the south-east, then and now (today's ruin from
+closer, along the same line of sight); walking the south colonnade as built; the standing corner today from below.</sub></p>
 
 ## Try it
 
