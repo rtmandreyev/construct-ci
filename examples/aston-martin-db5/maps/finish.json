@@ -10,7 +10,7 @@
   {"parts": ["tyres"], "name": "rubber", "color": "#1b1b1c", "finish": "rubber"},
   {"parts": ["steering-wheel"], "name": "wood rim", "color": "#6a3e22", "finish": "wood", "roughness": 0.3},
   {"parts": ["seats"], "name": "black leather", "color": "#18161a", "finish": "plastic", "roughness": 0.6},
-  {"parts": ["chassis-*"], "name": "chassis", "color": "#2a2a2c", "finish": "paint", "roughness": 0.6},
+  {"parts": ["chassis-*", "axle-stubs", "wheel-house-*"], "name": "chassis", "color": "#2a2a2c", "finish": "paint", "roughness": 0.6},
   {"parts": ["body", "rear-wing", "door-skin", "bonnet-scoop", "front-wing", "wing-crest", "lamp-cowl"], "name": "Silver Birch", "color": "#b6b9b5", "finish": "paint", "metallic": 0.6, "roughness": 0.32}
  ]
 }
