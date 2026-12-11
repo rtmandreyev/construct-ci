@@ -1,4 +1,191 @@
-# The evidence board
+# The Evidence Board
+
+One page that shows what a construct, a world or a historical dossier stands on, drawn as a drawing sheet: the
+construct in the middle, annotations on it, a title block in the corner and notes beside it. Click a source and every
+part resting on it lights up; the figures are dimensions on the drawing; a line type shows how each part is known; and
+you can stand where a photograph was taken and lay it over the drawing.
+
+This page is first a guide, on the Parthenon that ships with Construct: what each part of the board is, then how to
+check, add and report evidence, each step with a picture. The [reference](#reference) at the end says exactly what
+the board shows and reads. In the commands below, `construct` is short for `python3 construct_hologram/cli.py` in a
+checkout of Construct.
+
+- [Make the board](#make-the-board)
+- [What each part of the board is](#what-each-part-of-the-board-is)
+- [Check the evidence](#check-the-evidence)
+- [Add evidence](#add-evidence)
+- [Report it](#report-it)
+- [A world's board](#a-worlds-board)
+- [Reference](#reference)
+
+## Make the board
+
+```sh
+construct board examples/parthenon-then-and-now --out out/parthenon-board.html
+```
+
+Open `out/parthenon-board.html` in any WebGL2 browser. It is one self-contained page that fetches nothing: the
+construct, its sources, its figures and the pictures already on disk are all inside it. In Hermes it is **Evidence
+board** on a construct's project view (made in the background the first time, then shown in the large frame).
+
+<p align="center"><img src="media/board/overview.png" width="95%" alt="The Parthenon's evidence board as it opens: the temple as built drawn as a drawing sheet in lines of light, lettered balloons on its parts, dimensions outside the drawing, the title block in the corner, the notes beside it and the timeline of stops below"></p>
+<p align="center"><sub>The Parthenon's board as it opens, at THEN.</sub></p>
+
+## What each part of the board is
+
+<p align="center"><img src="media/board/title-block.png" width="70%" alt="The board's title block close: the Parthenon's title, the period buttons THEN and NOW, the evidence measure for the period shown, the counts of parts by line type, the hypothesis switch, the line legend and the revision table of its rounds"></p>
+
+- **The drawing** is the construct itself, every part in a line type that says how it is known: continuous for
+  measured (bright) or traced, dashed for by analogy, phantom (long dash, two dots) for a reconstruction, dim for
+  inferred, dotted for decoration. On the Parthenon the standing columns are continuous, the lost roof phantom.
+  Drag to turn it.
+- **Lettered balloons** say what the figures are about: on the Parthenon, A Platform, B Columns, C Walls and rooms,
+  D Entablature, E Roof, each on the largest part of its group. **Numbered balloons**, on the Sources tab, are the
+  sources.
+- **Dimensions** are the figures drawn where the model has their span: at first the overall spans, outside the
+  drawing; a part's own when you choose its figure.
+- **The title block**, in the corner: what it is, the period shown (THEN and NOW as buttons), the evidence measure for
+  that period, the counts of parts by line type, the hypothesis switch, the line legend, the revision table (the
+  authoring rounds and the build time) and the evidence counts.
+- **The notes**, beside the drawing, in tabs: Figures, Photos, Plans, Open data, Sources, Questions, Check, Parts,
+  Revisions, References.
+- **The timeline**, below: a row of stops, never a slider. Each period, each dated event, and each year with
+  photographs. Click a stop, or move along them with the left and right arrow keys.
+
+<p align="center"><img src="media/board/timeline.png" width="95%" alt="The timeline under the Parthenon's drawing: the stops As built and Today, and the years with photographs, one stop selected and the line under the row saying what is shown"></p>
+
+## Check the evidence
+
+**What rests on a source.** Open the Sources tab and click Penrose's survey of 1888 (`penrose1888`). Every part that
+rests on it lights up, and the rest dims: the source lens. Click another source to compare what each one holds up.
+Hover any part for its certainty on each axis, its state in time and band, and its sources; click it for the figures
+that size it.
+
+<p align="center">
+  <img src="media/board/source-lens.png" width="49%" alt="The source lens on the Parthenon's board: Penrose 1888 chosen on the Sources tab, the parts resting on it lit, the rest dim">
+  <img src="media/board/part.png" width="49%" alt="A lost peristyle column clicked: its certainty for size and shape, its state lost with its band of 2.5 cm, its source, and the figures that size it"></p>
+<p align="center"><sub>Left, the parts resting on Penrose 1888. Right, one lost column of the south flank, clicked.</sub></p>
+
+**Where the publications disagree.** Open the Figures tab. Each figure is listed by what it is about (lettered as on
+the drawing), and each publication of it has its own column, with the disagreements marked and how far apart they are.
+The stylobate's length along the flank is 69.537 m in Penrose (1888) and 69.37 m in Stuart and Revett (1787), 0.167 m
+apart; its width across the front 30.889 m and 30.828 m. Bounds, reconstructions, secondhand and rounded figures are
+marked too.
+
+<p align="center"><img src="media/board/figures.png" width="95%" alt="The Figures tab, A Platform: the stylobate's length and width, Penrose 1888 and Stuart and Revett 1787 in their own columns, the disagreement marked with how far apart they are"></p>
+
+**Where the model differs from a figure.** Choose a figure and its dimension is drawn on the part. Where the model's
+span differs from the documented figure by more than its tolerance (at least 3 cm), the dimension says both, as
+"documented" and "model". On the Parthenon, choose the architrave's height under D Entablature: the survey's 1.35 m
+against the model's beam, which follows the stylobate's curve and reads taller.
+
+<p align="center"><img src="media/board/dimension.png" width="70%" alt="The architrave's height drawn as a dimension on the west front, giving the documented figure and the model's beside it"></p>
+
+**Against the photographs.** Open the Photos tab. Each photograph with a viewpoint is a camera marker on the ground,
+toward where it was taken. Click the west facade (2005): the drawing switches to the period the photograph shows and
+the camera takes its angle. **Lay it over the drawing** puts the photograph over it at the same scale. The board calls
+this an approximate viewpoint: a camera comes only from Construct's own record (the view the builder compared the
+photograph with in the rounds) or a scene view the photograph's words name (here "West facade", the view `west`),
+never a guess.
+
+<p align="center">
+  <img src="media/historic/board-photo.jpg" width="49%" alt="Standing where a photograph was taken: the drawing seen from the photograph's camera, the photograph beside it">
+  <img src="media/board/photo-overlay.png" width="49%" alt="The west facade photograph of 2005 laid over the drawing from the same camera, the columns of the drawing on the columns of the photograph"></p>
+<p align="center"><sub>Left, standing where a photograph was taken; right, the photograph laid over the drawing.</sub></p>
+
+**Two readings.** Switch the hypothesis in the title block. The parts the other reading brings are lit, those it takes
+away stay in the conflict colour, and a note says what changed, with the reading's confidence and sources. On the
+Parthenon that is the roof; on Corinth, Andrikou's adyton inside the cella:
+
+<p align="center"><img src="media/historic/board-hypothesis.jpg" width="70%" alt="Corinth's board with the adyton hypothesis: the parts the reading brings lit inside the cella"></p>
+
+**The check.** The Check tab is sealed until `construct calibrate` has reported: before that it says only how many
+figures are held out. The Parthenon's has reported, so it shows each figure with its band, inside or outside, blind or
+not: 10 of 12 inside. Copy the example and take its result out (`cp -R examples/parthenon-then-and-now my-parthenon`,
+then delete `my-parthenon/ground-truth/calibration.json`) to see the sealed tab.
+
+<p align="center">
+  <img src="media/board/check.png" width="49%" alt="The Check tab after calibrate: the twelve figures checked, each with its band, inside or outside, blind or not, 10 of 12 inside">
+  <img src="media/board/check-sealed.png" width="49%" alt="The same tab in a copy without its calibration: sealed, saying only how many figures are held out"></p>
+
+**What the evidence does not settle.** The Questions tab lists the open questions from `dossier/open_questions.md`:
+on the Parthenon, how the cella was roofed and lit, the order of the western chamber's columns, the doorway's height.
+
+<p align="center"><img src="media/board/questions.png" width="70%" alt="The Questions tab: the Parthenon's open questions as the board lists them"></p>
+
+## Add evidence
+
+The board shows only what is on disk in the project; nothing is typed into the board. To add evidence, add it to the
+project and make the board again. Work in a copy:
+
+```sh
+cp -R examples/parthenon-then-and-now my-parthenon
+```
+
+**A photograph.** Save it with `construct fetch`, which keeps only a real JPEG, PNG, GIF or WebP, puts it in
+`dossier/photos/` and writes its entry in `credits.json` (the source, when it was fetched, its hash and size):
+
+```sh
+construct fetch https://upload.wikimedia.org/.../a-photograph.jpg --page https://commons.wikimedia.org/wiki/File:... --into my-parthenon
+```
+
+Then add to that entry what you saw and what the page states: `viewpoint` ("from the north-west", "looking SE", "west
+facade"), `date`, `author`, `licence`, and the faces it shows. Never write an entry by hand: `check` warns
+`credit-unfetched` for one the tool did not write and `credit-altered` for a file changed since. The viewpoint words
+put a camera on the drawing when they name a scene view (the Parthenon's `north`, `west`, `now-west` and the others),
+and the date puts the photograph in the period it shows and on the timeline.
+
+**A question.** Add a line to `dossier/open_questions.md`, written
+`- [about] A plain question? Where it stands, naming the sources.`, for example:
+
+```
+- [platform] Is the flank stylobate 69.54 m or 69.37 m long? Penrose 1888 against Stuart and Revett 1787, 0.17 m apart.
+```
+
+**A figure or a source.** Figures come in through the research dossier and `construct dossier import`, which grades
+each and holds the check's figures out of the build ([Historical mode](HISTORICAL.md#from-a-dossier-to-a-build)). The
+plain words the board shows come from there too: a fact's `label` ("Stylobate length") and `about` ("platform"), a
+source's `cite` ("Penrose 1888"). Without them the board derives what it can.
+
+Then make the board again:
+
+```sh
+construct board my-parthenon
+```
+
+`my-parthenon/board.html` now has the photograph on the Photos tab and on the timeline, and the question on the
+Questions tab.
+
+<p align="center"><img src="media/board/added.png" width="70%" alt="The board of the copy after adding a photograph: the new photograph on the Photos tab with its date, author and licence, and its camera marker on the drawing"></p>
+
+## Report it
+
+- **The report in words.** `construct explain` writes how sure each period is and why, the check with the blind and
+  non-blind figures apart, the known defects with their reasons and the open questions
+  ([Historical mode](HISTORICAL.md#7-the-check-against-figures-the-build-never-saw)). In Hermes it is **Report** on the
+  project view.
+- **The board itself.** It is one file that fetches nothing, so it can be sent or put on a page as it is. The pictures
+  in it keep their own licences, and research saves pictures whatever their licence: before sharing it beyond your
+  own use, make it with `--no-images` (links instead of pictures). `--remove-images` deletes the downloaded pictures
+  from the project and keeps every credit, link, date and viewpoint; it cannot be undone, so an agent asks first.
+- **What the check found** is on the Check tab, as `calibrate` wrote it: a figure outside its band stays outside.
+
+## A world's board
+
+```sh
+construct board examples/worlds/dresden-neumarkt/world.json --out out/dresden-board.html
+```
+
+A world gets a tag per construct (a construct placed many times has one tag), lines by what each construct rests on,
+by its evidence grade or by certainty, the world's own sources with their licences (click one to light the placements
+resting on it), and each construct's own board on a click. A world with periods has a drawing for each.
+
+<p align="center">
+  <img src="media/board/world.png" width="49%" alt="Dresden's Neumarkt as a world board at THEN: a tag on each of its constructs, lines by what each rests on">
+  <img src="media/board/world-construct.png" width="49%" alt="The Frauenkirche's own board opened from the world's: its grade, where it stands and how that is known, its sources, figures and rounds"></p>
+<p align="center"><sub>Dresden's world board, and the Frauenkirche's own board opened from its tag.</sub></p>
+
+## Reference
 
 One page that shows what a construct, a world or a historical dossier stands on, drawn as a drawing sheet: the
 construct in the middle, annotations on it, a title block in the corner and notes beside it.
@@ -15,7 +202,7 @@ above it). On every host with a shell it is this command; the MCP server's hosts
 Hermes it is `construct_inspect` with `board=true` (shown in the chat like a build; no new tool) and
 `construct_command(argv=["board", <project>, "--remove-images"])`.
 
-## What it shows
+### What it shows
 
 - **The drawing** is the construct's own glTF export (gzipped onto the page), every part with its node extras. Its
   line type says how the part is known: continuous for measured (bright) or traced, dashed for by analogy, phantom
@@ -78,7 +265,7 @@ that is known, its sources, facts and rounds. A world with periods has a drawing
 
 **A dossier without a construct yet** shows the notes and an empty sheet that says so.
 
-## What it reads, and what it never opens
+### What it reads, and what it never opens
 
 Only Construct's own outputs: the scene or world (sources, facts, parts, periods, hypotheses, authoring rounds),
 its glTF export, the dossier's build input (`build/facts.json`, `build/sources.json`, `build/import-report.json`),
@@ -101,7 +288,7 @@ or "(as built)", a survey year as "(measured 2007)", abbreviations spelt out, an
 "Spacing, west central, first bay (today)"), its group from the words of its key, "Author year" from a source's
 author and year or title, the question up to its question mark.
 
-## Pictures
+### Pictures
 
 The board fetches nothing. A picture is on the page only when it is already on disk: saved into `dossier/photos/`
 at research by `construct fetch`, which writes its credit entry (the research step's rule: no asking, no licence
@@ -111,13 +298,13 @@ pictures are shrunk to 1600 pixels for the page in a headless browser when one i
 link, credit, date and viewpoint stays, and the board shows links instead. A reference image that is
 reference-only is never put on the page.
 
-## Its colours
+### Its colours
 
 The board's colours are the construct page's own: read when the board is made from `viewer/hologram.js` (the house
 palette: near-black, the light tones, cyan and violet) and `viewer/template.html` (its ink, dim and accent, its
 warning colour), so the two never drift apart. The page itself holds no colour of its own (a test says so).
 
-## The page
+### The page
 
 `window.BOARD` holds the data; `window.BOARD_API` drives it (`tab(id)`, `period(id)`, `source(id)`, `photo(i)`,
 `construct(n)`, `fact(key)`, `home()`); `window.BOARD_STATE` and the body's `data-ready` and `data-period` say where

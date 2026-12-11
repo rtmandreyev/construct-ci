@@ -15,8 +15,9 @@ need them.
 | If you want to… | read |
 | --- | --- |
 | see what is new in 1.4: then and now, Dresden's Neumarkt, the Evidence Board, the database, the shell check | [NEW-IN-1.4.md](NEW-IN-1.4.md) |
-| rebuild a thing as it was and as it stands (then and now), and check it against a source held back | [HISTORICAL.md](HISTORICAL.md) |
-| see what a construct, a world or a dossier stands on, drawn as a drawing sheet | [BOARD.md](BOARD.md) |
+| rebuild a thing as it was and as it stands (then and now), step by step with the Parthenon and Dresden, and check it against a source held back | [HISTORICAL.md](HISTORICAL.md) |
+| see what a construct, a world or a dossier stands on, drawn as a drawing sheet, and how to add, check and report its evidence | [BOARD.md](BOARD.md) |
+| browse the database and gallery: every construct and world, each live on the site, with its licence | [database/README.md](../database/README.md) |
 | add a construct to the database by pull request, or read what an entry records | [DATABASE.md](DATABASE.md) |
 | see what is new in 1.3: worlds, one feature each | [NEW-IN-1.3.md](NEW-IN-1.3.md) |
 | place constructs together in a world, in Hermes or by hand | [for/worlds-walkthrough.md](for/worlds-walkthrough.md) and [WORLDS.md](WORLDS.md) |
