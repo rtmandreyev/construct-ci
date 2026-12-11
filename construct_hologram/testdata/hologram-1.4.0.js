@@ -1666,6 +1666,11 @@ void main() {
       near = Math.max(near, Math.min(0.5 * Math.sqrt(d2), cam.dist * 0.5));
     }
     const far = cam.dist + Math.max(this.R * 10, this.geo.bounds.sky_far || 0);
+    // the depth steps toward the eye (a detail part's bias, a fill's or an artwork's polygon offset) are steps of the
+    // depth buffer: a nearer plane far out makes each one a much shorter distance, and a window flush with its wall
+    // fought it at a distance (CI, 10 Dec). They are scaled by how far the near plane moved, so each is the same
+    // distance in front as with 1 % of the distance, while the finer steps still separate everything else.
+    this.depthStep = near / Math.max(cam.dist * 0.01, 0.001);
     // an optional screen-space offset: the object framed off-centre (room for type, a layout)
     const sh = this.opt.shift || [0, 0];
     const post = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, sh[0], sh[1], 0, 1];
@@ -2031,7 +2036,7 @@ void main() {
         }
       };
       gl.uniform1f(u.uFly, this.opt.fly || 0); gl.uniform2fv(u.uHi, this.opt.highlight || [0, 0]);
-      gl.uniform1f(u.uDetailBias, this.detailBias);
+      gl.uniform1f(u.uDetailBias, this.detailBias * (this.depthStep || 1));
       gl.uniform1f(u.uReveal, this.opt.reveal || 0.04); gl.uniform1f(u.uFrom, this.opt.from || 0);
       // looking at a part inside (a room, a car in a garage): the surfaces in front of it are cut away
       // (not where the view says "cutaway": false, nor in a world's view from outside: cutaway() above)
@@ -2051,7 +2056,7 @@ void main() {
       gl.depthMask(xray);
       gl.depthFunc(gl.LEQUAL);
       gl.enable(gl.POLYGON_OFFSET_FILL);
-      gl.polygonOffset(1.5, 2.0);
+      gl.polygonOffset(1.5, 2.0 * (this.depthStep || 1));
       gl.bindVertexArray(this.fillVao);
       this.drawAll(this.programs.fill, "fill", this.fillCount, this.fillVao, (n, s) => gl.drawArrays(gl.TRIANGLES, s || 0, n));
       gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -2064,7 +2069,7 @@ void main() {
       const certLight = { verified: 1.0, user_supplied: 0.95, traced: 0.78, inferred: 0.78, decorative: 0.6 };
       // images and text sit a hair in front of their surface (and of a clear lid over them)
       gl.enable(gl.POLYGON_OFFSET_FILL);
-      gl.polygonOffset(-2.0, -4.0);
+      gl.polygonOffset(-2.0, -4.0 * (this.depthStep || 1));
       for (const a of this.art) {
         if (!a.ready) continue;
         gl.uniform1f(u.uSlot, a.slot);

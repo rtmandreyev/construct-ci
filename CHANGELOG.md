@@ -398,7 +398,9 @@ default, now with both ways out in the message: `--world-detail overview`, or `c
 **From Canticle: a large world's solid view without shimmer.** Seen from outside everything it draws (the world,
 its grid and projector), the page starts its depth range at half the distance to that box instead of at 1 % of the
 camera's distance, so surfaces a few millimetres apart no longer fight across a world of a hundred metres and more.
-Inside it (a street, a room, a close-up) the range is as before.
+Inside it (a street, a room, a close-up) the range is as before. The small steps toward the eye that keep a detail
+part (a window flush with its wall), an artwork or an edge in front of its surface are scaled with the near plane, so
+each stays the same distance in front as before rather than shrinking with the finer depth steps.
 
 **From Prague: what the solid view draws see-through.** The solid view took any part whose id said window, glass or
 canopy for glass, even when its finish map said copper or stone: the Old Town Hall's façade rectangles, mullions,
