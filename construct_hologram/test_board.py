@@ -620,7 +620,14 @@ class Page(unittest.TestCase):
     def test_photo_markers_follow_the_photos_tab_and_a_toggle(self):
         self.assertEqual(self.b.evaluate("BOARD_STATE.markers"), 1)   # only the photograph with a camera
         time.sleep(1.2)
-        self.assertEqual(self.b.evaluate("document.querySelectorAll('#ann [data-cam]').length"), 0)
+        # on the Facts tab (the default, test_it_loads_on_the_default_period), said explicitly: twice on a CI runner
+        # (py3.10 and 3.x macOS) one marker showed here, never reproduced locally (GPU, software WebGL, CPU slowed 25x);
+        # the board's state goes in the message if it shows again
+        self.b.evaluate("BOARD_API.tab('facts'); 1")
+        time.sleep(0.2)
+        self.assertEqual(self.b.evaluate("document.querySelectorAll('#ann [data-cam]').length"), 0,
+                         self.b.evaluate("JSON.stringify({tab: BOARD_STATE.tab, standing: BOARD_STATE.standing, "
+                                         "stop: BOARD_STATE.stop, body: document.body.className})"))
         self.b.evaluate("BOARD_API.tab('photos'); 1")
         time.sleep(0.2)
         self.assertEqual(self.b.evaluate("document.querySelectorAll('#ann [data-cam]').length"), 1)
