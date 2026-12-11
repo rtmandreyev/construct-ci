@@ -606,6 +606,12 @@ class Plugin(unittest.TestCase):
     def test_dresden_opens_in_pieces_from_the_plugin_alone(self):
         """Dresden's Neumarkt (206 MB as one page, over the card's 192 MB): built by the plugin's own child on its
         vendored engine from the world it ships, shown, and every file its page asks for served by /piece."""
+        if sys.version_info < (3, 11):
+            # CI 11 Dec, run 4: on Python 3.10 (macOS, Linux, Windows) the whole build ran past 1800 s although the
+            # three-placement probe predicted far less; 3.10 runs this suite about three times slower than 3.11+
+            # (10 500 s against 3 700 s). The same test runs and passes on 3.11+ on all three systems.
+            self.skipTest("Dresden's whole build is checked on Python 3.11 and later (too slow on %d.%d)"
+                          % sys.version_info[:2])
         import base64
         import gzip
         world = self.pkg / "examples" / "worlds" / "dresden-neumarkt" / "world.json"
