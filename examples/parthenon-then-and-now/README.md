@@ -41,8 +41,17 @@ the right, so what was lost is what changes.
   <img src="blender-above-then.jpg" width="49%" alt="The Parthenon from high over the south-east as built, in Blender: the marble roof, the two pediments and the peristyle">
   <img src="blender-above-now.jpg" width="49%" alt="The same view today: no roof, the peristyle with its gaps, what is left of the cella walls inside">
 </p>
+<p align="center">
+  <img src="blender-west-then.jpg" width="49%" alt="The west front as built, low from the west, in Blender: eight columns under the frieze, the pediment with its figures and the acroteria">
+  <img src="blender-west-now.jpg" width="49%" alt="The same west front today from the same place: the columns and the entablature still standing, what is left of the pediment">
+</p>
+<p align="center">
+  <img src="blender-south-then.jpg" width="49%" alt="The south flank as built, in an even overcast light, in Blender: seventeen columns under the frieze and the marble roof">
+  <img src="blender-south-now.jpg" width="49%" alt="The south flank today from the same place: the entablature gone along the middle, the restored columns in new white marble, no roof">
+</p>
 <p align="center"><sub>The north-east corner from below, then and now; from high over the south-east, then and now, with
-the continuous pitched roof (the default reading) on the temple as built.</sub></p>
+the continuous pitched roof (the default reading) on the temple as built; the west front from low in front of it, and
+the long south flank under an overcast sky, each then and now.</sub></p>
 
 ## Try it
 
