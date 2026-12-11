@@ -1444,7 +1444,7 @@ class Plugin(unittest.TestCase):
         self.assertRegex(handle("thumbs 1"), r"^Made [01] thumbnails?\.")
         shipped = {w["name"]: w for w in self.api.example_worlds(self.pkg)}
         self.assertEqual(set(shipped), {"the-shed", "villa-savoye-lived-in", "a-street-of-landmarks", "kestrel-at-saturn",
-                                        "rain-harbour", "stortorget"})
+                                        "rain-harbour", "stortorget", "dresden-neumarkt"})
         self.assertTrue(all(w["has_thumb"] for w in shipped.values()))
         self.assertTrue(self.api.example_world_thumb("the-shed", self.pkg)["data_url"].startswith("data:image/jpeg;base64,"))
         shed = self.call("construct_inspect", {"project": "garden-shed"})   # a shipped construct, measured in place
