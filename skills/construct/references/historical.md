@@ -232,11 +232,12 @@ python3 ${HERMES_SKILL_DIR}/scripts/cli.py build examples/worlds/dresden-neumark
 python3 -m http.server -d out/dresden/site 8000     # then open http://localhost:8000/
 ```
 
-<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-footprints.png" width="95%" alt="Dresden's Neumarkt from above at THEN on its page: each placement's footprint drawn on the ground, solid where surveyed, dashed where traced, dotted where placed from photographs"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-footprints.png" width="95%" alt="Dresden's Neumarkt from directly above at THEN on its page: every building drawn on its footprint around the open square, the round plan of the Frauenkirche in the middle, the terrain's contour lines around them, the saved views listed along the top and the caption naming the terrain model and the surveyed footprints"></p>
 
 **Where each building stands, and how that is known.** Every placement carries its provenance: a tier, and a
 certainty, a source and a band for its position, orientation and footprint. The page draws each footprint on the
-ground: solid where surveyed, dashed where traced, dotted where placed from photographs. The Frauenkirche's is
+ground: solid where surveyed, dashed where traced, dotted where placed from photographs (the three are told apart only
+close up; from above the whole square, as in the picture, the outlines look alike). The Frauenkirche's is
 surveyed, to 0.3 m; Neumarkt 10, lost in 1945 and not rebuilt, is placed from the pre-war street layout, to 1.5 m:
 
 ```json
@@ -249,15 +250,19 @@ surveyed, to 0.3 m; Neumarkt 10, lost in 1945 and not rebuilt, is placed from th
 ```
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-then.png" width="49%" alt="Dresden's Neumarkt on its page at THEN from the Juedenhof view: the dark Frauenkirche, the old houses, the period buttons">
-  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-now.png" width="49%" alt="The same view at NOW: the rebuilt church and houses, the Hilton where older houses stood">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-then.png" width="49%" alt="Dresden's Neumarkt on its page at THEN, the view Then Juedenhof looking E (1939): the Frauenkirche's dome behind the houses, a fountain in front, a sign on a roof at the left, the period buttons and the saved views along the top">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-now.png" width="49%" alt="The world at NOW, the view Now Juedenhof and Friedensbrunnen (2024): the rebuilt Frauenkirche, the Friedensbrunnen in front, the rebuilt houses at the right">
 </p>
-<p align="center"><sub>The world's paired views <code>then-juedenhof</code> and <code>now-juedenhof</code> on its page.</sub></p>
+<p align="center"><sub>Two of the world's saved views on its page, each matched to a photograph of its own date: THEN from
+the Jüdenhof as in 1939 (<code>then-juedenhof</code>), NOW from the Jüdenhof as in 2024 (<code>now-juedenhof</code>).
+They are two cameras, not one.</sub></p>
 
 **The world's period drives each construct's own.** THEN and NOW switch the whole square: a placement that stands in
-one period only (`"periods": ["then"]`) comes and goes, and each placed construct shows its own matching period, so
-the Frauenkirche shows its dark stone at THEN and the rebuild's pale new sandstone at NOW. Its views come in pairs
-from the same place (`then-juedenhof`, `now-juedenhof`).
+one period only (`"periods": ["then"]`) comes and goes, and each placed construct shows its own matching period: the
+Frauenkirche as it stood around 1930 or as rebuilt. On the page every part is drawn in the same Measured Light look in
+both periods; the stone's colours (dark in 1930, pale new sandstone today) show in the exports, as in the Blender
+stills above. Its saved views are named by period and by the photograph each was matched to (`then-juedenhof` for
+1939, `now-juedenhof` for 2024).
 
 **Checked the same way.** `python3 ${HERMES_SKILL_DIR}/scripts/cli.py check examples/worlds/dresden-neumarkt/world.json` checks every member in place,
 the world's own measure per period and its claimed grade; `python3 ${HERMES_SKILL_DIR}/scripts/cli.py explain world.json` writes the world's report.

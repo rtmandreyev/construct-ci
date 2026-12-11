@@ -33,7 +33,7 @@ board** on a construct's project view (made in the background the first time, th
 
 ## What each part of the board is
 
-<p align="center"><img src="media/board/title-block.png" width="70%" alt="The board's title block close: the Parthenon's title, the period buttons THEN and NOW, the evidence measure for the period shown, the counts of parts by line type, the hypothesis switch, the line legend and the revision table of its rounds"></p>
+<p align="center"><img src="media/board/title-block.png" width="70%" alt="The board's title block close: the Parthenon's title; Showing, with As built and Today; How sure, Mostly documented, 0.71 of 1, and one shortened line of part counts (512 parts: 215 measured, 8 traced, 193 by analogy...); the two roof hypotheses; the line legend with show where 7 photos were taken; Revisions, 17 rounds of review and a Revision table link; Evidence, 5 sources, 41 figures, 11 photographs, 1 plan; Images, 3.3 MB on this computer, Remove"></p>
 
 - **The drawing** is the construct itself, every part in a line type that says how it is known: continuous for
   measured (bright) or traced, dashed for by analogy, phantom (long dash, two dots) for a reconstruction, dim for
@@ -44,9 +44,12 @@ board** on a construct's project view (made in the background the first time, th
   sources.
 - **Dimensions** are the figures drawn where the model has their span: at first the overall spans, outside the
   drawing; a part's own when you choose its figure.
-- **The title block**, in the corner: what it is, the period shown (THEN and NOW as buttons), the evidence measure for
-  that period, the counts of parts by line type, the hypothesis switch, the line legend, the revision table (the
-  authoring rounds and the build time) and the evidence counts.
+- **The title block**, under the drawing: what it is; **Showing**, the period (As built and Today as buttons); **How
+  sure**, the evidence measure for that period and one line counting the parts by how they are known, shortened when
+  it is long; **Hypothesis**, the readings to switch between; **Lines**, the legend, with a link that shows where the
+  photographs were taken; **Revisions**, how many rounds of review and a **Revision table** link (the rounds and the
+  build time); **Evidence**, the counts of sources, figures, photographs and plans; **Images**, how much the pictures
+  on disk take, and **Remove**.
 - **The notes**, beside the drawing, in tabs: Figures, Photos, Plans, Open data, Sources, Questions, Check, Parts,
   Revisions, References.
 - **The timeline**, below: a row of stops, never a slider. Each period, each dated event, and each year with
@@ -76,21 +79,25 @@ marked too.
 
 **Where the model differs from a figure.** Choose a figure and its dimension is drawn on the part. Where the model's
 span differs from the documented figure by more than its tolerance (at least 3 cm), the dimension says both, as
-"documented" and "model". On the Parthenon, choose the architrave's height under D Entablature: the survey's 1.35 m
-against the model's beam, which follows the stylobate's curve and reads taller.
+"documented" and "model". On the Parthenon, choose the architrave's height under D Entablature and turn the drawing
+to the west front: from the opening view the dimension is too short to draw. It reads "1.349 m documented, model
+1.40", and the figure's note says "Drawn: the model measures 1.3994 m (+0.05 m)": Penrose's 1.349 m against the
+model's beam, which follows the stylobate's curve and reads taller.
 
-<p align="center"><img src="media/board/dimension.png" width="70%" alt="The architrave's height drawn as a dimension on the west front, giving the documented figure and the model's beside it"></p>
+<p align="center"><img src="media/board/dimension.png" width="70%" alt="The Parthenon's board turned to the west front, the entablature chosen: the architrave's dimension reads 1.349 m documented, model 1.40; the Figures tab shows D Entablature, Penrose 1888's 1.349 m and the note that the model measures 1.3994 m (+0.05 m)"></p>
 
 **Against the photographs.** Open the Photos tab. Each photograph with a viewpoint is a camera marker on the ground,
 toward where it was taken. Click the west facade (2005): the drawing switches to the period the photograph shows and
 the camera takes its angle. **Lay it over the drawing** puts the photograph over it at the same scale. The board calls
 this an approximate viewpoint: a camera comes only from Construct's own record (the view the builder compared the
-photograph with in the rounds) or a scene view the photograph's words name (here "West facade", the view `west`),
-never a guess.
+photograph with in the rounds) or a scene view the photograph's words name (here the view labelled "NOW NW West
+Facade"), never a guess. The photograph's true position is not recorded, so the overlay does not line up exactly:
+here the drawing stands smaller than the temple in the photograph and off its columns. It shows what is compared, not
+a match.
 
 <p align="center">
   <img src="media/historic/board-photo.jpg" width="49%" alt="Standing where a photograph was taken: the drawing seen from the photograph's camera, the photograph beside it">
-  <img src="media/board/photo-overlay.png" width="49%" alt="The west facade photograph of 2005 laid over the drawing from the same camera, the columns of the drawing on the columns of the photograph"></p>
+  <img src="media/board/photo-overlay.png" width="49%" alt="The west facade photograph of 2005 laid over the drawing from the approximate viewpoint: the drawing smaller than the temple in the photograph and not on its columns; the Photos tab beside it says Approximate viewpoint and that the overlay will not line up exactly"></p>
 <p align="center"><sub>Left, standing where a photograph was taken; right, the photograph laid over the drawing.</sub></p>
 
 **Two readings.** Switch the hypothesis in the title block. The parts the other reading brings are lit, those it takes
@@ -176,14 +183,17 @@ Questions tab.
 construct board examples/worlds/dresden-neumarkt/world.json --out out/dresden-board.html
 ```
 
-A world gets a tag per construct (a construct placed many times has one tag), lines by what each construct rests on,
-by its evidence grade or by certainty, the world's own sources with their licences (click one to light the placements
-resting on it), and each construct's own board on a click. A world with periods has a drawing for each.
+A world gets a numbered tag per construct (a construct placed many times has one tag) and a schedule of them on the
+Constructs tab: what each rests on, how well it is documented, how many sources. **Lines show** switches the drawing's
+lines between **Sources**, **Evidence** (each construct's evidence grade, the default) and **Certainty**. The Sources
+tab holds the world's own sources with their licences (click one to light the placements resting on it). Click a tag,
+or a row of the schedule, and that construct's panel opens beside the drawing: its grade, where it stands and how
+that is known, its own notes, a still and its sources. A world with periods has a drawing for each.
 
 <p align="center">
-  <img src="media/board/world.png" width="49%" alt="Dresden's Neumarkt as a world board at THEN: a tag on each of its constructs, lines by what each rests on">
-  <img src="media/board/world-construct.png" width="49%" alt="The Frauenkirche's own board opened from the world's: its grade, where it stands and how that is known, its sources, figures and rounds"></p>
-<p align="center"><sub>Dresden's world board, and the Frauenkirche's own board opened from its tag.</sub></p>
+  <img src="media/board/world.png" width="49%" alt="Dresden's Neumarkt as a world board at THEN: a numbered tag on each of its 33 constructs, Lines show set to Evidence, and the Constructs tab's schedule with what each rests on, how well it is documented and its sources">
+  <img src="media/board/world-construct.png" width="49%" alt="The Frauenkirche's panel on the world board, opened from its tag: Mostly documented (0.64 of 1), where it stands (verified, GeoSN ALKIS, plus or minus 0.3 m), the construct's own notes, a still and its 15 sources"></p>
+<p align="center"><sub>Dresden's world board, and the Frauenkirche's panel on it, opened from its tag.</sub></p>
 
 ## Reference
 

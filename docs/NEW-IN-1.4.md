@@ -154,7 +154,7 @@ python3 -m http.server -d out/dresden/site 8000     # then open http://localhost
 `out/dresden/site/` is what a web host serves: 36 files, the largest 1.3 MB. The page draws at once and fills in
 nearest the camera first, six pieces at a time; the first picture shows in 1.0 to 1.5 s, where the single page
 (`out/dresden/construct.html`, about 205 MB, for offline use) takes 3.4 to 4.0 s. THEN and NOW switch the whole
-square, and its views come in pairs from the same place (`then-juedenhof`, `now-juedenhof`). On the site it is
+square, and its views come in pairs, each matched to a photograph of its period (`then-juedenhof`, `now-juedenhof`). On the site it is
 [one click away](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/).
 
 `construct check examples/worlds/dresden-neumarkt/world.json` checks every member in place and the houses that touch
