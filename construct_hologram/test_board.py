@@ -563,10 +563,13 @@ class Page(unittest.TestCase):
         cls.b = render.Browser(1280, 800, 1.0)
 
     def setUp(self):   # each test opens the board afresh
+        # the last test's page is marked: Page.navigate returns before the new page replaces it, and on a slow runner
+        # the old page (ready, its photos tab open) answered the first questions of the next test
+        self.b.evaluate("window.__lastTest = 1")
         self.b.call("Page.navigate", url=self.page.as_uri())
         t0 = time.time()
         while time.time() - t0 < 60:
-            if self.b.evaluate("(document.body && (document.body.dataset.ready || document.body.dataset.error)) || ''"):
+            if self.b.evaluate("(!window.__lastTest && document.body && (document.body.dataset.ready || document.body.dataset.error)) || ''"):
                 break
             time.sleep(0.1)
 
