@@ -56,6 +56,13 @@ side, each built for this world. It has two periods: **THEN**, about 1930 to 193
 square was destroyed in February 1945; the church was rebuilt from 1994 to 2005 and the houses around it
 after. The world shows both ends of that.
 
+**Made by a small model.** Gemini 4 Hydrogen, a small model, built almost all of it: every one of the 33 constructs,
+in its own masterpiece rounds, and the world's four rounds, as builder and critic with a fresh critic each round.
+Claude Opus 5.5 made the last three of the Frauenkirche's fifteen rounds (the shell and dormer fixes) and small fixes
+to four other constructs (a roof seam, a gable, the Johanneum's skylight and cornice, a courtyard gap). The result is
+less detailed than the photographs below: plain fronts where they show carving, one even colour for the stone. Where
+the world was measured, it is still close.
+
 **Measured, not placed by eye.** A world of a real place now says where each building stands and how that is
 known. Here 24 of the footprints are surveyed, read from the Saxon land survey's open cadastre (GeoSN ALKIS); the
 ground under the square is its 1 m terrain model (GeoSN DGM1), with the world's origin at the Frauenkirche, so the
@@ -162,8 +169,8 @@ within band, and that is recorded as it was run. What it showed became
 widens the band; what a drawing does not show is neither claimed nor checked; every check names its endpoints before
 the run. They are judged on fresh sites, not on the figures already seen.
 
-The world was made by Gemini 4 Hydrogen, builder and critic, with a fresh critic each round, in four world rounds
-after the houses' own; the critic's last verdict was "improve", and its record keeps what it still asked for. It is
+The world's four rounds came after the houses' own; the critic's last verdict was "improve", and its record keeps
+what it still asked for. It is
 in the database under CC BY 4.0 with its members and its credited photographs, and in
 [`examples/worlds/dresden-neumarkt/`](../examples/worlds/dresden-neumarkt/).
 
@@ -312,7 +319,10 @@ worlds, each with its record. Who made it and with which model, tier and rounds,
 period, a place on Earth, the sources and the licence of every reference photograph. Search with <kbd>/</kbd>,
 filter by group, licence, period and model, sort, and switch between the gallery (the featured entries) and
 everything. Every entry has its own page with its stills and its live construct one click away; a world's loads in
-pieces. The gallery's old addresses send you on, and a shared link shows a picture and a line of text.
+pieces. Every entry in the database is shipped with such a page, so any of it can be examined live, not only the
+gallery's. The gallery's old addresses send you on, and a shared link shows a picture and a line of text. The whole
+list, with a still for each featured entry and each entry's licence, is
+[database/README.md](../database/README.md).
 
 ```sh
 python3 scripts/database.py site --out ../database-site     # the database's pages, on your machine

@@ -1,9 +1,12 @@
-# The construct database
+# The construct database and gallery
 
-`database/` holds every construct that passes Construct's checks, each with its honest record, and it is the
-Construct site: [rtmandreyev.github.io/construct](https://rtmandreyev.github.io/construct/) shows every entry with
-its stills, its record and its live construct, and the entries marked `featured` make up its gallery view. The
-gallery's folders (`examples/`, listed in `examples.json`) keep what a featured construct's page is built from: its
+`database/` holds every construct that passes Construct's checks, each with its honest record. The database and the
+gallery are one thing: the database is the Construct site,
+[rtmandreyev.github.io/construct](https://rtmandreyev.github.io/construct/), and the gallery is its featured view, the
+entries marked `featured`. **Every entry opens live on the site**: its page (`db/<id>/`, a world's `db/worlds/<id>/`)
+shows its stills and its record, and the live construct is one click away, to turn, replay and examine. The whole
+list, with a still for each featured entry and the licence of each, is [database/README.md](../database/README.md).
+The gallery's folders (`examples/`, listed in `examples.json`) keep what a featured construct's page is built from: its
 artwork, its README, its kit. The long-run aim is an open, measured model of the world made of constructs, so an
 entry can say when the thing it shows stands and where on Earth.
 
@@ -132,7 +135,7 @@ Then a person reviews it: the stills, the record, the sources and the photograph
 
 Run it all locally with `python3 scripts/database.py check` (every entry, about four minutes) or name the entries.
 
-## Browsing it: the site
+## Browsing it: the site and its gallery
 
 ```sh
 python3 scripts/database.py site --out ../database-site        # the database's pages alone

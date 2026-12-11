@@ -41,8 +41,8 @@ one construct out to open, export or reuse on its own.
 <p align="center"><sub><b>Constructs</b> (top): the Sainte-Chapelle and the Toyota Land Cruiser FJ62 by Claude Opus 5.5, KESTREL, an
 invented ice tug, by GPT-6.1 Sol, each in masterpiece mode. <b>Worlds</b> (below): Rain Harbour, a game level, and Stortorget at
 Christmas, each made by GPT-6.1 Sol from one picture; the shed and the things around it, made of constructs from the
-gallery. <a href="https://rtmandreyev.github.io/construct/">Open the gallery</a>, the construct database's site, to
-search every construct, orbit it, replay the assembly and read its record; <a href="docs/for/invent-from-what-exists.md">how KESTREL was made</a>,
+gallery. <a href="https://rtmandreyev.github.io/construct/">Open the gallery</a>, the featured view of the construct
+database, where every construct opens live to orbit, replay and examine, with its record (<a href="#database-and-gallery">Database and gallery</a>); <a href="docs/for/invent-from-what-exists.md">how KESTREL was made</a>,
 <a href="examples/worlds/stortorget/">how Stortorget was made</a>.</sub></p>
 
 - **Construct for Hermes.** A native Hermes plugin. Ask for a thing in plain words and the construct appears live in the chat, with its 3D model, kit and NetLogo runs beside it. You can also place your constructs together into worlds. `hermes plugins install rtmandreyev/construct#hermes/construct` ([what it does](hosts/hermes/construct/README.md), [Villa Savoye in Hermes, step by step](docs/for/hermes-walkthrough.md), [worlds, step by step](docs/for/worlds-walkthrough.md)).
@@ -99,7 +99,11 @@ by picture</a>.</sub></p>
 - **Dresden's Neumarkt, a real square then and now.** 33 constructs, the Frauenkirche among them, on footprints
   surveyed in the city's open data and its 1 m terrain, as the square was around 1930 and as it stands in 2026.
   Switch the period and the houses that were lost or rebuilt change. Ten dated photographs from 1898 to 2024 are in
-  its record, and it loads in pieces, nearest first. [The example](examples/worlds/dresden-neumarkt/) and
+  its record, and it loads in pieces, nearest first. It was made almost entirely by Gemini 4 Hydrogen, a small model:
+  every construct and the world's four rounds. Claude Opus 5.5 made the last three of the Frauenkirche's fifteen
+  rounds (the shell and dormer fixes) and small fixes to four other constructs. It is less detailed than the
+  photographs (plain fronts where they show carving, one even stone colour), and still close where it was measured.
+  [The example](examples/worlds/dresden-neumarkt/) and
   [the world on the site](https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/)
 - **Then and now.** Ask for a building as it was and as it stands, and get one construct with both. Switch periods
   and the lost parts sink and come back. Each part says whether it survives, was lost, restored or added later, and
@@ -111,9 +115,9 @@ by picture</a>.</sub></p>
   stand where a photograph was taken and lay it over the drawing. `construct board <project>`, or Evidence board in
   Hermes. [The Evidence Board](docs/BOARD.md)
 - **One site for every construct.** The construct database is now the site: 84 constructs and 5 worlds, each with
-  its record (the model and rounds that made it, the critic's scores, its sources and licences). Search it, filter
-  it, open any of it live; the gallery is its featured view. Add yours by pull request.
-  [The construct database](docs/DATABASE.md)
+  its record (the model and rounds that made it, the critic's scores, its sources and licences) and its own page,
+  where the construct opens live to turn and examine. Search it, filter it; the gallery is its featured view. Add
+  yours by pull request. [Database and gallery](#database-and-gallery), [the construct database](docs/DATABASE.md)
 - **No gap the outside sees into.** `construct check` looks at every construct from about 240 directions and names
   each slit you could see inside through, with the parts on each side; a real door or window is declared as one.
   Masterpiece rounds never keep a version with such a gap, or one the audit fails, and the critic sees the construct
@@ -209,24 +213,51 @@ And one construct taken through all of it, step by step: **[A longcase clock, en
 
 </details>
 
-## Examples
+## Database and gallery
+
+<a id="examples"></a>Every construct that passes Construct's checks goes into one open database, and the database is
+the [Construct site](https://rtmandreyev.github.io/construct/): 84 constructs and 5 worlds, each with its record (who
+made it, with which model and in how many rounds, the critic's verdict and scores, its sources, the licence of each
+photograph). **Every entry has its own page there, where the construct opens live** to turn, replay and examine. The
+gallery is the database's featured view, and what follows is a part of it; every picture opens the construct it
+shows. The whole list, grouped as the site groups it, with each entry's licence: [database/README.md](database/README.md).
+To add yours: [the construct database](docs/DATABASE.md).
+
+**The Kagerō.** A 2077 ground-effect hypercar made from a written brief: Gemini 4 Argon as builder and critic, 14
+rounds, its side windows and dorsal fin edited by Claude afterwards. Finished in Blender with Construct's add-on. It is
+one of the author's own projects, all rights reserved: its record, stills and live page are on the site, its scene is
+not in this repository.
+
+<p align="center">
+  <a href="https://rtmandreyev.github.io/construct/db/kagero/"><img src="docs/media/kagero/blender-hero.jpg" width="98%" alt="The Kagero in Blender at dusk from the front three-quarter: the low carbon nose with its cyan light strips, the bubble canopy, the rear wing"></a>
+</p>
+<p align="center">
+  <a href="https://rtmandreyev.github.io/construct/db/kagero/"><img src="docs/media/kagero/blender-rear.jpg" width="32%" alt="The Kagero from the rear three-quarter at dusk: the red light bar across the tail, the diffuser, the rear wing and the dorsal fin"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/kagero/"><img src="docs/media/kagero/blender-open.jpg" width="32%" alt="The Kagero with its dihedral doors and canopy open, the two seats and the yoke inside"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/kagero/"><img src="docs/media/kagero/blender-wheel.jpg" width="32%" alt="A front wheel of the Kagero close: the split spokes of the centre-lock wheel and the yellow brake caliper behind them"></a>
+</p>
+<p align="center"><sub>The Kagerō at dusk from the front and the rear, with its doors and canopy open, and a front wheel
+close. <a href="https://rtmandreyev.github.io/construct/db/kagero/">Its page on the site</a>; the side and the top are in
+<a href="docs/media/kagero/">docs/media/kagero</a>.</sub></p>
 
 **Then and now.** [Dresden's Neumarkt](examples/worlds/dresden-neumarkt/) is a real square as one world of 33
 constructs, around 1930 and in 2026, on surveyed footprints and measured ground, set beside photographs of the square
-from 1898 to 2024. [The Parthenon](examples/parthenon-then-and-now/) is the temple as built in 432 BC and as it
+from 1898 to 2024. Gemini 4 Hydrogen, a small model, built almost all of it. [The Parthenon](examples/parthenon-then-and-now/) is the temple as built in 432 BC and as it
 stands, checked against figures the build never saw: 10 of 12 within band. [The Temple of Apollo at
 Corinth](examples/apollo-at-corinth-then-and-now/) holds two readings of its lost cella side by side.
 [What's new in 1.4 →](docs/NEW-IN-1.4.md)
 
 <p align="center">
-  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/blender-then-square.jpg" width="98%" alt="Dresden's Neumarkt around 1930 in Blender, from high over the south-west: the Frauenkirche's dome in the middle of the square, the Baroque houses around it"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/blender-then-square.jpg" width="98%" alt="Dresden's Neumarkt around 1930 in Blender, from high over the south-west: the Frauenkirche's dome in the middle of the square, the Baroque houses around it"></a>
 </p>
 <p align="center">
-  <a href="examples/parthenon-then-and-now/"><img src="examples/parthenon-then-and-now/blender-then.jpg" width="49%" alt="The Parthenon as built in 432 BC, in Blender"></a>
-  <a href="examples/parthenon-then-and-now/"><img src="examples/parthenon-then-and-now/blender-now.jpg" width="49%" alt="The Parthenon as it stands today, from the same place"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/parthenon-then-and-now/"><img src="examples/parthenon-then-and-now/blender-then.jpg" width="49%" alt="The Parthenon as built in 432 BC, in Blender"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/parthenon-then-and-now/"><img src="examples/parthenon-then-and-now/blender-now.jpg" width="49%" alt="The Parthenon as it stands today, from the same place"></a>
 </p>
 <p align="center"><sub>Dresden's Neumarkt at THEN; the Parthenon at THEN and NOW from the same place. Each exported for one
-period and rendered in Blender with Construct's add-on, finished with its own material maps.</sub></p>
+period and rendered in Blender with Construct's add-on, finished with its own material maps. Each picture opens the
+live world or construct; how they were made: <a href="examples/worlds/dresden-neumarkt/">Dresden</a>,
+<a href="examples/parthenon-then-and-now/">the Parthenon</a>, <a href="examples/apollo-at-corinth-then-and-now/">Corinth</a>.</sub></p>
 
 **Worlds.** Rain Harbour and Stortorget were each made in Hermes from one picture and one request, zero-shot. Rain
 Harbour is a game level from a concept picture: 21 constructs placed 50 times, every sign in real English and
@@ -236,14 +267,15 @@ shows them. The Villa Savoye, lived in, is made of your own constructs: the hous
 Revox, a Leica, SERUM, an FJ62 and a DB5 under the pilotis, and KESTREL far off over the roof. [Worlds, step by step →](docs/for/worlds-walkthrough.md)
 
 <p align="center">
-  <a href="examples/worlds/rain-harbour/"><img src="examples/worlds/rain-harbour/blender-street.jpg" width="98%" alt="Rain Harbour in Blender at night: a wet street between towers, neon signs in English and Chinese reflected in the road, the yellow hero car"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/worlds/rain-harbour/"><img src="examples/worlds/rain-harbour/blender-street.jpg" width="98%" alt="Rain Harbour in Blender at night: a wet street between towers, neon signs in English and Chinese reflected in the road, the yellow hero car"></a>
 </p>
 <p align="center">
   <a href="examples/worlds/stortorget/"><img src="examples/worlds/stortorget/reference.jpg" width="49%" alt="The photograph Stortorget was made from: the red and orange gabled houses over rows of red Christmas market stalls and a tall spruce"></a>
-  <a href="examples/worlds/stortorget/"><img src="examples/worlds/stortorget/blender-photo.jpg" width="49%" alt="Stortorget made from that photograph, in Blender at dusk: the same houses, stalls and spruce from the same place"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/worlds/stortorget-at-christmas/"><img src="examples/worlds/stortorget/blender-photo.jpg" width="49%" alt="Stortorget made from that photograph, in Blender at dusk: the same houses, stalls and spruce from the same place"></a>
 </p>
 <p align="center"><sub>Left, the one photograph Stortorget was asked from (Ximonic, CC BY-SA 4.0); right, the world made from
-it, rendered from the same place.</sub></p>
+it, rendered from the same place. How they were made: <a href="examples/worlds/rain-harbour/">Rain Harbour</a>,
+<a href="examples/worlds/stortorget/">Stortorget</a>.</sub></p>
 <p align="center">
   <a href="https://rtmandreyev.github.io/construct/worlds/villa-savoye-lived-in/"><img src="docs/media/worlds/blender-villa-dusk.jpg" width="49%" alt="The Villa Savoye, lived in, in Blender at dusk: the Land Cruiser and the DB5 under its pilotis, KESTREL high over the roof"></a>
   <a href="https://rtmandreyev.github.io/construct/worlds/villa-savoye-lived-in/"><img src="docs/media/worlds/blender-villa-table.jpg" width="49%" alt="Inside the Villa: a Revox A77, a Braun SK 4 and a Leica M3 on a table in the salon"></a>
@@ -256,8 +288,8 @@ shapes in blue, and every guess a deeper amber the more firmly it is held. On th
 the way a modelling program shows it. [Museums and archives →](docs/for/museums-and-archives.md)
 
 <p align="center">
-  <img src="docs/media/provenance-shades-duomo.jpg" width="49%" alt="The Duomo di Milano in the provenance view: verified sizes in cyan, traced parts in blue, inferred parts in shades of amber, with the legend counting each">
-  <img src="docs/media/solid-duomo.jpg" width="49%" alt="The Duomo di Milano as a solid in its marble, the Madonnina gilded, from the same view">
+  <a href="https://rtmandreyev.github.io/construct/db/duomo-di-milano/"><img src="docs/media/provenance-shades-duomo.jpg" width="49%" alt="The Duomo di Milano in the provenance view: verified sizes in cyan, traced parts in blue, inferred parts in shades of amber, with the legend counting each"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/duomo-di-milano/"><img src="docs/media/solid-duomo.jpg" width="49%" alt="The Duomo di Milano as a solid in its marble, the Madonnina gilded, from the same view"></a>
 </p>
 
 **Film mode.** A construct assembling across a piece of music. [Film and motion →](docs/for/film-and-motion.md)
@@ -271,14 +303,14 @@ the way a modelling program shows it. [Museums and archives →](docs/for/museum
 **Game engines and Blender.** The FJ62 in Godot, knocked apart into its pieces, and the same car going from light to a finished model. [Game developers →](docs/for/game-developers.md), [3D artists →](docs/for/3d-artists.md)
 
 <p align="center">
-  <img src="docs/media/godot-fj62-pieces.gif" width="49%" alt="The Toyota Land Cruiser FJ62 in Godot, falling apart into its pieces and settling">
+  <a href="https://rtmandreyev.github.io/construct/db/toyota-land-cruiser-fj62/"><img src="docs/media/godot-fj62-pieces.gif" width="49%" alt="The Toyota Land Cruiser FJ62 in Godot, falling apart into its pieces and settling"></a>
   <a href="https://rtmandreyev.github.io/construct/examples/light-to-metal/"><img src="docs/media/pipeline-fj62.gif" width="49%" alt="The FJ62 from lines of light to a plain model of named parts, then the finished model in paint, chrome and glass"></a>
 </p>
 
 **Prints and CAD.** An exact print of the FJ62 beside its voxel print; the Yamaha CFX and the Leica M3 in FreeCAD. [Makers →](docs/for/makers.md)
 
 <p align="center">
-  <img src="docs/media/print-exact-fj62.jpg" width="49%" alt="The FJ62 printed as voxels and as an exact print">
+  <a href="https://rtmandreyev.github.io/construct/db/toyota-land-cruiser-fj62/"><img src="docs/media/print-exact-fj62.jpg" width="49%" alt="The FJ62 printed as voxels and as an exact print"></a>
   <img src="docs/media/freecad-piano-leica.jpg" width="49%" alt="The Yamaha CFX and the Leica M3 in FreeCAD as true CAD shapes">
 </p>
 
@@ -531,6 +563,7 @@ release. If it fails for you on Linux or Windows, please open an issue.
 | design a physical product from a system's documentation | [Documentation → product](docs/for/documentation-to-product.md) |
 | see how reconstructing, modifying and inventing are one pipeline | [The design-freedom continuum](docs/for/documentation-to-product.md#the-design-freedom-continuum) |
 | know where the method comes from | [About](docs/ABOUT.md) |
+| browse every construct and world, each live on the site, with its licence | [Database and gallery](database/README.md) |
 | add a construct of yours to the open database, by pull request | [The construct database](docs/DATABASE.md) |
 | see what changed | [CHANGELOG.md](CHANGELOG.md) and the [1.4.0](docs/releases/v1.4.0.md), [1.3.0](docs/releases/v1.3.0.md), [1.2.0](docs/releases/v1.2.0.md), [1.1.0](docs/releases/v1.1.0.md) and [1.0.0](docs/releases/v1.0.0.md) release notes |
 
