@@ -125,7 +125,11 @@ def _worlds_around(folder):
     except OSError:
         pass
     for c in cands:
-        if c in seen or not (c / "world.json").is_file() or not (c / NAME).is_file():
+        try:   # a neighbour we may not read (e.g. /tmp/snap-private-tmp on Linux) holds no world of ours
+            here = (c / "world.json").is_file() and (c / NAME).is_file()
+        except OSError:
+            here = False
+        if c in seen or not here:
             continue
         seen.add(c)
         out.append(c)
