@@ -23,12 +23,14 @@ def _load(path, name):
 
 
 class HomeAway(unittest.TestCase):
-    """HOME (where the hosts keep their records) and the off switch, set aside for each test."""
+    """HOME (where the hosts keep their records) and the off switch, set aside for each test. On Windows the home
+    folder is USERPROFILE (Python's `~` ignores HOME there), so both are set aside."""
 
     def setUp(self):
         self._home = tempfile.TemporaryDirectory()
-        self._env = {k: os.environ.get(k) for k in ("HOME", "CONSTRUCT_USAGE", "XDG_CONFIG_HOME", "APPDATA", "HERMES_HOME")}
-        os.environ["HOME"] = self._home.name
+        self._env = {k: os.environ.get(k) for k in ("HOME", "USERPROFILE", "CONSTRUCT_USAGE", "XDG_CONFIG_HOME",
+                                                    "APPDATA", "HERMES_HOME")}
+        os.environ["HOME"] = os.environ["USERPROFILE"] = self._home.name
         for k in ("CONSTRUCT_USAGE", "XDG_CONFIG_HOME", "APPDATA", "HERMES_HOME"):
             os.environ.pop(k, None)
 

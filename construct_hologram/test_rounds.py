@@ -1,7 +1,9 @@
 """Focused regressions for legacy floor stops and generator-safe round timelines."""
 
 import json
+import os
 import shutil
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -166,7 +168,9 @@ class RoundRegression(unittest.TestCase):
     def test_report_survives_a_missing_checkpoint(self):
         self.record()
         self.record()
-        (rounds._round_dir(self.folder, 1) / "round.json").unlink()
+        kept = rounds._round_dir(self.folder, 1) / "round.json"
+        os.chmod(kept, stat.S_IWRITE | stat.S_IREAD)   # recorded read-only: Windows deletes it only when writable
+        kept.unlink()
         text = rounds.report(self.folder)
         self.assertIn("Missing since recording (the run kept the answer as recorded): round 1's round.json", text)
 

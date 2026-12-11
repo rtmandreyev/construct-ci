@@ -454,7 +454,7 @@ def heldout_material(dossier_dir):
     out = []
     for d in sorted(p for p in root.rglob("*") if p.is_dir() and HELDOUT_DIR.match(p.name)):
         out.append("%s is inside the dossier, which the builder reads: raw held-out material goes under heldout/ "
-                   "only" % d.relative_to(root.parent))
+                   "only" % d.relative_to(root.parent).as_posix())
     prereg = root.parent / "ground-truth" / "preregistration.md"
     named = set()
     if prereg.is_file():
@@ -465,7 +465,7 @@ def heldout_material(dossier_dir):
     named -= {"ground_truth.json", "preregistration.md", "holdout.json", "sources.json", "facts.json"}
     for f in sorted(p for p in root.rglob("*") if p.is_file() and p.name.lower() in named):
         out.append("%s is named in the pre-registration's held-out corpus but sits in the dossier, which the builder "
-                   "reads: move it under heldout/" % f.relative_to(root.parent))
+                   "reads: move it under heldout/" % f.relative_to(root.parent).as_posix())
     return out
 
 

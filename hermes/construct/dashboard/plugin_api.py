@@ -672,7 +672,7 @@ def _construct_copies(root):
         if info.get("origin") == "example" and isinstance(info.get("from"), str):
             out.setdefault(info["from"], []).append({"project": d.name, "created": info.get("created")})
     for v in out.values():
-        v.sort(key=lambda x: str(x.get("created") or ""), reverse=True)
+        v.sort(key=lambda x: (str(x.get("created") or ""), x["project"]), reverse=True)   # as world_tools orders them
     return out
 
 
@@ -719,7 +719,7 @@ def _example_copies(root):
             out.setdefault(src[len("example:"):], []).append({"project": d.name, "title": str(info.get("title") or d.name)[:120],
                                                              "created": info.get("created"), "shown": has})
     for v in out.values():
-        v.sort(key=lambda x: str(x.get("created") or ""), reverse=True)
+        v.sort(key=lambda x: (str(x.get("created") or ""), x["project"]), reverse=True)   # as world_tools orders them
     return out
 
 

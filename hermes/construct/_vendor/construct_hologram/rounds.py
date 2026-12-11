@@ -1062,11 +1062,24 @@ def _reencode(src, dst, rng):
 
 
 def _localise(step_dir):
-    """The critic packet's reference paths, relative to its own folder."""
+    """The critic packet's reference paths, relative to its own folder and written with `/` (on Windows too, where
+    the folder's path uses `\\`, escaped again in packet.json)."""
+    seps = sorted({"/", os.sep})
+
+    def forms(t, json_text):   # as written, and as JSON writes it (either way it escapes non-ASCII)
+        return sorted({t, json.dumps(t)[1:-1], json.dumps(t, ensure_ascii=False)[1:-1]} if json_text else {t},
+                      key=len, reverse=True)
     for name in ("packet.md", "packet.json"):
         p = Path(step_dir, name)
         if p.exists():
-            s = p.read_text(encoding="utf-8").replace(str(Path(step_dir).resolve()) + "/", "").replace(str(step_dir) + "/", "")
+            s = p.read_text(encoding="utf-8")
+            for base in (str(Path(step_dir).resolve()), str(step_dir)):
+                for sep in seps:
+                    for f in forms(base + sep, name.endswith(".json")):
+                        s = s.replace(f, "")
+            for sep in seps:
+                for f in forms("references" + sep, name.endswith(".json")):
+                    s = s.replace(f, "references/")
             p.write_text(s, encoding="utf-8")
 
 

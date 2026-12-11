@@ -1063,8 +1063,9 @@ def _start(man, dest):
         if run:
             row["status_command"] = "construct rounds status --dir %s" % run
         nxt = m.get("next") or ""
-        nxt = re.sub(r"--dir [^\s`]+", "--dir %s" % (run or folder), nxt)
-        nxt = re.sub(r"start [^\s`]+/scene\.json", "start %s/scene.json" % folder, nxt)
+        # function replacements: a Windows path's `\` would read as escapes in a replacement string
+        nxt = re.sub(r"--dir [^\s`]+", lambda _m: "--dir %s" % (run or folder), nxt)
+        nxt = re.sub(r"start [^\s`]+/scene\.json", lambda _m: "start %s/scene.json" % folder, nxt)
         row["next"] = nxt
         out.append(row)
     return out
