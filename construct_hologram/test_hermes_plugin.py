@@ -610,24 +610,33 @@ class Plugin(unittest.TestCase):
         import gzip
         world = self.pkg / "examples" / "worlds" / "dresden-neumarkt" / "world.json"
         # the whole world is built (that is the test), so its time is sized from this runner's measured speed: the
-        # world's smallest member compiled (best of 3), times the whole build's multiple of it (11 Dec, one laptop: the
-        # build 549 s, the member 0.58 to 2.69 s as the machine's load varied: at most about 1000x). CI's py3.10
-        # runners took over 1800 s; one that would take more than an hour is skipped and says so.
-        calib = world.parent / "constructs" / "lutherdenkmal" / "scene.json"
-        took = []
-        for _ in range(3):
+        # same child first builds a three-placement Neumarkt (its ground and its two smallest members) the same way,
+        # and the whole world takes about ten times that (11 Dec, one laptop: 13.7, 16.3 and 14.4 s against 145 s).
+        # A member's compile alone did not predict it: on CI's py3.10 runners the build ran past 1800 s although a
+        # member compiled as fast as on 3.x. A runner on which the whole would take over an hour skips it and says so.
+        keep = ("neumarkt-ground", "lutherdenkmal", "friedensbrunnen")
+        with tempfile.TemporaryDirectory() as d:
+            mini = Path(d, "mini")
+            for k in keep:
+                shutil.copytree(world.parent / "constructs" / k, mini / "constructs" / k)
+            w = json.loads(world.read_text(encoding="utf-8"))
+            w["placements"] = [p for p in w["placements"] if p["id"] in keep]
+            (mini / "world.json").write_text(json.dumps(w), encoding="utf-8")
+            spec = Path(d, "spec.json")
+            spec.write_text(json.dumps({"scene": str(mini / "world.json"), "out": str(Path(d, "out"))}))
             t0 = time.perf_counter()
-            scene_mod.compile_scene(studio.load(str(calib)))
-            took.append(time.perf_counter() - t0)
-        expected = 1000 * min(took)
+            code, _, err = self.mod.runtime.run_child("build", spec, timeout=1800)
+            took = time.perf_counter() - t0
+            self.assertEqual(code, 0, err[-2000:])
+        expected = 12 * took
         if expected > 3600:
-            self.skipTest("this runner would build Dresden's Neumarkt in about %d s (its smallest member compiles in "
-                          "%.1f s): over an hour" % (expected, min(took)))
+            self.skipTest("this runner would build Dresden's Neumarkt in about %d s (three of its placements took "
+                          "%.0f s): over an hour" % (expected, took))
         with tempfile.TemporaryDirectory() as d:
             out = Path(d, "build")
             spec = Path(d, "spec.json")
             spec.write_text(json.dumps({"scene": str(world), "out": str(out)}))
-            code, _, err = self.mod.runtime.run_child("build", spec, timeout=max(1800, int(1.5 * expected)))
+            code, _, err = self.mod.runtime.run_child("build", spec, timeout=max(1800, int(2 * expected)))
             self.assertEqual(code, 0, err[-2000:])
             self.assertGreater((out / "construct.html").stat().st_size, self.api.PIECES_FROM)
             folder = self.mod.runtime.show("dresden-pieces", "20261208-040000-d0d0", out / "construct.html",
