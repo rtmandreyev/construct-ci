@@ -271,7 +271,7 @@ run, and what it showed became [three rules](#three-rules-adopted-after-dresden-
 
 ## 10. Make your own
 
-<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/hermes-then-and-now.png" width="80%" alt="The Parthenon's project view in Hermes Desktop: As built and Today, Evidence board, Check showing 10 of 12 within band, and Report"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/hermes-then-and-now.png" width="80%" alt="The Parthenon's project view in Hermes Desktop: its two periods (Classical Completion, c. 432 BC, and Ruin / restoration, 2019-21), Evidence board, Check and Report, and 10 of 12 within band"></p>
 
 Ask your agent: "make me a then and now of …", or `/construct then-and-now <it>` in Hermes. A then and now is planned
 with its honest cost (typically 2 to 4 active hours, possibly across usage windows), in masterpiece rounds, and
