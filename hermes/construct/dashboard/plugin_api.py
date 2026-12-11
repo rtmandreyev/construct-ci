@@ -9,6 +9,7 @@ Routes (mounted at /api/plugins/construct/):
     GET /kit?project=&kit=&page=         a model kit's page (assembly: its steps in 3D; booklet), its loader and card
     GET /item?project=&item=             a file a project made (an export, a film), as a data URL, with its summary
     GET /card?project=&build=            one build's card (light): whether a build the page waits for is there yet
+    GET /job?id=                         one background job's state (an Open's build): running, ended, failed and why
     GET /examples                        the constructs the plugin ships to start from
     GET /example-worlds                  the worlds the plugin ships to start from
     GET /example-world-thumb?name=       one's still, as a data URL
@@ -32,7 +33,9 @@ that project's folder and is of a kind the page shows; a path is never taken fro
 import base64
 import gzip
 import json
+import os
 import re
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
@@ -689,6 +692,69 @@ def card(root, project, build):
     return _card(build_dir(root, project, build))
 
 
+JOB = re.compile(r"^[0-9a-f]{12}$")
+JOB_LOST_AFTER = 6 * 3600   # jobs.LOST_AFTER: a job without an end record after this long has stopped
+
+
+def _last_lines(text, n=4, chars=600):
+    lines = [x.strip() for x in str(text or "").splitlines() if x.strip()]
+    return "\n".join(lines[-n:])[-chars:]
+
+
+def _log_end(path, size=65536):
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, 2)
+            fh.seek(max(0, fh.tell() - size))
+            return fh.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _pid_alive(pid):
+    if os.name != "posix":   # os.kill(pid, 0) would end the process on Windows: the gateway's /construct job says
+        return True
+    try:
+        os.kill(int(pid), 0)
+    except (OSError, ValueError, TypeError):
+        return False
+    return True
+
+
+def job(root, job_id):
+    """One background job as a page follows it (an Open's build): running, ended (its result not made yet), or its
+    result's state (done, warned, failed); how long it has run; and, ended badly, the last lines it wrote. Read only:
+    a build is published, and its result made, by /construct job <id> in the gateway."""
+    if not isinstance(job_id, str) or not JOB.match(job_id):
+        raise NotFound("no such job")
+    folder = Path(root) / "jobs" / job_id
+    rec = _read_json(folder / "job.json", {})
+    if not rec:
+        raise NotFound("no such job")
+    created = rec.get("created") if isinstance(rec.get("created"), (int, float)) else time.time()
+    end = _read_json(folder / "exit.json", {})
+    result = _read_json(folder / "result.json", {})
+    finish = rec.get("finish") if isinstance(rec.get("finish"), dict) else {}
+    out = {"job": job_id, "kind": rec.get("kind"), "project": rec.get("project"), "build": finish.get("build")}
+    if result.get("state") in ("done", "warned", "failed"):
+        out["state"] = result["state"]
+    elif end:
+        out["state"] = "ended"
+    elif time.time() - created < JOB_LOST_AFTER and _pid_alive(rec.get("pid")):
+        out["state"] = "running"
+    else:
+        out["state"] = "stopped"
+    ended = end.get("ended") if isinstance(end.get("ended"), (int, float)) else None
+    out["elapsed_s"] = round(max(0.0, (ended or time.time()) - created), 1)
+    if out["state"] == "failed":
+        out["error"] = _last_lines(result.get("error") or result.get("log") or _log_end(folder / "log.txt"))
+    elif out["state"] == "stopped":
+        out["error"] = "it stopped before it finished (cancelled, or Hermes restarted)"
+    elif out["state"] == "ended" and end.get("code") not in (0, None):
+        out["error"] = _last_lines(end.get("error") or _log_end(folder / "log.txt"))
+    return out
+
+
 def example_worlds(base=HERE, root=None):
     """The worlds the plugin ships; with `root`, each with the user's own copies of it (newest first, whether each
     has a build on the page yet), so Open can open yours instead of copying it again."""
@@ -1119,6 +1185,10 @@ if APIRouter is not None:
     @router.get("/card")
     def get_card(project: str, build: str):
         return _answer(card, project, build)
+
+    @router.get("/job")
+    def get_job(id: str):   # an Open's build followed by the page: read here, published by /construct job
+        return _answer(job, id)
 
     @router.get("/example-worlds")
     def get_example_worlds():

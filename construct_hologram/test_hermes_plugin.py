@@ -724,7 +724,8 @@ class Plugin(unittest.TestCase):
         # the page asks with its own quiet session, never the chat in front; it opens once per click
         js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
         self.assertNotIn("focusedSessionId", js)
-        for needle in ("'construct open-world ' + w.name + (again ? ' new' : '')", "if (was && was.state !== 'failed') return",
+        for needle in ("const OPEN_VERB = { world: 'open-world', construct: 'open-example' }", "openShippedThing('world', w, again,",
+                       "if (was && was.state !== 'failed') return",
                        "'construct settle'", "Open yours", "Another copy", "function Crumbs", "'Where you are'",
                        "position: 'sticky'", "if (busyRef.current) return"):
             self.assertIn(needle, js)
@@ -781,9 +782,192 @@ class Plugin(unittest.TestCase):
         self.assertTrue(first)
         self.assertNotIn("evidence board", handle("open-example state-bench"))
         js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
-        for needle in ("'construct open-example ' + e.name + (again ? ' new' : '')", "'Open yours'", "'Make board'",
+        for needle in ("openShippedThing('construct', e, again, note)", "'Open yours'", "'Make board'",
                        "h && h.board_making", "'construct settle'"):
             self.assertIn(needle, js)
+
+    # The Desktop half's Open run in Node with a fake host and backend (no browser): the import lines become stubs and
+    # the scenarios below drive the page's own functions, with a clock that moves only when the page sleeps.
+    OPEN_DRIVER = r"""
+const out = {}
+const fake = { now: 0 }
+clock.now = () => fake.now
+function host(answers) {   // answers: command -> [answer or Error, ...] (the last repeats)
+  const asked = []
+  sdk.host = { state: { profile: { get: () => '' } }, request: async (method, params) => {
+    if (method === 'session.create') return { session_id: 'page' }
+    asked.push(params.command)
+    const key = Object.keys(answers).find(k => params.command.startsWith(k))
+    if (!key) throw new Error('unexpected command ' + params.command)
+    const list = answers[key]
+    const a = list.length > 1 ? list.shift() : list[0]
+    if (a instanceof Error) { fake.now += 30000; throw a }
+    return { output: typeof a === 'function' ? a() : a }
+  } }
+  return asked
+}
+function backend(routes) {   // routes: path prefix -> function(path) returning a value or throwing
+  CTX = { setTimeout: (fn, ms) => { fake.now += ms; setImmediate(fn) },
+    rest: async path => { const k = Object.keys(routes).find(p => path.startsWith(p)); if (!k) throw new Error('404 Not Found'); return routes[k](path) } }
+}
+const late = () => new Error('request timed out after 30s: slash.exec')
+const B = '20261211-060000-abcd', J = '0123456789ab'
+const dresden = { name: 'dresden-neumarkt', title: 'Dresden Neumarkt with the Frauenkirche', placements: 33 }
+async function world(answers, routes) {
+  fake.now = 0
+  const asked = host(answers)
+  backend(routes)
+  const notes = []
+  openListeners.clear()
+  openListeners.add(() => { const o = OPENS[dresden.name]; if (o) notes.push(o.state + ': ' + o.note) })
+  delete OPENS[dresden.name]
+  await openShippedWorld(dresden)
+  return { asked, notes, end: Object.assign({}, OPENS[dresden.name]), seconds: fake.now / 1000 }
+}
+const notThere = () => { throw new Error('404 no such build') }
+
+// 1. a slow open: the first ask runs out of the host's 30 s, the second finds the copy it made; the build runs for
+// minutes, then ends; the gateway publishes it; the world opens
+let built = false, runningFor = 0
+out.slow = await world({
+  'construct open-world dresden-neumarkt': [late(), 'Building yours: dresden-neumarkt-with-the-frauenkirche (build ' + B + ', job ' + J + ').'],
+  'construct job': [() => built ? 'Job ' + J + ' finished (build ' + B + ').' : 'Job ' + J + ' is running.'] },
+  { '/card': () => { if (!built) notThere(); return { kind: 'world' } },
+    '/job': () => { runningFor += 1; const state = runningFor < 200 ? 'running' : 'ended'
+      if (state === 'ended' && runningFor > 201) built = true
+      return { job: J, state, elapsed_s: Math.min(runningFor, 200) * 2 } } })
+
+// 2. the build fails: its own last lines on the card, not a silent nothing
+out.failed = await world({
+  'construct open-world dresden-neumarkt': ['Opened dresden-neumarkt as dresden-neumarkt-with-the-frauenkirche. Building (build ' + B + ', job ' + J + ').'],
+  'construct job': ['Job ' + J + ' failed: the build failed:\nconstruct: compiling world\nWorldError: placement coselpalais stands on nothing.'] },
+  { '/card': notThere, '/job': () => ({ job: J, state: 'failed', elapsed_s: 95,
+      error: 'construct: compiling world\nWorldError: placement coselpalais stands on nothing.' }) })
+
+// 3. the gateway's own refusal, said as it is
+out.refused = await world({ 'construct open-world dresden-neumarkt': ['Construct could not do that: no example world \'dresden-neumarkt\''] }, {})
+
+// 4. Hermes never answers: asked six times, then an error that says so
+out.silent = await world({ 'construct open-world dresden-neumarkt': [late()] }, {})
+
+// 5. a backend without /job (not restarted since the update): the gateway's word, every poll
+let polls = 0
+out.oldBackend = await world({
+  'construct open-world dresden-neumarkt': ['Opened dresden-neumarkt as dresden-neumarkt-with-the-frauenkirche. Building (build ' + B + ', job ' + J + ').'],
+  'construct job': [() => ++polls < 40 ? 'Job ' + J + ' is running.' : 'Job ' + J + ' finished (build ' + B + ').'] },
+  { '/card': () => { if (polls < 40) notThere(); return { kind: 'world' } } })
+
+// 6. a construct (Open yours on the Constructs page): yours already, opened at once
+host({ 'construct open-example parthenon-then-and-now': ['Yours already: parthenon-then-and-now (shown).'] })
+backend({})
+out.yours = await openShippedThing('construct', { name: 'parthenon-then-and-now', title: 'The Parthenon' }, false, () => {})
+console.log(JSON.stringify(out))
+"""
+
+    def run_desktop(self, driver):
+        """plugin.js as the package ships it, its three imports replaced by stubs, with `driver` appended; its JSON."""
+        import subprocess
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        stubs = ("const sdk = {}\nconst React = { Fragment: 'f', useCallback() {}, useEffect() {}, useRef() {}, useState() {} }\n"
+                 "const jsx = () => null, jsxs = () => null\n")
+        imports = re.findall(r"^import .*$", js, re.M)
+        self.assertEqual(len(imports), 3, imports)
+        for line in imports:
+            js = js.replace(line + "\n", "", 1)
+        js = js.replace("export default {", "const PLUGIN = {", 1)
+        with tempfile.TemporaryDirectory() as t:
+            page = Path(t) / "page.mjs"
+            page.write_text(stubs + js + "\n" + driver, encoding="utf-8")
+            r = subprocess.run(["node", str(page)], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        return json.loads(r.stdout.strip().splitlines()[-1])
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js to run the Desktop half")
+    def test_an_open_longer_than_the_hosts_timeout_ends_in_the_view_or_its_error(self):
+        """Owner's finding, 11 Dec: Dresden's Open showed "building" for 15 s, then nothing; the Parthenon's said
+        "request timed out after 30s: slash.exec". The host gives up on a command after 30 s while a world builds for
+        minutes: an Open now follows the build itself (/job), asks again when a command runs out of time, and ends in
+        the view or the real error, on the card."""
+        r = self.run_desktop(self.OPEN_DRIVER)
+        slow = r["slow"]
+        self.assertEqual(slow["end"]["state"], "ready", slow)
+        self.assertEqual(slow["end"]["project"], "dresden-neumarkt-with-the-frauenkirche")
+        self.assertGreater(slow["seconds"], 400)   # far past the host's 30 s
+        self.assertEqual(slow["asked"][:2], ["construct open-world dresden-neumarkt"] * 2)   # asked again, never "new"
+        self.assertTrue(any("did not answer in time" in n for n in slow["notes"]), slow["notes"])
+        self.assertTrue(any(n.startswith("building: Building it: 6 min") and "33 constructs takes several minutes" in n
+                            for n in slow["notes"]), slow["notes"])
+        self.assertTrue(any("putting it on the page" in n for n in slow["notes"]), slow["notes"])
+        self.assertLess(len([c for c in slow["asked"] if c.startswith("construct job")]), 20)   # read from /job, not asked
+        failed = r["failed"]
+        self.assertEqual(failed["end"]["state"], "failed")
+        self.assertIn("WorldError: placement coselpalais stands on nothing.", failed["end"]["note"])
+        self.assertTrue(failed["end"]["note"].startswith("Its build failed: "), failed["end"])
+        self.assertEqual(r["refused"]["end"]["state"], "failed")
+        self.assertIn("no example world", r["refused"]["end"]["note"])
+        silent = r["silent"]
+        self.assertEqual((silent["end"]["state"], len(silent["asked"])), ("failed", 6), silent)
+        self.assertIn("did not answer, 6 times", silent["end"]["note"])
+        self.assertFalse([n for n in silent["notes"] if "7 of 6" in n])
+        self.assertEqual(r["oldBackend"]["end"]["state"], "ready", r["oldBackend"])
+        self.assertEqual(r["yours"], {"project": "parthenon-then-and-now", "ready": True})
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        # the error and the progress are on the world's own card, and an error frees the Constructs page
+        self.assertIn("o && o.state !== 'ready' ? o.note : str(w.summary, 170)", js)
+        self.assertIn("const busy = !!(opening && !opening.failed)", js)
+        self.assertIn("else missed('It was built as", js)
+
+    def test_an_open_returns_at_once_and_its_build_is_read_without_a_command(self):
+        """The Worlds page's Open of Dresden took 90 s in the gateway (Construct's check of its 33 constructs, on a
+        busy Mac): the page's Open writes the world as it ships and its build checks it. /job reads a build's state
+        for the page (never writes, never publishes), and a failed build's own last lines."""
+        handle, wt, jobs = self.mod.commands.handle, self.mod.world_tools, self.mod.jobs
+        checked = []
+        real = wt.check
+        wt.check = lambda *a, **k: checked.append(a) or real(*a, **k)
+        try:
+            t0 = time.time()
+            out = handle("open-world dresden-neumarkt new")
+            took = time.time() - t0
+        finally:
+            wt.check = real
+        m = re.match(r"^Opened dresden-neumarkt as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)\.", out)
+        self.assertTrue(m, out)
+        mine, build, job = m.groups()
+        try:
+            self.assertEqual(checked, [])   # no check in the command: its build checks it
+            self.assertLess(took, 25, "the page's Open must answer well inside the host's 30 s")
+            folder = self.mod.runtime.project_dir(mine)
+            self.assertIn("summary", json.loads((folder / "world.json").read_text(encoding="utf-8")))
+            st = self.api.job(self.data, job)
+            self.assertEqual((st["state"], st["project"], st["build"]), ("running", mine, build))
+            self.assertIsInstance(st["elapsed_s"], float)
+        finally:
+            jobs.cancel(job)   # the whole of Dresden is built by test_dresden_opens_in_pieces_from_the_plugin_alone
+            jobs.wait(job, 60)
+        self.assertIn(self.api.job(self.data, job)["state"], ("ended", "stopped"))
+        # a build that fails: its own error, read by /job, then the gateway's answer, then /job again with its result
+        bad = json.loads((folder / "world.json").read_text(encoding="utf-8"))
+        bad["placements"][1]["construct"] = "constructs/no-such-house/scene.json"
+        (folder / "world.json").write_text(json.dumps(bad), encoding="utf-8")
+        _, job = wt._rebuild_later(mine, folder, folder / "world.json")
+        jobs.wait(job, 300)
+        self.assertEqual(self.api.job(self.data, job)["state"], "ended")
+        self.assertRegex(handle("job " + job), r"^Job %s failed" % job)
+        st = self.api.job(self.data, job)
+        self.assertEqual(st["state"], "failed")
+        self.assertIn("no-such-house", st["error"])
+        self.assertLessEqual(len(st["error"]), 600)
+        for wrong in ("../jobs", "zzzzzzzzzzzz", "0123456789ab"):
+            with self.assertRaises(self.api.NotFound):
+                self.api.job(self.data, wrong)
+        api = (self.pkg / "dashboard" / "plugin_api.py").read_text(encoding="utf-8")
+        self.assertIn('@router.get("/job")', api)
+        self.assertIn("GET /job?id=", api)
+        # the description each shipped world's card shows: Dresden's too
+        worlds = json.loads((self.pkg / "examples" / "worlds.json").read_text(encoding="utf-8"))
+        self.assertEqual([w["name"] for w in worlds if not w["summary"].strip()], [])
+        self.mod.runtime.remove_tree(folder)
 
     def test_two_packs_in_the_same_second_never_share_a_name(self):
         """The default pack name in Hermes: two packs of one world started in the same second (or the same

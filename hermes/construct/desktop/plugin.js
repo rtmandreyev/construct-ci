@@ -4529,6 +4529,136 @@ async function pageSession(host, fresh) {
   return id
 }
 
+// ---------------------------------------------------------------------------- Open, for what ships with the plugin
+
+// Open (Open yours, Another copy) on the Constructs and Worlds pages, with no chat and no model: the gateway makes the
+// shipped construct or world the user's own and starts its build in the background (/construct open-example,
+// /construct open-world), which answers in a second or two; the page then follows that build until its page is there.
+// The host gives up on a command after 30 s (a busy computer, or a command queued behind another), while the gateway
+// goes on with it; so a long build never rides on one command: its state is read from the backend (/job, a file read),
+// and a command that ran out of time is asked again, without `new`, which returns the copy the first one made.
+const OPEN_VERB = { world: 'open-world', construct: 'open-example' }
+const OPEN_ASKS = 6               // a command that keeps running out of time is asked this often, then it is an error
+const OPEN_AGAIN_MS = 5000
+const OPEN_POLL_MS = 2000
+const OPEN_LONG_S = 2 * 3600      // a build still running after this is left to finish on its own (it appears when done)
+const OPEN_PUBLISH_S = 120        // an ended build whose page is not there after this, with the gateway asked, is an error
+const TIMED_OUT = /timed out|timeout/i
+const clock = { now: () => Date.now() }
+
+// an Open's own error, in the gateway's or the build's words: shown as it is (errorText would read a build's "not found"
+// as the backend missing)
+function said(text) {
+  const err = new Error(text)
+  err.said = true
+  return err
+}
+
+function openError(err) {
+  return err && err.said ? String(err.message).slice(0, 600) : errorText(err)
+}
+
+function duration(s) {
+  s = Math.max(0, Math.round(s || 0))
+  return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '')
+}
+
+// The gateway's answer to an Open: yours already (shown), or a project and the build it follows. Any other answer is
+// the gateway's own error, said as it is.
+function openAnswer(out) {
+  const yours = /^Yours already: (\S+)/.exec(out)
+  if (yours) return { project: yours[1] }
+  const m = /^(?:Building yours: (\S+)|Opened \S+ as (\S+)\. Building) \(build (\d{8}-\d{6}-[0-9a-f]{4}), job ([0-9a-f]{12})\)/.exec(out)
+  if (!m) throw said(String(out || '').trim().slice(0, 300) || 'it could not be opened (the gateway gave no answer)')
+  return { project: m[1] || m[2], build: m[3], job: m[4], copied: !m[1] }
+}
+
+async function askOpen(kind, name, again, onNote) {
+  let command = 'construct ' + OPEN_VERB[kind] + ' ' + name + (again ? ' new' : '')
+  let last = null
+  for (let ask = 1; ask <= OPEN_ASKS; ask++) {
+    try {
+      return openAnswer(await runCommand(null, command))
+    } catch (err) {
+      if (err && err.said || !TIMED_OUT.test(String((err && err.message) || err))) throw err   // the gateway's own answer stands
+      last = err
+      if (ask === OPEN_ASKS) break
+      // the gateway may still be making it: asked again, Open finds the copy it made rather than making another
+      command = 'construct ' + OPEN_VERB[kind] + ' ' + name
+      onNote('Hermes did not answer in time (' + errorText(err) + '); it may still be making it: asking again (' + (ask + 1) + ' of ' + OPEN_ASKS + ')…')
+      await sleep(OPEN_AGAIN_MS)
+    }
+  }
+  throw said('Hermes did not answer, ' + OPEN_ASKS + ' times (' + errorText(last) + '). Try Open again when the computer is less busy: a copy it made meanwhile opens then.')
+}
+
+// A build's error as the user can act on it: the last lines its log or its result wrote, not the whole log.
+function buildError(text) {
+  const lines = String(text || '').replace(/^Job [0-9a-f]+ failed:?\s*/, '').split('\n').map(l => l.trim()).filter(Boolean)
+  const tail = lines.filter(l => !/^the build failed:?$/i.test(l)).slice(-4).join(' ')
+  return 'Its build failed: ' + (tail.slice(-500) || 'the build stopped without saying why')
+}
+
+// Follow an Open's build until its page is there. `o`: {project, build, job}; `size`: what the note says it takes.
+// Returns true when the page is there, false when the build is still running after OPEN_LONG_S (it appears on its
+// page when done); throws the build's own error.
+async function followOpen(o, onNote, size) {
+  const t0 = clock.now()
+  let misses = 0            // /job answers missed in a row: after three the gateway is asked instead (an older backend)
+  let ended = 0             // when the build was first seen ended
+  let asked = 0             // when the gateway was last asked about the job (its answer publishes an ended build)
+  let answer = ''
+  const ask = async () => {   // the gateway's word; a slow answer (a publish past the host's 30 s) is waited out
+    asked = clock.now()
+    try { answer = await runCommand(null, 'construct job ' + o.job) } catch { answer = '' }
+    return answer
+  }
+  for (;;) {
+    try {
+      if (await rest('/card?' + query({ project: o.project, build: o.build }))) return true
+    } catch { /* not there yet */ }
+    let job = null
+    if (misses < 3) {
+      try { job = await rest('/job?' + query({ id: o.job })); misses = 0 } catch { misses++ }
+    }
+    if (!job && misses < 3) { await sleep(OPEN_POLL_MS); continue }
+    const now = clock.now()
+    const took = job && typeof job.elapsed_s === 'number' ? job.elapsed_s : (now - t0) / 1000
+    let state = job ? job.state : ''
+    if (!job) {   // no /job: the gateway says, every poll
+      await ask()
+      state = / failed/.test(answer) ? 'failed' : / is running/.test(answer) || !answer ? 'running' : 'ended'
+    } else if (state === 'running' && now - asked > 60000) {   // now and then: a child that died fails there
+      if (/ failed/.test(await ask())) state = 'failed'
+    }
+    if (state === 'failed' || state === 'stopped') throw said(buildError((job && job.error) || answer))
+    if (state === 'running') {
+      onNote('Building it: ' + duration(took) + ' so far. ' + size + ' It opens here when it is built.')
+      if (took > OPEN_LONG_S) return false
+    } else {   // ended: published by the gateway's answer, then its card is looked for
+      ended = ended || now
+      onNote('Built' + (took ? ' in ' + duration(took) : '') + ': putting it on the page…')
+      if (job && now - asked > 15000 && / failed/.test(await ask())) throw said(buildError(job.error || answer))
+      if (clock.now() - ended > OPEN_PUBLISH_S * 1000) {
+        throw said('Its build ended but its page did not appear' + (answer ? ' (' + answer.slice(0, 200) + ')' : '') + '. Try Open again.')
+      }
+    }
+    await sleep(OPEN_POLL_MS)
+  }
+}
+
+// One Open of a shipped construct or world, start to end: {project, ready} (ready false: still building after hours,
+// it appears on its page when done). Throws what went wrong, in the gateway's or the build's own words.
+async function openShippedThing(kind, item, again, onNote) {
+  const o = await askOpen(kind, item.name, again, onNote)
+  if (!o.job) return { project: o.project, ready: true }
+  const size = kind === 'world'
+    ? 'A world of ' + plural(item.placements || 0, 'construct') + ' takes ' + ((item.placements || 0) > 12 ? 'several minutes, longer on a busy computer.' : 'a minute or two.')
+    : 'A construct takes a minute or so, longer on a busy computer.'
+  onNote((o.copied ? 'Made "' + item.title + '" yours' : 'Your copy of "' + item.title + '" had no page yet') + ': building it…')
+  return { project: o.project, ready: await followOpen(o, onNote, size), build: o.build, job: o.job }
+}
+
 function bytesOf(b64) {
   const bin = atob(b64)
   const bytes = new Uint8Array(bin.length)
@@ -6318,53 +6448,40 @@ function Examples({ onOpen, groups }) {
   }, [])
   if (error) return jsx('div', { style: S.text, children: error })
   if (!rows) return jsx('div', { style: S.meta, children: 'Loading…' })
+  // one Open at a time; its progress, then its outcome or its error, on its own card (an error frees the page)
+  const busy = !!(opening && !opening.failed)
   const openShipped = async (e, again) => {
     if (busyRef.current) return
     busyRef.current = true
     const board = Array.isArray(e.periods) && e.periods.length > 1
-    setOpening({ name: e.name, note: (again ? 'Making another copy' : 'Opening it') + (board ? ', its evidence board with it…' : '…') })
+    const note = text => setOpening({ name: e.name, note: text })
+    note((again ? 'Making another copy' : 'Opening it') + (board ? ', its evidence board with it…' : '…'))
     try {
-      const out = await runCommand(null, 'construct open-example ' + e.name + (again ? ' new' : ''))
-      const yours = /^Yours already: (\S+)/.exec(out)
-      if (yours) { setOpening(null); if (onOpen) onOpen(yours[1]); return }   // yours, shown: open it
-      const m = /^(?:Building yours: (\S+)|Opened \S+ as (\S+)\. Building) \(build (\S+), job ([0-9a-f]{12})\)/.exec(out)
-      if (!m) throw new Error(out.slice(0, 200) || 'it could not be opened')
-      m.splice(1, 2, m[1] || m[2])   // [, project, build, job]
-      for (let i = 0; i < 120; i++) {   // its first build, then its page
-        try {
-          await rest('/card?' + query({ project: m[1], build: m[2] }))
-          setOpening(null)
-          if (onOpen) onOpen(m[1])
-          return
-        } catch {
-          await runCommand(null, 'construct job ' + m[3]).catch(() => '')
-        }
-        await sleep(1500)
-      }
-      setOpening({ name: e.name, note: 'Still building: it appears under Constructs when it is done.' })
+      const r = await openShippedThing('construct', e, again, note)
+      if (r.ready) { setOpening(null); if (onOpen) onOpen(r.project); return }
+      setOpening({ name: e.name, failed: true, note: 'Still building after ' + duration(OPEN_LONG_S) + ': it appears under Constructs when it is done.' })
     } catch (err) {
-      setOpening({ name: e.name, note: errorText(err) })
+      setOpening({ name: e.name, failed: true, note: openError(err) })
     } finally {
       busyRef.current = false
     }
   }
   const addTo = async (e, group) => {   // made yours with no chat, then put in the group
-    setOpening({ name: e.name, note: 'Making it yours, in ' + group + '…' })
+    if (busyRef.current) return
+    busyRef.current = true
+    const note = text => setOpening({ name: e.name, note: text })
+    note('Making it yours, in ' + group + '…')
     try {
-      const out = await runCommand(null, 'construct open-example ' + e.name + ' new')   // a copy of its own, in the group
-      const m = /^Opened \S+ as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)/.exec(out)
-      if (!m) throw new Error(out.slice(0, 200) || 'it could not be opened')
-      await runCommand(null, 'construct group ' + m[1] + ' ' + group)
-      for (let i = 0; i < 120; i++) {   // its first build, so its tile has a page
-        const st = await runCommand(null, 'construct job ' + m[3]).catch(() => '')
-        if (/\(build /.test(st) || / failed/.test(st)) break
-        await sleep(1500)
-      }
+      const o = await askOpen('construct', e.name, true, note)   // a copy of its own, in the group
+      await runCommand(null, 'construct group ' + o.project + ' ' + group)
+      if (o.job) await followOpen(o, note, 'A construct takes a minute or so, longer on a busy computer.')   // its first build, so its tile has a page
       setOpening(null)
       notify('info', e.title + ' is yours, in ' + group + '.')
       if (onOpen) onOpen(null)
     } catch (err) {
-      setOpening({ name: e.name, note: errorText(err) })
+      setOpening({ name: e.name, failed: true, note: openError(err) })
+    } finally {
+      busyRef.current = false
     }
   }
   const start = (e, how) => startChat(how === 'show'
@@ -6375,19 +6492,20 @@ function Examples({ onOpen, groups }) {
       ...KINDS.map(k => [k, rows.filter(e => (KINDS.includes(e.group) ? e.group : CATEGORY_KIND[e.category] || 'Objects') === k)]).filter(([, l]) => l.length).map(([k, list]) => jsxs('div', { children: [
         jsx('div', { style: Object.assign({}, S.meta, { textTransform: 'uppercase', letterSpacing: '.08em', margin: '14px 0 8px' }), children: k }),
         jsx('div', { style: GRID, children: list.map(e => jsx(Tile, {
-        title: e.title, onOpen: opening ? null : () => openShipped(e),
+        title: e.title, onOpen: busy ? null : () => openShipped(e),
+        badge: opening && opening.name === e.name ? (opening.failed ? 'not opened' : 'opening') : null,
         // a shipped then and now: marked as the gallery marks yours; opened, its evidence board is one click away
         badges: Array.isArray(e.periods) && e.periods.length > 1 ? [jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-primary)', borderColor: 'var(--ui-text-tertiary)' }),
           title: e.periods.join(', '), children: 'Then & Now' }, 'tn')] : null,
         image: jsx(Img, { load: e.has_thumb ? () => rest('/example-thumb?' + query({ name: e.name })) : null, deps: [e.name] }),
         lines: [plural(e.parts || 0, 'part') + (e.original ? ', original design' : '') + (e.made ? ', ' + str(e.made, 60) : ''),
           opening && opening.name === e.name ? opening.note : str(e.use, 120) || str(e.line, 170)],
-        actions: [jsx(Button, { label: e.yours && e.yours.length ? 'Open yours' : 'Open', icon: 'eye', disabled: !!opening,
+        actions: [jsx(Button, { label: e.yours && e.yours.length ? 'Open yours' : 'Open', icon: 'eye', disabled: busy,
           title: e.yours && e.yours.length ? 'Your copy of it, here: no chat, no model' : 'Make it yours and look at it here: no chat, no model',
           onClick: () => openShipped(e) }, 'o'),
-          e.yours && e.yours.length ? jsx(Button, { label: 'Another copy', icon: 'copy', disabled: !!opening, title: 'A new copy of the shipped construct, beside yours',
+          e.yours && e.yours.length ? jsx(Button, { label: 'Another copy', icon: 'copy', disabled: busy, title: 'A new copy of the shipped construct, beside yours',
             onClick: () => openShipped(e, true) }, 'n') : null,
-          groups ? jsx(ExampleMenu, { key: 'g', e, groups, busy: !!opening, onAdd: addTo }) : null,
+          groups ? jsx(ExampleMenu, { key: 'g', e, groups, busy, onAdd: addTo }) : null,
           jsx(Button, { label: 'Explain', icon: 'comment', title: 'Explain it in a chat', onClick: () => start(e, 'show') }, 's')]
       }, e.name)) })] }, k))]
   })
@@ -6408,31 +6526,15 @@ async function openShippedWorld(w, again) {
   const was = OPENS[w.name]
   if (was && was.state !== 'failed') return   // already on its way: a second click changes nothing
   const base = { name: w.name, title: w.title }
-  setWorldOpen(w.name, Object.assign({}, base, { state: 'starting', note: again ? 'Making another copy of "' + w.title + '"…' : 'Opening "' + w.title + '"…' }))
+  const note = (state, text) => setWorldOpen(w.name, Object.assign({}, base, { state, note: text }))
+  note('starting', again ? 'Making another copy of "' + w.title + '"…' : 'Opening "' + w.title + '"…')
   try {
-    const out = await runCommand(null, 'construct open-world ' + w.name + (again ? ' new' : ''))
-    const yours = /^Yours already: (\S+)/.exec(out)
-    if (yours) { setWorldOpen(w.name, Object.assign({}, base, { state: 'ready', project: yours[1] })); return }
-    const m = /^(?:Building yours: (\S+)|Opened \S+ as (\S+)\. Building) \(build (\d{8}-\d{6}-[0-9a-f]{4}), job ([0-9a-f]{12})\)/.exec(out)
-    if (!m) throw new Error(out.slice(0, 200) || 'it could not be opened')
-    const project = m[1] || m[2]
-    const building = Object.assign({}, base, { state: 'building', project, build: m[3], job: m[4], started: Date.now(),
-      note: (m[1] ? 'Building your copy of "' : 'Making "') + w.title + (m[1] ? '": its build was not on the page yet.' : '" yours and building it.') +
-        ' A world of ' + plural(w.placements || 0, 'construct') + ' takes a minute or two; it opens here when it is built.' })
-    setWorldOpen(w.name, building)
-    for (let i = 0; i < 450; i++) {
-      try {
-        const c = await rest('/card?' + query({ project, build: m[3] }))
-        if (c) { setWorldOpen(w.name, Object.assign({}, base, { state: 'ready', project })); return }
-      } catch {
-        const st = await runCommand(null, 'construct job ' + m[4]).catch(() => '')   // publishes it once its job has ended
-        if (/ failed/.test(st)) throw new Error(st.replace(/^Job [0-9a-f]+ failed:?\s*/, '').slice(0, 300) || 'the build failed')
-      }
-      await sleep(2000)
-    }
-    throw new Error('The build is taking long: it appears in Your worlds when it is done.')
+    // its progress on the way, honestly: asking, building (how long so far), putting it on the page
+    const r = await openShippedThing('world', w, again, text => note(/^Building|^Built/.test(text) ? 'building' : 'starting', text))
+    if (r.ready) { setWorldOpen(w.name, Object.assign({}, base, { state: 'ready', project: r.project })); return }
+    throw said('Still building after ' + duration(OPEN_LONG_S) + ': it appears in Your worlds when it is done.')
   } catch (err) {
-    setWorldOpen(w.name, Object.assign({}, base, { state: 'failed', note: errorText(err) }))
+    setWorldOpen(w.name, Object.assign({}, base, { state: 'failed', note: openError(err) }))
   }
 }
 
@@ -6485,11 +6587,15 @@ function Worlds({ focus, drop }) {
     const done = Object.values(opens).find(o => o.state === 'ready')
     if (!done) return
     setWorldOpen(done.name, null)
+    // never a silent nothing: a world the list does not show (yet) says so on its card
+    const missed = text => setWorldOpen(done.name, { name: done.name, title: done.title, state: 'failed', note: text })
     rest('/projects').then(r => {
-      setMine((Array.isArray(r && r.projects) ? r.projects : []).filter(p => p.world && SLUG.test(String(p.project))))
-      setOpen(done.project)
+      const list = (Array.isArray(r && r.projects) ? r.projects : []).filter(p => p.world && SLUG.test(String(p.project)))
+      setMine(list)
+      if (list.some(p => p.project === done.project)) setOpen(done.project)
+      else missed('It was built as "' + done.project + '", but the list of your worlds does not show it: open it from Constructs.')
       rest('/example-worlds').then(x => setShipped(Array.isArray(x && x.worlds) ? x.worlds : []), () => {})
-    }, err => setError(listError(err)))
+    }, err => missed(listError(err)))
   })
   if (error) return jsx('div', { style: S.text, children: error })
   if (!mine || !shipped) return jsx('div', { style: S.meta, children: 'Loading…' })
@@ -6559,13 +6665,16 @@ function Worlds({ focus, drop }) {
       jsx('div', { style: { height: 18 } }),
       head('Worlds to start from'),
       jsx('div', { style: GRID, children: shipped.map(w => {
-        const busy = !!(opens[w.name] && opens[w.name].state !== 'failed')
+        const o = opens[w.name]
+        const busy = !!(o && o.state !== 'failed')
         const yours = Array.isArray(w.yours) ? w.yours : []
         return jsx(Tile, {
           title: w.title, onOpen: busy ? null : () => openShippedWorld(w),
-          badge: busy ? 'building' : null,
+          badge: busy ? (o.state === 'building' ? 'building' : 'opening') : o ? 'not opened' : null,
           image: jsx(Img, { load: w.has_thumb ? () => rest('/example-world-thumb?' + query({ name: w.name })) : null, deps: [w.name] }),
-          lines: [plural(w.placements || 0, 'construct') + (yours.length ? ', yours: ' + plural(yours.length, 'copy').replace('copys', 'copies') : ''), str(w.summary, 170)],
+          // its Open's progress, then its error, on its own card (the status above may be scrolled out of sight)
+          lines: [plural(w.placements || 0, 'construct') + (yours.length ? ', yours: ' + plural(yours.length, 'copy').replace('copys', 'copies') : ''),
+            o && o.state !== 'ready' ? o.note : str(w.summary, 170)],
           actions: [jsx(Button, { label: busy ? 'Opening…' : yours.length ? 'Open yours' : 'Open', icon: 'eye', disabled: busy,
               title: yours.length ? 'Your copy of it, here (no chat, no model)' : 'Make it yours and show it here (no chat, no model)', onClick: () => openShippedWorld(w) }, 'o'),
             yours.length ? jsx(Button, { label: 'Another copy', icon: 'copy', disabled: busy, title: 'A new copy of the shipped world, beside yours',

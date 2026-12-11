@@ -353,7 +353,12 @@ def _from_example(args, later=False):
                 p["construct"] = _bring(folder, p["construct"], shipped=True)
         doc["id"], doc["title"] = slug.replace("_", "-")[:64], title.strip()
         path = folder / "world.json"
-        checked = _save_checked(path, doc, folder, surfaces_of=doc["placements"][0]["id"])
+        if later:   # the page's Open: the world as it ships, written at once; its build checks it (Construct's
+            # check of a large world, Dresden's 33 constructs, took 90 s on a busy Mac, past the host's 30 s for a
+            # command) and fails with the check's own error, which the page shows on the world's card
+            runtime.write_json(path, doc)
+        else:
+            checked = _save_checked(path, doc, folder, surfaces_of=doc["placements"][0]["id"])
         runtime.write_json(folder / "project.json", {"slug": slug, "title": title.strip(), "scene": "world.json",
                                                      "origin": "world", "from": "example:%s" % name,
                                                      "created": runtime.stamp_iso()})
