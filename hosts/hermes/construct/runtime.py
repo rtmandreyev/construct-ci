@@ -611,3 +611,37 @@ def show(slug, build, page, card, thumb=None, site=None):
     write_json(folder / "card.json", card)
     prune(shown_root() / slug)
     return folder
+
+
+def pid_alive(pid):
+    """Whether a process still runs, without touching it: on Windows os.kill(pid, 0) would end it, so the kernel is
+    asked instead (the dashboard's plugin_api.py has its own copy: it runs apart from the gateway)."""
+    try:
+        pid = int(pid)
+    except (ValueError, TypeError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == "posix":
+        try:
+            os.kill(pid, 0)
+        except OSError:
+            return False
+        return True
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = kernel.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ctypes.get_last_error() == 5   # access denied: it exists, it is someone else's
+    try:
+        code = wintypes.DWORD()
+        if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return True
+        return code.value == 259   # STILL_ACTIVE
+    finally:
+        kernel.CloseHandle(handle)

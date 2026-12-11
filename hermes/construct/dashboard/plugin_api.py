@@ -712,13 +712,41 @@ def _log_end(path, size=65536):
 
 
 def _pid_alive(pid):
-    if os.name != "posix":   # os.kill(pid, 0) would end the process on Windows: the gateway's /construct job says
-        return True
     try:
-        os.kill(int(pid), 0)
-    except (OSError, ValueError, TypeError):
+        pid = int(pid)
+    except (ValueError, TypeError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name != "posix":   # os.kill(pid, 0) would end the process on Windows: ask the kernel, read only
+        return _windows_pid_alive(pid)
+    try:
+        os.kill(pid, 0)
+    except OSError:
         return False
     return True
+
+
+def _windows_pid_alive(pid):
+    """Whether a Windows process still runs, without touching it. A build that was cancelled (or died) never writes
+    its end record, so the page must see it gone (CI, 11 Dec: Windows showed a cancelled build as running)."""
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = kernel.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ctypes.get_last_error() == 5   # access denied: it exists, it is someone else's
+    try:
+        code = wintypes.DWORD()
+        if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return True
+        return code.value == 259   # STILL_ACTIVE
+    finally:
+        kernel.CloseHandle(handle)
 
 
 def job(root, job_id):

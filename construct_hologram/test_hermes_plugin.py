@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -968,6 +969,26 @@ console.log(JSON.stringify(out))
         worlds = json.loads((self.pkg / "examples" / "worlds.json").read_text(encoding="utf-8"))
         self.assertEqual([w["name"] for w in worlds if not w["summary"].strip()], [])
         self.mod.runtime.remove_tree(folder)
+
+    def test_a_process_that_has_ended_is_seen_gone_without_being_touched(self):
+        """CI, 11 Dec: on Windows a cancelled build stayed 'running' on the page (its end record is never written
+        and the page took every pid for alive), and os.kill(pid, 0) there would end a live job. Both the page and the
+        gateway ask without touching the process."""
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        child.wait(timeout=60)
+        for alive in (self.api._pid_alive, self.mod.runtime.pid_alive):
+            self.assertTrue(alive(os.getpid()))
+            self.assertFalse(alive(child.pid))
+            self.assertFalse(alive(None))
+            self.assertFalse(alive("x"))
+        live = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        try:
+            self.assertTrue(self.mod.runtime.pid_alive(live.pid))
+            self.assertTrue(self.api._pid_alive(live.pid))
+            self.assertIsNone(live.poll())   # asked, never ended
+        finally:
+            live.kill()
+            live.wait(timeout=30)
 
     def test_two_packs_in_the_same_second_never_share_a_name(self):
         """The default pack name in Hermes: two packs of one world started in the same second (or the same
