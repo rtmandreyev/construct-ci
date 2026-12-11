@@ -236,9 +236,7 @@
  "examples/volkswagen-t1-samba/scene.json": [
   "warning curve-bulge grab-rail"
  ],
- "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-1-3/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-1-3/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-13/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-14/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-16/scene.json": [],
@@ -246,9 +244,7 @@
  "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-18/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-19/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-20-neumarkt-6/scene.json": [],
- "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-5-then/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-5-then/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/coselpalais/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/frauenkirche-dresden/scene.json": [
   "warning off-centre-opening choir-wall-m12",
@@ -256,44 +252,26 @@
  ],
  "examples/worlds/dresden-neumarkt/constructs/friedensbrunnen/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/friedrich-august-denkmal/scene.json": [],
- "examples/worlds/dresden-neumarkt/constructs/hilton-dresden/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
+ "examples/worlds/dresden-neumarkt/constructs/hilton-dresden/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/johanneum/scene.json": [],
- "examples/worlds/dresden-neumarkt/constructs/juedenhof-1-2/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
- "examples/worlds/dresden-neumarkt/constructs/juedenhof-7-8/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
- "examples/worlds/dresden-neumarkt/constructs/juedenhof-9-11/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
+ "examples/worlds/dresden-neumarkt/constructs/juedenhof-1-2/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/juedenhof-7-8/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/juedenhof-9-11/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/lutherdenkmal/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/muenzgasse-2/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/neumarkt-1/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/neumarkt-10/scene.json": [],
- "examples/worlds/dresden-neumarkt/constructs/neumarkt-12/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-12/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/neumarkt-13/scene.json": [],
- "examples/worlds/dresden-neumarkt/constructs/neumarkt-14/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
- "examples/worlds/dresden-neumarkt/constructs/neumarkt-2/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-14/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-2/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/neumarkt-3/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/neumarkt-7/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/neumarkt-8/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/neumarkt-9/scene.json": [],
  "examples/worlds/dresden-neumarkt/constructs/neumarkt-ground/scene.json": [],
- "examples/worlds/dresden-neumarkt/constructs/rampische-strasse-1/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
- "examples/worlds/dresden-neumarkt/constructs/regimentshaus-neumarkt-15/scene.json": [
-  "error does-not-compile file exceeds 1048576 bytes"
- ],
+ "examples/worlds/dresden-neumarkt/constructs/rampische-strasse-1/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/regimentshaus-neumarkt-15/scene.json": [],
  "examples/worlds/rain-harbour/constructs/auric/scene.json": [],
  "examples/worlds/rain-harbour/constructs/balcony-hotel/scene.json": [
   "warning repeat-anchor r5-entry-door-stiles"
