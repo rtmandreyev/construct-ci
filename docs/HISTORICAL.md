@@ -40,8 +40,8 @@ In the commands below, `construct` is short for `python3 construct_hologram/cli.
 ## What then and now is
 
 <p align="center">
-  <img src="../examples/parthenon-then-and-now/blender-then.jpg" width="49%" alt="The Parthenon as built in 432 BC, in Blender: the whole peristyle, the pediments and the marble roof">
-  <img src="../examples/parthenon-then-and-now/blender-now.jpg" width="49%" alt="The Parthenon as it stands today from the same place: the colonnades with their gaps, no roof">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/examples/parthenon-then-and-now/blender-then.jpg" width="49%" alt="The Parthenon as built in 432 BC, in Blender: the whole peristyle, the pediments and the marble roof">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/examples/parthenon-then-and-now/blender-now.jpg" width="49%" alt="The Parthenon as it stands today from the same place: the colonnades with their gaps, no roof">
 </p>
 <p align="center"><sub>One construct, two periods: the Parthenon at THEN and at NOW from the same place, exported for each
 period and rendered in Blender. The second picture is the first without the parts the scene marks lost.</sub></p>
@@ -67,7 +67,7 @@ W8 stands today and is measured; S9 fell in 1687, and its size is known from the
 
 ## 1. Open the Parthenon as built
 
-<p align="center"><img src="media/historical/parthenon-then.png" width="95%" alt="The Parthenon's construct page at THEN: the temple whole in lines of light, the period buttons As built and Today, the grade Mostly documented in the corner, the caption naming the period and the roof reading shown"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-then.png" width="95%" alt="The Parthenon's construct page at THEN: the temple whole in lines of light, the period buttons As built and Today, the grade Mostly documented in the corner, the caption naming the period and the roof reading shown"></p>
 
 ```sh
 construct build examples/parthenon-then-and-now/scene.json --out out/parthenon
@@ -81,8 +81,8 @@ and the grade in the corner is the one the audit computed for this period, never
 ## 2. Step to today
 
 <p align="center">
-  <img src="media/historical/parthenon-now.png" width="49%" alt="The same page and camera at NOW: the ruin, the colonnades with their gaps, no roof, the cella walls mostly gone">
-  <img src="media/historical/parthenon-ghosts.png" width="49%" alt="NOW with GHOSTS on: what is lost drawn faintly, dotted, around the standing ruin">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-now.png" width="49%" alt="The same page and camera at NOW: the ruin, the colonnades with their gaps, no roof, the cella walls mostly gone">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-ghosts.png" width="49%" alt="NOW with GHOSTS on: what is lost drawn faintly, dotted, around the standing ruin">
 </p>
 <p align="center"><sub>Left, NOW from the same camera: the lost parts have sunk to their footprints and dissolved. Right,
 NOW with GHOSTS on: what is lost stays faintly in view.</sub></p>
@@ -97,7 +97,7 @@ The same from the address, for a link or a host: `construct.html?period=now` ope
 
 ## 3. See how each part is known
 
-<p align="center"><img src="media/historical/parthenon-provenance.png" width="95%" alt="The Parthenon at THEN in the provenance view: standing parts solid, lost parts dashed, the reconstructed roof dotted, parts known by analogy in chartreuse, and the legend counting each"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-provenance.png" width="95%" alt="The Parthenon at THEN in the provenance view: standing parts solid, lost parts dashed, the reconstructed roof dotted, parts known by analogy in chartreuse, and the legend counting each"></p>
 
 Press **P**. Each part takes its colour from how it is known (by analogy is chartreuse, deeper the closer its
 comparable) and archaeology's line convention: solid standing, dashed lost or restored, dotted conjectural, later
@@ -111,8 +111,8 @@ measure it.
 ## 4. Two readings of the lost roof
 
 <p align="center">
-  <img src="media/historical/parthenon-roof-continuous.png" width="49%" alt="The Parthenon from above at THEN under the continuous pitched roof, the default reading">
-  <img src="media/historical/parthenon-roof-hypaethral.png" width="49%" alt="The same view under the hypaethral reading: an open light well over the middle of the cella, the rest of the temple unchanged">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-roof-continuous.png" width="49%" alt="The Parthenon from above at THEN under the continuous pitched roof, the default reading">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-roof-hypaethral.png" width="49%" alt="The same view under the hypaethral reading: an open light well over the middle of the cella, the rest of the temple unchanged">
 </p>
 <p align="center"><sub>Left, the continuous pitched roof (moderate confidence, the default); right, the hypaethral light
 well after Fergusson (low confidence). Only the roof's own parts change.</sub></p>
@@ -136,8 +136,8 @@ roof part names its one hypothesis (`"history": {"state": "lost", "hypothesis": 
 ## 5. The grade, and what holds it up
 
 <p align="center">
-  <img src="media/historical/parthenon-grade.png" width="49%" alt="The grade opened on the Parthenon's page at THEN: Mostly documented, its bars for identity, size and shape, the claimed grade beside it">
-  <img src="media/historical/parthenon-source-lens.png" width="49%" alt="The source lens: the pointer on Penrose 1888, every part it supports lit, and its share of what is built"></p>
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-grade.png" width="49%" alt="The grade opened on the Parthenon's page at THEN: Mostly documented, its bars for identity, size and shape, the claimed grade beside it">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-source-lens.png" width="49%" alt="The source lens: the pointer on Penrose 1888, every part it supports lit, and its share of what is built"></p>
 <p align="center"><sub>Left, the grade opened to its bars; right, the source lens on Penrose's survey of 1888.</sub></p>
 
 Click the grade. It opens to its bars per axis, with the grade the scene claims beside it. The audit computes it for
@@ -157,7 +157,7 @@ Below the bars is the **source lens**: hover a source and everything it supports
 
 ## 6. The order of evidence
 
-<p align="center"><img src="media/historical/parthenon-evidence-order.png" width="95%" alt="The Parthenon assembling in the order of evidence: the surviving stylobate and columns drawn, the lost parts not yet, the step named in the corner"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/parthenon-evidence-order.png" width="95%" alt="The Parthenon assembling in the order of evidence: the surviving stylobate and columns drawn, the lost parts not yet, the step named in the corner"></p>
 
 Press **R** to replay the assembly. A building with a history assembles in structural order by default, bottom up,
 nothing before what holds it. Press **E** for the order of evidence: the construct builds from what survives, through
@@ -216,8 +216,8 @@ finished with the construct's own material map.
 ## 9. Dresden's Neumarkt: a measured place
 
 <p align="center">
-  <img src="../examples/worlds/dresden-neumarkt/blender-then-square.jpg" width="49%" alt="Dresden's Neumarkt around 1930 from high over the south-west, in Blender">
-  <img src="../examples/worlds/dresden-neumarkt/blender-now-square.jpg" width="49%" alt="The same square in 2026 from the same place: the rebuilt church and houses, the Hilton on the north side">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/examples/worlds/dresden-neumarkt/blender-then-square.jpg" width="49%" alt="Dresden's Neumarkt around 1930 from high over the south-west, in Blender">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/examples/worlds/dresden-neumarkt/blender-now-square.jpg" width="49%" alt="The same square in 2026 from the same place: the rebuilt church and houses, the Hilton on the north side">
 </p>
 <p align="center"><sub>THEN (around 1930) and NOW (2026), the world's <code>then-square</code> and <code>now-square</code>
 views, in Blender. Switch the period and the houses that went or came change.</sub></p>
@@ -232,7 +232,7 @@ construct build examples/worlds/dresden-neumarkt/world.json --out out/dresden --
 python3 -m http.server -d out/dresden/site 8000     # then open http://localhost:8000/
 ```
 
-<p align="center"><img src="media/historical/dresden-footprints.png" width="95%" alt="Dresden's Neumarkt from above at THEN on its page: each placement's footprint drawn on the ground, solid where surveyed, dashed where traced, dotted where placed from photographs"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-footprints.png" width="95%" alt="Dresden's Neumarkt from above at THEN on its page: each placement's footprint drawn on the ground, solid where surveyed, dashed where traced, dotted where placed from photographs"></p>
 
 **Where each building stands, and how that is known.** Every placement carries its provenance: a tier, and a
 certainty, a source and a band for its position, orientation and footprint. The page draws each footprint on the
@@ -249,8 +249,8 @@ surveyed, to 0.3 m; Neumarkt 10, lost in 1945 and not rebuilt, is placed from th
 ```
 
 <p align="center">
-  <img src="media/historical/dresden-then.png" width="49%" alt="Dresden's Neumarkt on its page at THEN from the Juedenhof view: the dark Frauenkirche, the old houses, the period buttons">
-  <img src="media/historical/dresden-now.png" width="49%" alt="The same view at NOW: the rebuilt church and houses, the Hilton where older houses stood">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-then.png" width="49%" alt="Dresden's Neumarkt on its page at THEN from the Juedenhof view: the dark Frauenkirche, the old houses, the period buttons">
+  <img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/dresden-now.png" width="49%" alt="The same view at NOW: the rebuilt church and houses, the Hilton where older houses stood">
 </p>
 <p align="center"><sub>The world's paired views <code>then-juedenhof</code> and <code>now-juedenhof</code> on its page.</sub></p>
 
@@ -266,7 +266,7 @@ run, and what it showed became [three rules](#three-rules-adopted-after-dresden-
 
 ## 10. Make your own
 
-<p align="center"><img src="media/historical/hermes-then-and-now.png" width="80%" alt="The Parthenon's project view in Hermes Desktop: As built and Today, Evidence board, Check showing 10 of 12 within band, and Report"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rtmandreyev/construct/main/docs/media/historical/hermes-then-and-now.png" width="80%" alt="The Parthenon's project view in Hermes Desktop: As built and Today, Evidence board, Check showing 10 of 12 within band, and Report"></p>
 
 Ask your agent: "make me a then and now of …", or `/construct then-and-now <it>` in Hermes. A then and now is planned
 with its honest cost (typically 2 to 4 active hours, possibly across usage windows), in masterpiece rounds, and
