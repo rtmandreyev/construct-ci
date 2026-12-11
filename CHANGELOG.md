@@ -75,6 +75,13 @@ plugin in pieces too, and its card loads them one file at a time through the hos
 name, inside the build, 25 MiB a piece), nearest the camera first; Dresden's 206 MB page opens on its card. Smaller
 pages keep the single page, and PAGE_MAX (192 MB) still guards it.
 
+**Opening a shipped construct or world from Hermes waits for its build.** Open, Open yours and Another copy no longer
+hang on one request the host abandons after 30 s (Dresden's first open checked the world for 90 s before answering,
+then showed nothing): the copy is made and its build started at once, the card follows the build through a new
+read-only /job route with the time so far, and ends in the view or the build's own error on the card itself. A
+timed-out request is asked again without making a second copy, and a failed open no longer leaves the page's buttons
+disabled.
+
 **The construct database.** `database/`, beside the gallery: every construct that passes the checks, each with its
 record (`entry.json`: author, licence, the model, tier and rounds that made it, the critic's verdict and scores,
 period, an optional place on Earth, sources, and the licence of every reference photograph). Contributions come as
