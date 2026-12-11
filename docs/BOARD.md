@@ -129,7 +129,7 @@ cp -R examples/parthenon-then-and-now my-parthenon
 construct fetch https://upload.wikimedia.org/.../a-photograph.jpg --page https://commons.wikimedia.org/wiki/File:... --into my-parthenon
 ```
 
-Then add to that entry what you saw and what the page states: `viewpoint` ("from the north-west", "looking SE", "west
+Then add to that entry what you saw and what the page states: `viewpoint` ("from the north", "south flank", "west
 facade"), `date`, `author`, `licence`, and the faces it shows. Never write an entry by hand: `check` warns
 `credit-unfetched` for one the tool did not write and `credit-altered` for a file changed since. The viewpoint words
 put a camera on the drawing when they name a scene view (the Parthenon's `north`, `west`, `now-west` and the others),
