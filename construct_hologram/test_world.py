@@ -1185,8 +1185,15 @@ class Instancing(unittest.TestCase):
                     self.assertEqual(b.evaluate("(window.__errors || []).length"), 0)
                 finally:
                     b.close()
-        for a, c in zip(shots[True], shots[False]):
+        # what may differ: since 54e9d975 every copy of a construct is drawn in one draw a kind, not in the world's
+        # placement order, so where translucent lines of two copies cross, they blend in another order (a brighter or
+        # dimmer pixel), and a copy's vertices are placed on the GPU (an edge a pixel over). Measured 11 Dec, values
+        # over 24 of 576,000 per shot: a Mac's GPU 14/26/0/7/0, software WebGL 21/30/0/0/0 (each differing pixel a
+        # one-pixel shift, or lit in both at another brightness: none missing); CI's macOS 70 and Windows 72 to 75
+        # runners in one shot; d393f270, drawing in placement order, 18/3/0/0/0. A copy missing or misplaced differs by
+        # thousands.
+        for k, (a, c) in enumerate(zip(shots[True], shots[False])):
             self.assertEqual(len(a), len(c))
             diff = sum(1 for x, y in zip(a, c) if abs(x - y) > 24)
-            self.assertLess(diff, 60)                   # a few pixels of float rounding at most (of 576 000 values)
+            self.assertLess(diff, 150, "shot %d" % k)  # crossings blended in another order and rounding, no more
             self.assertGreater(len(set(a)), 20)         # and something is drawn
