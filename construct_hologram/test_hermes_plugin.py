@@ -609,11 +609,25 @@ class Plugin(unittest.TestCase):
         import base64
         import gzip
         world = self.pkg / "examples" / "worlds" / "dresden-neumarkt" / "world.json"
+        # the whole world is built (that is the test), so its time is sized from this runner's measured speed: the
+        # world's smallest member compiled (best of 3), times the whole build's multiple of it (11 Dec, one laptop: the
+        # build 549 s, the member 0.58 to 2.69 s as the machine's load varied: at most about 1000x). CI's py3.10
+        # runners took over 1800 s; one that would take more than an hour is skipped and says so.
+        calib = world.parent / "constructs" / "lutherdenkmal" / "scene.json"
+        took = []
+        for _ in range(3):
+            t0 = time.perf_counter()
+            scene_mod.compile_scene(studio.load(str(calib)))
+            took.append(time.perf_counter() - t0)
+        expected = 1000 * min(took)
+        if expected > 3600:
+            self.skipTest("this runner would build Dresden's Neumarkt in about %d s (its smallest member compiles in "
+                          "%.1f s): over an hour" % (expected, min(took)))
         with tempfile.TemporaryDirectory() as d:
             out = Path(d, "build")
             spec = Path(d, "spec.json")
             spec.write_text(json.dumps({"scene": str(world), "out": str(out)}))
-            code, _, err = self.mod.runtime.run_child("build", spec, timeout=1800)
+            code, _, err = self.mod.runtime.run_child("build", spec, timeout=max(1800, int(1.5 * expected)))
             self.assertEqual(code, 0, err[-2000:])
             self.assertGreater((out / "construct.html").stat().st_size, self.api.PIECES_FROM)
             folder = self.mod.runtime.show("dresden-pieces", "20261208-040000-d0d0", out / "construct.html",
