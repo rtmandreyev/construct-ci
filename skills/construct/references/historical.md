@@ -1,8 +1,4 @@
-# Historical mode: time and historical state as provenance
-
-> Draft for 1.4.0. Everything here is implemented on the `historic/1.4` branch and tested
-> (`construct_hologram/test_history.py`); the grade cut-offs are provisional until the calibration runs
-> (below).
+# Historical mode: then and now
 
 Construct rebuilds a thing from its evidence, and says of every part how it is known. Historical mode adds
 **when**: what stands today, what was there at a named date and is lost, what was rebuilt, and what came later.
@@ -16,20 +12,287 @@ basis, each placement its source, and every number carries its error band.
 as Measured Light and solid, exports to glTF, OBJ, print, kit and FreeCAD, and places in worlds. Every export is
 made of one period (by default the construct's default period, usually THEN): `--period now` makes the ruin.
 
-**Try it on the two that ship.** [The Parthenon](https://github.com/rtmandreyev/construct/tree/main/examples/parthenon-then-and-now) and [the Temple of Apollo at
-Corinth](https://github.com/rtmandreyev/construct/tree/main/examples/apollo-at-corinth-then-and-now) are finished then-and-nows with what their evidence boards read
-(the build input, the reported check, the open questions and the openly licensed photographs):
+This page goes through historical mode one step at a time, each with a picture and the commands to try it, on the
+examples that ship: [the Parthenon](https://github.com/rtmandreyev/construct/tree/main/examples/parthenon-then-and-now),
+a building as built in 432 BC and as it stands, and [Dresden's
+Neumarkt](https://github.com/rtmandreyev/construct/tree/main/examples/worlds/dresden-neumarkt), a whole square around
+1930 and in 2026. [The Temple of Apollo at
+Corinth](https://github.com/rtmandreyev/construct/tree/main/examples/apollo-at-corinth-then-and-now) ships beside them.
+The rules in full, for an agent or for anyone writing a scene by hand, are in the
+[reference](#reference-the-rules-in-full) at the end. Everything here is implemented and tested
+(`construct_hologram/test_history.py`); the grade cut-offs are provisional until the calibration runs (below).
+
+In the commands below, `construct` is short for `python3 construct_hologram/cli.py` in a checkout of Construct.
+
+- [What then and now is](#what-then-and-now-is)
+- [1. Open the Parthenon as built](#1-open-the-parthenon-as-built)
+- [2. Step to today](#2-step-to-today)
+- [3. See how each part is known](#3-see-how-each-part-is-known)
+- [4. Two readings of the lost roof](#4-two-readings-of-the-lost-roof)
+- [5. The grade, and what holds it up](#5-the-grade-and-what-holds-it-up)
+- [6. The order of evidence](#6-the-order-of-evidence)
+- [7. The check against figures the build never saw](#7-the-check-against-figures-the-build-never-saw)
+- [8. One period out](#8-one-period-out)
+- [9. Dresden's Neumarkt: a measured place](#9-dresdens-neumarkt-a-measured-place)
+- [10. Make your own](#10-make-your-own)
+- [Reference: the rules in full](#reference-the-rules-in-full)
+
+## What then and now is
+
+<p align="center">
+  <img src="../examples/parthenon-then-and-now/blender-then.jpg" width="49%" alt="The Parthenon as built in 432 BC, in Blender: the whole peristyle, the pediments and the marble roof">
+  <img src="../examples/parthenon-then-and-now/blender-now.jpg" width="49%" alt="The Parthenon as it stands today from the same place: the colonnades with their gaps, no roof">
+</p>
+<p align="center"><sub>One construct, two periods: the Parthenon at THEN and at NOW from the same place, exported for each
+period and rendered in Blender. The second picture is the first without the parts the scene marks lost.</sub></p>
+
+A historical construct carries **periods** (THEN, NOW and any dated one between) and each part a **state** in time:
+surviving, lost, restored or added later. A lost or restored part carries a **band**, how far its size and place may
+be off. Where scholars disagree about what is lost, each reading is a named **hypothesis**, shown one at a time.
+Every part still says how it is known, and the audit turns that into a **grade** for each period. When research held
+figures back, `python3 ${HERMES_SKILL_DIR}/scripts/cli.py calibrate` checks the finished construct against them.
+
+The Parthenon has 596 parts: 208 surviving, 334 lost, 43 restored in modern times and 11 added later. Two of them, as
+the scene writes them:
+
+```json
+{"id": "col-w8", "label": "Peristyle Column W8", "certainty": {"size": "verified", "shape": "verified"},
+ "history": {"state": "surviving", "periods": ["then", "now"], "sources": ["penrose1888", "ysma_qualitative"]}}
+{"id": "col-s9-then", "label": "Peristyle Column S9 (THEN complete)", "certainty": {"size": "verified", "shape": "verified"},
+ "history": {"state": "lost", "periods": ["then"], "band_m": 0.025, "sources": ["penrose1888"],
+             "note": "Column truncated/lost in 1687 explosion; exact order dimensions measured from adjacent standing cols."}}
+```
+
+W8 stands today and is measured; S9 fell in 1687, and its size is known from the columns beside it, to 2.5 cm.
+
+## 1. Open the Parthenon as built
+
+<p align="center"><img src="media/historical/parthenon-then.png" width="95%" alt="The Parthenon's construct page at THEN: the temple whole in lines of light, the period buttons As built and Today, the grade Mostly documented in the corner, the caption naming the period and the roof reading shown"></p>
 
 ```sh
 python3 ${HERMES_SKILL_DIR}/scripts/cli.py build examples/parthenon-then-and-now/scene.json --out out/parthenon
+```
+
+Open `out/parthenon/construct.html`. It opens on one clean model: its default period, THEN (432 BC), under its
+default reading of the roof, whole and readable. Every part is drawn in the ordinary Measured Light look, whatever its
+period or grade; uncertainty stays quiet until you ask for it. The caption names the period and the reading shown,
+and the grade in the corner is the one the audit computed for this period, never the scene's own claim.
+
+## 2. Step to today
+
+<p align="center">
+  <img src="media/historical/parthenon-now.png" width="49%" alt="The same page and camera at NOW: the ruin, the colonnades with their gaps, no roof, the cella walls mostly gone">
+  <img src="media/historical/parthenon-ghosts.png" width="49%" alt="NOW with GHOSTS on: what is lost drawn faintly, dotted, around the standing ruin">
+</p>
+<p align="center"><sub>Left, NOW from the same camera: the lost parts have sunk to their footprints and dissolved. Right,
+NOW with GHOSTS on: what is lost stays faintly in view.</sub></p>
+
+Press **N**, or click **Today**. The lost parts drift down to their footprints and dissolve, and the camera stays
+where you left it, so what changes is only what was lost. **N** again goes back: their footprints trace in light,
+then they rise and lock into place. **GHOSTS** keeps what is lost faintly in view in NOW.
+
+The same from the address, for a link or a host: `construct.html?period=now` opens on the ruin, and
+`construct.html?period=now&ghosts=1` with the ghosts. A view named after a period opens on it: the Parthenon's views
+`now`, `now-west` and `now-south` show the ruin, the others the temple as built.
+
+## 3. See how each part is known
+
+<p align="center"><img src="media/historical/parthenon-provenance.png" width="95%" alt="The Parthenon at THEN in the provenance view: standing parts solid, lost parts dashed, the reconstructed roof dotted, parts known by analogy in chartreuse, and the legend counting each"></p>
+
+Press **P**. Each part takes its colour from how it is known (by analogy is chartreuse, deeper the closer its
+comparable) and archaeology's line convention: solid standing, dashed lost or restored, dotted conjectural, later
+additions thin and fading, what is lost in a cooler ghost light. Hover a part for one line about it: its name, its
+state, how it is known and its band.
+
+Here: the standing columns are solid; S9, lost in 1687 and sized from its neighbours, is dashed; the roof, of which
+nothing survives, is dotted. A lost part is never verified by a photograph: a photograph shows it, it does not
+measure it.
+
+## 4. Two readings of the lost roof
+
+<p align="center">
+  <img src="media/historical/parthenon-roof-continuous.png" width="49%" alt="The Parthenon from above at THEN under the continuous pitched roof, the default reading">
+  <img src="media/historical/parthenon-roof-hypaethral.png" width="49%" alt="The same view under the hypaethral reading: an open light well over the middle of the cella, the rest of the temple unchanged">
+</p>
+<p align="center"><sub>Left, the continuous pitched roof (moderate confidence, the default); right, the hypaethral light
+well after Fergusson (low confidence). Only the roof's own parts change.</sub></p>
+
+What covered the cella is lost, and the sources disagree. The scene holds both readings as hypotheses, each naming
+its sources and its confidence:
+
+```json
+"hypotheses": [
+  {"id": "continuous-roof", "label": "Continuous Pitched Timber-Marble Roof (standard)",
+   "sources": ["penrose1888", "michaelis1871"], "confidence": "moderate"},
+  {"id": "hypaethral-clerestory", "label": "Hypaethral / Clerestory Light-Well Roof (Fergusson)",
+   "sources": ["penrose1888", "michaelis1871"], "confidence": "low"}],
+"default_hypothesis": "continuous-roof"
+```
+
+Press **H** to switch, or open `construct.html?hypothesis=hypaethral-clerestory`. Readings are never drawn over each
+other, and switching never touches the common evidence: what survives belongs to every reading by definition. Each
+roof part names its one hypothesis (`"history": {"state": "lost", "hypothesis": "continuous-roof", ...}`).
+
+## 5. The grade, and what holds it up
+
+<p align="center">
+  <img src="media/historical/parthenon-grade.png" width="49%" alt="The grade opened on the Parthenon's page at THEN: Mostly documented, its bars for identity, size and shape, the claimed grade beside it">
+  <img src="media/historical/parthenon-source-lens.png" width="49%" alt="The source lens: the pointer on Penrose 1888, every part it supports lit, and its share of what is built"></p>
+<p align="center"><sub>Left, the grade opened to its bars; right, the source lens on Penrose's survey of 1888.</sub></p>
+
+Click the grade. It opens to its bars per axis, with the grade the scene claims beside it. The audit computes it for
+each period, and `python3 ${HERMES_SKILL_DIR}/scripts/cli.py check` and `python3 ${HERMES_SKILL_DIR}/scripts/cli.py explain` print the same:
+
+```
+Classical Completion (c. 432 BC): Mostly documented (0.71 of 1; identity 0.89, size 0.64, shape 0.59)
+Ruin / restoration (2019-21 photo evidence): Well documented (0.93 of 1; identity 1.00, size 0.90, shape 0.89)
+```
+
+The ruin is better known than the temple as built: most of what stands today is surveyed, while the roof and much of
+the cella are reconstructed. The scene claims "Mostly documented" for THEN and "Well documented" for NOW, and the
+audit agrees. Had it claimed more, or less, the check would fail (`overclaim`, `underclaim`).
+
+Below the bars is the **source lens**: hover a source and everything it supports lights up, with its share
+("supports 42% of what is built"; in a world, "holds 31% of positions").
+
+## 6. The order of evidence
+
+<p align="center"><img src="media/historical/parthenon-evidence-order.png" width="95%" alt="The Parthenon assembling in the order of evidence: the surviving stylobate and columns drawn, the lost parts not yet, the step named in the corner"></p>
+
+Press **R** to replay the assembly. A building with a history assembles in structural order by default, bottom up,
+nothing before what holds it. Press **E** for the order of evidence: the construct builds from what survives, through
+what is measured, traced and inferred, to what is illustrative, and names each step as it builds. **E** switches
+between the order of evidence and the build order; in the address, `?order=evidence` or `?order=build`.
+
+## 7. The check against figures the build never saw
+
+Before the build, the research set figures aside: column heights and diameters, spacings, the architrave, the cella
+frieze, the curvature, how many columns stand today. A separate agent, never the builder, extracted them;
+`python3 ${HERMES_SKILL_DIR}/scripts/cli.py dossier import` held them out of the build input, and `python3 ${HERMES_SKILL_DIR}/scripts/cli.py calibrate` measured the frozen construct
+against them through a map written before the result was seen. The example ships that result
+(`ground-truth/calibration.json`) and its map; the held-out material itself never ships.
+
+```sh
+python3 ${HERMES_SKILL_DIR}/scripts/cli.py explain examples/parthenon-then-and-now/scene.json \
+  --calibration examples/parthenon-then-and-now/ground-truth/calibration.json \
+  --questions examples/parthenon-then-and-now/dossier/open_questions.md \
+  --import-report examples/parthenon-then-and-now/build/import-report.json \
+  --defects examples/parthenon-then-and-now/defects.md
+```
+
+The report says how sure each period is and why, then the check, each figure with its blindness and lineage:
+
+```
+10 of 12 checks fall inside the construct's bands (83%).
+Blind: 7 of 9 checked inside the bands; 6 not checked.
+Non-blind: 3 of 3 checked inside the bands.
+- peristyle-column-height (...): the source gives 10.435 m, the construct 10.44321 m (0.00821 m off;
+  band ±0.025 m (construct 0.01 + truth tolerance 0.015)): inside.
+- architrave-height (...): the source gives 1.35 m, the construct 1.3994 m (0.0494 m off;
+  band ±0.02 m (construct 0.005 + truth tolerance 0.015)): outside.
+```
+
+Read it in this order: the figures the build never saw (blind) apart from those it had (non-blind), then each figure
+outside its band, said as it fell, then those not checked because the construct does not build what they measure.
+The two outside here are the architrave's height and the number of peristyle columns standing today (42; the
+construct has 41). A failed check is reported, never fixed by retuning. Then come the known fit defects with their
+reasons and the open questions. Corinth's report says instead that it has **no independent check**, and why.
+
+`python3 ${HERMES_SKILL_DIR}/scripts/cli.py explain` writes `metrics.json` and `metrics.html` into the project's folder: run it in a copy
+(`cp -R examples/parthenon-then-and-now my-parthenon`) to keep the example clean.
+
+## 8. One period out
+
+```sh
+python3 ${HERMES_SKILL_DIR}/scripts/cli.py export examples/parthenon-then-and-now/scene.json --period now --out out/parthenon-ruin.glb
+python3 ${HERMES_SKILL_DIR}/scripts/cli.py period examples/parthenon-then-and-now/scene.json --period now --out out/parthenon-now.json
+```
+
+Every export is one period and one hypothesis (`--hypothesis`), as ordinary geometry: glTF, OBJ, print, kit,
+FreeCAD. A glTF carries the history as attributes: each part's state, periods, band and analogy in its node's
+extras, and on the root the period and hypothesis the file is. The Blender stills on this page are those exports,
+finished with the construct's own material map.
+
+## 9. Dresden's Neumarkt: a measured place
+
+<p align="center">
+  <img src="../examples/worlds/dresden-neumarkt/blender-then-square.jpg" width="49%" alt="Dresden's Neumarkt around 1930 from high over the south-west, in Blender">
+  <img src="../examples/worlds/dresden-neumarkt/blender-now-square.jpg" width="49%" alt="The same square in 2026 from the same place: the rebuilt church and houses, the Hilton on the north side">
+</p>
+<p align="center"><sub>THEN (around 1930) and NOW (2026), the world's <code>then-square</code> and <code>now-square</code>
+views, in Blender. Switch the period and the houses that went or came change.</sub></p>
+
+A place then and now is a world, and always a **measured world**: 33 constructs, each its own historical construct,
+on footprints from the Saxon land survey's open cadastre (GeoSN ALKIS) and ground from its 1 m terrain model. It was
+made by Gemini 4 Hydrogen, a small model, almost entirely; it is less detailed than the photographs and close where it
+was measured ([the example](https://github.com/rtmandreyev/construct/tree/main/examples/worlds/dresden-neumarkt)).
+
+```sh
+python3 ${HERMES_SKILL_DIR}/scripts/cli.py build examples/worlds/dresden-neumarkt/world.json --out out/dresden --pieces
+python3 -m http.server -d out/dresden/site 8000     # then open http://localhost:8000/
+```
+
+<p align="center"><img src="media/historical/dresden-footprints.png" width="95%" alt="Dresden's Neumarkt from above at THEN on its page: each placement's footprint drawn on the ground, solid where surveyed, dashed where traced, dotted where placed from photographs"></p>
+
+**Where each building stands, and how that is known.** Every placement carries its provenance: a tier, and a
+certainty, a source and a band for its position, orientation and footprint. The page draws each footprint on the
+ground: solid where surveyed, dashed where traced, dotted where placed from photographs. The Frauenkirche's is
+surveyed, to 0.3 m; Neumarkt 10, lost in 1945 and not rebuilt, is placed from the pre-war street layout, to 1.5 m:
+
+```json
+{"id": "frauenkirche", "construct": "constructs/frauenkirche-dresden/scene.json", "ground": {"on": "neumarkt-ground"},
+ "provenance": {"tier": "landmark",
+   "position": {"certainty": "verified", "source": "geosn-alkis", "band_m": 0.3},
+   "footprint": {"certainty": "verified", "source": "geosn-alkis", "band_m": 0.3}}}
+{"id": "neumarkt-10", "construct": "constructs/neumarkt-10/scene.json", "periods": ["then"],
+ "provenance": {"tier": "fabric", "position": {"certainty": "inferred", "source": "city-stadt-rom", "band_m": 1.5}}}
+```
+
+<p align="center">
+  <img src="media/historical/dresden-then.png" width="49%" alt="Dresden's Neumarkt on its page at THEN from the Juedenhof view: the dark Frauenkirche, the old houses, the period buttons">
+  <img src="media/historical/dresden-now.png" width="49%" alt="The same view at NOW: the rebuilt church and houses, the Hilton where older houses stood">
+</p>
+<p align="center"><sub>The world's paired views <code>then-juedenhof</code> and <code>now-juedenhof</code> on its page.</sub></p>
+
+**The world's period drives each construct's own.** THEN and NOW switch the whole square: a placement that stands in
+one period only (`"periods": ["then"]`) comes and goes, and each placed construct shows its own matching period, so
+the Frauenkirche shows its dark stone at THEN and the rebuild's pale new sandstone at NOW. Its views come in pairs
+from the same place (`then-juedenhof`, `now-juedenhof`).
+
+**Checked the same way.** `python3 ${HERMES_SKILL_DIR}/scripts/cli.py check examples/worlds/dresden-neumarkt/world.json` checks every member in place,
+the world's own measure per period and its claimed grade; `python3 ${HERMES_SKILL_DIR}/scripts/cli.py explain world.json` writes the world's report.
+Six figures were held back from Dresden's build, and it came out at 0 of 6 within band. That stays recorded as it was
+run, and what it showed became [three rules](#three-rules-adopted-after-dresden-owner-2026-11-13).
+
+## 10. Make your own
+
+<p align="center"><img src="media/historical/hermes-then-and-now.png" width="80%" alt="The Parthenon's project view in Hermes Desktop: As built and Today, Evidence board, Check showing 10 of 12 within band, and Report"></p>
+
+Ask your agent: "make me a then and now of …", or `/construct then-and-now <it>` in Hermes. A then and now is planned
+with its honest cost (typically 2 to 4 active hours, possibly across usage windows), in masterpiece rounds, and
+follows the six steps of the [checklist](#then-and-now-checklist-all-hosts-including-film): plan and agree the budget;
+research the dossier; pre-register and seal the held-out figures with a separate extraction agent; import, build THEN
+and NOW and run the rounds; freeze the map, then check; explain and deliver. **fast** is offered as a stated draft:
+every step and the check still apply, only the rounds go.
+
+In Hermes, the Constructs page lists the Parthenon and Corinth under **Shipped constructs to start from**, marked
+**Then & Now**: **Open** copies one in with everything its board reads, and its project view has **As built** and
+**Today**, **Evidence board**, **Check** and **Report**. What the construct stands on, source by source, is the
+[evidence board](https://github.com/rtmandreyev/construct/blob/main/docs/BOARD.md):
+
+```sh
 python3 ${HERMES_SKILL_DIR}/scripts/cli.py board examples/parthenon-then-and-now --out out/parthenon-board.html
 ```
 
-In Hermes: the Constructs page, **Shipped constructs to start from**, **Open** on either (marked **Then & Now**),
-then **Evidence board**, **Check** and **Report** in its project view. The walkthrough, on the command line and in
-Hermes: [What's new in 1.4](https://github.com/rtmandreyev/construct/blob/main/docs/NEW-IN-1.4.md#then-and-now-with-the-shipped-examples).
+Each example's folder is a project: copy it and work in the copy. The walkthrough of everything new in 1.4 is
+[What's new in 1.4](https://github.com/rtmandreyev/construct/blob/main/docs/NEW-IN-1.4.md#2-the-parthenon-then-and-now-and-corinth).
 
-## Then-and-now checklist (all hosts, including film)
+## Reference: the rules in full
+
+Everything an agent, or anyone writing a scene by hand, needs to make one: the procedure, the format, what the audit
+computes, the check and the page.
+
+### Then-and-now checklist (all hosts, including film)
 
 This is the canonical procedure; skills, prompts and adapters carry short reminders and link here (shipped as
 `references/historical.md`). Follow these six steps in order and report which were completed. A historical world
@@ -76,7 +339,7 @@ presentation of the same checked reconstruction, not an exemption from this proc
    scholarly record. Deliver after a stop rule; an earlier stop is a draft with open defects. Film/export only
    the selected period and keep its provenance and uncertainty in the accompanying report.
 
-### Sealing, contamination and dated addenda
+#### Sealing, contamination and dated addenda
 
 The extractor checks every build source's citations against the held-out publication. A citation alone is not
 proof every key is contaminated: identify the quoted or derived keys. Put those figures aside **before the
@@ -92,7 +355,7 @@ original registration and earlier results. A post-exposure addendum labels the a
 non-blind; it never retroactively widens a band or rewrites the registered claim. Record accidental exposure as
 soon as it happens, even mid-build.
 
-### Per-check blindness and lineage metadata (implementation contract)
+#### Per-check blindness and lineage metadata (implementation contract)
 
 The extractor puts metadata on each entry of `ground_truth.json`'s `checks`; dossier import must preserve it in
 `heldout/holdout.json`, and calibration must copy it to each result for `explain`. It is check metadata, not a
@@ -120,7 +383,7 @@ separate (not just an aggregate 5/5). List each check's status, reason and linea
 consistency checks are not independent validation. Neither blindness nor independence is inferred from a
 successful numerical match. The source pair, timestamps and dated addenda stay in the registration record.
 
-### Critic-repair rule (all rounds hosts)
+#### Critic-repair rule (all rounds hosts)
 
 When `rounds record` or `--dry-run` rejects a critic answer (for example, a score below 3 without a defect of
 that criterion), relay **only the validator's message to the same critic, once**. The critic may correct its own
@@ -131,9 +394,9 @@ If the original critic is unavailable, use a fresh critic directly; never impers
 errors require restoring or regenerating a valid packet, not coaching a critic around the validator. A recorded
 verdict is never rewritten.
 
-## What a historical construct adds
+### What a historical construct adds
 
-### Periods
+#### Periods
 
 ```json
 "history": {
@@ -155,7 +418,7 @@ verdict is never rewritten.
 - `claim` is the grade the construct claims, one for all periods or one per period. The audit checks it against
   the grade it computes (below), both ways.
 
-### Each part in time
+#### Each part in time
 
 ```json
 {"id": "column-lost", "certainty": {"size": "analogy", "shape": "analogy"},
@@ -186,7 +449,7 @@ is, a later one never in the first period.
   different part, it is a competing hypothesis (below).
 - **A lost part is never verified by a photograph.** A photograph shows a lost part; it does not measure it.
 
-### By analogy: a certainty on either axis
+#### By analogy: a certainty on either axis
 
 `analogy` joins `verified | user_supplied | traced | inferred | decorative`, on either axis (size, shape). The part
 names its comparable and how close it is:
@@ -204,7 +467,7 @@ names its comparable and how close it is:
 
 Analogy works in any construct, historical or not.
 
-### Competing hypotheses
+#### Competing hypotheses
 
 ```json
 "history": {
@@ -220,7 +483,7 @@ Switching hypotheses never touches the common parts (tested). Each hypothesis na
 `confidence` (`high | moderate | low`); every hypothesis has at least one part of its own, and one hypothesis alone
 is refused (there is nothing to compete with).
 
-### Sources and facts
+#### Sources and facts
 
 Historical evidence adds three source kinds to Construct's own: `report` (an archaeological or survey report),
 `reconstruction` (a scholar's reconstruction: cited as an interpretation, never proof) and `analogy` (a surviving
@@ -231,9 +494,9 @@ for every publication of it ("Stylobate length"), and `about`, the part or group
 research dossiers are written in exactly this format, so they drop into a construct unchanged. Each line of
 `dossier/open_questions.md` is written `- [about] A plain question? Where it stands, naming the sources.`
 
-## What the audit computes
+### What the audit computes
 
-### The seven-step epistemic order
+#### The seven-step epistemic order
 
 Each part's rank, from its state, certainty, sources and band:
 
@@ -257,7 +520,7 @@ authored stages (`build`, as in 1.3), and a then-and-now subject that is not a b
 order. Evidence ranks remain visible in provenance regardless of build order.
 `geometry.history.parts[id]` carries each part's state, periods, rank and sources.
 
-### The evidence measure and its grade
+#### The evidence measure and its grade
 
 The measure is computed by the audit, never claimed by the model. For each period (and the default hypothesis):
 
@@ -293,7 +556,7 @@ evidence measure, then: Well documented (0.78; identity 0.88, size 0.83, shape 0
 evidence measure, now: Well documented (1.00; identity 1.00, size 1.00, shape 1.00)
 ```
 
-### Over-claims and under-claims, equally
+#### Over-claims and under-claims, equally
 
 The critic and the audit flag under-claims as hard as over-claims:
 
@@ -305,7 +568,7 @@ The critic and the audit flag under-claims as hard as over-claims:
 - the existing over-claim checks stand (a verified part needs its source; a verified shape needs shape evidence),
   and a decorative part cannot be surviving.
 
-### Findings for every construct of a real thing (1.4)
+#### Findings for every construct of a real thing (1.4)
 
 - **`all-inferred`** (a warning): every part is inferred or by analogy, though the scene holds measured evidence (a
   verified dimension, or a drawing, survey or dataset among its sources). The grading then says nothing: a size from
@@ -319,7 +582,7 @@ The critic and the audit flag under-claims as hard as over-claims:
   at both ends of its long side while its eaves hang below and beyond them. The hint names the nearest part under
   the base. In a historical world, a placement standing on nothing is an error.
 
-### Measured survivors and known defects (1.4, after the Sol Corinth run)
+#### Measured survivors and known defects (1.4, after the Sol Corinth run)
 
 - **`survivors-unmeasured`** (a warning): most of what survives, by built volume, is sized as inferred or analogy,
   though the construct holds measured dimensions. What stands today and was surveyed is measured: a column whose
@@ -336,7 +599,7 @@ The critic and the audit flag under-claims as hard as over-claims:
 - **The masterpiece floor:** two rounds without a win do not end a masterpiece run while the best round is below 3
   on a major axis or a major defect is open (the cap and the time ceiling still end it).
 
-## Worlds: placement provenance
+### Worlds: placement provenance
 
 ```json
 {"id": "frauenkirche", "construct": "constructs/frauenkirche/scene.json", "at": [0, 0, 0], "yaw": 12.4,
@@ -367,7 +630,7 @@ The critic and the audit flag under-claims as hard as over-claims:
   FreeCAD make one construct, not a world: print each member from its own project with the period the world shows
   it in.
 
-## From a dossier to a build
+### From a dossier to a build
 
 A research dossier says what was **read**: its `verified` means the number is printed in the cited publication, and
 its tolerance is the precision of the printed digits. A construct's certainty says how a thing is **known**. So a
@@ -427,7 +690,7 @@ python3 ${HERMES_SKILL_DIR}/scripts/cli.py dossier import dossier/ --config impo
 python3 ${HERMES_SKILL_DIR}/scripts/cli.py dossier check build/ constructs/ --holdout heldout/holdout.json
 ```
 
-### Import config format (`dossier import --config import.json`)
+#### Import config format (`dossier import --config import.json`)
 
 A JSON object, not an array. Unknown keys (including nested keys), formats, versions, override fact keys and
 source ids fail with a diagnostic. Two notes for whoever reads the config next are allowed and never read for
@@ -456,7 +719,7 @@ require `grade`, with optional `reason` and `reconstructed_outline`. `overrides`
 shown above, all optional. Grades are `verified`, `traced`, `analogy`, `inferred`; tolerances/bands must be finite
 nonnegative numbers. Explicit bands cannot erase reading tolerance or the provisional reconstructed-outline floor.
 
-## Calibration against the held-out truth
+### Calibration against the held-out truth
 
 **Find the independent pair first.** A ruin: an old excavation plan or report against a modern survey, the site's
 open GIS, photogrammetry or a re-measurement. A rebuilt structure: pre-destruction evidence against the rebuild's
@@ -477,7 +740,7 @@ it with the effective band below. Deliberately unbuilt and unmapped checks are r
 The bands are right when the truth falls inside them most of the time: wider is over-caution, narrower is
 over-claiming. A failed check is reported, never fixed by retuning bands against the held-out values.
 
-### Calibration map format
+#### Calibration map format
 
 `--map` reads a plain JSON object keyed by held-out check key, **not** an array, a scene, or a wrapper containing
 `checks`. Each value is a measurement object. Unknown check keys, unknown/inapplicable fields, wrong types,
@@ -592,7 +855,7 @@ Measurement definitions and unchecked cases:
   endpoints. `unbuilt` names a missing portion; neither it nor `not_built` is scored. No matching boxes for a
   length measurement means `no parts`, unscored; no matches for count means a real count of zero.
 
-### Calibration uncertainty and units
+#### Calibration uncertainty and units
 
 Freeze the uncertainty basis with the map **before unsealing values**. These are conservative absolute bands,
 not standard deviations: add endpoint uncertainty arithmetically (worst-case), never root-sum-square without an
@@ -648,7 +911,7 @@ Every result also retains its check source id, blindness, reason and lineage, pr
 unscored checks. Held-out does not by itself mean independent; shared-origin or exposed comparisons remain
 labelled as such.
 
-### Three rules adopted after Dresden (owner, 2026-11-13)
+#### Three rules adopted after Dresden (owner, 2026-11-13)
 
 - **A source that disagrees with itself widens the band.** When a source's own drawings disagree on scale (Gurlitt's
   section against his plan, 8% apart), a traced value carries `readings`, its value under each scale, and its `band`
@@ -661,7 +924,7 @@ labelled as such.
 Dresden's own result (0 of 6) stays recorded as it was run, before these rules; like the 1% floor, they are validated
 on fresh sites, not on the figures already seen.
 
-### A real place without a past state: a world or a measured world (1.4)
+#### A real place without a past state: a world or a measured world (1.4)
 
 A world of a real place records how it is made in `authoring.approach`: `{mode: "standard" | "measured", place,
 date, fast?, data?}` (`construct_world` op `record`; each construct made for it carries the same block; records
@@ -675,7 +938,9 @@ always a measured world. Each measured construct's check prints its evidence mea
 `python3 ${HERMES_SKILL_DIR}/scripts/cli.py explain world.json` writes the world's report: how it was made, the world's measure, each building's
 grade, the check, what is unknown, the sources and licences. See [Worlds](https://github.com/rtmandreyev/construct/blob/main/docs/WORLDS.md).
 
-**Photographs in either kind of world.** Research looks for photographs, drawings, postcards and street-level
+#### Photographs in either kind of world
+
+Research looks for photographs, drawings, postcards and street-level
 images of every building as an ordinary step, asks nothing and filters no licence; each is saved with
 `python3 ${HERMES_SKILL_DIR}/scripts/cli.py fetch`, which writes its `credits.json` entry (source URL, when, hash, size), and the agent adds the date
 and licence when known and what it saw (the faces, what it shows, the viewpoint); `check` warns `credit-unfetched`
@@ -692,7 +957,7 @@ exists. A gap means search harder; the user is asked only for a main front
 where nothing turns up. Licences are enforced only on what is published: the database, a public pack, the
 repository's examples (only a picture anyone may share ships as a file; any other stays a cited link).
 
-## The footprint importer
+### The footprint importer
 
 ```sh
 python3 construct_hologram/cli.py footprints neumarkt.json lod2.city.json \
@@ -721,7 +986,7 @@ the terrain's surface under the footprint (the lowest of its corners and centre,
 placement's `ground` ({on, height_m}), and the audit does not call it unsupported. Its outline on the page is drawn
 at that ground. A footprint outside the terrain keeps its height, and the report says so.
 
-## The page
+### The page
 
 A historical construct's page opens on one clean model: its default period (usually THEN) under its default
 hypothesis, whole and readable. Uncertainty is quiet; the full provenance is on demand.
@@ -768,7 +1033,7 @@ and `--hypothesis` choose another. A glTF carries the history as attributes: eac
 analogy in its node's extras, and on the root the period and hypothesis the file is, its measure and each part's
 rank. A construct without a history is exactly as it was.
 
-## Commands
+### Commands
 
 | Command | What it does |
 | --- | --- |
@@ -781,7 +1046,7 @@ rank. A construct without a history is exactly as it was.
 | `python3 ${HERMES_SKILL_DIR}/scripts/cli.py calibrate scene.json --holdout ... --map ...` | the held-out checks against the bands |
 | `python3 ${HERMES_SKILL_DIR}/scripts/cli.py board <project>` | the evidence board: one page of what the construct, world or dossier stands on ([BOARD.md](https://github.com/rtmandreyev/construct/blob/main/docs/BOARD.md)) |
 
-## Not in 1.4.0
+### Not in 1.4.0
 
 Photogrammetry or meshes from photographs (constructs stay part-based and declared); Construct looking for data by
 itself (`python3 ${HERMES_SKILL_DIR}/scripts/cli.py fetch` saves only the addresses the agent gives it); whole lost cities at once (the format allows
