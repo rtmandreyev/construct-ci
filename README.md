@@ -84,18 +84,13 @@ database, where every construct opens live to orbit, replay and examine, with it
 Every change with pictures and the commands to try it: **[What's new in 1.4, a walkthrough](docs/NEW-IN-1.4.md)**.
 
 <p align="center">
-  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/refs/04-sw-square-c1898.jpg" width="49%" alt="The photograph: Dresden's Neumarkt around 1898 from high on its south-west side, the Frauenkirche in the middle"></a>
-  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/blender-1898.jpg" width="49%" alt="Dresden's Neumarkt as a world at THEN, in Blender, from the same place"></a>
+  <a href="examples/parthenon-then-and-now/"><img src="examples/parthenon-then-and-now/dossier/photos/parthenon-ne-2021.jpg" width="49%" alt="The photograph: the Parthenon from the north-east in June 2021, the east front on the left, the north colonnade running away to the right"></a>
+  <a href="examples/parthenon-then-and-now/"><img src="examples/parthenon-then-and-now/blender-ne-2021.jpg" width="49%" alt="The Parthenon construct at NOW, in Blender, from the same place"></a>
 </p>
-<p align="center">
-  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/refs/08-sw-square-2015.jpg" width="49%" alt="The photograph: the rebuilt Frauenkirche in 2015 from the south-west side of the square"></a>
-  <a href="examples/worlds/dresden-neumarkt/"><img src="examples/worlds/dresden-neumarkt/blender-2015.jpg" width="49%" alt="The same world at NOW, in Blender, from the same place"></a>
-</p>
-<p align="center"><sub>Dresden's Neumarkt, then and now. Left, photographs of the square around 1898 (photographer not
-identified, Library of Congress, public domain) and in 2015 (Fred Romero, CC BY 2.0); right, the world at THEN and at
-NOW, rendered in Blender from where each was taken, the camera solved from points picked in each photograph (within
-2.39 % and 1.35 % of the picture's width on average). <a href="examples/worlds/dresden-neumarkt/">How close it comes, picture
-by picture</a>.</sub></p>
+<p align="center"><sub>The Parthenon from the north-east. Left, the photograph, 21 June 2021 (George E. Koronaios, CC BY-SA
+4.0); right, the construct at NOW, rendered in Blender from where it was taken, the camera solved from points picked in
+the photograph (within 0.27 % of the picture's width on average). <a href="examples/parthenon-then-and-now/">The construct
+and its record</a>.</sub></p>
 
 - **Dresden's Neumarkt, a real square then and now.** 33 constructs, the Frauenkirche among them, on footprints
   surveyed in the city's open data and its 1 m terrain, as the square was around 1930 and as it stands in 2026.
