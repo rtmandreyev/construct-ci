@@ -270,7 +270,8 @@ Revox, a Leica, SERUM, an FJ62 and a DB5 under the pilotis, and KESTREL far off 
   <a href="https://rtmandreyev.github.io/construct/db/worlds/stortorget-at-christmas/"><img src="examples/worlds/stortorget/blender-photo.jpg" width="49%" alt="Stortorget made from that photograph, in Blender at dusk: the same houses, stalls and spruce from the same place"></a>
 </p>
 <p align="center"><sub>Left, the one photograph Stortorget was asked from (Ximonic, CC BY-SA 4.0); right, the world made from
-it, rendered from the same place. How they were made: <a href="examples/worlds/rain-harbour/">Rain Harbour</a>,
+it, rendered from the same place (its camera solved from points picked in the photograph, on average 1.4 % of the
+width off). How they were made: <a href="examples/worlds/rain-harbour/">Rain Harbour</a>,
 <a href="examples/worlds/stortorget/">Stortorget</a>.</sub></p>
 <p align="center">
   <a href="https://rtmandreyev.github.io/construct/worlds/villa-savoye-lived-in/"><img src="docs/media/worlds/blender-villa-dusk.jpg" width="49%" alt="The Villa Savoye, lived in, in Blender at dusk: the Land Cruiser and the DB5 under its pilotis, KESTREL high over the roof"></a>
