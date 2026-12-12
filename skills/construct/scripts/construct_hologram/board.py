@@ -760,6 +760,25 @@ def _view_period(vid, periods):
     return None
 
 
+def _solved_camera(cam, box):
+    """A photograph record's own camera ({"eye": [x, y, z], "aim": [x, y, z], "fov": vertical degrees, "note": how it
+    was found}), solved from points picked in the photograph, as a stand; None when it is missing or malformed."""
+    if not isinstance(cam, dict):
+        return None
+    try:
+        eye = [round(float(v), 3) for v in cam["eye"]]
+        aim = [round(float(v), 3) for v in cam["aim"]]
+        fov = float(cam["fov"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if len(eye) != 3 or len(aim) != 3 or not 1.0 <= fov <= 170.0 or eye == aim:
+        return None
+    note = str(cam.get("note") or "solved from points picked in the photograph")
+    return {"pos": eye, "aim": aim, "fov": round(fov, 3),
+            "ground": [eye[0], round(box["min"][1], 3) if box else 0.0, eye[2]],
+            "how": note, "view": None, "view_label": None, "lens": None, "recorded": True, "solved": True}
+
+
 def _words(text):
     return set(re.findall(r"[a-z]+", str(text or "").lower().replace("north-", "north").replace("south-", "south")))
 
@@ -863,7 +882,10 @@ def photographs(loc, box, periods, images, notes, cameras=None):
                "img": None, "state": "missing"}
         row["period"] = _photo_period(year, periods) if periods else None
         pbox = (box or {}).get(row["period"]) or (box or {}).get(None)
-        if drawing and not re.search(r"\btop\b|\bplan\b", vp, re.I):
+        solved = _solved_camera(c.get("camera"), pbox)
+        if solved:   # a camera solved from points picked in the photograph: where it stood, where it looked, its lens
+            row["stand"] = solved
+        elif drawing and not re.search(r"\btop\b|\bplan\b", vp, re.I):
             row["stand"] = None   # a section or an elevation drawing is not a view from anywhere
         elif cameras is not None:   # a construct: only a camera Construct's own record or the scene's views give
             row["stand"] = cameras(Path(name).name, vp, row["period"], focal35(path) if path.is_file() else None)

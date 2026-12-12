@@ -217,6 +217,26 @@ class Words(unittest.TestCase):
         self.assertEqual(board._photo_period(1900, between), "now")
 
 
+class SolvedCamera(unittest.TestCase):
+    """A photograph record's own camera, solved from points picked in it, stands exactly where it says."""
+
+    def test_a_solved_camera_is_a_stand(self):
+        cam = {"eye": [27.494, 2.037, 66.301], "aim": [7.215, 7.976, 31.229], "fov": 40.577,
+               "note": "solved from 12 points picked in the photograph, average 0.27 % of its width"}
+        st = board._solved_camera(cam, {"min": [-20, -3.5, -40]})
+        self.assertEqual(st["pos"], [27.494, 2.037, 66.301])
+        self.assertEqual(st["aim"], [7.215, 7.976, 31.229])
+        self.assertEqual(st["fov"], 40.577)
+        self.assertEqual(st["ground"], [27.494, -3.5, 66.301])
+        self.assertTrue(st["solved"] and st["recorded"])
+        self.assertIn("12 points", st["how"])
+
+    def test_a_malformed_camera_is_no_stand(self):
+        for cam in (None, "north-east", {"eye": [0, 0, 0]}, {"eye": [0, 0], "aim": [1, 1, 1], "fov": 40},
+                    {"eye": [0, 0, 0], "aim": [0, 0, 0], "fov": 40}, {"eye": [0, 0, 0], "aim": [1, 0, 0], "fov": 0}):
+            self.assertIsNone(board._solved_camera(cam, None))
+
+
 class Collect(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

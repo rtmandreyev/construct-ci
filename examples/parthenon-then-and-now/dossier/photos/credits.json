@@ -31,7 +31,21 @@
     "licence": "Public domain",
     "date": "2005",
     "viewpoint": "West facade (NOW)",
-    "modified": "resized to 1600 px"
+    "modified": "resized to 1600 px",
+    "camera": {
+      "eye": [
+        -23.359,
+        -0.925,
+        -59.683
+      ],
+      "aim": [
+        -2.712,
+        9.778,
+        -31.864
+      ],
+      "fov": 34.566,
+      "note": "solved from 9 points picked in the photograph (column bases and entablature corners), average 0.32 % of its width"
+    }
   },
   {
     "file": "parthenon-nw.jpg",
@@ -58,7 +72,21 @@
     "licence": "CC BY-SA 4.0",
     "date": "2021-06-21",
     "viewpoint": "Northeast three-quarter view (NOW)",
-    "modified": "resized to 1600 px"
+    "modified": "resized to 1600 px",
+    "camera": {
+      "eye": [
+        27.494,
+        2.037,
+        66.301
+      ],
+      "aim": [
+        7.215,
+        7.976,
+        31.229
+      ],
+      "fov": 40.577,
+      "note": "solved from 12 points picked in the photograph (column bases and entablature corners), average 0.27 % of its width"
+    }
   },
   {
     "file": "parthenon-south-2020.jpg",
