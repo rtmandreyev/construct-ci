@@ -30,8 +30,10 @@ map. Switch the period and the houses that were lost or rebuilt change; nothing 
 
 The world was made from research, not from one picture: plans and sections (Gurlitt's survey of 1900 and 1901, the
 1726 and 1735 sections of the church, a 1875 plan), the city's open data, and photographs. Ten of those photographs
-are in its record with where each was taken from. Here are four, each beside the world rendered from the same place,
-with the same lens as near as it could be matched by hand.
+are in its record with where each was taken from. Here are four, each beside the world rendered from the same place.
+Each camera was solved from points picked in the photograph (houses, the church, a monument or the fountain). The error
+in each caption is the average distance between those points in the photograph and in the render, as a share of the
+picture's width.
 
 ### THEN
 
@@ -40,8 +42,10 @@ with the same lens as near as it could be matched by hand.
   <img src="blender-1898.jpg" width="49%" alt="The world at THEN from the same place">
 </p>
 <p align="center"><sub>Left, the Neumarkt around 1898, photographer not identified (Library of Congress, public domain);
-right, the world at THEN from the same place. The church, its dark stone, the houses on both sides and the open square in
-front of it line up with the photograph, seen from above the square as the photographer saw it. The world's square is
+right, the world at THEN from the same place, an upper window on the square's south-west side (error 2.39 % of the
+width; Neumarkt 14 and the Regimentshaus, the houses at that window, are left out of the render). The church, its dark
+stone, the open square in front of it and the houses on both sides line up. The houses on the left come out nearer and
+larger than in the photograph, and the church fits less closely than the houses. The world's square is
 empty where the photograph has people and carts, and its fronts are plain where the photograph shows carving and shop
 signs.</sub></p>
 
@@ -50,8 +54,9 @@ signs.</sub></p>
   <img src="blender-1930.jpg" width="49%" alt="The world at THEN from the same place">
 </p>
 <p align="center"><sub>Left, the west side of the square in 1930, A. Frankl (Bundesarchiv, B 145 Bild-P019711,
-CC BY-SA 3.0 de); right, the world at THEN from the same place. The Hotel Stadt Berlin with its name across the front and the sign on its
-roof, the houses beyond it and the church behind line up with the photograph. The world leaves out the cars, the
+CC BY-SA 3.0 de); right, the world at THEN from the same place (error 1.83 % of the width; the Johanneum, where the
+camera stands in the world, is left out of the render). The Hotel Stadt Berlin with its name across the front and the
+sign on its roof, the houses beyond it and the church behind line up with the photograph. The world leaves out the cars, the
 people and the awnings, and its fronts are plain where the photograph shows carved window surrounds.</sub></p>
 
 ### NOW
@@ -61,8 +66,9 @@ people and the awnings, and its fronts are plain where the photograph shows carv
   <img src="blender-2015.jpg" width="49%" alt="The world at NOW from the same place">
 </p>
 <p align="center"><sub>Left, the Frauenkirche in August 2015, Fred Romero (CC BY 2.0); right, the world at NOW from the
-same place. The church, its four corner towers, the Luther monument at its foot and the
-rebuilt houses on the left line up with the photograph. The world draws the church in one pale sandstone with dark
+same place (error 1.35 % of the width; nothing left out). The church, its four corner towers, the Luther monument at
+its foot and the rebuilt houses on the left line up with the photograph; the church fits a little less closely than the
+houses. The world draws the church in one pale sandstone with dark
 bands where the real one is a patchwork of dark salvaged stones and light new ones, and its fronts carry the windows,
 cornices and roofs but not the carving.</sub></p>
 
@@ -71,15 +77,17 @@ cornices and roofs but not the carving.</sub></p>
   <img src="blender-2024.jpg" width="49%" alt="The world at NOW from the same place">
 </p>
 <p align="center"><sub>Left, the square from the Jüdenhof in January 2024, Dguendel (CC BY 4.0); right, the world at NOW
-from the same place. The Friedensbrunnen, the row of rebuilt houses on the left and the church
-behind line up with the photograph. The world's church is paler and more even than the real stone, its square has no
+from the same place (error 2.48 % of the width; the Johanneum, where the camera stands in the world, and a street
+lamp and a bench just in front of the camera are left out of the render). The Friedensbrunnen, the row of rebuilt
+houses on the left and the church behind line up, but the dome sits a little left of the photograph's. The world's church is paler and more even than the real stone, its square has no
 paving pattern, and nobody is in it.</sub></p>
 
 **How close is it?** Where it was measured, close: the surveyed footprints and the slope of the ground, with the
 heights from the plans and photographs, put the church, the houses and the open square where the photographs have
 them, and from each photograph's place the main lines meet. Where it was not, plainer: the fronts have their windows, cornices and roofs but not their carving, shop
-signs, weathering or people, and the sandstone and the plaster are each one even colour. The photographs' places are
-inferred from what they show, so each camera was matched by hand, and the lens as near as it could be.
+signs, weathering or people, and the sandstone and the plaster are each one even colour. Each photograph's camera
+was solved from what it shows: points picked on the houses, the church, the Luther monument or the fountain give where
+it stood, which way it looked and its lens, within 1.35 to 2.48 % of the picture's width on average.
 
 ## The Frauenkirche
 

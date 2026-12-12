@@ -93,7 +93,8 @@ Every change with pictures and the commands to try it: **[What's new in 1.4, a w
 </p>
 <p align="center"><sub>Dresden's Neumarkt, then and now. Left, photographs of the square around 1898 (photographer not
 identified, Library of Congress, public domain) and in 2015 (Fred Romero, CC BY 2.0); right, the world at THEN and at
-NOW, rendered in Blender from where each was taken. <a href="examples/worlds/dresden-neumarkt/">How close it comes, picture
+NOW, rendered in Blender from where each was taken, the camera solved from points picked in each photograph (within
+2.39 % and 1.35 % of the picture's width on average). <a href="examples/worlds/dresden-neumarkt/">How close it comes, picture
 by picture</a>.</sub></p>
 
 - **Dresden's Neumarkt, a real square then and now.** 33 constructs, the Frauenkirche among them, on footprints
