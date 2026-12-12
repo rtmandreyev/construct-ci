@@ -129,8 +129,8 @@ material map, rendered in Cycles.
 | Held-out check | 0 of 6 within band, recorded as run |
 
 The last critic's main point was the one this page answers: the world's saved photograph views did not reproduce their
-photographs. The renders above are from cameras matched to each photograph by hand, not from those saved views
-unchanged.
+photographs. The renders above are from cameras solved from points picked in each photograph, not from those saved
+views unchanged.
 
 **The check.** Six figures were held back from the build, and the world came out at 0 of 6 within band. That result
 stays as it was run. What it showed became [three rules](../../../docs/HISTORICAL.md#three-rules-adopted-after-dresden-owner-2026-11-13):
