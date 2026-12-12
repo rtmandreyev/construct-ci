@@ -88,16 +88,16 @@ model's beam, which follows the stylobate's curve and reads taller.
 
 **Against the photographs.** Open the Photos tab. Each photograph with a viewpoint is a camera marker on the ground,
 toward where it was taken. Click the west facade (2005): the drawing switches to the period the photograph shows and
-the camera takes its angle. **Lay it over the drawing** puts the photograph over it at the same scale. The board calls
-this an approximate viewpoint: a camera comes only from Construct's own record (the view the builder compared the
-photograph with in the rounds) or a scene view the photograph's words name (here the view labelled "NOW NW West
-Facade"), never a guess. The photograph's true position is not recorded, so the overlay does not line up exactly:
-here the drawing stands smaller than the temple in the photograph and off its columns. It shows what is compared, not
-a match.
+the camera takes its angle. **Lay it over the drawing** puts the photograph over it at the same scale. Here the camera is
+the photograph's own: solved from 9 points picked in it (the column bases and the entablature's corner), it stands
+where the photographer stood, with the photograph's lens, and the points land within 0.32 % of the picture's width on
+average. Laid over, the drawing stands on the temple's columns. A photograph whose record carries no solved camera
+falls back to an approximate viewpoint: the view the builder compared it with in the rounds, or a scene view its
+words name, never a guess; the board says so, and that overlay does not line up exactly.
 
 <p align="center">
   <img src="media/historic/board-photo.jpg" width="49%" alt="Standing where a photograph was taken: the drawing seen from the photograph's camera, the photograph beside it">
-  <img src="media/board/photo-overlay.png" width="49%" alt="The west facade photograph of 2005 laid over the drawing from the approximate viewpoint: the drawing smaller than the temple in the photograph and not on its columns; the Photos tab beside it says Approximate viewpoint and that the overlay will not line up exactly"></p>
+  <img src="media/board/photo-overlay.png" width="49%" alt="The west facade photograph of 2005 laid over the drawing from its solved camera: the drawing on the temple's columns and entablature; the Photos tab beside it says Solved viewpoint, 9 points, 0.32 % of the width"></p>
 <p align="center"><sub>Left, standing where a photograph was taken; right, the photograph laid over the drawing.</sub></p>
 
 **Two readings.** Switch the hypothesis in the title block. The parts the other reading brings are lit, those it takes
@@ -261,8 +261,9 @@ equivalent focal length. A photograph with no camera has no marker and leaves th
 the ground just outside the construct, toward where each photograph was taken (its direction is recorded, its
 distance is not); they show with the Photos tab, or when switched on in the title block. Click a marker, a
 photograph or a photograph's stop to stand there: the drawing shows that period, the camera takes the photograph's
-angle, and the photograph is one click from being laid over the drawing, at the same scale. The board labels it an
-approximate viewpoint: no dossier yet records image points to fit a camera to. In a world, compass words read x as
+angle, and the photograph is one click from being laid over the drawing, at the same scale. A photograph whose credits
+entry carries a `camera` (`eye`, `aim`, `fov` in vertical degrees, and a `note` on how it was solved) stands exactly
+there and the board calls it a solved viewpoint; any other is an approximate viewpoint. In a world, compass words read x as
 east and z as south, as worlds are laid out. **The check** is sealed until `calibrate` reports: before, the board says only how many figures are held out
 (from `build/import-report.json`); after, it shows what calibrate wrote (each `calibration*.json`, one per
 hypothesis say), each figure with its band, inside or outside, blind or not.
