@@ -3,6 +3,7 @@ OBJ is well formed, and the hologram's own compile is unchanged."""
 
 import base64
 import csv
+import inspect
 import json
 import math
 import os
@@ -625,6 +626,44 @@ class Audit(unittest.TestCase):
         self.assertNotIn("no-surface", [c for c, _ in audit.audit(studio.starter("machine"), scene.compile_scene(
             studio.starter("machine")))["warnings"]])
 
+    def test_lines_clear_of_every_surface_have_no_surface_whatever_their_role(self):
+        # found on Dresden: masts, wires and lamp posts drawn as detail or identity lines vanished from the solid view
+        sc = studio.starter("architecture")   # a hall 12 x 13 x 20 m (front wall at z = 10), a tower beside it
+
+        def lines(pid, role, pts):
+            sc["parts"].append({"id": pid, "label": pid, "role": role, "certainty": "inferred", "stage": 1,
+                                "shape": {"type": "curve", "points": pts}})
+        lines("lamp-post", "detail", [[-9, 0, 12], [-9, 4.5, 12]])          # stands on the ground, clear above it
+        lines("overhead-wire", "identity", [[0, 13, 10], [6, 16, 6]])       # from the gable to the tower, in the air
+        lines("wall-seam", "detail", [[-5, 3, 10], [5, 3, 10]])             # on the front wall
+        lines("back-course", "ornament", [[-5, 6, -10], [5, 6, -10]])       # on the back wall
+        lines("ground-line", "detail", [[-9, 0, 14], [9, 0, 14]])           # on the ground
+        warned = {pid for code, pid in ((w["code"], w["part"]) for w in
+                  audit.audit(sc, scene.compile_scene(sc))["warnings"]) if code == "no-surface"}
+        self.assertEqual(warned, {"lamp-post", "overhead-wire"})
+        # the data_line mark is the bridge's, for lines drawn from a recording under its lock: on a hand-built
+        # scene's lamp post it excuses nothing, and the warning says so
+        for p in sc["parts"]:
+            if p["id"] == "lamp-post":
+                p["data_line"] = True
+        self.assertEqual(scene.validate(sc), [])
+        rows = [w for w in audit.audit(sc, scene.compile_scene(sc))["warnings"] if w["code"] == "no-surface"]
+        self.assertEqual({w["part"] for w in rows}, {"lamp-post", "overhead-wire"})
+        self.assertIn("data_line mark does not excuse it", next(w for w in rows if w["part"] == "lamp-post")["message"])
+
+    def test_no_surface_says_mark_or_object(self):
+        # owner, 27 Nov: the advice is split; a mark is moved onto its surface, an object gets a solid
+        sc = studio.starter("architecture")
+        sc["parts"].append({"id": "seam", "label": "seam", "role": "detail", "certainty": "inferred", "stage": 1,
+                            "shape": {"type": "curve", "points": [[-5, 3, 10.6], [5, 3, 10.6]]}})   # 0.6 m off the wall
+        w = next(w for w in audit.audit(sc, scene.compile_scene(sc))["warnings"]
+                 if (w["code"], w["part"]) == ("no-surface", "seam"))
+        self.assertIn("move it onto that surface", w["message"])
+        self.assertIn("give it a solid shape", w["message"])
+        self.assertEqual(set(w["fix"]), {"mark", "object"})
+        self.assertAlmostEqual(w["measured"]["nearest_m"], 0.6, delta=0.01)
+        self.assertIn("nearest surface", w["message"])
+
 
 class Hosts(unittest.TestCase):
     def test_cli(self):
@@ -707,6 +746,47 @@ class Hosts(unittest.TestCase):
         self.assertTrue(export.is_glass_name("side-window-left"))
         for pid in ("windscreen-frame", "window-crank", "window-seal-left", "visor-hinge"):
             self.assertFalse(export.is_glass_name(pid), pid)
+
+    def test_a_buildings_stone_and_joinery_is_not_glass(self):
+        # finding 46: Prague's Old Town Hall drew its mullions, lintels and facade see-through in the solid view
+        for pid in ("left-window-mullion-3", "window-1-lintel", "window-reveal", "window-jamb-left", "window-stone",
+                    "rose-window-tracery", "window-moulding", "window-arch", "window-soffit", "window-recess",
+                    "window-shadow", "window-shutter", "clerestory-glazing-transoms"):
+            self.assertFalse(export.is_glass_name(pid), pid)
+        # the last word that says either decides: a transom's glazing is glass
+        for pid in ("provisional-entrance-transom-glazing", "apse-window-glass-0", "skylight-glass-2"):
+            self.assertTrue(export.is_glass_name(pid), pid)
+
+    def test_the_solid_view_takes_the_finish_maps_word_over_a_name(self):
+        from . import render
+        part = lambda pid, at, shape=None: {"id": pid, "role": "structure", "certainty": "inferred", "stage": 0,
+                                            "shape": shape or {"type": "box", "size": [1, 1, 0.1], "anchor": "base"},
+                                            "at": at}
+        sc = {"format": "construct-scene", "version": 2, "id": "f46", "title": "Glass by name", "units": "m", "seed": 1,
+              "subject": {"category": "architecture", "accuracy": "generic", "synthetic": True},
+              "sources": [{"id": "req", "kind": "user_request", "title": "test", "rights": "synthetic"}],
+              "facts": [{"key": "h", "value": 1.0, "certainty": "inferred", "source": "req"}],
+              "parts": [part("wall", [0, 0, 0]), part("window-glass", [2, 0, 0]), part("canopy", [4, 0, 0]),
+                        part("tower-window-glass", [6, 0, 0]),
+                        part("window-facade", [8, 0, 0], {"type": "facade", "size": [2, 2], "rows": 2, "cols": 2,
+                                                         "opening": [0.5, 0.6]})]}
+        g = scene.compile_scene(sc)
+        ids = [p["id"] for p in g["parts"]]
+        with tempfile.TemporaryDirectory() as d:
+            m = Path(d, "map.json")
+            m.write_text(json.dumps({"materials": [{"parts": "canopy", "color": "#b87333", "finish": "brushed"},
+                                                   {"parts": "*", "color": "#999999", "finish": "paint"}]}))
+            page, glass, notes, mapped = export.page_colours(g, str(m))
+        self.assertEqual({ids[i] for i in mapped}, {"canopy"})   # a catch-all `*` names nothing
+        payload = render.solid_payload(sc, page, glass=glass, mapped=mapped)
+        idx = base64.b64decode(payload["idx"])
+        w = 4 if payload["wide"] else 2
+        verts = struct.unpack("<%d%s" % (len(idx) // w, "I" if w == 4 else "H"), idx)
+        sty = base64.b64decode(payload["sty"])
+        sty = struct.unpack("<%dH" % (len(sty) // 2), sty)
+        clear = {ids[int(page["styles"][sty[verts[i]]][6])] for i in range(payload["opaque"], len(verts), 3)}
+        # the copper canopy is the map's (metal), the facade is never glass by name; glass by name, unmapped, stays
+        self.assertEqual(clear, {"window-glass", "tower-window-glass"})
 
     def test_pieces_copies_apart_interlocked_parts_together(self):
         def part(pid, size, at, **kw):
@@ -886,7 +966,9 @@ class ThroughBlender(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d, "cd.fbx")
             r = subprocess.run([sys.executable, "-m", "construct_hologram", "export", str(EXAMPLES / "cd.json"), "--out", str(out)],
-                               cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+                               # past the engine's own limit on Blender (a busy Blender is slow, not broken)
+                               cwd=str(ROOT), capture_output=True, text=True,
+                               timeout=inspect.signature(export.via_blender).parameters["timeout"].default + 60)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertTrue(out.is_file())
             self.assertEqual(out.read_bytes()[:18], b"Kaydara FBX Binary")

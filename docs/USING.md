@@ -11,7 +11,8 @@ simplest. To see what the results look like first, open the
 You need Python 3.10 or newer, and nothing else to install. For review stills, Construct uses a
 Chromium-family browser you already have (Chrome, Chromium, Edge or Brave). If yours is
 somewhere unusual, point to it with `HOLOGRAM_CHROME=/path/to/browser`. Videos also need ffmpeg.
-Construct never downloads or installs anything.
+Construct never installs anything, and downloads only when asked: `construct fetch` saves the
+pictures and pages research names into a project's dossier.
 
 Get a copy and build the skills:
 
@@ -101,8 +102,8 @@ or stop with an error, so it is worth setting them up before your first one.
 
 ## In another agent, through MCP
 
-Any agent that speaks MCP can use Construct's tools to check, compile and look up limits. Add the
-server to your agent's configuration:
+Any agent that speaks MCP can use Construct's tools to check, compile, export and look up limits, and, given a
+folder, to render reviews and run the masterpiece rounds. Add the server to your agent's configuration:
 
 ```json
 {"mcpServers": {"construct": {"command": "python3", "args": ["/path/to/construct/construct_hologram/server.py"]}}}
@@ -110,8 +111,12 @@ server to your agent's configuration:
 
 In Claude Desktop, open the `.mcpb` file from the [latest release](https://github.com/rtmandreyev/construct/releases/latest) instead: it installs the same server with a double-click.
 
-The tools only read the JSON they are given; they never touch your files or the network. The list
-of tools is in [DEVELOPMENT.md](DEVELOPMENT.md#mcp-tools).
+**Read-only unless you give it a folder.** Without one, the tools only read the JSON they are given: they never
+touch your files, start a program or use the network. Add `"--workdir", "/a/folder"` to the args (in Claude Desktop,
+the extension's Output folder setting), and exports are written there, `construct_review` renders the construct to
+look at (with a Chromium-family browser), and `construct_rounds` runs the masterpiece loop inside that folder; the
+critic is a fresh reviewer (a subagent, a second model or you), never the agent itself. Nothing outside the folder is
+read, and never the network. The list of tools is in [DEVELOPMENT.md](DEVELOPMENT.md#mcp-tools).
 
 ## With any OpenAI-compatible model
 
@@ -145,17 +150,20 @@ and [How a construct is made](HOW-IT-IS-MADE.md) explains the rounds.
 
 A masterpiece run reports to you after every round: what the critic asked for, what changed,
 whether the new version beat the best one so far, and how long the round took. You can stop it
-at any point and keep the best version, which is always saved. If a run is interrupted, for
+at any point and keep the best version, which is always saved (`rounds stop --reason "..."`). If a run is interrupted, for
 example by a usage limit, `rounds status` in the run's folder says where it stopped, and the
 agent picks up from there. `rounds pause` marks a deliberate break, so the time away isn't
-counted against the two-hour limit.
+counted against the two-hour limit. If the two hours run out while a round is with its critic,
+`rounds status` says so and `rounds stop` closes the run: the best round stays, and the round that
+was not judged counts as neither a win nor a loss.
 
 ## Getting the likeness right
 
 Text gives dimensions, not shapes. For things whose identity is an outline, like a guitar body or
-a car's side, a model that can see traces a reference photo into an outline, and Construct fits
-that outline to a known dimension. The photo is only looked at; it is never embedded in the
-construct. Masterpiece mode also compares each version with the reference photos through the
+a car's side, the reference photo is saved in the project (`construct fetch`), traced into an
+outline (by its pixels with `construct trace-photo` when its background is clean, else by a model
+that can see), and Construct fits that outline to a known dimension. The photo stays in the
+project's dossier as evidence; it is never embedded in the construct. Masterpiece mode also compares each version with the reference photos through the
 critic. The commands are in [DEVELOPMENT.md](DEVELOPMENT.md#likeness-from-reference-outlines).
 
 ## How long it takes and what it costs
@@ -179,8 +187,10 @@ time, so it costs far more than a fast one.
   `construct_hologram/examples/v2/`.
 - **Fix the warnings a viewer notices first:** parts that don't quite touch (`detached`), lines
   too thin to read (`thin`), and main surfaces drawn without their faint outline (`bare-surface`).
-- **Research a named subject first:** the maker's pages and specifications, and reference photos
-  looked at closely. Then write the scene.
+- **Research a named subject first, in every mode:** measured drawings, blueprints and templates
+  before spec sheets, spec sheets before photographs, each saved with `construct fetch`, its facts
+  quoted and its outlines traced; what was searched for and not found goes in research.md. Then
+  write the scene.
 - **Look at the pictures.** Open `review/hero.png`, `sheet-views.png` and `sheet-assembly.png`, or
   have a model that can see do it. The check proves a construct is valid and honest, not that it
   is beautiful or a good likeness.

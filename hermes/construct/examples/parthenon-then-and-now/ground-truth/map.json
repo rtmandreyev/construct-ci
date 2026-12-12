@@ -1,0 +1,118 @@
+{
+  "stylobate-width-front": {
+    "measure": "extent",
+    "parts": "stylobate-strip-*",
+    "axis": "x",
+    "period": "then",
+    "endpoints": "Outer South edge to outer North edge of the upper stylobate step (Step 3) in period then",
+    "band_fact": "stylobate-width-front-penrose1888"
+  },
+  "stylobate-length-flank": {
+    "measure": "extent",
+    "parts": "stylobate-strip-*",
+    "axis": "z",
+    "period": "then",
+    "endpoints": "Outer West edge to outer East edge of the upper stylobate step (Step 3) along flanks in period then",
+    "band_fact": "stylobate-length-flank-penrose1888"
+  },
+  "peristyle-column-height": {
+    "measure": "extent",
+    "parts": "*-e4",
+    "axis": "y",
+    "period": "then",
+    "endpoints": "Bottom of intermediate East front column shaft col-e4 to top plane of abacus cap-aba-e4 in period then",
+    "band_fact": "peristyle-column-height-penrose1888"
+  },
+  "peristyle-corner-column-height": {
+    "measure": "extent",
+    "parts": "*-e1",
+    "axis": "y",
+    "period": "then",
+    "endpoints": "Bottom of NE corner column shaft col-e1 to top plane of abacus cap-aba-e1 in period then",
+    "band_fact": "peristyle-corner-column-height-penrose1888"
+  },
+  "peristyle-column-lower-diameter": {
+    "measure": "extent",
+    "parts": "col-e4",
+    "axis": "x",
+    "period": "then",
+    "endpoints": "Transverse N-S (non-leaning axis) lower diameter at base of intermediate East front column col-e4 in period then",
+    "band_fact": "peristyle-column-lower-diameter-penrose1888"
+  },
+  "peristyle-corner-column-lower-diameter": {
+    "measure": "extent",
+    "parts": "col-e1",
+    "axis": "x",
+    "period": "then",
+    "endpoints": "N-S X bounding extent at lower base of NE corner column shaft col-e1 in period then",
+    "band_fact": "peristyle-corner-column-lower-diameter-penrose1888"
+  },
+  "peristyle-column-upper-diameter": {
+    "measure": "not_built",
+    "why": "Each column shaft (col-*) is a single tapered lathe whose AABB captures the lower base diameter, while cap-ech-* flares to the echinus width; no separate upper-neck ring part isolates upper shaft diameter for AABB extent measurement."
+  },
+  "interaxial-front-regular": {
+    "measure": "distance",
+    "parts": ["col-e3", "col-e4"],
+    "axis": "x",
+    "period": "then",
+    "endpoints": "Center-to-center N-S separation between regular East front columns col-e3 and col-e4 in period then",
+    "band_fact": "interaxial-front-regular-penrose1888"
+  },
+  "interaxial-flank-regular": {
+    "measure": "distance",
+    "parts": ["col-n3", "col-n4"],
+    "axis": "z",
+    "period": "then",
+    "endpoints": "Center-to-center E-W separation between regular North flank columns col-n3 and col-n4 in period then",
+    "band_fact": "interaxial-flank-regular-penrose1888"
+  },
+  "architrave-height": {
+    "measure": "extent",
+    "parts": "architrave-west",
+    "axis": "y",
+    "period": "then",
+    "endpoints": "Vertical Y bounding extent of West front epistyle beam architrave-west in period then",
+    "band_fact": "architrave-height-penrose1888"
+  },
+  "inner-cella-frieze-height": {
+    "measure": "extent",
+    "parts": "panathenaic-frieze-west-now",
+    "axis": "y",
+    "period": "then",
+    "endpoints": "Vertical Y bounding extent of West Opisthodomos Panathenaic frieze panathenaic-frieze-west-now in period then",
+    "band_fact": "inner-cella-frieze-height-stuartrevett1787"
+  },
+  "cella-wall-orthostate-height": {
+    "measure": "not_built",
+    "why": "Lower cella wall segments (e.g. cella-north-seg-*-low) model the orthostates and overlying wall courses together as 5.80 m monolithic lower wall solids without an isolated orthostate course part."
+  },
+  "stylobate-curvature-front": {
+    "measure": "not_built",
+    "why": "Front stylobate camber is embedded inside the continuous curved stylobate-strip-* solids, whose AABBs combine slab thickness and crown rise without isolated Step 3 corner and midspan datum parts."
+  },
+  "stylobate-curvature-flank": {
+    "measure": "not_built",
+    "why": "Flank stylobate camber is embedded inside the continuous curved stylobate-strip-* solids, whose AABBs combine slab thickness and crown rise without isolated Step 3 corner and midspan datum parts."
+  },
+  "column-inward-inclination": {
+    "measure": "not_built",
+    "why": "Column inward inclination is applied as a rotational transform on single col-* shaft lathes without isolated base-axis and top-axis marker parts measurable by AABB center distance."
+  },
+  "column-entasis-max": {
+    "measure": "not_built",
+    "why": "Entasis radial convexity along mid-shaft lies strictly inside the lower-fillet bounding diameter of each monolithic col-* lathe and cannot be extracted via AABB extent or distance."
+  },
+  "standing-peristyle-columns-now": {
+    "measure": "count",
+    "parts": "cap-aba-*",
+    "period": "now",
+    "endpoints": "All full-height outer peristyle columns carrying capitals standing in period now (excluding 4 headless partial South flank shafts col-s9/s10/s11/s13-now-shaft)"
+  },
+  "standing-pronaos-columns-now": {
+    "measure": "count",
+    "parts": "col-pronaos-*",
+    "period": "now",
+    "endpoints": "All standing Pronaos hexastyle columns (full and partial) present in period now"
+  }
+}

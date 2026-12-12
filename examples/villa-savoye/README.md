@@ -1,10 +1,10 @@
 # Villa Savoye, made in Hermes
 
-[![Villa Savoye, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/villa-savoye/)
+[![Villa Savoye, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/villa-savoye/)
 
-**masterpiece · GPT-6.1 Sol, in Hermes Desktop with the Construct plugin**
+**masterpiece, GPT-6.1 Sol, in Hermes Desktop with the Construct plugin**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/villa-savoye/): drag to orbit, R replays the assembly
+[Open the live construct](https://rtmandreyev.github.io/construct/db/villa-savoye/): drag to orbit, R replays the assembly
 (the pilotis first, then the floors, the ramp, the ribbon windows and the roof garden), P shows how each part is
 known, S shows it as a solid. The scene it was built from: [scene.json](scene.json); its finish for Blender:
 [maps/finish.json](maps/finish.json); its desktop model kit: [the 3D guide](https://rtmandreyev.github.io/construct/examples/villa-savoye/kit/assembly.html).
@@ -44,7 +44,7 @@ and rails, the solarium's framed opening, the sashes in their reveals.
   <img src="blender-ribbon-window.jpg" width="49%" alt="A corner of the ribbon window in Blender: the sashes and transoms set back in their reveals, the end piers and the pilotis below">
 </p>
 <p align="center"><img src="blender-roof.jpg" width="98%" alt="Villa Savoye from above in Blender: the roof garden with its rose and blue curved screens, the ramp rising through the house, the courtyard with its planters"></p>
-<p align="center"><sub>Inside the salon, looking out to the terrace and the ramp · on the terrace · the stair from the entrance hall · the roof garden's framed opening · under the pilotis · a corner of the ribbon window · from above.</sub></p>
+<p align="center"><sub>Inside the salon, looking out to the terrace and the ramp, on the terrace, the stair from the entrance hall, the roof garden's framed opening, under the pilotis, a corner of the ribbon window, from above.</sub></p>
 
 ## How it was made
 

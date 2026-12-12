@@ -1,0 +1,231 @@
+{
+ "format": "construct-scene",
+ "version": 2,
+ "id": "bulging-tube",
+ "title": "A downpipe swung past its points, a ridge with a corner",
+ "units": "m",
+ "seed": 1,
+ "subject": {
+  "category": "architecture",
+  "accuracy": "generic",
+  "synthetic": true
+ },
+ "sources": [
+  {
+   "id": "req",
+   "kind": "user_request",
+   "title": "test",
+   "rights": "synthetic"
+  }
+ ],
+ "facts": [
+  {
+   "key": "h",
+   "value": 1.0,
+   "certainty": "inferred",
+   "source": "req"
+  }
+ ],
+ "parts": [
+  {
+   "id": "walls",
+   "role": "mass",
+   "certainty": "inferred",
+   "stage": 0,
+   "shape": {
+    "type": "box",
+    "size": [
+     8,
+     5,
+     12
+    ],
+    "anchor": "base"
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "roof-north",
+   "role": "structure",
+   "certainty": "inferred",
+   "stage": 1,
+   "shape": {
+    "type": "box",
+    "size": [
+     5.3,
+     0.12,
+     12.4
+    ]
+   },
+   "at": [
+    -2,
+    6.5,
+    0
+   ],
+   "rotate": [
+    0,
+    0,
+    36.86989764584402
+   ]
+  },
+  {
+   "id": "roof-south",
+   "role": "structure",
+   "certainty": "inferred",
+   "stage": 1,
+   "shape": {
+    "type": "box",
+    "size": [
+     5.3,
+     0.12,
+     12.4
+    ]
+   },
+   "at": [
+    2,
+    6.5,
+    0
+   ],
+   "rotate": [
+    0,
+    0,
+    -36.86989764584402
+   ]
+  },
+  {
+   "id": "gable-0",
+   "role": "structure",
+   "certainty": "inferred",
+   "stage": 1,
+   "shape": {
+    "type": "extrude",
+    "axis": "z",
+    "height": 0.2,
+    "profile": [
+     [
+      -4,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      0,
+      3
+     ]
+    ]
+   },
+   "at": [
+    0,
+    5,
+    -6
+   ]
+  },
+  {
+   "id": "gable-1",
+   "role": "structure",
+   "certainty": "inferred",
+   "stage": 1,
+   "shape": {
+    "type": "extrude",
+    "axis": "z",
+    "height": 0.2,
+    "profile": [
+     [
+      -4,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      0,
+      3
+     ]
+    ]
+   },
+   "at": [
+    0,
+    5,
+    5.8
+   ]
+  },
+  {
+   "id": "downpipe",
+   "role": "detail",
+   "certainty": "inferred",
+   "stage": 2,
+   "shape": {
+    "type": "tube",
+    "radius": 0.04,
+    "path": [
+     [
+      4.1,
+      0,
+      6
+     ],
+     [
+      4.1,
+      4.9,
+      6
+     ],
+     [
+      4.1,
+      5.0,
+      5.97
+     ],
+     [
+      4.1,
+      5.05,
+      5.9
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "ridge-tube",
+   "role": "detail",
+   "certainty": "inferred",
+   "stage": 2,
+   "shape": {
+    "type": "tube",
+    "radius": 0.05,
+    "path": [
+     [
+      -4,
+      5,
+      -6.2
+     ],
+     [
+      0,
+      8.05,
+      -6.2
+     ],
+     [
+      4,
+      5,
+      -6.2
+     ]
+    ],
+    "corners": [
+     1
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ]
+}

@@ -206,8 +206,25 @@ class Compile(unittest.TestCase):
             self.assertEqual(g["world"]["placements"][0]["kind"], "world")
 
     def test_budgets_are_a_worlds_own(self):
-        self.assertGreater(world.WORLD_MAX_LINES, scene.MAX_LINES)
+        self.assertGreater(world.WORLD_MAX_SOLID_TRIS, scene.MAX_SOLID_TRIS)
         self.assertGreater(world.WORLD_EXTENT, scene.MAX_EXTENT)
+        self.assertFalse(hasattr(world, "WORLD_MAX_LINES"))   # a page draws what is on screen: no cap throws detail away
+
+    def test_a_world_over_the_budget_is_refused_unless_asked_whole(self):
+        # the owner, 8 Dec: pieces by default, but a person may still have a big world whole (build/export --whole)
+        doc = place({"id": "a", "construct": lit("cd.json")}, {"id": "b", "construct": lit("cd.json"), "at": [5, 0, 0]})
+        with unittest.mock.patch.object(world, "WORLD_MAX_SOLID_TRIS", 1):
+            with self.assertRaises(world.WorldError) as e:
+                world.compile_world(doc, solid=True)
+            self.assertIn("--whole", str(e.exception))
+            self.assertIn("--world-detail overview", str(e.exception))
+            try:
+                world.WHOLE[0] = True
+                g = world.compile_world(doc, solid=True)
+            finally:
+                world.WHOLE[0] = False
+            self.assertEqual(len(g["world"]["placements"]), 2)
+        self.assertEqual(world.compile_world(doc, solid=True)["world"]["placements"][1]["id"], "b")   # in budget: as before
 
 
 class Audit(unittest.TestCase):
@@ -221,6 +238,17 @@ class Audit(unittest.TestCase):
         self.assertIn(("overlap", "a"), codes)
         self.assertIn(("unsupported", "c"), codes)
         self.assertIn(("scaled", "d"), codes)
+
+    def test_a_building_seated_on_its_ground_does_not_overlap_it(self):
+        """Dresden: buildings seated by `construct footprints --ground` name their terrain in ground.on, not on; the
+        overlap check takes that terrain as what they stand on (as the floating check does), so no false overlap."""
+        seated = place({"id": "terrain", "construct": lit("book.json")},
+                       {"id": "house", "construct": lit("book.json"), "ground": {"on": "terrain", "height_m": 0.0}})
+        codes = {(w["code"], w["part"]) for w in world.audit(seated, world.compile_world(seated))["warnings"]}
+        self.assertNotIn(("overlap", "terrain"), codes)
+        self.assertNotIn(("overlap", "house"), codes)
+        loose = place({"id": "terrain", "construct": lit("book.json")}, {"id": "house", "construct": lit("book.json")})
+        self.assertIn("overlap", {w["code"] for w in world.audit(loose, world.compile_world(loose))["warnings"]})
 
     def test_a_thing_must_clear_the_parts_of_what_it_stands_in(self):
         """On a whole placement it shares that placement's space by design, but not its parts' (a car and a column)."""
@@ -418,6 +446,290 @@ class Build(unittest.TestCase):
             self.assertEqual(seen, {"x": {("#ff0000", False)}, "y": {("#0000ff", False)}, "z": {(None, False)}})
             self.assertEqual(pg["styles"], g["styles"])           # the light view: the same styles as before
             self.assertNotIn("style_colors", g)                   # and geometry.json keeps only own colours
+
+
+def detailed_house(rows=56):
+    """A synthetic house in full detail: a mass and a roof that carry it, a window drawn in the identity tone, and
+    `rows` rows of 64 detail elements (about 43,000 lines): ten of them come to more than a world's 400,000."""
+    part = lambda pid, role, shape, at, **kw: dict({"id": pid, "role": role, "certainty": "inferred", "stage": 1,
+                                                    "shape": shape, "at": at}, **kw)
+    parts = [part("body", "mass", {"type": "box", "size": [12, 9, 8], "anchor": "base"}, [0, 0, 0], stage=0),
+             part("roof", "structure", {"type": "box", "size": [12.4, 0.4, 8.4], "anchor": "base"}, [0, 9, 0]),
+             part("oriel", "detail", {"type": "box", "size": [2, 2.5, 0.6], "anchor": "base"}, [0, 3, 4.3],
+                  look={"tone": "identity"})]
+    for r in range(rows):
+        parts.append(part("row-%d" % r, "detail", {"type": "box", "size": [0.15, 0.3, 0.1], "anchor": "base"},
+                          [-5.6 + (r % 7) * 0.01, 0.4 + (r // 7) * 1.05 + (r % 7) * 0.15, 4.05],
+                          repeat={"count": 64, "step": {"at": [0.175, 0, 0]}}))
+    return {"format": "construct-scene", "version": 2, "id": "house", "title": "Detailed house", "units": "m", "seed": 1,
+            "subject": {"category": "architecture", "accuracy": "generic", "synthetic": True},
+            "sources": [{"id": "req", "kind": "user_request", "title": "test", "rights": "synthetic"}],
+            "facts": [{"key": "h", "value": 9.4, "certainty": "inferred", "source": "req"}], "parts": parts}
+
+
+class Overview(unittest.TestCase):
+    """A world of full-detail constructs is drawn whole: no cap switches it to an overview any more (the page draws
+    what is on screen). An overview (each construct without its detail parts, each one whole on its own page) is
+    drawn when asked; a world that fits is drawn as before."""
+
+    def street(self, d, n=10, **top):
+        Path(d, "house").mkdir()
+        Path(d, "house", "scene.json").write_text(json.dumps(detailed_house()))
+        doc = place(*[{"id": "house-%d" % i, "construct": "house/scene.json", "at": [i * 14.0, 0, 0]} for i in range(n)],
+                    **top)
+        w = Path(d, "world.json")
+        w.write_text(json.dumps(doc))
+        return w, doc
+
+    def test_a_street_of_full_detail_houses_is_drawn_whole_and_an_overview_when_asked(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = self.street(d)
+            whole = scene.compile_scene(detailed_house())["counts"]["lines"]
+            self.assertGreater(10 * whole, 400000)   # over the page cap that used to force an overview
+            g = world.compile_world(doc, d)
+            self.assertNotIn("detail", g["world"])   # whole, as asked by auto: nothing thrown away
+            self.assertEqual(g["counts"]["lines"], 10 * whole)
+            self.assertEqual(json.dumps(g, sort_keys=True), json.dumps(world.compile_world(doc, d, detail="full"),
+                                                                       sort_keys=True))
+            g = world.compile_world(doc, d, detail="overview")
+            self.assertEqual(g["world"]["detail"], "overview")
+            self.assertNotIn("detail_asked", g["world"])
+            self.assertEqual(g["whole_counts"]["lines"], 10 * whole)
+            ids = {p["id"] for p in g["parts"]}
+            self.assertIn("house-3/body", ids)
+            self.assertIn("house-3/oriel", ids)   # a detail part in the identity tone stays
+            self.assertNotIn("house-3/row-0", ids)
+            rec = g["world"]["placements"][3]
+            self.assertEqual(rec["detail"]["page"], "members/house/construct.html")
+            self.assertEqual(rec["detail"]["whole"]["lines"], whole)
+            self.assertLess(rec["detail"]["drawn"]["lines"], whole)
+            # every style, line and fill names a part that is there
+            n = len(g["parts"])
+            self.assertTrue(all(row[6] < n for row in g["styles"]))
+            self.assertTrue(all(int(g["lines"][i + 6]) < len(g["styles"]) for i in range(0, len(g["lines"]), 9)))
+            self.assertTrue(world.audit(doc, g)["ok"])   # the world's audit takes what the world draws
+
+    def test_a_world_that_fits_is_drawn_whole_as_before(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = self.street(d, n=2)
+            g = world.compile_world(doc, d)
+            self.assertNotIn("detail", g["world"])   # written as it always was
+            self.assertNotIn("detail", g["world"]["placements"][0])
+            self.assertEqual(json.dumps(g, sort_keys=True), json.dumps(world.compile_world(doc, d, detail="full"),
+                                                                       sort_keys=True))
+            asked = dict(doc, presentation={"world_detail": "overview"})
+            self.assertEqual(world.validate(asked), [])
+            self.assertEqual(world.compile_world(asked, d)["world"]["detail"], "overview")
+            self.assertIn("world_detail", " ".join(world.validate(dict(doc, presentation={"world_detail": "some"}))))
+
+    def test_the_build_writes_each_member_whole_beside_the_world(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = self.street(d, presentation={"world_detail": "overview"})
+            g, rep, text = studio.build(str(w), Path(d, "out"))
+            self.assertTrue(rep["ok"], text)
+            self.assertIn("drawn as an overview", text)
+            member = Path(d, "out", "members", "house", "construct.html")
+            self.assertTrue(member.exists())
+            mg = json.loads(Path(d, "out", "members", "house", "geometry.json").read_text())
+            self.assertEqual(mg["counts"]["lines"], scene.compile_scene(detailed_house())["counts"]["lines"])
+            # the export is whole: an overview is the page's, never the model's
+            s = world.export(w, Path(d, "w.glb"), pieces="glued")
+            self.assertEqual(s["placements"], 10)
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_a_double_click_opens_a_member_whole_over_the_world(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = self.street(d, n=10, presentation={"world_detail": "overview"})
+            studio.build(str(w), Path(d, "out"))
+            b = render.open_browser(render._url(Path(d, "out", "construct.html"), tour=0), 640, 400, 1.0)
+            try:
+                caption = b.evaluate("document.querySelector('.caption').innerText")
+                hit = b.evaluate("(() => { const c = HOLO.project([14 * 3, 4.5, 4]); return c; })()")
+                b.call("Input.dispatchMouseEvent", type="mousePressed", x=hit[0], y=hit[1], button="left", clickCount=2)
+                b.call("Input.dispatchMouseEvent", type="mouseReleased", x=hit[0], y=hit[1], button="left", clickCount=2)
+                opened = b.evaluate("new Promise((r) => setTimeout(() => r(HOLO.memberOpen()), 300))")
+                src = b.evaluate("(document.querySelector('.member iframe') || {}).src || ''")
+                back = b.evaluate("HOLO.member(null)")
+                after = b.evaluate("HOLO.memberOpen()")
+            finally:
+                b.close()
+            self.assertIn("OVERVIEW", caption)
+            self.assertTrue(opened and opened.startswith("house-"), opened)
+            self.assertTrue(src.endswith("members/house/construct.html?tour=0"), src)
+            self.assertTrue(back)
+            self.assertIsNone(after)
+
+
+class OnScreen(unittest.TestCase):
+    """A world's page carries every part and draws what the camera needs: a placement wholly off screen is not drawn,
+    and nothing on screen changes (step 17); ?lod=0 draws every piece."""
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_a_placement_off_screen_is_not_drawn_and_no_pixel_changes(self):
+        with tempfile.TemporaryDirectory() as d:
+            w, doc = Overview().street(d, n=4)   # four houses 14 m apart, each its own placement (not instanced)
+            studio.build(str(w), Path(d, "out"))
+            page = Path(d, "out", "construct.html")
+            js = """(() => { const H = HOLO, h = H.hologram, c = h.cameraFor('hero');
+              h.userCamera = Object.assign({}, c, { target: [0, 4, 0], dist: 9, yaw: 0, pitch: 5 });
+              H.renderAt(H.timeline().settled + 1); return h.drawnInfo ? h.drawnInfo() : null; })()"""
+            got = {}
+            for q in ("", "lod=0"):
+                b = render.open_browser(render._url(page, tour=0) + ("&" + q if q else ""), 640, 400, 1.0)
+                try:
+                    drawn = b.evaluate(js)
+                    shot = b.call("Page.captureScreenshot", format="png")["data"]
+                finally:
+                    b.close()
+                got[q] = (drawn, shot)
+            lines = len(json.loads(Path(d, "out", "geometry.json").read_text())["lines"]) // 9
+            self.assertLess(got[""][0]["line"], got["lod=0"][0]["line"])   # the far houses' lines are skipped
+            self.assertGreaterEqual(got["lod=0"][0]["line"], lines)           # lod=0: every line, as before
+            self.assertEqual(got[""][1], got["lod=0"][1])                      # and not a pixel differs
+
+
+class Packed(unittest.TestCase):
+    """A world's page carries its lines, fills and points as Float32 in base64, one chunk per placement run, not as
+    JSON numbers (item E); the viewer turns them back into the same arrays. A single construct's page is unchanged."""
+
+    def page(self, d, n=4):
+        w, _ = Overview().street(d, n=n)
+        studio.build(str(w), Path(d, "out"))
+        html = Path(d, "out", "construct.html").read_text(encoding="utf-8")
+        pg = json.loads(re.search(r'<script id="hologram-geometry" type="application/json">(.*?)</script>', html, re.S).group(1))
+        return pg, json.loads(Path(d, "out", "geometry.json").read_text())
+
+    def test_each_chunk_holds_one_placements_records_and_the_numbers_survive_as_float32(self):
+        with tempfile.TemporaryDirectory() as d:
+            pg, g = self.page(d)
+        place_ix = {r["id"]: i for i, r in enumerate(pg["world"]["placements"])}
+        for k, n, si in (("lines", 9, 6), ("fills", 5, 3), ("points", 7, 4)):
+            self.assertEqual(pg[k], [])
+            flat = []
+            for owner, b64 in pg["packed"][k]:
+                raw = __import__("base64").b64decode(b64)
+                vals = struct.unpack("<%df" % (len(raw) // 4), raw)
+                self.assertEqual(len(vals) % n, 0)
+                for i in range(0, len(vals), n):   # every record in the chunk belongs to the chunk's placement
+                    part = pg["parts"][int(pg["styles"][int(vals[i + si])][6])]
+                    self.assertEqual(place_ix.get(part.get("placement"), -1), owner)
+                flat.extend(vals)
+            want = g[k]   # the street is not instanced: the page holds the geometry's own records, in order
+            self.assertEqual(flat, list(struct.unpack("<%df" % len(want), struct.pack("<%df" % len(want), *want))))
+        self.assertEqual(len(pg["packed"]["lines"]), 4)   # four houses, four runs
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_viewer_unpacks_them_and_draws(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, g = self.page(d, n=2)
+            b = render.open_browser(render._url(Path(d, "out", "construct.html"), capture=1, ui=0), 320, 200, 1.0)
+            try:
+                got = b.evaluate("(() => { const g = HOLOGRAM_GEOMETRY; return [g.packed === undefined,"
+                                 " g.lines instanceof Float32Array, g.lines.length, g.fills.length, g.points.length,"
+                                 " document.body.getAttribute('data-error')]; })()")
+            finally:
+                b.close()
+        self.assertEqual(got, [True, True, len(g["lines"]), len(g["fills"]), len(g["points"]), None])
+
+    def test_a_single_constructs_page_is_not_packed(self):
+        with tempfile.TemporaryDirectory() as d:
+            studio.build(lit("cd.json"), Path(d, "out"))
+            html = Path(d, "out", "construct.html").read_text(encoding="utf-8")
+        self.assertNotIn('"packed":', html)
+
+
+class Pieces(unittest.TestCase):
+    """A world written as a folder for a static web host (build --pieces, render.write_pieces): the page without the
+    bytes its placements own, and one gzip piece a placement; the viewer puts every byte back where the single page
+    holds it, nearest first, so once all are in it is the single page."""
+
+    def site(self, d, n=4):
+        w, _ = Overview().street(d, n=n)
+        studio.build(str(w), Path(d, "out"), pieces=True)
+        return Path(d, "out")
+
+    @staticmethod
+    def script(html, name):
+        return json.loads(re.search(r'<script id="hologram-%s" type="application/json">(.*?)</script>' % name, html,
+                                    re.S).group(1))
+
+    def test_every_byte_goes_back_where_the_single_page_holds_it(self):
+        import base64
+        import gzip
+        with tempfile.TemporaryDirectory() as d:
+            out = self.site(d)
+            one, site = (out / "construct.html").read_text(encoding="utf-8"), (out / "site" / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(re.search(
+                r'<script id="hologram-geometry" type="application/json">(.*?)</script>', site, re.S).group(1), "")
+            # the page's JSON comes first, in its own file; then the placements' pieces
+            pg, sd = (json.loads(gzip.decompress((out / "site" / "pieces" / ("%s.json.gz" % n)).read_bytes()))
+                      for n in ("geometry", "solid"))
+            whole, whole_sd = self.script(one, "geometry"), self.script(one, "solid")
+            arrays = {}
+            for k in ("lines", "fills", "points"):   # what the page keeps, in place; a moved chunk's room left empty
+                buf = bytearray()
+                for c in pg["packed"][k]:
+                    buf += bytes(c[2]) if c[1] is None else base64.b64decode(c[1])
+                arrays[k] = buf
+            for f in ("pos", "nrm", "sty", "pha", "idx"):
+                buf = bytearray(sd[f]["bytes"])
+                for off, b64 in sd[f]["inline"]:
+                    raw = base64.b64decode(b64)
+                    buf[off:off + len(raw)] = raw
+                arrays[f] = buf
+            files = pg["pieces"]["files"]
+            self.assertEqual(sorted(f["placement"] for f in files), list(range(4)))   # one piece a house
+            for f in files:
+                path = out / "site" / pg["pieces"]["base"] / f["file"]
+                self.assertLess(path.stat().st_size, 25 * 1024 * 1024)
+                raw, p = gzip.decompress(path.read_bytes()), 0
+                for arr, off, n in f["runs"]:
+                    arrays[arr][off:off + n] = raw[p:p + n]
+                    p += n
+                self.assertEqual(p, len(raw))
+            for k in ("lines", "fills", "points"):
+                self.assertEqual(bytes(arrays[k]), b"".join(base64.b64decode(c[1]) for c in whole["packed"][k]), k)
+            for f in ("pos", "nrm", "sty", "pha", "idx"):
+                self.assertEqual(bytes(arrays[f]), base64.b64decode(whole_sd[f]), f)
+            self.assertTrue(sd["pieces"])
+            self.assertIn("written in pieces for a web host", (out / "audit.txt").read_text(encoding="utf-8"))
+        with self.assertRaises(scene.SceneError):   # a construct's page is one file
+            studio.build(lit("cd.json"), Path(d, "x"), pieces=True)
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_folder_served_over_http_draws_the_single_page_once_all_are_in(self):
+        import functools
+        import http.server
+        import threading
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+        with tempfile.TemporaryDirectory() as d:
+            out = self.site(d)
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(out / "site")))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            js = """(async () => { await HOLO.loaded; const H = HOLO, h = H.hologram, c = h.cameraFor('hero');
+              h.userCamera = Object.assign({}, c, { target: [0, 4, 0], dist: 30, yaw: 20, pitch: 15 });
+              const out = [document.body.getAttribute('data-loaded'), document.body.getAttribute('data-error'), !!h.solid];
+              H.renderAt(H.timeline().settled + 1, { solid: %s }); return out; })()"""
+            shots = {}
+            try:
+                for solid in ("false", "true"):
+                    for name, url in (("one", render._url(out / "construct.html", tour=0)),
+                                      ("site", "http://127.0.0.1:%d/index.html?tour=0" % srv.server_address[1])):
+                        b = render.open_browser(url, 640, 400, 1.0)
+                        try:
+                            state = b.evaluate(js % solid)
+                            shots[name, solid] = b.call("Page.captureScreenshot", format="png")["data"]
+                        finally:
+                            b.close()
+                        self.assertEqual(state, ["1", None, True], name)
+            finally:
+                srv.shutdown()
+            self.assertEqual(shots["one", "false"], shots["site", "false"])   # light: not a pixel differs
+            self.assertEqual(shots["one", "true"], shots["site", "true"])     # solid: not a pixel differs
 
 
 class Viewer(unittest.TestCase):
@@ -665,6 +977,80 @@ class Rounds(unittest.TestCase):
             self.assertTrue(world.is_world(json.loads(w.read_text())))
 
 
+def _wall_with_a_window(colour_wall="#c03020", colour_window="#2040d0"):
+    """A wall and a detail laid on it, their fronts in one plane (a window pane flush with its wall)."""
+    return {"format": "construct-scene", "version": 2, "id": "wall", "title": "A wall and its window", "units": "m",
+            "seed": 1, "subject": {"category": "architecture", "accuracy": "approximate", "synthetic": True},
+            "sources": [{"id": "sketch", "kind": "reference_image", "title": "A sketch", "rights": "permitted"}],
+            "facts": [], "parts": [
+                {"id": "wall", "role": "mass", "shape": {"type": "box", "size": [8, 6, 0.4]}, "at": [0, 3, 0],
+                 "certainty": "inferred", "source": "sketch", "stage": 0, "look": {"fill": "dark", "color": colour_wall}},
+                {"id": "pane", "role": "detail", "shape": {"type": "box", "size": [3, 2, 0.2]}, "at": [0.37, 3.11, 0.1],
+                 "certainty": "inferred", "source": "sketch", "stage": 0, "look": {"fill": "dark", "color": colour_window}}]}
+
+
+class Glitter(unittest.TestCase):
+    """What shimmered as the view moved (Dresden, 3 Dec 2026): the solid view draws multisampled (into a framebuffer
+    of its own, resolved onto the canvas; the light view as before: multisampling its lines tripled Dresden's frame
+    time), and a detail laid on a main part sits a few depth steps toward the eye, so their shared faces never fight."""
+
+    def test_the_solid_view_is_multisampled_and_offsets_details(self):
+        js = (HERE / "viewer" / "hologram.js").read_text(encoding="utf-8")
+        self.assertIn("gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, w, h);", js)
+        self.assertIn("gl.blitFramebuffer(x, y, x + w, y + h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST);", js)
+        self.assertIn("if (abs(sc.z - 2.0) < 0.5) gl_Position.z -= uDetailBias * gl_Position.w;", js)
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_construct_page_and_the_world_pages_solid_views_are_multisampled(self):
+        with tempfile.TemporaryDirectory() as d:
+            sc = Path(d, "wall.json")
+            sc.write_text(json.dumps(_wall_with_a_window()))
+            studio.build(str(sc), Path(d, "one"))
+            w = Path(d, "w.json")
+            w.write_text(json.dumps(place({"id": "a", "construct": lit("cd.json")})))
+            studio.build(str(w), Path(d, "two"))
+            got = []
+            for page in (Path(d, "one", "construct.html"), Path(d, "two", "construct.html")):
+                b = render.open_browser(render._url(page, capture=1, ui=0), 320, 200, 1.0)
+                try:
+                    got.append(b.evaluate("(() => { const h = HOLO.hologram, end = HOLO.timeline().settled + 1;"
+                                          " HOLO.renderAt(end, {solid: false}); const light = !!h.msaa;"
+                                          " HOLO.renderAt(end, {solid: true}); return [light, h.msaa ? h.msaa.samples : 0,"
+                                          " document.body.getAttribute('data-error')]; })()"))
+                finally:
+                    b.close()
+        self.assertEqual(got, [[False, 4, None], [False, 4, None]])   # none for the light view; 4 samples for the solid
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_a_window_flush_with_its_wall_never_fights_in_the_solid_view(self):
+        """Seen from in front at many small turns, every pixel inside the pane is the pane's, never the wall's."""
+        with tempfile.TemporaryDirectory() as d:
+            sc = Path(d, "wall.json")
+            sc.write_text(json.dumps(_wall_with_a_window()))
+            studio.build(str(sc), Path(d, "out"))
+            b = render.open_browser(render._url(Path(d, "out", "construct.html"), capture=1, ui=0), 400, 300, 1.0)
+            try:
+                got = b.evaluate("""(() => {
+                  const H = HOLO, h = H.hologram, gl = h.gl, end = H.timeline().settled + 1, out = [];
+                  const W = gl.drawingBufferWidth, Hh = gl.drawingBufferHeight, px = new Uint8Array(4 * 40 * 20);
+                  H.renderAt(end, {solid: true, reduced: true});
+                  for (let i = 0; i < 24; i++) {
+                    const c = h.cameraFor('hero');
+                    h.userCamera = Object.assign({}, c, {target: [0.37, 3.11, 0.2], yaw: -8 + i * 0.7, pitch: 3 + (i % 5) * 0.9,
+                                                         dist: 9 + (i % 7) * 1.3, cut: false});
+                    H.renderAt(end, {solid: true, reduced: true});
+                    gl.readPixels((W >> 1) - 20, (Hh >> 1) - 10, 40, 20, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                    let wall = 0, pane = 0;
+                    for (let k = 0; k < px.length; k += 4) { if (px[k] > px[k + 2]) wall++; else pane++; }
+                    out.push([wall, pane]);
+                  }
+                  return out; })()""")
+            finally:
+                b.close()
+        self.assertEqual(len(got), 24)
+        self.assertEqual([w for w, _ in got], [0] * 24)   # not one pixel of the wall shows through the pane
+
+
 class ViewerTextures(unittest.TestCase):
     def test_style_and_pose_records_never_make_a_texture_taller_than_a_gpu_allows(self):
         # Stortorget: 15,663 styles. One row per style made a texture taller than software WebGL (8,192) and some
@@ -725,3 +1111,89 @@ class WorldArtwork(unittest.TestCase):
             if pid == "b/face":
                 pts = test_export.world_points(doc, binary, q, {})
                 self.assertAlmostEqual(min(p[0] for p in pts), 2.75, places=4)
+
+
+class Instancing(unittest.TestCase):
+    """A construct placed many times is drawn by the GPU once, many times: its own lines, fills and points once, and
+    a copy a placement (the rotation times the scale, the offset, its first style, its assembly span). Every
+    placement keeps its parts, styles, audit and provenance; the geometry the audit and exports read is untouched."""
+
+    def rows(self, n=9):
+        return [{"id": "cd-%d" % i, "construct": lit("cd.json"), "at": [i * 0.3, 0, 0.1 * i], "yaw": 30 * i,
+                 "scale": 1 + 0.1 * i} for i in range(n)] + [{"id": "book", "construct": lit("book.json"), "at": [0, 0, 1]}]
+
+    def test_the_copies_reproduce_every_placement_exactly(self):
+        inst = []
+        g = world.compile_world(place(*self.rows()), instances=inst)
+        page = world.instanced(g, inst)
+        self.assertEqual(len(page["instanced"]), 1)                  # the cd, nine times; the book once stays as it was
+        grp = page["instanced"][0]
+        self.assertEqual(len(grp["copies"]), 9)
+        n = len(grp["lines"]) // 9
+        self.assertEqual(len(page["lines"]) // 9 + n * 9, len(g["lines"]) // 9)
+        few = []
+        world.compile_world(place(*self.rows(world.INSTANCE_MIN - 1)), instances=few)
+        self.assertNotIn("instanced", world.instanced(g, few))       # too few copies to pay for their draws
+        for r, c in zip([x for x in inst if x["key"] == inst[0]["key"]], grp["copies"]):
+            L, W = grp["lines"], g["lines"][r["at"][0] * 9:r["end"][0] * 9]
+            for i in range(0, len(L), 9):
+                for j in (0, 3):
+                    x, y, z = L[i + j:i + j + 3]
+                    p = [c[3 * k] * x + c[3 * k + 1] * y + c[3 * k + 2] * z + c[9 + k] for k in range(3)]
+                    for k in range(3):
+                        self.assertAlmostEqual(p[k], W[i + j + k], delta=2e-4)
+                self.assertEqual(L[i + 6] + c[12], W[i + 6])                       # its own styles, so its own parts
+                self.assertAlmostEqual(c[13] + c[14] * min(1, max(0, L[i + 7])), W[i + 7], delta=2e-5)
+        self.assertNotIn("instanced", g)                                  # the audit's and the exports' geometry
+
+    def test_off_writes_every_copy_out_and_a_bad_value_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = Path(d, "w.json")
+            w.write_text(json.dumps(place(*self.rows(), presentation={"instancing": False})))
+            studio.build(str(w), Path(d, "out"))
+            self.assertNotIn('"instanced"', Path(d, "out", "construct.html").read_text())
+        self.assertTrue(any("instancing" in e for e in world.validate(place(*self.rows(2), presentation={"instancing": "yes"}))))
+
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_it_draws_the_same_on_and_off_opened_and_mid_assembly(self):
+        import base64
+        shots = {}
+        with tempfile.TemporaryDirectory() as d:
+            for on in (True, False):
+                w = Path(d, "w%d.json" % on)
+                w.write_text(json.dumps(place(*self.rows(), presentation={"instancing": on})))
+                studio.build(str(w), Path(d, "out%d" % on))
+                html = Path(d, "out%d" % on, "construct.html")
+                self.assertEqual(html.read_text().count('"instanced"'), 2 if on else 0)   # the light's and the solid's
+                b = render.open_browser(render._url(html, capture=1, ui=0), 480, 300, 1.0)
+                try:
+                    # the projector's motes are scattered from the world's hash, and the two worlds differ in their
+                    # instancing flag: leave them out of the comparison
+                    b.evaluate("HOLO.hologram.geo.presentation.atmosphere.motes = 0")
+                    # likewise the idle life's events (its schedule is seeded from the scene's hash, which holds the
+                    # folder the test runs in): none, so the comparison is the same from any folder
+                    b.evaluate("HOLO.hologram.schedule = []")
+                    shots[on] = []
+                    for t, o in ((60, "{open: 1}"), (60, "{open: 0, mode: 'provenance'}"), (1.5, "{open: 0, mode: 'light'}"),
+                                 (60, "{solid: true}"), (60, "{solid: true, open: 1, mode: 'provenance'}")):
+                        shots[on].append(base64.b64decode(b.evaluate(
+                            "(() => { HOLO.renderAt(%s, %s); const gl = HOLO.hologram.gl;"
+                            " const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);"
+                            " gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a);"
+                            " let out = ''; for (let i = 0; i < a.length; i += 8192) out += String.fromCharCode(...a.subarray(i, i + 8192));"
+                            " return btoa(out); })()" % (t, o))))
+                    self.assertEqual(b.evaluate("(window.__errors || []).length"), 0)
+                finally:
+                    b.close()
+        # what may differ: since 54e9d975 every copy of a construct is drawn in one draw a kind, not in the world's
+        # placement order, so where translucent lines of two copies cross, they blend in another order (a brighter or
+        # dimmer pixel), and a copy's vertices are placed on the GPU (an edge a pixel over). Measured 11 Dec, values
+        # over 24 of 576,000 per shot: a Mac's GPU 14/26/0/7/0, software WebGL 21/30/0/0/0 (each differing pixel a
+        # one-pixel shift, or lit in both at another brightness: none missing); CI's macOS 70 and Windows 72 to 75
+        # runners in one shot; d393f270, drawing in placement order, 18/3/0/0/0. A copy missing or misplaced differs by
+        # thousands.
+        for k, (a, c) in enumerate(zip(shots[True], shots[False])):
+            self.assertEqual(len(a), len(c))
+            diff = sum(1 for x, y in zip(a, c) if abs(x - y) > 24)
+            self.assertLess(diff, 150, "shot %d" % k)  # crossings blended in another order and rounding, no more
+            self.assertGreater(len(set(a)), 20)         # and something is drawn

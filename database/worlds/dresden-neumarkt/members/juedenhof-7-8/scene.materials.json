@@ -1,0 +1,397 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*",
+        "*plinth*"
+      ],
+      "name": "granite-plinth",
+      "color": "#6c6860",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*glazing*",
+        "*portal*glass*",
+        "*loggia-glass*"
+      ],
+      "name": "window-glass",
+      "color": "#2b3d4a",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*frame*"
+      ],
+      "name": "dark-window-frame",
+      "color": "#2c2926",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*gate-bars*",
+        "*ds-*"
+      ],
+      "name": "dark-ironwork",
+      "color": "#242629",
+      "finish": "paint",
+      "metallic": 0.25,
+      "roughness": 0.52
+    },
+    {
+      "parts": [
+        "*terrace-rail*",
+        "*terrace-posts*",
+        "*wb-*cruciform*",
+        "*loggia-mullion*"
+      ],
+      "name": "dark-metal-trim",
+      "color": "#363a3e",
+      "finish": "paint",
+      "metallic": 0.2,
+      "roughness": 0.5
+    },
+    {
+      "parts": [
+        "*shutter-louver*"
+      ],
+      "name": "shutter-louver-inset",
+      "color": "#919787",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*shutter*",
+        "*1og-blind*"
+      ],
+      "name": "wooden-shutter",
+      "color": "#e8e2d3",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.72
+    },
+    {
+      "parts": [
+        "*cruciform*",
+        "*mullion*",
+        "*transom*"
+      ],
+      "name": "window-mullion-bar",
+      "color": "#efece3",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*innenhof-walkway*",
+        "*innenhof-drain*"
+      ],
+      "name": "courtyard-stone-ribs",
+      "color": "#8a8479",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*signboard-text*"
+      ],
+      "name": "zotgeist-sign-text",
+      "color": "#f2ecdd",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.55
+    },
+    {
+      "parts": [
+        "*signboard*",
+        "*fascia*"
+      ],
+      "name": "shop-fascia",
+      "color": "#262320",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*chim*now-shaft"
+      ],
+      "name": "white-chimney",
+      "color": "#eceae3",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wa-wall*now",
+        "*wa-dorm*now-body"
+      ],
+      "name": "wa-yellow-now",
+      "color": "#ecd799",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*wb-wall*now",
+        "*wb-gable*",
+        "*wb-terrace-parapet*",
+        "*wb-terrace-ret*",
+        "*loggia-cavity*"
+      ],
+      "name": "wb-white-now",
+      "color": "#f0eee8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wb-*now*splay*",
+        "*wb-*now*lintel*",
+        "*wb-*now*sill*",
+        "*wb-*now*oculi-rim*",
+        "*wb-*now*reveal*",
+        "*wb-*now*cap",
+        "*loggia-soffit*",
+        "*loggia-cheek*"
+      ],
+      "name": "wb-reveal-trim-now",
+      "color": "#dedbd2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.76
+    },
+    {
+      "parts": [
+        "*wa-*now*belt*",
+        "*wa-*now*eaves*",
+        "*wa-*now*lis*",
+        "*wa-*now*sill*",
+        "*wa-*now*head*",
+        "*wa-*now*jamb*",
+        "*wa-*now*archivolt*",
+        "*wa-*now*keystone*",
+        "*wa-*now*cap*"
+      ],
+      "name": "wa-cream-trim-now",
+      "color": "#f2ecdd",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wcn1-wall*now",
+        "*wcn1-dorm*now-body"
+      ],
+      "name": "wcn1-ochre-now",
+      "color": "#ddd0b4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*wcn2-wall*now",
+        "*wcn2-dorm*now-body"
+      ],
+      "name": "wcn2-stone-now",
+      "color": "#cbc8bf",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*wcw-wall*now",
+        "*wcs-wall*now",
+        "*wcw-dorm*now-body"
+      ],
+      "name": "wc-grey-now",
+      "color": "#d6d0c4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*wc*now*belt*",
+        "*wc*now*eaves*",
+        "*wc*now*pil*",
+        "*wc*now*sill*",
+        "*wc*now*head*",
+        "*wc*now*cap*",
+        "*ct-*now*sill*",
+        "*ct-*now*head*",
+        "*s-brandwand*now*"
+      ],
+      "name": "wc-trim-now",
+      "color": "#e4dfd4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wa-roof*now*",
+        "*wb-roof*now*",
+        "*wcn1-roof*now*",
+        "*wa-dorm*now-cap",
+        "*wcn1-dorm*now-cap"
+      ],
+      "name": "terracotta-roof-now",
+      "color": "#a64836",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wcn2-roof*now*",
+        "*wcw-roof*now*",
+        "*wcs-roof*now*",
+        "*wcn2-dorm*now-cap",
+        "*wcw-dorm*now-cap"
+      ],
+      "name": "slate-roof-now",
+      "color": "#474c52",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.76
+    },
+    {
+      "parts": [
+        "*wall-s1-then"
+      ],
+      "name": "eg-dark-plaster-then",
+      "color": "#5d564c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wa-wall*then",
+        "*wa-chim*then-shaft",
+        "*brandwand-then"
+      ],
+      "name": "wa-plaster-then",
+      "color": "#9b907b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wb-wall*then",
+        "*wb-chim*then-shaft"
+      ],
+      "name": "wb-plaster-then",
+      "color": "#918571",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wc*wall*then",
+        "*wc*chim*then-shaft"
+      ],
+      "name": "wc-plaster-then",
+      "color": "#867f73",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wa-*then*belt*",
+        "*wa-*then*eaves*",
+        "*wa-*then*sill*",
+        "*wa-*then*head*",
+        "*wa-*then*apron*",
+        "*wa-*then*cap*",
+        "*wa-*then*curb*",
+        "*wa-dorm*then-body"
+      ],
+      "name": "wa-trim-then",
+      "color": "#c6beac",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wb-*then*belt*",
+        "*wb-*then*eaves*",
+        "*wb-*then*sill*",
+        "*wb-*then*head*",
+        "*wb-*then*apron*",
+        "*wb-*then*cap*",
+        "*wb-*then*curb*",
+        "*wb-dorm*then-body"
+      ],
+      "name": "wb-trim-then",
+      "color": "#bab09c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wc*then*belt*",
+        "*wc*then*eaves*",
+        "*wc*then*sill*",
+        "*wc*then*head*",
+        "*wc*then*apron*",
+        "*wc*then*cap*",
+        "*wc*then*curb*",
+        "*wc*dorm*then-body",
+        "*ct-*then*",
+        "*s-brandwand*then*"
+      ],
+      "name": "wc-trim-then",
+      "color": "#a8a091",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wa-roof*then*",
+        "*wa-dorm*then-cap"
+      ],
+      "name": "weathered-clay-then",
+      "color": "#5e463d",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wb-roof*then*",
+        "*wc*roof*then*",
+        "*wb-dorm*then-cap",
+        "*wc*dorm*then-cap"
+      ],
+      "name": "slate-roof-then",
+      "color": "#44484e",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    }
+  ]
+}

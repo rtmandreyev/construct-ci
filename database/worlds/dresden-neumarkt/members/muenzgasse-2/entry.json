@@ -1,0 +1,75 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "muenzgasse-2",
+ "title": "Muenzgasse 2 / An der Frauenkirche (Dresden)",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": {
+  "label": "Pre-war Houses (c. 1930-1933) / Muenzgasse 2 (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS Saxony surveyed building footprint DESNALK0q80046utBL (Muenzgasse 2)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN DGM1 bare-earth elevation model under DESNALK0q80046utBL (-3.370..-1.260 m local)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-08-2015",
+   "title": "Dresden Neumarkt SW square view showing Muenzgasse 2 south/west facades (2015, 08-sw-square-2015.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-04-1898",
+   "title": "Dresden Neumarkt SW square c.1898 showing pre-war houses north of Frauenkirche (04-sw-square-c1898.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "dd-neumarkt-karte",
+   "title": "Dresden Neumarkt urban block and parcel plan (DD-Neumarkt-Karte.jpg)",
+   "kind": "drawing"
+  },
+  {
+   "id": "das-neue-dresden-1988",
+   "title": "Das Neue Dresden / Stadtwiki Dresden, Wohn- und Geschaeftshaeuser Muenzgasse (Manfred Zumpe, 1988-1990)",
+   "url": "https://www.das-neue-dresden.de/",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

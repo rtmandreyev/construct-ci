@@ -4,11 +4,11 @@ A knob, a bracket, a cover or a clip, drawn to the thing it belongs to and ready
 a printer or CAD. You need no terminal: the Claude app or the ChatGPT app does the work ([how to set it up](in-the-apps.md)).
 
 <p align="center">
-  <a href="https://rtmandreyev.github.io/construct/examples/braun-sk4/"><img src="../media/everyday-sk4.jpg" width="49%" alt="A Braun SK 4 radio-phonograph made from three photos"></a>
-  <a href="https://rtmandreyev.github.io/construct/examples/braun-sk4-knob/"><img src="../media/everyday-knob.jpg" width="49%" alt="A replacement control knob for it, as a solid, ready to print"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/braun-sk4/"><img src="../media/everyday-sk4.jpg" width="49%" alt="A Braun SK 4 radio-phonograph made from three photos"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/braun-sk4-knob/"><img src="../media/everyday-knob.jpg" width="49%" alt="A replacement control knob for it, as a solid, ready to print"></a>
 </p>
-<p align="center"><sub>A Braun SK 4 from three photos (<a href="https://rtmandreyev.github.io/construct/examples/braun-sk4/">open it</a>), and a replacement for its missing control knob,
-35 mm across (<a href="https://rtmandreyev.github.io/construct/examples/braun-sk4-knob/">open the knob</a>).</sub></p>
+<p align="center"><sub>A Braun SK 4 from three photos (<a href="https://rtmandreyev.github.io/construct/db/braun-sk4/">open it</a>), and a replacement for its missing control knob,
+35 mm across (<a href="https://rtmandreyev.github.io/construct/db/braun-sk4-knob/">open the knob</a>).</sub></p>
 
 ## Our example, start to finish
 

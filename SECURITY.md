@@ -22,8 +22,13 @@ address you find in this repository.
   The one exception to "no calls" is film mode: a construct built for film (`build --film`, or
   `video` with a film option) and opened with `?audio=features.json` reads that one file of
   numbers beside the page, and nothing else. A construct built without film mode makes no calls.
-- **The toolkit is local.** It reads and writes files you point it at. It never downloads or
-  installs anything, and it uses only Python's standard library.
+- **The toolkit is local.** It reads and writes files you point it at. It never installs anything, and it uses
+  only Python's standard library. It downloads only what `construct fetch` is given: each picture or page into the
+  project's `dossier/`, at most 20 MB, never replacing a file, with a generic User-Agent and nothing about you.
+- **One library is bundled, never fetched:** three.js r180 (MIT) with GLTFLoader and OrbitControls, as one file
+  (`construct_hologram/viewer/three-bundle.min.js`), used only by viewers that read an exported glTF: the evidence
+  board (`construct board`, also a self-contained page that makes no network calls) and the Hermes plugin's glTF
+  viewer. The construct page above never loads it.
 - **Review captures** start a local Chromium-family browser you already have, headless, on the
   pages Construct built.
 - **Model calls happen only when you ask for them**: `construct author`, `critique --base-url`
@@ -31,6 +36,17 @@ address you find in this repository.
   The API key is read from the environment variable you give (`--key-env`) and is never written
   to disk.
 - **The MCP server** offers read-only tools: check, expand, compile and look up limits.
+- **Token usage: opt-in, host by host, read locally as numbers only.** To show what a project used, `construct
+  metrics` (and `rounds report`, `explain` and the Hermes plugin's Metrics) can read this machine's own host
+  records: Hermes's `state.db` (opened read only), Claude Code's `~/.claude/projects/*/*.jsonl`, Codex's `~/.codex/sessions/**/*.jsonl` and Antigravity's `~/.gemini/antigravity/brain/<conversation>/.system_generated/logs/transcript_full.jsonl` (the last only for conversations a project records). Nothing is read for a host until the user says yes to it: the agent first says which files it
+  would read, and the answer is stored in Construct's config (`~/.config/construct/config.json`,
+  `%APPDATA%\construct\config.json` on Windows) by `construct metrics --usage on --host <host>`; `--usage off`
+  takes it back, and `CONSTRUCT_USAGE=off` turns every host off for a process. Without a yes only the time and
+  the rounds are recorded. Of each record only the token counts, the number of tool calls, the model, the session
+  id, the working folder and the time are read; the conversation text is never kept, copied or sent, and nothing
+  leaves the machine. The numbers go into the project's `metrics.json` and `metrics.html`. No money is shown
+  unless asked for (`--estimate`): then an estimate at API list prices (`construct_hologram/prices.json`,
+  dated), never a bill.
 
 ## Please do not include in a report or an issue
 

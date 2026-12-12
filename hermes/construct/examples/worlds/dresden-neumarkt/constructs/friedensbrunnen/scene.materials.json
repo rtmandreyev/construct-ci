@@ -1,0 +1,143 @@
+{
+ "materials": [
+  {
+   "parts": [
+    "sub-footing"
+   ],
+   "name": "sub-paving-footing",
+   "color": "#141418",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.95
+  },
+  {
+   "parts": [
+    "now-plinth-step-*"
+   ],
+   "name": "granite-plinth-now",
+   "color": "#9aa0a6",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  },
+  {
+   "parts": [
+    "plinth-step-*"
+   ],
+   "name": "granite-slab-joints",
+   "color": "#54585e",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.9
+  },
+  {
+   "parts": [
+    "then-plinth-step-*"
+   ],
+   "name": "granite-plinth-then",
+   "color": "#706e68",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.9
+  },
+  {
+   "parts": [
+    "basin-floor",
+    "basin-wall",
+    "basin-coping*",
+    "basin-corner-col-*",
+    "basin-panel-*"
+   ],
+   "name": "elbe-sandstone-basin",
+   "color": "#b3a27f",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  },
+  {
+   "parts": [
+    "basin-rosette-disc-*"
+   ],
+   "name": "carved-sandstone-recess",
+   "color": "#7c7058",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "basin-rosette-flower-*",
+    "basin-rosette-boss-*"
+   ],
+   "name": "carved-sandstone-rosette",
+   "color": "#cbb992",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.84
+  },
+  {
+   "parts": [
+    "water-plane",
+    "water-ripples"
+   ],
+   "name": "basin-water-slate-olive",
+   "color": "#263829",
+   "finish": "paint",
+   "metallic": 0.05,
+   "roughness": 0.14
+  },
+  {
+   "parts": [
+    "pedestal-spout-water"
+   ],
+   "name": "fountain-water-jets",
+   "color": "#7fa3a5",
+   "finish": "paint",
+   "metallic": 0.05,
+   "roughness": 0.12
+  },
+  {
+   "parts": [
+    "central-pier"
+   ],
+   "name": "weathered-sandstone-pier",
+   "color": "#9c8d6d",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "pedestal-*"
+   ],
+   "name": "baroque-patinated-pedestal",
+   "color": "#4b4236",
+   "finish": "paint",
+   "metallic": 0.15,
+   "roughness": 0.78
+  },
+  {
+   "parts": [
+    "pedestal-spout-mask",
+    "pedestal-spout-pipe",
+    "pedestal-tray-gadroons",
+    "statue-*"
+   ],
+   "name": "weathered-bronze-victoria",
+   "color": "#5c523b",
+   "finish": "brushed",
+   "metallic": 0.72,
+   "roughness": 0.42
+  },
+  {
+   "parts": [
+    "*"
+   ],
+   "name": "default-sandstone",
+   "color": "#b3a27f",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  }
+ ]
+}

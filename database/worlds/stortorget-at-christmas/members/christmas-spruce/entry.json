@@ -1,0 +1,56 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "christmas-spruce",
+ "title": "The Christmas spruce",
+ "author": "the Construct project",
+ "world": "stortorget-at-christmas",
+ "licence": "CC BY-SA 4.0",
+ "training": false,
+ "category": "organism",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 8
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 1,
+  "proportions": 2,
+  "identity": 1,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 1,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Stortorget world production brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo",
+   "title": "Ximonic (Simo Räsänen), Stortorget Christmas Market December 2022",
+   "url": "User-supplied Stortorget Christmas Market 2022 photograph by Ximonic (Simo Räsänen), CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ ; derived visual reconstruction credit retained.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "lapp-h05rn-f",
+   "title": "Lapp H05RN-F, rubber cable for handheld devices and chains of decorative lights: technical data (a typical outdoor light-chain cable, not this tree's)",
+   "url": "https://products.lappgroup.com/online-catalogue/power-and-control-cables/harsh-conditions/rubber-cables/h05rn-f.html",
+   "kind": "analogy"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

@@ -1,0 +1,17 @@
+This entry (database/netlogo-fireflies/) is licensed differently from the rest of the database.
+
+Fireflies
+Copyright 1997 Uri Wilensky.
+Wilensky, U. (1997). NetLogo Fireflies model. http://ccl.northwestern.edu/netlogo/models/Fireflies. Center for Connected Learning and Computer-Based Modeling, Northwestern University, Evanston, IL.
+
+The model is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 License.
+This entry derives from it: the construct scene of a recorded run (scene.json), its pictures and its
+entry.json. They are therefore distributed under the same license, not CC BY 4.0, and they are not
+offered for training models (entry.json says training: false):
+
+  Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported (CC BY-NC-SA 3.0)
+  https://creativecommons.org/licenses/by-nc-sa/3.0/
+  Legal code: https://creativecommons.org/licenses/by-nc-sa/3.0/legalcode
+
+The model with Construct's recording added, and how the run was made, are in the gallery:
+examples/netlogo-fireflies/ (under the same license).

@@ -1,6 +1,8 @@
 """The /construct slash command: what is there to open, start from and learn, in a few lines, on every surface.
 
-    /construct                    the projects (newest first) and how to go on
+    /construct                    the short commands, the projects (newest first) and how to go on
+    /construct make <thing>       "make me a construct of <thing>" sent as your message (also: world, measured,
+                                  then-and-now); when the host does not let a command send it, the phrase to send
     /construct open <project>     one project: its newest build, kits and files (Hermes Desktop opens it on the
                                   Constructs page)
     /construct examples           the constructs the plugin ships, to start from
@@ -10,12 +12,16 @@
     /construct arrange <world> <changes>   moves and turns made by hand on a world's page (the Desktop half sends
                                   these: a JSON list of {id, move, turn, pivot}); checked, saved and rebuilt
     /construct place <world> <construct>   put a construct into a world (the card's Add a construct)
-    /construct open-world <example>        a shipped world as your own (the Worlds page's Open)
+    /construct open-world <example> [new]  a shipped world as your own (the Worlds page's Open): your copy if
+                                  you have one, a new copy only when you have none or say new
+    /construct settle             publish the builds that ended while no page followed them (the pages' first look)
     /construct remove <world> <placement>  take one out (the card's Remove)
     /construct duplicate <world> <placement>   another beside it (the card's Duplicate)
     /construct finish <project> <change>   a colour and finish chosen on the card (its Finish mode)
     /construct undo <project>     the world (or a construct's colours) as it was before its last change
-    /construct open-example <name>         a shipped construct as your own, built (the Start from page's Open)
+    /construct open-example <name> [new]   a shipped construct as your own, built (the Start from page's Open):
+                                  your copy if you have one, a new copy only when you have none or say new; a
+                                  then-and-now's evidence board is made with it
     /construct thumbs [n]         stills for tiles that have none
     /construct export <project> glb|godot  an export without a model turn (the card's Export)
     /construct still <project> <build> <camera>   a picture from where the camera is (the card's Picture)
@@ -24,6 +30,10 @@
     /construct delete <project>             an archived construct or world, for good (the page asks first)
     /construct prune <project>              keep only its newest build (older builds removed)
     /construct job <id>           one background job's state (an ended build is published here)
+    /construct board <project>    its evidence board, made in the background (the project view's Evidence board)
+    /construct explain <project>  a historical construct's report, written in the background (the view's Report)
+    /construct usage on|off <host>   let Construct read a host's usage records, or stop (the info panel's Turn on,
+                                  after its own question; the same answer `construct metrics --usage` stores)
 """
 
 from pathlib import Path
@@ -34,8 +44,15 @@ import re
 
 from . import jobs, runtime, world_tools
 
-HELP = ("/construct: your constructs · /construct open <project> · /construct examples · /construct learn [n] · "
-        "/construct jobs · /construct worlds · /construct undo <world>")
+SHORT = ("Say: \"make me a construct of <thing>\", \"make me a world of <place>\", \"make me a measured world of "
+         "<place>\" or \"then and now: <thing or place>\" (add fast, masterpiece, \"as it was in 1900\", \"no pictures\" "
+         "or go). Or /construct make|world|measured|then-and-now <it>.")
+# a short command's verb and the phrase it sends (the skill reads the phrase; nothing else differs)
+PHRASES = {"make": "make me a construct of %s", "world": "make me a world of %s",
+           "measured": "make me a measured world of %s", "measured-world": "make me a measured world of %s",
+           "then-and-now": "then and now: %s"}
+HELP = ("Also: /construct (your constructs), /construct open <project>, /construct examples, /construct learn [n], "
+        "/construct jobs, /construct worlds, /construct undo <world>")
 
 
 def _plugin_api():
@@ -51,18 +68,31 @@ def _when(iso):
     return str(iso or "")[:16].replace("T", " ")
 
 
-def handle(raw_args="", event=None, **kwargs):
+def short(verb, rest, inject=None):
+    """A short command: its phrase sent as the user's message (the turn starts), or, when the host does not let a
+    command send one, the phrase to send."""
+    if not rest.strip():
+        return "Of what? /construct %s <%s>" % (verb, "place" if "world" in verb or verb == "measured" else "thing")
+    phrase = PHRASES[verb] % rest.strip()[:300]
+    if inject is not None and inject(phrase):
+        return "Starting: " + phrase
+    return ("Send this to start it: %s\n(For /construct to send it itself in Hermes Desktop or a messaging chat, set "
+            "plugins.entries.construct.allow_gateway_injection: true in Hermes's config.)" % phrase)
+
+
+def handle(raw_args="", event=None, inject=None, **kwargs):
     words = str(raw_args or "").split()
     verb = words[0].lower() if words else ""
+    if verb in PHRASES:
+        return short(verb, str(raw_args).strip()[len(words[0]):], inject)
     try:
         api = _plugin_api()
         root = runtime.data_dir()
         if verb in ("", "list", "projects"):
             rows = api.projects(root)
             if not rows:
-                return "No constructs yet. Ask for one (\"make a construct of a lighthouse\"), or start from an example: " \
-                       "/construct examples\n" + HELP
-            lines = ["Constructs (%d), newest first:" % len(rows)]
+                return "No constructs yet. " + SHORT + "\nOr start from an example: /construct examples\n" + HELP
+            lines = [SHORT, "Constructs (%d), newest first:" % len(rows)]
             for r in rows[:20]:
                 n = r.get("newest") or {}
                 bits = [r["project"], "\"%s\"" % r["title"], _when(r.get("updated"))]
@@ -73,7 +103,7 @@ def handle(raw_args="", event=None, **kwargs):
                 more += ["%d file%s" % (len(r["items"]), "" if len(r["items"]) == 1 else "s")] if r["items"] else []
                 if r.get("changed_since"):
                     more.append("scene changed since the last build")
-                lines.append("  " + " · ".join(bits) + ("  (" + ", ".join(more) + ")" if more else ""))
+                lines.append("  " + ", ".join(bits) + ("  (" + ", ".join(more) + ")" if more else ""))
             lines.append(HELP)
             return "\n".join(lines)
         if verb == "open":
@@ -105,8 +135,8 @@ def handle(raw_args="", event=None, **kwargs):
         if verb in ("examples", "start"):
             lines = ["Constructs to start from (ask \"start from <name>\" or \"show me <name>\"):"]
             for e in runtime.catalog():
-                lines.append("  %s · %s · %d parts%s" % (e["name"], e["title"], e["parts"],
-                                                         (" · " + e["use"]) if e.get("use") else ""))
+                lines.append("  %s: %s, %d parts%s" % (e["name"], e["title"], e["parts"],
+                                                        (", " + e["use"]) if e.get("use") else ""))
             return "\n".join(lines)
         if verb in ("learn", "tutorials", "tutorial"):
             rows = api.tutorials(Path(__file__).resolve().parent)
@@ -130,10 +160,10 @@ def handle(raw_args="", event=None, **kwargs):
             lines = ["Your worlds (%d):" % len(mine) if mine else "No worlds yet: ask for one, or start from an example."]
             for r in mine[:20]:
                 n = r.get("newest") or {}
-                lines.append("  %s \"%s\"%s" % (r["project"], r["title"], " · %d placed" % n["placements"] if n.get("placements") else ""))
+                lines.append("  %s \"%s\"%s" % (r["project"], r["title"], ", %d placed" % n["placements"] if n.get("placements") else ""))
             lines.append("Worlds to start from (ask \"start the world <name>\"):")
             for name, w in sorted(runtime.example_worlds().items()):
-                lines.append("  %s · %s" % (name, w["title"]))
+                lines.append("  %s: %s" % (name, w["title"]))
             return "\n".join(lines)
         if verb == "arrange":
             parts = str(raw_args or "").strip().split(None, 2)
@@ -244,11 +274,18 @@ def handle(raw_args="", event=None, **kwargs):
             if folder.exists():
                 return "%s could not be deleted completely; what is left is in %s." % (slug, folder)
             return "%s: deleted." % slug
-        if verb == "open-world":   # the Worlds page's Open: a shipped world as the user's own, with no model turn
+        if verb == "open-world":   # the Worlds page's Open: your copy of a shipped world, or (none yet, or new) a new one
             if len(words) < 2:
-                return "Which world? /construct open-world <example> (/construct worlds lists them)"
-            r = world_tools.open_example(words[1].lower())
+                return "Which world? /construct open-world <example> [new] (/construct worlds lists them)"
+            r = world_tools.open_example(words[1].lower(), new=len(words) > 2 and words[2].lower() == "new")
+            if r["yours"] and not r["job_id"]:
+                return "Yours already: %s (shown)." % r["project"]
+            if r["yours"]:
+                return "Building yours: %s (build %s, job %s)." % (r["project"], r["build"], r["job_id"])
             return "Opened %s as %s. Building (build %s, job %s)." % (words[1].lower(), r["project"], r["build"], r["job_id"])
+        if verb == "settle":   # a page's first look: builds that ended unfollowed are published (no model turn)
+            n = world_tools.settle()
+            return "Settled %d ended build%s." % (len(n), "" if len(n) == 1 else "s")
         if verb == "thumbs":   # stills for the Constructs page's tiles built without one (a few each call)
             n, built = 0, 0
             for j in jobs.recent(24):   # builds asked for earlier (a picture's build) are published once ended
@@ -276,13 +313,13 @@ def handle(raw_args="", event=None, **kwargs):
         if verb == "open-example":   # the Start from page's Open: a shipped construct as the user's own, no model turn
             if len(words) < 2:
                 return "Which construct? /construct open-example <name> (/construct examples lists them)"
-            from . import tools
-            r = json.loads(tools.start({"example": words[1].lower()}))
-            if r.get("error"):
-                return "Construct could not open it: %s" % r["error"]
-            folder = runtime.project_dir(r["project"])
-            build, job_id = world_tools._rebuild_later(r["project"], folder, Path(r["scene"]))
-            return "Opened %s as %s. Building (build %s, job %s)." % (words[1].lower(), r["project"], build, job_id)
+            r = world_tools.open_shipped_construct(words[1].lower(), new=len(words) > 2 and words[2].lower() == "new")
+            board = " Making its evidence board (board job %s)." % r["board_job"] if r.get("board_job") else ""
+            if r["yours"] and not r["job_id"]:
+                return "Yours already: %s (shown).%s" % (r["project"], board)
+            if r["yours"]:
+                return "Building yours: %s (build %s, job %s).%s" % (r["project"], r["build"], r["job_id"], board)
+            return "Opened %s as %s. Building (build %s, job %s).%s" % (words[1].lower(), r["project"], r["build"], r["job_id"], board)
         if verb == "finish":   # the card's Finish: a colour and a finish for a part (or a pattern), no model turn
             parts = str(raw_args or "").strip().split(None, 2)
             if len(parts) < 3:
@@ -312,6 +349,26 @@ def handle(raw_args="", event=None, **kwargs):
                                      " (build %s)" % st["build"] if st.get("build") else
                                      " (file %s)" % st["file_path"] if st.get("file_path") else
                                      (": " + str(st.get("error"))[:300] if st.get("error") else ""))
+        if verb == "board":   # the project view's Evidence board: made in the background, shown as a board build
+            if len(words) < 2:
+                return "Which project? /construct board <project>"
+            from . import tools
+            build, job_id = tools.board_later(words[1].lower())
+            return "Making the evidence board of %s (build %s, job %s)." % (words[1].lower(), build, job_id)
+        if verb == "explain":   # the project view's Report: `construct explain`, kept for the Constructs page
+            if len(words) < 2:
+                return "Which project? /construct explain <project>"
+            from . import tools
+            job_id = tools.explain_later(words[1].lower())
+            return "Writing the report of %s (job %s)." % (words[1].lower(), job_id)
+        if verb == "usage":   # the info panel's Turn on: the user's own yes, for one host, after the panel's question
+            from . import usage
+            if len(words) < 3 or words[1] not in ("on", "off") or words[2] not in usage.HOSTS:
+                return "Usage: /construct usage on|off <host> (hosts: %s)" % ", ".join(usage.HOSTS)
+            usage.set_consent(words[1] == "on", [words[2]])
+            return ("Construct may now read %s's usage records: %s. /construct usage off %s takes it back." % (
+                words[2], usage.HOST_FILES[words[2]], words[2]) if words[1] == "on" else
+                "Construct no longer reads %s's usage records." % words[2])
         if verb == "jobs":
             rows = jobs.recent()
             if not rows:

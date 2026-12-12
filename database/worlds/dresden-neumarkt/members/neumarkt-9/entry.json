@@ -1,0 +1,79 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "neumarkt-9",
+ "title": "Hotel de Saxe (Neumarkt 9, corner Moritzstrasse), Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 0
+ },
+ "verdict": null,
+ "scores": null,
+ "period": {
+  "label": "Pre-War Hotel de Saxe (c. 1930-1933) / Steigenberger Hotel de Saxe (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS DESNALK0q80046y6BL-W surveyed cadastre footprint (Neumarkt 9 / Hotel de Saxe, 1247.8 m2)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digital Terrain Model DGM1 (bare-earth 112.902..113.053 m DHHN2016 beneath parcel)",
+   "kind": "dataset"
+  },
+  {
+   "id": "mackowsky-1913",
+   "title": "Walter Mackowsky, Erhaltenswerte buergerliche Baudenkmaeler in Dresden (1913), Dresden mansard roof & urban block typology",
+   "url": "https://de.wikisource.org/wiki/Erhaltenswerte_b%C3%BCrgerliche_Baudenkm%C3%A4ler_in_Dresden",
+   "kind": "document"
+  },
+  {
+   "id": "city-neumarkt",
+   "title": "Landeshauptstadt Dresden, Neumarkt: Stadtplanung (Quartier IV / Hotel de Saxe reconstruction 2006)",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/Neumarkt.php",
+   "kind": "document"
+  },
+  {
+   "id": "hotel-analogy",
+   "title": "Dresden c. 1888-1913 historicist corner-hotel comparables: Hotel Stadt Berlin (Neumarkt 1) & Hotel Europaeischer Hof (Sidonienstrasse), documented in Mackowsky (1913)",
+   "kind": "analogy"
+  },
+  {
+   "id": "photo-hds-2014",
+   "title": "Wikimedia Commons File:20140816085MDR_Dresden_Neumarkt_mit_Hotel_de_Saxe.jpg (2014-08-16, Hotel de Saxe Neumarkt front & Moritzstrasse flank)",
+   "url": "https://commons.wikimedia.org/wiki/File:20140816085MDR_Dresden_Neumarkt_mit_Hotel_de_Saxe.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-08-sw-2015",
+   "title": "Wikimedia Commons File:Dresden_-_Frauenkirche_(5).jpg (2015-08-21, SW Neumarkt context)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(5).jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-hotel-stadt-rom-1930",
+   "title": "Wikimedia Commons File:Bundesarchiv_B_145_Bild-P019700,_Dresden,_Neumarkt_und_Hotel_Stadt_Rom.jpg (1930, showing pre-war Moritzstrasse flank of Neumarkt 9 on far left)",
+   "url": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P019700%2C_Dresden%2C_Neumarkt_und_Hotel_%22Stadt_Rom%22.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

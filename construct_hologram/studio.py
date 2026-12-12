@@ -32,7 +32,7 @@ from . import audit as audit_mod
 from . import diagnose as diagnose_mod
 from . import params as params_mod
 from . import product as product_mod
-from . import hologram, procenv, render, scene as scene_mod
+from . import hologram, procenv, render, rounds, scene as scene_mod
 
 STARTER = {
     "object": ("A starter object", "object", [
@@ -125,6 +125,14 @@ def _artwork_lines(s):
         sys.stdout.write("  note: %s\n" % note)
 
 
+def _json_input(path, kind):
+    """Name malformed/unreadable auxiliary input rather than exposing a decoder traceback."""
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise scene_mod.SceneError("%s %s: %s" % (kind, path, exc)) from exc
+
+
 def load(path):
     """A scene, or the scene a parameter document builds."""
     try:
@@ -136,36 +144,57 @@ def load(path):
             raise scene_mod.SceneError("%s is nested too deeply to read (thousands of brackets inside each other)" % path)
         raise scene_mod.SceneError(str(exc).replace("sheet", "file"))
     if params_mod.is_params(doc):
-        return params_mod.expand(doc)
-    return doc
+        doc = params_mod.expand(doc)
+    try:
+        return rounds.with_history(doc, path)
+    except rounds.RoundsError as exc:
+        raise scene_mod.SceneError(str(exc)) from exc
 
 
 def build(scene_path, out_dir, asset_root=None, v1=False, force=True, frame="y-up", palette=None, identity=None,
-          film=False, resolver=None):
+          film=False, resolver=None, blind=False, world_detail=None, pieces=False):
     if _is_world_file(scene_path):   # a world: constructs placed together, each kept whole (world.py)
         from . import world as world_mod
         try:
-            return world_mod.build(scene_path, out_dir, resolver=resolver, force=force)
+            return world_mod.build(scene_path, out_dir, resolver=resolver, force=force, blind=blind, detail=world_detail,
+                                   pieces=pieces)
         except world_mod.WorldError as exc:
             raise scene_mod.SceneError(str(exc))
+    if pieces:
+        raise scene_mod.SceneError("--pieces writes a world in pieces; a construct's page is one file")
     scene = load(scene_path)
+    if blind:
+        from .critic import blind_scene
+        scene = blind_scene(scene)
     geometry = scene_mod.compile_scene(scene)
     if palette or identity:  # the person's choice, never the model's
         geometry["presentation"]["style_hint"].update(
             {k: v for k, v in (("palette", palette), ("identity", identity)) if v}, note="chosen by the person (host option)")
-    report = audit_mod.audit(scene, geometry)
+    report = audit_mod.audit(scene, geometry, base=Path(scene_path).resolve().parent)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     root = asset_root or str(Path(scene_path).resolve().parent)
     # the solid view (S) in the colours an export gives: the finish map beside the scene (export.map_beside)
     from . import export as export_mod
-    page, glass, map_notes = export_mod.page_colours(geometry, export_mod.map_beside(scene_path))
-    html, notes = render.build_html(page, root, film=film, solid=render.solid_payload(scene, page, glass=glass))
+    page, glass, map_notes, mapped = export_mod.page_colours(geometry, export_mod.map_beside(scene_path))
+    html, notes = render.build_html(page, root, film=film, solid=render.solid_payload(scene, page, glass=glass, mapped=mapped))
     notes = map_notes + notes
     _write(out / "geometry.json", json.dumps(geometry, separators=(",", ":")) + "\n", force)
     _write(out / "construct.html", html, force)
     _write(out / "audit.json", json.dumps(report, indent=2) + "\n", force)
     text = audit_mod.format_report(report) + ("\n" + "\n".join("  note: " + n for n in notes) if notes else "")
+    if scene["subject"].get("category") == "architecture":   # a building's solids, checked on every build (finding 48)
+        from . import diagnose as diagnose_mod, fit as fit_mod
+        try:
+            fitted = fit_mod.check(scene)
+        except Exception as exc:   # the fit is a reading, never a reason the page is not written
+            fitted, text = None, text + "\n  note: the fit was not checked (%s)" % exc
+        if fitted is not None:
+            for issue in fitted["issues"]:
+                issue["hint"] = diagnose_mod.FIT_HINTS.get(issue["code"])
+            report["fit"] = fitted
+            _write(out / "audit.json", json.dumps(report, indent=2) + "\n", force)
+            text += "\n" + fit_mod.report(fitted)
     _write(out / "audit.txt", text + "\n", force)
     if v1:
         _write(out / "geometry.v1.json", json.dumps(scene_mod.to_v1(geometry), separators=(",", ":")) + "\n", force)
@@ -214,7 +243,7 @@ def _critique(args, critic_mod):
 
 
 def _rounds(args):
-    from . import rounds
+    from . import brief, rounds
     folder, a = Path(args.dir), list(args.args)
     try:
         request = args.request
@@ -231,13 +260,19 @@ def _rounds(args):
             if len(a) != 1:
                 raise rounds.RoundsError("usage: construct rounds start scene.json [--tier masterpiece] [--dir run]")
             st = rounds.start(a[0], args.tier, folder if args.dir != "." else Path(a[0]).resolve().parent,
-                              max_rounds=getattr(args, "max_rounds", None), references=args.reference, request=request)
+                              max_rounds=getattr(args, "max_rounds", None), references=args.reference, request=request,
+                              builder_model=args.builder_model, confirm_family=args.confirm_family)
             sys.stdout.write("started: round 1, %s mode, %s; the medium's limits are seeded as known limits (L1-L3)\n" % (
                 st["tier"], "stops after 2 rounds without a win, at %d rounds or %d minutes of %s" % (
                     st["max_rounds"], st["limit_seconds"] // 60, "working time, the critic's included"
                     if st["tier"] == "timeboxed" else "active time") if st.get("limit_seconds") else
                 "stops only after 2 rounds without a win (or every criterion 3): no round cap, no time ceiling, so "
                 "report every round and let the user stop it"))
+            note = rounds.holdout_note(a[0], folder if args.dir != "." else None)
+            if note:
+                sys.stdout.write("WARNING: " + note + "\n")
+            sys.stdout.write("brief: %s (a fresh builder session starts each round from it)\n" % brief.write(
+                folder if args.dir != "." else Path(a[0]).resolve().parent))
         elif args.action == "change":
             if len(a) != 2:
                 raise rounds.RoundsError("usage: construct rounds change D3 \"what changed\"")
@@ -246,7 +281,7 @@ def _rounds(args):
                 sorted({c["ledger"] for c in st["changes"]}))))
         elif args.action == "packet":
             scene = rounds.scene_of(folder)
-            pk, key = rounds.packet(folder, scene, args.reference, request, args.out)
+            pk, key = rounds.packet(folder, scene, args.reference, request, args.out, compact=args.compact)
             sys.stdout.write("round packet: %s (part 1 this version%s, part 3 the ledger)\nGive it to ONE fresh critic "
                              "started in that folder, or `construct rounds run --base-url ...`; then:\n"
                              "  construct rounds record answer.json\n" % (pk, "" if key is None else ", part 2 the pair"))
@@ -272,29 +307,115 @@ def _rounds(args):
                     raise rounds.RoundsError("no round packet waiting: `construct rounds packet` first")
                 answer = rounds.run(st["packet"], base, model, os.environ.get(key_env) if key_env else None,
                                     log=lambda m: sys.stdout.write(m + "\n"))
-            e = rounds.record(folder, answer, rounds.scene_of(folder), model)
+            e = rounds.record(folder, answer, rounds.scene_of(folder), model, compact=not args.keep_renders,
+                              critic_session=args.critic_session,
+                              critic_model=args.critic_model or args.critic_session_model)
             st = rounds.state(folder)
             if st["tier"] in ("masterpiece", "timeboxed", "unbounded") or e["stop"]:
                 sys.stdout.write(rounds.summary(e) + "\n")
             else:
-                sys.stdout.write("round %d recorded (%s); details in rounds.md\n" % (e["round"], "kept" if e["kept"] else "reverted"))
+                sys.stdout.write("round %d recorded (%s); details in rounds.md\n" % (
+                    e["round"], "baseline" if e["baseline"] else "kept" if e["kept"] else
+                    "not kept: the audit fails or the outside sees in" if e.get("shell_held") or e.get("audit_held")
+                    else "reverted"))
+                if e.get("unclean"):
+                    sys.stdout.write("%s.\n" % (e["unclean"][0].upper() + e["unclean"][1:]))
+            if st["status"] == "running":
+                sys.stdout.write("brief: %s (the next round starts from it, in a fresh session)\n" % brief.write(folder))
+        elif args.action == "extend" and args.rounds is not None:   # more rounds past the cap, asked for by the person
+            st = rounds.extend_rounds(folder, args.rounds)
+            sys.stdout.write("extended: %s; round %d is next\n" % (st["extension_reason"], st["round"]))
         elif args.action == "extend":   # more working time, when the person asks for it
             if len(a) != 1 or not a[0].isdigit():
-                raise rounds.RoundsError("usage: construct rounds extend MINUTES (asked for by the person)")
+                raise rounds.RoundsError("usage: construct rounds extend MINUTES, or extend --rounds N for a run stopped "
+                                         "on its round cap (asked for by the person)")
             st = rounds.extend(folder, int(a[0]))
             sys.stdout.write("extended: the ceiling is now %d minutes; round %d is next\n" % (st["limit_seconds"] // 60, st["round"]))
+            if st.get("extension_reason"):
+                sys.stdout.write(st["extension_reason"] + ". The round cap and time ceiling still apply.\n")
+        elif args.action == "stop":   # close a run its budget ran out on mid-round, or that the person ends
+            if a:
+                raise rounds.RoundsError("usage: construct rounds stop [--reason \"why\"] [--dir DIR]")
+            _, msg = rounds.stop(folder, args.reason)
+            sys.stdout.write(msg + "\n")
         elif args.action == "pause":
             rounds.pause(folder)
             sys.stdout.write("paused: the time until the next command is not counted; resume with `construct rounds "
                              "status`\n")
         elif args.action == "status":
             sys.stdout.write(rounds.status(folder) + "\n")
+        elif args.action == "brief":
+            brief.write(folder)
+            sys.stdout.write(brief.text(folder))
+        elif args.action == "parts":
+            if not (args.item or args.part or args.match or args.index):
+                raise rounds.RoundsError("usage: construct rounds parts --item D3 | --part ID | --match TEXT | --index")
+            sys.stdout.write("\n".join(brief.parts(folder, args.part, args.item, args.match, args.index)) + "\n")
         else:
             sys.stdout.write(rounds.report(folder))
+            sys.stdout.write(usage_line(folder) + "\n")
     except (rounds.RoundsError, OSError) as exc:
         sys.stderr.write("rounds: %s\n" % exc)
         return 1
     return 0
+
+
+def check_summary(report, examples=3, reasons=None):
+    """check, summarised for a round's builder (finding 52): the errors, the solid view's warnings and the faces no
+    photograph shows (which a round answers by a fix or a line in defects.md, except face-unshown: only a saved
+    photograph or "inferred" answers it) whole, each other warning counted by code with a few examples, one
+    hint a code."""
+    must = set(audit_mod.SOLID_VIEW_CODES) | set(audit_mod.FACE_CODES) | {"shell-leak", "shell-court"}
+    out = {"ok": report["ok"], "errors": [], "answer": [], "counted": {}, "hints": {}, "answered": {}}
+    for d in report.get("diagnostics") or []:
+        code = d.get("code")
+        part = (d.get("message") or "").split(":", 1)[0].strip()
+        if reasons and d.get("severity") != "error" and code not in audit_mod.NO_REASON_CODES and \
+                (part in reasons or "%s (%s)" % (part, code) in reasons):
+            out["answered"][code] = out["answered"].get(code, 0) + 1   # a reason stands in defects.md
+            continue
+        if d.get("hint"):
+            out["hints"].setdefault(code, d["hint"])
+        row = {k: d[k] for k in ("code", "path", "message") if d.get(k)}
+        if d.get("severity") == "error":
+            out["errors"].append(row)
+        elif code in must:
+            out["answer"].append(row)
+        else:
+            c = out["counted"].setdefault(code, {"count": 0, "examples": []})
+            c["count"] += 1
+            if len(c["examples"]) < examples:
+                c["examples"].append(d.get("message", ""))
+    if report.get("stats"):
+        out["stats"] = {k: report["stats"][k] for k in ("lines", "triangles", "instances") if k in report["stats"]}
+    if report.get("shell") is not None:
+        out["shell"] = {k: report["shell"][k] for k in ("cell_m", "smallest_m", "leaks", "courts", "declared", "error")
+                        if k in report["shell"]}
+    return out
+
+
+def shell_text(report):
+    """check's lines for shell closure: each gap the outside sees into, the declared openings counted."""
+    sh = report["shell"]
+    if sh.get("error"):
+        return "shell closure: not checked (%s)" % sh["error"]
+    rows = [d["message"] for d in report["diagnostics"] if d.get("code") in ("shell-leak", "shell-court")]
+    head = "shell closure (finds gaps from %.2g m, cell %.2g m, %.1f s): %s%s" % (
+        sh.get("smallest_m") or 2.5 * (sh["cell_m"] or 0), sh["cell_m"] or 0, sh["seconds"], "%d gap%s the outside sees into" % (sh["leaks"], "" if sh["leaks"] == 1 else "s")
+        if sh["leaks"] else "closed", ("; %d open to the sky (a court, or a roof missing)" % sh["courts"]
+                                       if sh.get("courts") else "") +
+        ("; %d through declared openings" % sh["declared"] if sh["declared"] else ""))
+    return "\n".join([head] + ["  - " + r for r in rows])
+
+
+def usage_line(folder):
+    """The run's usage in one line, with metrics.html written beside it (or why it was not read)."""
+    from . import usage
+    try:
+        m, page = usage.write(folder, html=True)
+    except (OSError, ValueError) as exc:
+        return "Usage: not written (%s)" % exc
+    return usage.one_line(m["usage"], page, off=m.get("off"))
 
 
 def page_in(folder):
@@ -356,8 +477,28 @@ def add_commands(sub):
     p.add_argument("--origin", default="bottom-center", help="bottom-center, center or feature:<name>")
     p.add_argument("--points", type=int, default=96)
     p.add_argument("--out")
+    p = sub.add_parser("trace-photo", help="trace a photo on a clean background by its pixels (a cut-out, plain white, "
+                                           "or a grey gradient behind a coloured object): a construct-trace that "
+                                           "records the photo and how it was read")
+    p.add_argument("photo", help="the saved photo (dossier/photos/...): PNG read here; JPEG, GIF and WebP through the "
+                                 "browser the review uses")
+    p.add_argument("--out", required=True, help="the construct-trace to write (traces/<name>.json in the project)")
+    p.add_argument("--points", type=int, default=120, help="outline points, 12 to 400 (default 120), denser at turns")
+    p.add_argument("--threshold", type=int, default=235, help="plain white: any channel darker than this is the object")
+    p.add_argument("--flood", type=int, help="a background that is not plain white: flood it from the border, "
+                                             "stepping between neighbours closer than this per channel (try 6 to 12)")
+    p.add_argument("--neutral", type=int, help="with --flood: enter only pixels whose channels differ by less than "
+                                               "this (try 15 to 25), so a coloured object stays whole")
+    p.add_argument("--max-side", type=int, default=1200, help="read at most this many pixels a side (points are given "
+                                                               "back in the photo's own pixels)")
+    p.add_argument("--mask", help="also write the mask as a PNG (white is the object), to check it by eye")
+    p.add_argument("--id", default="ref-photo", help="the reference's id (a source id for the scene)")
+    p.add_argument("--title", default="photo, traced by its pixels", help="how to cite the reference")
+    p.add_argument("--view", choices=("front", "back", "side", "top", "three-quarter"))
+    p.add_argument("--force", action="store_true", help="replace the trace if it exists")
     p = sub.add_parser("trace-image", help="have a vision model trace a reference image, then fit it (OpenAI-compatible)")
-    p.add_argument("image", nargs="+", help="local image files (the user's photos) or https URLs viewed, never kept")
+    p.add_argument("image", nargs="+", help="saved photos (dossier/photos/, saved with fetch) or local image files; "
+                                         "an https URL is shown to the model, not saved: fetch it first to keep it")
     p.add_argument("--what", required=True, help='what to trace, e.g. "the guitar body outline, front view"')
     p.add_argument("--features", help="comma-separated feature names to mark, e.g. nut,bridge,neck-joint")
     p.add_argument("--fit", required=True)
@@ -402,8 +543,13 @@ def add_commands(sub):
     p.add_argument("--model")
     p.add_argument("--key-env")
     p = sub.add_parser("rounds", help="improvement rounds: a defect ledger, a pairwise gate, stop rules and a log")
-    p.add_argument("action", choices=("start", "change", "packet", "record", "run", "pause", "extend", "status", "report"))
+    p.add_argument("action", choices=("start", "change", "packet", "record", "run", "pause", "extend", "stop", "status",
+                                      "report", "brief", "parts"))
     p.add_argument("args", nargs="*", help="start: scene.json; change: ID \"what changed\"; record: answer.json")
+    p.add_argument("--item", help="parts: the parts a ledger item names (D3)")
+    p.add_argument("--part", action="append", default=[], help="parts: one part by its id; repeatable")
+    p.add_argument("--match", help="parts: the parts whose id has this text")
+    p.add_argument("--index", action="store_true", help="parts: one short line a part (id, role, shape, copies)")
     p.add_argument("--dir", default=".", help="the run's folder (state.json, ledger.json, rounds.md, checkpoints/)")
     p.add_argument("--tier", "--mode", dest="tier", default="masterpiece", choices=("masterpiece", "timeboxed", "unbounded"),
                    help="masterpiece (12 rounds, 2 hours active), timeboxed (the same, 2 hours in all: the critic's "
@@ -417,6 +563,30 @@ def add_commands(sub):
     p.add_argument("--request-file", help="start/packet: read the request from this text file (a long request)")
     p.add_argument("--out", help="packet: the packet folder (default: packets/round-NN/ in the run's folder, kept)")
     p.add_argument("--dry-run", action="store_true", help="record: check the answer as record would; write nothing")
+    p.add_argument("--compact", action="store_true", help="packet: a packet the critic reads in four files, for hosts "
+                                                           "that ask before each file read: packet.md and sheet-1.png "
+                                                           "(part 1, written first), then part2.md and sheet-2-AB.png")
+    p.add_argument("--reason", help="stop: why the person ends the run while budget remains (without it, stop "
+                                    "closes only a run whose time ceiling or round cap is exhausted)")
+    p.add_argument("--rounds", type=int, help="extend: raise the round cap of a run stopped on it by this many rounds "
+                                                "(1 to 12, asked for by the person)")
+    p.add_argument("--critic-model", help="record: the critic's model, recorded with the round and named with the "
+                                          "stop (a weak or unrecorded critic is a warning only)")
+    p.add_argument("--builder-model", help="start: the builder's model (with --confirm-family, its family's critic "
+                                           "cannot confirm a quality stop)")
+    p.add_argument("--confirm-family", action="store_true", help="start: an all-3 verdict waits for a critic of another "
+                                                                 "model family before the run stops (opt-in; by default "
+                                                                 "a winning all-3 stops the run)")
+    p.add_argument("--critic-session", help="record: the critic's own session, host:id (antigravity:<conversation id>, "
+                                            "claude-code:<session id>, codex:<id>, hermes:<id>), so its tokens count "
+                                            "toward the project")
+    p.add_argument("--critic-session-model", help="record: the model of that session, when its host does not record it "
+                                                  "(Antigravity)")
+    p.add_argument("--keep-renders", action="store_true", help="record: keep every render full size (by default renders "
+                                                                "stay for at most three rounds: the best whole, the "
+                                                                "newest recorded as small previews, one not yet "
+                                                                "recorded; the others' regenerate from their scene: "
+                                                                "construct compact)")
     p.add_argument("--base-url", help="run the round's critic as direct model calls (default: $CONSTRUCT_CRITIC_BASE_URL)")
     p.add_argument("--model")
     p.add_argument("--key-env")
@@ -473,6 +643,15 @@ def add_commands(sub):
                         "forgives)")
     p.add_argument("--cells", type=int, default=160,
                    help="--fit: voxels along the longest side (default 160; more finds thinner parts, slower)")
+    p.add_argument("--verify-traces", action="store_true",
+                   help="also read every trace-photo trace a part names again from its saved photo, with its recorded "
+                        "parameters, and warn trace-edited where the outline differs")
+    p.add_argument("--summary", action="store_true",
+                   help="a short JSON for a round's builder: the errors and the warnings a round must answer in full "
+                        "(the solid view's and the shell's), every other warning counted by code with a few examples")
+    p.add_argument("--no-shell", action="store_true",
+                   help="leave out shell closure (the gaps the outside sees into: a few seconds a period on a new "
+                        "version, at once on one already checked)")
     p = sub.add_parser("build", help="geometry, the HTML preview and the audit")
     p.add_argument("scene")
     p.add_argument("--out", required=True)
@@ -484,8 +663,19 @@ def add_commands(sub):
     p.add_argument("--identity", choices=scene_mod.IDENTITIES, help="an identity tint the person chose")
     p.add_argument("--film", action="store_true", help="also embed film mode, for ?assembly=, ?audio=, ?reactivity= "
                                                         "and ?camera=steady (docs/FILM.md)")
+    p.add_argument("--world-detail", choices=("auto", "full", "overview"),
+                   help="a world: draw each construct whole (full) or without its detail parts, each whole on its own "
+                        "page (overview); auto (the default, else the world's presentation.world_detail) is full: the "
+                        "page draws what is on screen (docs/WORLDS.md)")
+    p.add_argument("--whole", action="store_true",
+                   help="a world over the budget of 2,000,000 solid triangles: build it whole anyway (one page that may "
+                        "be slow to open, or not open, on a smaller machine; the default refuses it: docs/WORLDS.md)")
+    p.add_argument("--pieces", action="store_true",
+                   help="a world: also write it as a folder for a static web host (OUT/site: index.html and one piece "
+                        "a placement, each under 25 MiB), drawn at once and filled in nearest first (docs/WORLDS.md)")
     p = sub.add_parser("review", help="build, then capture contact sheets and stills")
     p.add_argument("scene")
+    p.add_argument("--summary", action="store_true", help="one line for the audit and the images' names (a round's builder)")
     p.add_argument("--out", required=True)
     p.add_argument("--asset-root")
     p.add_argument("--size", default="1440x900")
@@ -493,6 +683,8 @@ def add_commands(sub):
     p.add_argument("--palette", choices=scene_mod.PALETTES, help="a colour the person chose (the default is the house palette)")
     p.add_argument("--identity", choices=scene_mod.IDENTITIES, help="an identity tint the person chose")
     p = sub.add_parser("video", help="render the animation to MP4 or GIF (needs ffmpeg)")
+    p.add_argument("--period", help="a historical construct or a world: film it in this period (a world's period drives "
+                                    "each placed construct's own)")
     p.add_argument("scene")
     p.add_argument("--out", required=True)
     p.add_argument("--asset-root")
@@ -531,6 +723,9 @@ def add_commands(sub):
                    help="glTF: merge every part that does not move into one mesh per material (for game engines)")
     p.add_argument("--colliders", action="store_true",
                    help="glTF: a box collider per part, <part>-convcolonly (a collision shape in Godot), moving with its joint")
+    p.add_argument("--whole", action="store_true",
+                   help="a world over the budget of 2,000,000 solid triangles: export it whole anyway (one file that "
+                        "may be slow to open on a smaller machine; the default refuses it)")
     p.add_argument("--pieces", nargs="?", const="loose", choices=("loose", "glued"),
                    help="glTF: the pieces it would break into, each a rigid body with convex shapes (OMI_physics_body; "
                         "a RigidBody3D in Godot), interlocked parts together, made to settle rather than burst; "
@@ -597,6 +792,18 @@ def add_commands(sub):
     p.add_argument("--state", help="network-time: the variable that turns")
     p.add_argument("--title")
     p.add_argument("--out", required=True)
+    p.add_argument("--force", action="store_true")
+    p = sub.add_parser("netlogo-remark", help="a NetLogo construct locked before 1.4: mark the recording's lines as "
+                                              "drawn data under the same lock (no more no-surface warnings for them)")
+    p.add_argument("scene", help="the scene (`construct netlogo` or `netlogo-compare` drew it, its data lock intact)")
+    p.add_argument("--out", help="write it here (default: the scene itself, with --force)")
+    p.add_argument("--force", action="store_true")
+    p = sub.add_parser("migrate-corners", help="a scene authored on a 1.4.0.dev engine (16 Nov to 1 Dec 2026), which "
+                                               "kept a tube's turns over 45 degrees as corners by itself: those "
+                                               "corners written into its tubes, so 1.4 draws it as before (a 1.3 "
+                                               "scene needs nothing)")
+    p.add_argument("scene", help="the scene")
+    p.add_argument("--out", help="write it here (default: the scene itself, with --force)")
     p.add_argument("--force", action="store_true")
     p = sub.add_parser("netlogo-film", help="a NetLogo run as a film in Blender: every turtle as moving light "
                                             "(needs Blender; docs/NETLOGO.md)")
@@ -679,6 +886,140 @@ def add_commands(sub):
     p.add_argument("--fps", type=int, default=24, help="frames per second of the features (match the video's)")
     p.add_argument("--scale", choices=("track", "fixed"), default="track",
                    help="track (default): each track mapped to its own loudness range; fixed: the older -40..-10 dB window")
+    # historical constructs (docs/HISTORICAL.md): every export can be made of any period, under any hypothesis
+    for name in ("export", "print", "kit", "freecad"):
+        sp = sub.choices[name]
+        sp.add_argument("--period", help="a historical construct: the period to make (default: its default period, "
+                                         "usually THEN); e.g. now")
+        sp.add_argument("--hypothesis", help="a historical construct: the hypothesis to make (default: its default)")
+    p = sub.add_parser("period", help="a historical construct as a plain construct of one period (and hypothesis), "
+                                      "for any command that reads a scene (docs/HISTORICAL.md)")
+    p.add_argument("scene")
+    p.add_argument("--period", help="the period's id (default: the construct's default period)")
+    p.add_argument("--hypothesis", help="the hypothesis's id (default: the construct's default)")
+    p.add_argument("--out", help="where to write the scene (default: print it)")
+    p.add_argument("--force", action="store_true")
+    p = sub.add_parser("dossier", help="a research dossier into a construct's build input: every fact re-graded, bands "
+                                       "from the spread between sources, the ground truth held out (docs/HISTORICAL.md)")
+    p.add_argument("op", choices=("import", "check"))
+    p.add_argument("paths", nargs="+", help="import: the dossier folder; check: build files or folders")
+    p.add_argument("--config", help="import: the site's import file (overrides with reasons, the held-out set)")
+    p.add_argument("--build", help="import: the build input folder to write")
+    p.add_argument("--holdout", required=True, help="the held-out file: written by import, read by check")
+    p.add_argument("--no-holdout", help="import: why there is no independent check (a dossier describing a later "
+                                        "rebuild or survey is refused without held-out values or this reason)")
+    p = sub.add_parser("fetch", help="save evidence from the web into a project's dossier: an image (a real JPEG, PNG, "
+                                     "GIF or WebP) in dossier/photos/, a page (HTML, text, a PDF's text) as a text snapshot "
+                                     "in dossier/pages/; the tool writes each entry (credits.json, index.json) itself")
+    p.add_argument("urls", nargs="+", help="https addresses; a file the user attached by its path")
+    p.add_argument("--into", required=True, help="the project folder (its dossier/ is made if needed)")
+    p.add_argument("--name", help="the file name to save under (one URL only); a saved file is never replaced")
+    p.add_argument("--page", help="an image: the page it was found on, when the URL is the image file itself")
+    p.add_argument("--json", action="store_true", help="the results as JSON")
+    p = sub.add_parser("explain", help="the final report in plain words: for a then-and-now construct, how sure each "
+                                       "period is, what survives, the check's result, the open questions; for a world, "
+                                       "how it was made, the world's and each building's measure, the check, licences")
+    p.add_argument("scene")
+    p.add_argument("--calibration", help="the result calibrate wrote with --json")
+    p.add_argument("--questions", help="the open questions (dossier/open_questions.md)")
+    p.add_argument("--import-report", help="build/import-report.json (says why nothing was held out, if so)")
+    p.add_argument("--defects", help="why a fit defect stays: one '- <part id>: <reason>' line each (defects.md)")
+    p.add_argument("--no-fit", action="store_true", help="leave out the fit check (the known defects)")
+    p.add_argument("--cells", type=int, default=240, help="the fit check's voxels along the longest side (40 to 600; "
+                                                          "more is finer and slower, and drops grid artefacts)")
+    p.add_argument("--out", help="write the report here as well")
+    p = sub.add_parser("metrics", help="a project's time, rounds and tokens on every host (Hermes, Claude Code, Codex, "
+                                       "Antigravity), read only from this machine's own records, with an estimate at "
+                                       "API list prices: metrics.json and, with --html, metrics.html")
+    p.add_argument("folder", nargs="?", default=".", help="the project (or run) folder")
+    p.add_argument("--html", action="store_true", help="also write metrics.html, a small page to open")
+    p.add_argument("--session", action="append", default=[], metavar="HOST:ID",
+                   help="record a session this project ran elsewhere (antigravity:<conversation id>, "
+                        "claude-code:<session id>, codex:<id>, hermes:<id>), optionally with its model and role "
+                        "(antigravity:<id>=gemini-4-hydrogen-high:critic); repeatable")
+    p.add_argument("--sessions-file", help="record many sessions at once: one host:id[=model[:role]] a line")
+    p.add_argument("--model", help="the model of the --session (Antigravity records none); a session's own "
+                                   "host:id=model:role wins")
+    p.add_argument("--role", choices=("builder", "critic"), help="what the --session did")
+    p.add_argument("--note", help="a figure read on a host's own page (\"Antigravity weekly Gemini quota: 6%%\")")
+    p.add_argument("--note-host", choices=("hermes", "claude-code", "codex", "antigravity"), help="the host of --note")
+    p.add_argument("--json", action="store_true", help="print the numbers as JSON")
+    p.add_argument("--usage", choices=("on", "off"), help="store the user's answer: whether the hosts' records may be "
+                                                          "read (all hosts, or those given with --host); ask first")
+    p.add_argument("--host", action="append", default=[], choices=("hermes", "claude-code", "codex", "antigravity"),
+                   help="the host --usage applies to (repeatable; default: every host)")
+    p.add_argument("--estimate", action="store_true", help="also show an estimate at API list prices (never a bill)")
+    p = sub.add_parser("compact", help="shrink a long run's pictures: renders stay for at most three rounds (the "
+                                       "best whole, the newest recorded as previews, one not yet recorded), the "
+                                       "others' images go (their scene draws them again); older builds and reviews "
+                                       "drop what can be built again; every scene, answer, ledger and reference stays")
+    p.add_argument("folder", nargs="?", default=".", help="a project or run folder, or a folder of projects")
+    p.add_argument("--dry-run", action="store_true", help="change nothing: say what would go and about how much is saved")
+    p.add_argument("--keep-builds", type=int, default=3, help="the newest builds kept whole (default 3)")
+    p.add_argument("--keep-reviews", type=int, default=1, help="the newest reviews kept whole (default 1)")
+    p = sub.add_parser("pack", help="a construct or a world packed whole for another agent, provider or harness to "
+                                    "resume: every file checksummed, each member's state, HANDOFF.md (docs/PORTABLE.md)")
+    p.add_argument("folder", nargs="?", default=".", help="the project or world folder (only read)")
+    p.add_argument("--out", help="the pack: a .zip, or a folder (default: <name>.construct-pack.zip here)")
+    p.add_argument("--attach", action="append", default=[], metavar="NOTES",
+                   help="a free-form note to carry along as it is (a coordinator's state file); repeatable")
+    p.add_argument("--with", dest="with_projects", action="append", default=[], metavar="PROJECT",
+                   help="a world: a member built for it and not placed yet (a project beside the world, or a path); "
+                        "repeatable. The world's own plan (world record --members) comes without asking")
+    p.add_argument("--with-glob", action="append", default=[], metavar="PATTERN",
+                   help="a world: every project beside it whose name matches ('prague-christmas-2023-*'); repeatable")
+    p.add_argument("--no-audit", action="store_true", help="leave each member's audit out of the manifest (faster)")
+    p.add_argument("--json", action="store_true", help="print the manifest")
+    p = sub.add_parser("resume", help="restore a pack: checksums verified, a newer engine's refused, an older one's "
+                                      "upgraded after a verified backup; prints where to start (docs/PORTABLE.md)")
+    p.add_argument("pack", help="the pack (.zip or folder)")
+    p.add_argument("--into", help="the folder to restore into (default: here): <into>/<name>/, members beside it")
+    p.add_argument("--member", help="only this member of a world's pack, as <into>/<member>/ (its files checked; the "
+                                    "pack's handoff and attachments beside it)")
+    p.add_argument("--json", action="store_true", help="print the report as JSON")
+    p = sub.add_parser("budget", help="a project's or a world's budget in rounds and/or tokens: the run pauses at it "
+                                      "(never stops); no budget unless set (docs/PORTABLE.md)")
+    p.add_argument("folder", nargs="?", default=".", help="the project, run or world folder")
+    p.add_argument("--rounds", type=int, help="at most this many recorded rounds (a world: across its members)")
+    p.add_argument("--tokens", type=int, help="at most this many tokens (only with the usage on: construct metrics "
+                                              "--usage on)")
+    p.add_argument("--clear", action="store_true", help="no budget")
+    p.add_argument("--json", action="store_true", help="print the budget and what is spent as JSON")
+    p = sub.add_parser("calibrate", help="a historical construct against its held-out ground truth: how often the truth "
+                                         "falls inside the bands (docs/HISTORICAL.md)")
+    p.add_argument("scene")
+    p.add_argument("--holdout", required=True, help="the held-out file (construct dossier import wrote it)")
+    p.add_argument("--map", required=True, help="which part, extent, distance or count each check is measured on")
+    p.add_argument("--hypothesis", help="the hypothesis to check (default: the construct's default)")
+    p.add_argument("--json", help="also write the result here")
+    from . import worldcli
+    worldcli.add_parser(sub)
+    from . import board
+    board.add_parser(sub)
+    p = sub.add_parser("footprints", help="place a world's constructs on surveyed footprints (GeoJSON or CityJSON): "
+                                          "verified positions, orientations and footprints (docs/HISTORICAL.md)")
+    p.add_argument("world", help="the world (construct-world JSON) to place into")
+    p.add_argument("data", help="a GeoJSON FeatureCollection of footprint polygons, or a CityJSON file")
+    p.add_argument("--match", action="append", default=[], metavar="PLACEMENT=FEATURE",
+                   help="which feature a placement stands on: the feature's id, or the value of --key (repeatable)")
+    p.add_argument("--key", help="the feature property that names it (default: the feature's id)")
+    p.add_argument("--source", required=True, help="the world source id the footprints come from (added if --source-title)")
+    p.add_argument("--source-title", help="adds the source to the world: its title (a citation)")
+    p.add_argument("--source-ref", help="the source's URL")
+    p.add_argument("--rights", default="permitted", choices=scene_mod.SOURCE_RIGHTS)
+    p.add_argument("--licence", help="the open-data licence (e.g. \"dl-de/by-2-0\", \"CC BY 4.0\")")
+    p.add_argument("--band", type=float, required=True, help="the data's stated positional accuracy, in metres")
+    p.add_argument("--certainty", choices=("verified", "traced"), default="verified",
+                   help="verified: survey, cadastre or LOD2 data (default); traced: digitised from a historic map")
+    p.add_argument("--origin", nargs=2, type=float, metavar=("X", "Y"),
+                   help="projected data (metres): the data coordinates of the world's origin (default: the world's "
+                        "origin lat/lon for WGS84 GeoJSON, else the first matched footprint's centre)")
+    p.add_argument("--ground", help="the terrain placement the buildings stand on: each footprint's height is sampled "
+                                    "from its surface (the lowest point under the footprint)")
+    p.add_argument("--yaw-offset", type=float, default=0.0,
+                   help="degrees added to each placement's yaw (if the constructs' fronts do not face +Z)")
+    p.add_argument("--out", help="write the placed world here (default: overwrite the world with --force)")
+    p.add_argument("--force", action="store_true")
 
 
 def export_errors():
@@ -692,11 +1033,233 @@ def printing_list(ids):
 
 
 COMMANDS = ("new", "params", "expand", "prompts", "author", "trace", "trace-image", "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "check", "build", "review",
-            "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare")
+            "video", "audio", "export", "print", "kit", "freecad", "netlogo-plates", "netlogo", "netlogo-instrument", "netlogo-film", "netlogo-compare",
+            "netlogo-remark", "migrate-corners",
+            "period", "world", "board", "footprints", "dossier", "calibrate", "explain", "compact", "metrics",
+            "pack", "resume", "budget", "fetch", "trace-photo")
+
+
+def _project_path(path, out=None):
+    """A file as the project names it: relative to the folder of `out` (or one or two above it) when it is inside,
+    else as given."""
+    try:
+        p = Path(path).resolve()
+        here = Path(out).resolve().parent if out else Path.cwd()
+        for root in (here, here.parent, here.parent.parent):
+            if p.is_relative_to(root):
+                return p.relative_to(root).as_posix()
+    except (OSError, ValueError):
+        pass
+    return str(path)
+
+
+def state(args):
+    """The scene a command reads: a historical construct as the period (and hypothesis) asked for, else its default
+    period; any other construct as it is."""
+    from . import history
+    try:
+        return history.select(load(args.scene), getattr(args, "period", None), getattr(args, "hypothesis", None))
+    except ValueError as exc:
+        raise scene_mod.SceneError(str(exc))
 
 
 def run(args):
     try:
+        if args.command == "period":
+            from . import history
+            s = state(args)
+            if not history.is_historical(load(args.scene)):
+                raise scene_mod.SceneError("%s has no history: it has no periods to choose from" % args.scene)
+            text = json.dumps(s, indent=2, ensure_ascii=False) + "\n"
+            if args.out:
+                _write(args.out, text, args.force)
+                sys.stdout.write("wrote %s: %s, %d parts\n" % (args.out, s["title"], len(s["parts"])))
+            else:
+                sys.stdout.write(text)
+            return 0
+        if args.command == "explain":
+            from . import history, world as world_mod
+            raw = json.loads(Path(args.scene).read_text())
+            if world_mod.is_world(raw):   # a world: how it was made, the world's and each building's measure, licences
+                g = world_mod.compile_world(raw, Path(args.scene).parent)
+                buildings = {}
+                for r in g["world"]["placements"]:
+                    if r["construct"] in buildings or r.get("kind") == "world":
+                        continue
+                    try:
+                        sc = load(str(world_mod.default_resolver(r["construct"], Path(args.scene).parent)))
+                        buildings[r["construct"]] = (sc.get("title", r["construct"]),
+                                                     history.measure_scene(sc, scene_mod.compile_scene(sc)))
+                    except Exception:   # a construct that cannot be read again is reported without a measure
+                        buildings[r["construct"]] = (r.get("title") or r["construct"], None)
+                cal = json.loads(Path(args.calibration).read_text()) if args.calibration else None
+                qs = Path(args.questions).read_text() if args.questions and Path(args.questions).exists() else None
+                text = history.world_explain(raw, g, buildings, cal, qs)
+                if args.out:
+                    _write(args.out, text, True)
+                sys.stdout.write(text)
+                sys.stdout.write("\n" + usage_line(Path(args.scene).resolve().parent) + "\n")
+                return 0
+            s = load(args.scene)
+            if not history.is_historical(s):
+                raise scene_mod.SceneError("%s has no history: explain reports on a then-and-now construct" % args.scene)
+            cal = json.loads(Path(args.calibration).read_text()) if args.calibration else None
+            qs = Path(args.questions).read_text() if args.questions and Path(args.questions).exists() else None
+            ir = json.loads(Path(args.import_report).read_text()) if args.import_report and Path(args.import_report).exists() else {}
+            hidden = []
+            defects = None if args.no_fit else history.fit_defects(s, max(40, min(600, args.cells)), hidden)
+            reasons = {}
+            if args.defects and Path(args.defects).exists():   # "- part-id: why it stays" lines
+                for line in Path(args.defects).read_text().splitlines():
+                    m = re.match(r"\s*[-*]\s*([^:]+):\s*(.+)", line)
+                    if m:
+                        reasons[m.group(1).strip()] = m.group(2).strip()
+            text = history.explain(s, scene_mod.compile_scene(s), cal, qs, ir.get("no_holdout"), defects, reasons, hidden)
+            if args.out:
+                _write(args.out, text, True)
+            sys.stdout.write(text)
+            sys.stdout.write("\n" + usage_line(Path(args.scene).resolve().parent) + "\n")
+            return 0
+        if args.command == "metrics":
+            from . import usage
+            folder = Path(args.folder)
+            if not folder.is_dir():
+                raise scene_mod.SceneError("%s is not a folder" % folder)
+            try:
+                if args.usage:
+                    usage.set_consent(args.usage == "on", args.host or None)
+                specs = [usage.parse_session_spec(s) for s in args.session]
+                if args.sessions_file:
+                    specs += usage.sessions_file(args.sessions_file)
+                for host, sid, model, role in specs:   # a session's own =model:role wins over --model/--role
+                    usage.add_session(folder, host, sid, model or args.model, role or args.role)
+                if args.note:
+                    usage.add_note(folder, args.note, args.note_host)
+                m, page = usage.write(folder, html=args.html, estimate=args.estimate)
+            except (ValueError, OSError) as exc:
+                raise scene_mod.SceneError(str(exc))
+            if args.json:
+                sys.stdout.write(json.dumps({k: m[k] for k in ("time", "usage", "notes", "lines", "consent")}, indent=1) + "\n")
+                return 0
+            sys.stdout.write("\n".join(m["lines"]) + "\n" + usage.one_line(m["usage"], page or folder / usage.METRICS,
+                                                                           args.estimate, m.get("off")) + "\n")
+            unasked = [h for h, ok in m["consent"].items() if not ok]
+            if unasked and not m.get("off"):
+                if any(m["consent"].values()):   # some host agreed: the others in one line, not the whole question again
+                    sys.stdout.write("Other hosts not read: %s (`construct metrics --usage on --host <host>` to add, after "
+                                     "asking)\n" % ", ".join(unasked))
+                else:   # nothing agreed yet: the question the agent puts to the user, host by host (not an error)
+                    sys.stdout.write("\n" + usage.ask_text(unasked) + "\n")
+            return 0
+        if args.command == "compact":
+            from . import compact
+            if args.keep_builds < 0 or args.keep_reviews < 0:
+                raise scene_mod.SceneError("--keep-builds and --keep-reviews are 0 or more")
+            try:
+                reports = compact.compact_tree(args.folder, args.dry_run, args.keep_builds, args.keep_reviews)
+            except compact.CompactError as exc:
+                raise scene_mod.SceneError(str(exc))
+            sys.stdout.write(compact.format_report(reports, args.dry_run) + "\n")
+            return 0
+        if args.command in ("pack", "resume"):
+            from . import portable
+            try:
+                if args.command == "pack":
+                    man = portable.pack(args.folder, args.out, args.attach, audit_it=not args.no_audit,
+                                        with_=args.with_projects, with_glob=args.with_glob)
+                    sys.stdout.write(json.dumps(man, indent=1, ensure_ascii=False) + "\n" if args.json
+                                     else portable.pack_text(man))
+                else:
+                    rep = portable.resume(args.pack, args.into, member=getattr(args, "member", None))
+                    sys.stdout.write(json.dumps(rep, indent=1, ensure_ascii=False) + "\n" if args.json
+                                     else portable.resume_text(rep))
+            except (portable.PackError, OSError) as exc:
+                raise scene_mod.SceneError(str(exc))
+            return 0
+        if args.command == "budget":
+            from . import budget
+            try:
+                if args.clear or args.rounds is not None or args.tokens is not None:
+                    budget.set_budget(args.folder, args.rounds, args.tokens, args.clear)
+            except budget.BudgetError as exc:
+                raise scene_mod.SceneError(str(exc))
+            got = budget.summary(args.folder)
+            if args.json:
+                sys.stdout.write(json.dumps(got, indent=1) + "\n")
+            else:
+                text = "\n".join(budget.lines(args.folder)) or "no budget%s" % (" of its own" if budget.governing(
+                    args.folder) else "")
+                sys.stdout.write(text + "\n")
+            return 0
+        if args.command == "calibrate":
+            from . import history
+            s = load(args.scene)
+            res = history.calibrate(s, scene_mod.compile_scene(s), _json_input(args.holdout, "calibration holdout"),
+                                    _json_input(args.map, "calibration map"), args.hypothesis)
+            for line in history.format_calibration(res):
+                sys.stdout.write(line + "\n")
+            if args.json:
+                _write(args.json, json.dumps(res, indent=2, ensure_ascii=False) + "\n", True)
+            return 0
+        if args.command == "dossier":
+            from . import dossier
+            try:
+                if args.op == "import":
+                    if not args.build:
+                        raise dossier.DossierError("import writes the build input: give --build")
+                    cfg = json.loads(Path(args.config).read_text()) if args.config else {}
+                    res = dossier.import_dossier(args.paths[0], cfg, args.no_holdout)
+                    dossier.write(res, args.build, args.holdout)
+                    leaks = dossier.check_build([args.build], args.holdout)
+                    for line in dossier.summary(res):
+                        sys.stdout.write(line + "\n")
+                    if leaks:
+                        raise dossier.DossierError("held-out keys in the build input: " + ", ".join(leaks))
+                    return 0
+                leaks = dossier.check_build(args.paths, args.holdout)
+                for given in args.paths:   # held-out material where the builder reads: said, never silent
+                    g = Path(given)
+                    for d in {x for x in (g if g.is_dir() else g.parent, (g if g.is_dir() else g.parent).parent / "dossier")
+                              if x.name == "dossier" and x.is_dir()}:
+                        for line in dossier.heldout_material(d):
+                            sys.stderr.write("dossier check: WARNING: %s\n" % line)
+                if leaks:
+                    sys.stderr.write("dossier check: held-out facts reached the build input:\n  " + "\n  ".join(leaks) + "\n")
+                    return 1
+                sys.stdout.write("dossier check: no held-out fact in the build input\n")
+                return 0
+            except dossier.DossierError as exc:
+                sys.stderr.write("dossier: %s\n" % exc)
+                return 1
+        if args.command == "world":
+            from . import worldcli
+            return worldcli.main(args, sys.stdout)
+        if args.command == "board":
+            from . import board
+            return board.main(args, sys.stdout)
+        if args.command == "trace-photo":
+            from . import tracephoto
+            return tracephoto.main(args, sys.stdout)
+        if args.command == "fetch":
+            from . import fetch
+            return fetch.main(args, sys.stdout)
+        if args.command == "footprints":
+            from . import footprints
+            try:
+                doc, rep = footprints.place_file(args.world, args.data, dict(m.split("=", 1) for m in args.match),
+                                                 key=args.key, source=args.source, band=args.band,
+                                                 certainty=args.certainty, origin=args.origin,
+                                                 yaw_offset=args.yaw_offset, source_title=args.source_title,
+                                                 source_ref=args.source_ref, rights=args.rights, licence=args.licence,
+                                                 ground=args.ground)
+            except footprints.FootprintError as exc:
+                sys.stderr.write("footprints: %s\n" % exc)
+                return 1
+            out = args.out or args.world
+            _write(out, json.dumps(doc, indent=2, ensure_ascii=False) + "\n", args.force)
+            for line in footprints.format_report(rep):
+                sys.stdout.write(line + "\n")
+            return 0
         if args.command == "new":
             text = json.dumps(starter(args.category, args.title), indent=2) + "\n"
             if args.output:
@@ -840,7 +1403,7 @@ def run(args):
                 sys.stderr.write("trace: %s\n" % "; ".join(d["message"] for d in diags))
                 return 1
             try:
-                result = trace_mod.fit(doc, args.fit, args.origin, args.points)
+                result = trace_mod.fit(doc, args.fit, args.origin, args.points, trace_file=_project_path(args.trace, args.out))
             except trace_mod.TraceError as exc:
                 sys.stderr.write("trace: %s\n" % exc)
                 return 1
@@ -889,7 +1452,7 @@ def run(args):
             return 0
         if args.command == "check" and args.scene != "-" and _is_world_file(args.scene):
             from . import world as world_mod
-            report = world_mod.check(args.scene)
+            report = world_mod.check(args.scene, shell=not getattr(args, "no_shell", False))
             if args.json:
                 sys.stdout.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
             else:
@@ -901,6 +1464,13 @@ def run(args):
                     sys.stdout.write("%s %s: %s\n" % (d["severity"], d["path"], d["message"]))
                 if st and not report["diagnostics"]:
                     sys.stdout.write("nothing overlaps, runs into what it stands in, or stands on nothing\n")
+                sh = report.get("shell")
+                if sh:
+                    sys.stdout.write(("shell closure: not checked (%s)\n" % sh["error"]) if sh.get("error") else
+                                     "shell closure: %d members and %d seams checked in %.1f s: %s%s\n" % (
+                                         sh["members"], sh["seams"], sh["seconds"], "%d gap%s the outside sees into"
+                                         % (sh["leaks"], "" if sh["leaks"] == 1 else "s") if sh["leaks"] else "closed",
+                                         "; %d through declared openings" % sh["declared"] if sh["declared"] else ""))
             return 0 if report["ok"] else 1
         if args.command == "check":
             text = sys.stdin.read() if args.scene == "-" else Path(args.scene).read_text(encoding="utf-8")
@@ -912,7 +1482,9 @@ def run(args):
             if other:
                 sys.stderr.write("check: %s is not a scene, it is %s\n" % (args.scene, other))
                 return 1
-            report = diagnose_mod.diagnose_text(text)
+            report = diagnose_mod.diagnose_text(text, base=None if args.scene == "-" else Path(args.scene).resolve().parent,
+                                                verify_traces=getattr(args, "verify_traces", False),
+                                                shell=not getattr(args, "no_shell", False))
             if getattr(args, "fit", False) and report.get("stats") is not None:
                 from . import fit as fit_mod
                 fitted = fit_mod.check(diagnose_mod.parse_text(text)[0] if not params_mod.is_params(
@@ -921,13 +1493,20 @@ def run(args):
                 for issue in fitted["issues"]:   # as every diagnostic: a code, a message and a hint
                     issue["hint"] = diagnose_mod.FIT_HINTS.get(issue["code"])
                 report["fit"] = fitted
-            if args.json:
+            if getattr(args, "summary", False):
+                reasons = audit_mod.read_reasons(Path(args.scene).parent / "defects.md") if args.scene != "-" else {}
+                sys.stdout.write(json.dumps(check_summary(report, reasons=reasons), ensure_ascii=False, separators=(",", ":")) + "\n")
+            elif args.json:
                 sys.stdout.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
             elif report["stats"] is not None:  # it compiled: the audit report, then anything left to fix
                 scene, _ = diagnose_mod.parse_text(text)
                 if params_mod.is_params(scene):
                     scene = params_mod.expand(scene)
-                sys.stdout.write(audit_mod.format_report(audit_mod.audit(scene, scene_mod.compile_scene(scene))) + "\n")
+                sys.stdout.write(audit_mod.format_report(audit_mod.audit(
+                    scene, scene_mod.compile_scene(scene), base=Path(args.scene).resolve().parent,
+                    verify_traces=getattr(args, "verify_traces", False))) + "\n")
+                if report.get("shell") is not None:
+                    sys.stdout.write("\n" + shell_text(report) + "\n")
                 if not report["ok"]:
                     sys.stdout.write("\nhow to fix:\n" + report["repair_text"] + "\n")
                 if report.get("fit") is not None:
@@ -937,17 +1516,29 @@ def run(args):
                 sys.stdout.write("invalid scene (%d problem%s)\n%s\n" % (n, "" if n == 1 else "s", report["repair_text"]))
             return 0 if report["ok"] else 1
         if args.command == "build":
+            if getattr(args, "whole", False):
+                from . import world as world_mod
+                world_mod.WHOLE[0] = True
             _, report, text = build(args.scene, args.out, args.asset_root, args.v1, frame=args.frame,
-                                    palette=args.palette, identity=args.identity, film=args.film)
+                                    palette=args.palette, identity=args.identity, film=args.film,
+                                    world_detail=args.world_detail, pieces=args.pieces)
             sys.stdout.write(text + "\nwrote %s\n" % Path(args.out, "construct.html"))
             return 0 if report["ok"] else 1
         if args.command == "review":
             _, report, text = build(args.scene, args.out, args.asset_root, palette=args.palette, identity=args.identity)
-            sys.stdout.write(text + "\n")
+            short = getattr(args, "summary", False)
+            if short:   # a round's builder: one line for the audit (check --summary has the rest), not the report
+                sys.stdout.write("audit: %s, %d errors, %d warnings\n" % ("PASS" if report["ok"] else "FAIL",
+                                                                     len(report.get("errors") or []), len(report.get("warnings") or [])))
+            else:
+                sys.stdout.write(text + "\n")
             w, h = (int(x) for x in args.size.lower().split("x"))
             sheets = [s for s in args.sheets.split(",") if s]
             paths = render.review(page_in(args.out), str(Path(args.out, "review")), w, h, sheets=sheets)
-            sys.stdout.write("captured:\n  %s\n" % "\n  ".join(paths))
+            if short:
+                sys.stdout.write("captured %d in %s: %s\n" % (len(paths), Path(args.out, "review"), ", ".join(Path(x).name for x in paths)))
+            else:
+                sys.stdout.write("captured:\n  %s\n" % "\n  ".join(paths))
             return 0 if report["ok"] else 1
         if args.command == "netlogo-compare":
             from . import netlogo as nl
@@ -959,6 +1550,35 @@ def run(args):
                 return 1
             _write(args.out, json.dumps(sc, separators=(",", ":"), ensure_ascii=False) + "\n", args.force)
             sys.stdout.write("wrote %s: %d runs side by side; build it as any scene\n" % (args.out, len(args.runs)))
+            return 0
+        if args.command == "netlogo-remark":
+            from . import netlogo as nl
+            try:
+                sc = json.loads(Path(args.scene).read_text(encoding="utf-8"))
+                marked = nl.remark(sc)
+            except (OSError, ValueError, nl.NetLogoError) as exc:
+                sys.stderr.write("netlogo-remark: %s\n" % exc)
+                return 1
+            _write(args.out or args.scene, json.dumps(sc, separators=(",", ":"), ensure_ascii=False) + "\n", args.force)
+            sys.stdout.write("wrote %s: %d line part%s marked as drawn data, the data lock recomputed over them\n"
+                             % (args.out or args.scene, len(marked), "" if len(marked) == 1 else "s"))
+            return 0
+        if args.command == "migrate-corners":
+            try:
+                text = Path(args.scene).read_text(encoding="utf-8")
+                sc = json.loads(text)
+                done = scene_mod.migrate_dev_corners(sc)
+            except (OSError, ValueError, scene_mod.SceneError) as exc:
+                sys.stderr.write("migrate-corners: %s\n" % exc)
+                return 1
+            # the file's own layout kept (indent, or compact), so the change is only the corners
+            second = text.split("\n", 2)[1] if text.startswith("{\n") else None
+            indent = len(second) - len(second.lstrip(" ")) if second else None
+            out = (json.dumps(sc, indent=indent, ensure_ascii=False) if indent
+                   else json.dumps(sc, separators=(",", ":"), ensure_ascii=False)) + "\n"
+            _write(args.out or args.scene, out, args.force)
+            sys.stdout.write("wrote %s: corners in %d tube%s%s\n" % (args.out or args.scene, len(done),
+                             "" if len(done) == 1 else "s", "".join("\n  %s %s" % (i, c) for i, c in done)))
             return 0
         if args.command == "netlogo-plates":
             from . import netlogo as netlogo_mod, plates
@@ -1110,9 +1730,11 @@ def run(args):
             return 0
         if args.command == "export" and _is_world_file(args.scene):
             from . import world as world_mod, export as export_mod
+            world_mod.WHOLE[0] = bool(getattr(args, "whole", False))
             try:
                 s = world_mod.export(args.scene, args.out, args.format, args.wire, args.pose, args.materials,
-                                     args.merge, args.colliders, {None: False, "loose": True}.get(args.pieces, args.pieces))
+                                     args.merge, args.colliders, {None: False, "loose": True}.get(args.pieces, args.pieces),
+                                     period=args.period)
             except (world_mod.WorldError, export_mod.ExportError, scene_mod.SceneError) as exc:
                 sys.stderr.write("export: %s\n" % exc)
                 return 1
@@ -1126,7 +1748,7 @@ def run(args):
         if args.command == "export":
             from . import export as export_mod
             try:
-                s = export_mod.export(load(args.scene), args.out, args.format, args.wire, args.pose, args.materials or export_mod.map_beside(args.scene),
+                s = export_mod.export(state(args), args.out, args.format, args.wire, args.pose, args.materials or export_mod.map_beside(args.scene),
                                       args.frame, args.wire_radius, args.merge, args.colliders,
                                       {None: False, "loose": True}.get(args.pieces, args.pieces), args.quality,
                                       args.asset_root or str(Path(args.scene).resolve().parent))
@@ -1145,6 +1767,11 @@ def run(args):
                 sys.stdout.write("  %d quads, positions shared: ready to subdivide\n" % s["quads"])
             _artwork_lines(s)
             return 0
+        if args.command in ("print", "kit", "freecad") and _is_world_file(args.scene):
+            raise scene_mod.SceneError(
+                "%s makes one construct, not a world: print each member from its own project (with --period, the "
+                "period the world shows it in), or export the world whole: `construct export %s --period <id> --out "
+                "world.glb`" % (args.command, args.scene))
         if args.command == "print":
             from . import printing
             pr = printing.PRINTERS.get(args.printer or "desktop")
@@ -1157,7 +1784,7 @@ def run(args):
                 return 1
             if args.printers:
                 try:
-                    rows = printing.printers(load(args.scene), lines=args.lines, wall=args.wall)
+                    rows = printing.printers(state(args), lines=args.lines, wall=args.wall)
                 except printing.PrintError as exc:
                     sys.stderr.write("print: %s\n" % exc)
                     return 1
@@ -1173,7 +1800,7 @@ def run(args):
                 sys.stderr.write("print: --out FILE.stl or FILE.3mf (or --printers to compare printers)\n")
                 return 1
             try:
-                r = printing.write(load(args.scene), args.out, args.format,
+                r = printing.write(state(args), args.out, args.format,
                                    size=printing.SIZE_MM if args.size is None else args.size, scale=args.scale, fit=args.fit,
                                    detail=args.detail if args.detail is not None else
                                    (pr["detail"] if args.printer else printing.DETAIL_MM),
@@ -1199,7 +1826,7 @@ def run(args):
                 from . import export as _export
                 mats = args.materials or (str(_export.map_beside(args.scene)) if _export.map_beside(args.scene) else None)
                 progress = lambda m: sys.stderr.write(m + "\n")   # a building's kit takes many minutes: say where it is
-                k = kit_mod.make(load(args.scene), scale=args.scale, size=args.size, detail=args.detail, plan=args.plan,
+                k = kit_mod.make(state(args), scale=args.scale, size=args.size, detail=args.detail, plan=args.plan,
                                  materials=mats, bed=bed, log=progress)
                 kit_mod.write(k, args.out, only=args.only, log=progress)
             except (kit_mod.KitError, export_errors(), ValueError) as exc:
@@ -1220,7 +1847,7 @@ def run(args):
                 sys.stderr.write("freecad: --out FILE.FCStd or FILE.step\n")
                 return 1
             try:
-                r = freecad.make(load(args.scene), fcstd=None if is_step else out, step=out if is_step else args.step,
+                r = freecad.make(state(args), fcstd=None if is_step else out, step=out if is_step else args.step,
                                  freecad=args.freecad, exact=not args.facets)
             except freecad.FreeCADError as exc:
                 sys.stderr.write("freecad: %s\n" % exc)
@@ -1266,6 +1893,8 @@ def run(args):
                     extra["camera"] = args.camera
                 if args.reactivity is not None:
                     extra["reactivity"] = "%g" % args.reactivity
+                if getattr(args, "period", None):   # a historical construct or world filmed in one period
+                    extra["period"] = args.period
                 render.frames(page_in(tmp), str(Path(tmp, "frames")), seconds, args.fps,
                               args.start, w, h, view=args.view, extra=extra)
                 out.parent.mkdir(parents=True, exist_ok=True)
@@ -1273,7 +1902,7 @@ def run(args):
                                     sound_start=args.start)
             sys.stdout.write("wrote %s\n" % out)
             return 0
-    except scene_mod.SceneError as exc:
+    except (scene_mod.SceneError, rounds.RoundsError) as exc:
         sys.stderr.write("error: %s\n" % exc)
         return 1
     except render.CaptureError as exc:

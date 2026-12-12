@@ -87,11 +87,7 @@ def _alive(rec):
     pid = rec.get("pid")
     if not pid or time.time() - rec.get("created", 0) > LOST_AFTER:
         return False
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return True
+    return runtime.pid_alive(pid)
 
 
 def ended(job_id):
@@ -221,13 +217,9 @@ def cancel(job_id):
 def _running(pid, proc):
     if proc is not None:
         return proc.poll() is None
-    if os.name != "posix":   # on Windows os.kill with any signal ends the process: there is no asking
+    if not pid:
         return False
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return True
+    return runtime.pid_alive(pid)
 
 
 def _stop(targets, grace=12.0):

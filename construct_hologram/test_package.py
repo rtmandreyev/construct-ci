@@ -167,35 +167,77 @@ class ExamplesGallery(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             out = site.build(Path(d, "site"))
             self.assertTrue((out / ".nojekyll").exists())
-            pages = [p for p in out.rglob("*.html") if p.name != "construct.html"]
+            self.assertTrue((out / "tour.html").exists())
+            recs = site.database_site.records()
+            for r in recs:   # every database entry has its page, and its live construct (a world's in pieces)
+                self.assertTrue((out / r["path"] / "index.html").is_file(), r["path"])
+                live = out / r["path"] / ("live/index.html" if r["kind"] == "world" else "construct.html")
+                if r["live"]:
+                    self.assertTrue(live.is_file(), r["path"])
+                else:   # a proprietary entry built without CONSTRUCT_PRIVATE_DB: its still, and says so
+                    self.assertFalse(live.exists(), r["path"])
+                    self.assertIn("Live view not built here", (out / r["path"] / "index.html").read_text(encoding="utf-8"))
             beyond = {b["slug"] for b in site._load_beyond()}
-            worlds = site._load_worlds()   # each world's page, and a page for each construct made for it
-            made = sum(len(list((site.EXAMPLES / "worlds" / w["slug"] / "constructs").glob("*/scene.json")))
-                       for w in worlds)
-            self.assertEqual(len([p for p in pages if p.name == "index.html"]),
-                             len(site._load_examples()) + len(beyond) + 1 + len(worlds) + made)
+            pages = [p for p in out.rglob("*.html") if p.name != "construct.html" and "live" not in p.parts]
             for page in pages:
                 own = page.parent.name in beyond  # a "beyond" page, published as it is: its fonts, licence link
+                cited = "db" in page.relative_to(out).parts   # an entry's page cites its sources where they are
                 for ref in re.findall(r'(?:href|src)="([^"]+)"', page.read_text(encoding="utf-8")):
                     if ref.startswith("#"):   # a place on the same page
                         continue
                     if ref.startswith(("https://", "http://")):
-                        self.assertTrue(own or ref.startswith((site.SITE_URL, site.REPO_URL)), (page, ref))
+                        self.assertTrue(own or cited or ref.startswith((site.SITE_URL, site.REPO_URL)), (page, ref))
                         continue
                     ref = ref.split("#")[0]   # a place on another page: the page must exist
                     target = (page.parent / ref.split("?")[0]).resolve()
                     if ref.endswith("/"):
                         target = target / "index.html"
                     self.assertTrue(target.exists(), (page, ref))
-            page = (out / "examples" / "sainte-chapelle" / "index.html").read_text(encoding="utf-8")
-            self.assertIn("construct.html?ui=0&amp;rounds=0", page)  # the gallery never shows a round timeline
-            self.assertIn('href="construct.html?rounds=0"', page)
-            for slug in ("sainte-chapelle", "saturn", "andromeda-galaxy"):  # nor its direct URL: no round history in it
-                built = (out / "examples" / slug / "construct.html").read_text(encoding="utf-8")
+            # the gallery's old addresses send the reader on to the entry's page
+            old = (out / "examples" / "sainte-chapelle" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('location.replace("../../db/sainte-chapelle/"', old)
+            self.assertIn("../../db/sainte-chapelle/construct.html",
+                          (out / "examples" / "sainte-chapelle" / "construct.html").read_text(encoding="utf-8"))
+            self.assertIn("../../db/worlds/stortorget-at-christmas/",
+                          (out / "worlds" / "stortorget" / "index.html").read_text(encoding="utf-8"))
+            for slug in ("sainte-chapelle", "saturn", "andromeda-galaxy"):  # no round history in a live page
+                built = (out / "db" / slug / "construct.html").read_text(encoding="utf-8")
                 self.assertNotRegex(built, r'"rounds":\s*\[\{', slug)
-                self.assertIn('"rounds"', (out / "examples" / slug / "scene.json").read_text(encoding="utf-8"))
-            html_ = (out / "examples" / "leica-m3" / "construct.html").read_text(encoding="utf-8")
+            for slug in ("sainte-chapelle", "saturn", "andromeda-galaxy"):   # an open entry offers its scene as approved
+                self.assertIn('"rounds"', (out / "db" / slug / "scene.json").read_text(encoding="utf-8"))
+            self.assertFalse((out / "db" / "kagero" / "scene.json").exists())   # a proprietary one does not
+            self.assertIn("All rights reserved", (out / "db" / "kagero" / "index.html").read_text(encoding="utf-8"))
+            html_ = (out / "db" / "leica-m3" / "construct.html").read_text(encoding="utf-8")
             self.assertIsNone(re.search(r'<script[^>]+src=|<link[^>]+href="http', html_))  # self-contained
+            # link previews: a picture by its absolute address (platforms ignore a relative one), the page's own words
+            def meta(text):
+                return dict(re.findall(r'<meta (?:property|name)="((?:og|twitter):[a-z:_]+)" content="([^"]*)"', text))
+            index = meta((out / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(index["og:image"], site.SITE_URL + "assets/preview.jpg")
+            self.assertEqual((index["og:image:width"], index["og:image:height"]), ("2400", "1200"))
+            self.assertEqual((index["og:url"], index["og:site_name"], index["og:type"]), (site.SITE_URL, "Construct", "website"))
+            self.assertEqual(index["twitter:card"], "summary_large_image")
+            self.assertTrue((out / "assets" / "preview.jpg").is_file())
+            samba = meta((out / "db" / "volkswagen-t1-samba" / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(samba["og:image"], site.SITE_URL + "db/volkswagen-t1-samba/hero.jpg")
+            self.assertEqual(samba["twitter:image"], samba["og:image"])
+            self.assertEqual(samba["og:url"], site.SITE_URL + "db/volkswagen-t1-samba/")
+            scene_ = json.loads((site.EXAMPLES / "volkswagen-t1-samba" / "scene.json").read_text(encoding="utf-8"))
+            self.assertTrue(scene_["subject"]["summary"].startswith(samba["og:description"].rstrip("…")[:60]))
+            for r in recs:   # every entry's page, from the gallery or not, a world's and its members' too
+                tags = meta((out / r["path"] / "index.html").read_text(encoding="utf-8"))
+                self.assertEqual(tags.get("og:url"), site.SITE_URL + r["path"], r["path"])
+                self.assertTrue(tags.get("og:title") and tags.get("og:description") and tags.get("twitter:card"), r["path"])
+            dresden = meta((out / "db" / "worlds" / "dresden-neumarkt" / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(dresden["og:image"], site.SITE_URL + "db/worlds/dresden-neumarkt/hero.jpg")
+            for page in pages:   # every preview picture is absolute and is in the site
+                for url in re.findall(r'<meta (?:property="og:image"|name="twitter:image") content="([^"]+)"',
+                                      page.read_text(encoding="utf-8")):
+                    self.assertTrue(url.startswith(site.SITE_URL), (page, url))
+                    self.assertTrue((out / url[len(site.SITE_URL):]).is_file(), (page, url))
+            built = (out / "db" / "volkswagen-t1-samba" / "construct.html").read_text(encoding="utf-8")
+            self.assertIn('<meta property="og:title"', built)
+            self.assertNotIn("og:image", built)   # a page built by construct build names no picture
 
     def test_the_netlogo_example_keeps_its_licence_and_credit(self):
         from . import diagnose
@@ -285,14 +327,14 @@ class ExamplesGallery(unittest.TestCase):
                                 "-f", "lavfi", "-i", "sine=duration=1", "-shortest", "-pix_fmt", "yuv420p",
                                 str(videos / film["video"])], check=True)
             out = site.build(Path(d, "site"), videos)
-            index = (out / "index.html").read_text(encoding="utf-8")
+            index = (out / "tour.html").read_text(encoding="utf-8")
             for film in films:
                 dst = out / "films" / film["slug"]
                 for name in ("index.html", "film.mp4", "poster.jpg", "construct.html", "scene.json"):
                     self.assertTrue((dst / name).is_file(), (film["slug"], name))
                 page = (dst / "index.html").read_text(encoding="utf-8")
                 for text in (index, page):
-                    self.assertIn("masterpiece · DeepSeek V4.1 Flash", text)
+                    self.assertIn("masterpiece, DeepSeek V4.1 Flash", text)
                     self.assertNotIn("Music:", text)  # no music credit or track names
                 # the choice: the live construct (the default), or the film, both on the film's page
                 self.assertIn('href="films/%s/"' % film["slug"], index)
@@ -307,7 +349,7 @@ class ExamplesGallery(unittest.TestCase):
                 for video in re.findall(r"<video[^>]*>", page.read_text(encoding="utf-8")):
                     self.assertIn("controls", video)
                     self.assertNotIn("autoplay", video)
-            for page in [p for p in out.rglob("*.html") if p.name != "construct.html"]:
+            for page in out.glob("films/*/index.html"):
                 for ref in re.findall(r'(?:href|src|poster)="([^"]+)"', page.read_text(encoding="utf-8")):
                     if not ref.startswith(("https://", "http://")):
                         path = ref.split("#")[0].split("?")[0]
@@ -444,22 +486,28 @@ class Versions(unittest.TestCase):
         if not (root / "PUBLISHING.md").exists():
             self.skipTest("not a checkout")
         v = re.escape(product.VERSION)
+        # a development build (X.Y.Z.dev0) keeps its version in the hand-kept fields; what names the latest release
+        # (PUBLISHING.md, the upstream tag) still names it: the newest dated release in the CHANGELOG
+        released = product.VERSION if ".dev" not in product.VERSION else re.search(
+            r"(?m)^## (\d+\.\d+\.\d+) — \d{4}-\d\d-\d\d$", (root / "CHANGELOG.md").read_text(encoding="utf-8")).group(1)
+        r = re.escape(released)
 
-        def found(path, *patterns):
+        def found(path, *patterns, version=v):
             text = (root / path).read_text(encoding="utf-8")
             for pattern in patterns:
-                self.assertRegex(text, pattern % v, "%s: release checklist in PUBLISHING.md" % path)
+                self.assertRegex(text, pattern % version, "%s: release checklist in PUBLISHING.md" % path)
 
         found("pyproject.toml", r'(?m)^version = "%s"$')
-        found("scripts/hermes_submission/SKILL.md", r"(?m)^version: %s$", r"(?m)^    upstream: \S+ \(v%s\)$")
-        found("scripts/hermes_submission/PR.md", r"\(Apache-2\.0, v%s\)")
+        found("scripts/hermes_submission/SKILL.md", r"(?m)^version: %s$")
+        found("scripts/hermes_submission/SKILL.md", r"(?m)^    upstream: \S+ \(v%s\)$", version=r)
+        found("scripts/hermes_submission/PR.md", r"\(Apache-2\.0, v%s\)", version=r)
         found("hosts/hermes/construct/plugin.yaml", r'(?m)^version: "%s"$')
         found("PUBLISHING.md", r"the latest is `v%s`", r"git push origin v%s\n", r"tag `v%s`",
-              r"`construct-blender-%s\.zip`", r"`construct-%s\.zip`")
+              r"`construct-blender-%s\.zip`", r"`construct-%s\.zip`", version=r)
         # and nothing names another version where the release's own belongs
         text = (root / "PUBLISHING.md").read_text(encoding="utf-8")
         self.assertEqual(sorted(set(re.findall(r"git push origin v([\d.]+)|construct(?:-blender)?-(\d[\d.]*\d)\.zip", text))
-                                - {(product.VERSION, ""), ("", product.VERSION)}), [])
+                                - {(released, ""), ("", released)}), [])
 
 
 class HermesPlugin(unittest.TestCase):

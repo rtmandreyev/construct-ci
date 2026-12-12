@@ -43,12 +43,13 @@ TAGS = ["Construct", "Hologram", "3D", "Visualization", "WebGL", "Animation", "D
 # The runtime: the v2 toolchain plus the v1 module its CLI still dispatches to.
 RUNTIME_MODULES = ["__init__.py", "__main__.py", "product.py", "hologram.py", "scene.py", "shapes.py",
                    "audit.py", "diagnose.py", "params.py", "prompts.py", "render.py", "runner.py", "studio.py", "png.py",
-                   "trace.py", "terrain.py", "tiers.py", "globe.py", "critic.py", "compare.py", "archkit.py", "rounds.py",
+                   "trace.py", "tracephoto.py", "terrain.py", "tiers.py", "globe.py", "critic.py", "compare.py", "archkit.py", "rounds.py", "brief.py", "scheduler.py",
                    "film_audio.py", "procenv.py", "export.py", "printing.py", "plates.py", "kit.py", "freecad.py", "netlogo.py", "runfilm.py", "world.py",
-                   "fit.py"]
-DATA_FILES = ["construct.nls"]  # the NetLogo recorder, copied beside a model by `netlogo-instrument`
+                   "fit.py", "shell.py", "history.py", "worldcli.py", "board.py", "footprints.py", "dossier.py", "fetch.py", "evidence.py", "metrics.py", "compact.py", "usage.py",
+                   "budget.py", "portable.py"]
+DATA_FILES = ["construct.nls", "prices.json"]  # the NetLogo recorder, copied beside a model by `netlogo-instrument`
 FILM = ["construct-three.js"]  # film mode's optional three.js loader, shipped as runtime/film/
-VIEWER_FILES = ["hologram.js", "film.js", "reading.js", "template.html"]
+VIEWER_FILES = ["hologram.js", "film.js", "reading.js", "history.js", "template.html", "board.html", "three-bundle.min.js"]
 PROMPT_EXAMPLES = ["case-jewel.params.json", "book.json"]
 
 # How each host names the skill's own folder inside SKILL.md.
@@ -74,9 +75,13 @@ Copyright 2026 {author}. Licensed under {license} (see LICENSE).
 
 Independently authored. Its look and construction grew out of the author's earlier Measured
 Light holograms; its working method is inspired by Anatomy (github.com/wheresryan22/anatomy, MIT).
-No code, fonts, shaders, assets or text from either are included. No third-party code,
-fonts, models or datasets are bundled: the runtime is Python standard library, the viewer is
-plain WebGL2 using system fonts. Optional external programs it can call if already installed:
+No code, fonts, shaders, assets or text from either are included. No third-party fonts,
+models or datasets are bundled: the runtime is Python standard library, and the construct page
+(the hologram viewer) is plain WebGL2 with no dependencies, using system fonts. One library is
+bundled: three.js r180 with its GLTFLoader and OrbitControls (runtime viewer/three-bundle.min.js,
+MIT License, Copyright (c) 2010-2025 three.js authors; its licence is at the top of that file),
+used only by secondary viewers that read the exported glTF (here, the evidence board) and never
+fetched. Optional external programs it can call if already installed:
 a Chromium-family browser (captures) and ffmpeg (video); each keeps its own licence and is
 never downloaded or installed by this package.
 

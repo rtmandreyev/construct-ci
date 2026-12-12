@@ -1,0 +1,255 @@
+{
+ "materials": [
+  {
+   "parts": [
+    "*subfooting*",
+    "*plinth*",
+    "*threshold*",
+    "*stallriser*",
+    "*west-belt*-1",
+    "*north-belt*-1"
+   ],
+   "name": "granite-plinth",
+   "color": "#7a766e",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "*-glazing*"
+   ],
+   "name": "architectural-glazing",
+   "color": "#354957",
+   "finish": "glass",
+   "metallic": 0.0,
+   "roughness": 0.08
+  },
+  {
+   "parts": [
+    "*gr-walls-mass-then"
+   ],
+   "name": "gr-stucco-1930",
+   "color": "#ebe4d8",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.84
+  },
+  {
+   "parts": [
+    "*an-walls-mass-then*"
+   ],
+   "name": "an-stucco-1930",
+   "color": "#e3dccd",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  },
+  {
+   "parts": [
+    "*gr-walls-mass-now"
+   ],
+   "name": "gr-dove-blue-stucco-2026",
+   "color": "#e0ebef",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.78
+  },
+  {
+   "parts": [
+    "*an-walls-mass-now"
+   ],
+   "name": "an-cream-stucco-2026",
+   "color": "#f0eae0",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "*e2-now*",
+    "*e2-then*"
+   ],
+   "name": "annex-trim",
+   "color": "#9c685b",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "*roof-then*",
+    "*dorm*-then*cap",
+    "*se-hip-*-then",
+    "*ne-hip-*-then",
+    "*west-mansard-collar-then",
+    "*west-firewall-then",
+    "*then-eaves-gutter"
+   ],
+   "name": "historic-slate-roof",
+   "color": "#4b4743",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.86
+  },
+  {
+   "parts": [
+    "*gr-roof-now*",
+    "*se-hip-*-now",
+    "*west-mansard-collar-now"
+   ],
+   "name": "terracotta-clay-roof",
+   "color": "#b5523b",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "*an-roof-now*",
+    "*ne-hip-*-now",
+    "*west-firewall-now",
+    "*now-eaves-gutter",
+    "*curb-flash*",
+    "*e2-dorm*-now*",
+    "*north-dorm*-now*",
+    "*downspout*",
+    "*snowguard*"
+   ],
+   "name": "zinc-flashing-2026",
+   "color": "#474d55",
+   "finish": "brushed",
+   "metallic": 0.35,
+   "roughness": 0.48
+  },
+  {
+   "parts": [
+    "*chimney-now*"
+   ],
+   "name": "chimney-white-now",
+   "color": "#d8d3ca",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.78
+  },
+  {
+   "parts": [
+    "*chimney-then*"
+   ],
+   "name": "chimney-then",
+   "color": "#9e978c",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.84
+  },
+  {
+   "parts": [
+    "*awning-then"
+   ],
+   "name": "shop-awning-canvas",
+   "color": "#f2ede2",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.88
+  },
+  {
+   "parts": [
+    "*awning-roller*",
+    "*awning-arm*"
+   ],
+   "name": "wrought-iron",
+   "color": "#25272a",
+   "finish": "brushed",
+   "metallic": 0.55,
+   "roughness": 0.45
+  },
+  {
+   "parts": [
+    "*shop-fascia-then-frame",
+    "*shop-fascia-text-then"
+   ],
+   "name": "historic-fascia-trim",
+   "color": "#f6f1e6",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.8
+  },
+  {
+   "parts": [
+    "*shop-fascia*",
+    "*piazza-nova*",
+    "*ristorante-sign*"
+   ],
+   "name": "shop-signage",
+   "color": "#34302c",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.65
+  },
+  {
+   "parts": [
+    "*street-plaque*"
+   ],
+   "name": "enamel-street-plaque",
+   "color": "#26466d",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.42
+  },
+  {
+   "parts": [
+    "*then*surround",
+    "*then*sill",
+    "*then*pediment*",
+    "*then*hood",
+    "*then*pil*",
+    "*then*cap*",
+    "*then*cornice",
+    "*then*belt*",
+    "*then*eaves",
+    "*then*band",
+    "*then*apron",
+    "*north-parapet-then",
+    "*dorm*-then*body"
+   ],
+   "name": "sandstone-trim-1930",
+   "color": "#f6f1e6",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  },
+  {
+   "parts": [
+    "*now*surround",
+    "*now*sill",
+    "*now*pediment*",
+    "*now*hood",
+    "*now*pil*",
+    "*now*cap*",
+    "*now*cornice",
+    "*now*belt*",
+    "*now*eaves",
+    "*now*band",
+    "*now*apron",
+    "*north-parapet-now",
+    "*dorm*-now*body",
+    "*dorm*-now*cap"
+   ],
+   "name": "white-stucco-trim-2026",
+   "color": "#f7f5f0",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.76
+  },
+  {
+   "parts": [
+    "*"
+   ],
+   "name": "default-plaster",
+   "color": "#e0ebef",
+   "finish": "paint",
+   "metallic": 0.0,
+   "roughness": 0.82
+  }
+ ]
+}

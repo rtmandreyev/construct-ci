@@ -1,0 +1,9 @@
+- Original footprint: Andrikou proposes 21.34 × 53.46 m, versus the CCP traditional 21.48 × 53.82 m. Neither is a complete surviving rectangle.
+- Date: construction generally mid-sixth century BCE; circa 560–540 BCE is used, not a single certain year.
+- Roof and gable: 13.5-degree pitch, cornice and frieze are Andrikou’s reconstruction, with Delphi/Corinthian analogies; no gable block survives.
+- Krepis: three Archaic steps versus Stillwell’s four; present appearance includes Roman recutting and modern reinforcement.
+- Inner room: a partition is supported by foundations, but its access, function and any sunken adyton remain unsettled. Traditional paired chambers are shown schematically, without a cult statue or crypt.
+- Porch and internal supports are reconstructed; upper interior order is hypothetical and is distinguished from surviving evidence.
+- NOW is based on the 2007 survey and 2017/2018 approved photographs, not a new 2026 site inspection. Local stone loss, tilt and repairs cannot be mapped block by block from these views.
+- The CCP statement that monolithic shafts are 3.506 m high conflicts with Andrikou’s 7.24 m complete column and photographs; it is not used to size exterior shafts.
+- No independent blind calibration is available: the dimensional sources overlap, and the published figures were visible during discovery. The check is source consistency only, never archaeological validation.

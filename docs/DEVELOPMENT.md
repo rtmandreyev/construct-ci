@@ -71,6 +71,8 @@ Every command is `python3 construct_hologram/cli.py <command>`:
 | `critique scene.json --reference view=photo.jpg` | a packet for an independent critic; `--record answer.json` records its answer |
 | `rounds start/change/packet/record/run/pause/status/report` | the masterpiece loop on disk |
 | `trace`, `trace-image`, `loft-from-traces`, `compare` | likeness from reference outlines |
+| `trace-photo photo --out trace.json [--threshold N] [--flood N --neutral N] [--mask m.png]` | a photo on a clean background traced by its pixels: a construct-trace recording the photo's sha256 and every parameter |
+| `fetch <url> ... --into <project> [--name f] [--page url]` | evidence saved by the tool: an image in `dossier/photos/`, a page as a text snapshot in `dossier/pages/`, each entry written by the tool (`credits.json`, `pages/index.json`) |
 | `terrain` | measured terrain from elevation data ([TERRAIN.md](TERRAIN.md)) |
 | `prompts --out dir` | regenerate the prompts |
 
@@ -121,14 +123,24 @@ version and the best so far, then for the status of the earlier defects. `rounds
 --base-url ...` runs the critic as one model conversation instead of a helper agent.
 
 The run lives in its folder: `state.json`, the defect list (`ledger.json`), `rounds.md` (one
-section per round), `checkpoints/round-NN/` (the scene and its artwork) and `packets/round-NN/`.
+section per round), `metrics.json` (the run's time, rounds and builds, which a host may add its own numbers
+to: the Hermes plugin adds tokens and cost), `checkpoints/round-NN/` (the scene and its artwork) and `packets/round-NN/`.
+Once a round is recorded, renders stay for at most three rounds: the best round's checkpoint full size, the newest
+recorded round's packet and checkpoint renders as small JPEG previews of the same base name, and a round not yet
+recorded untouched. Every other round's rendered images are removed; its scene, artwork, answer and packet text stay,
+and `construct review checkpoints/round-NN/scene.json --out <folder>` draws its pictures again. Each file is listed
+with its original size and hash in `compacted.json`, each removed round with its files and bytes
+(`rounds record --keep-renders` keeps them whole; `construct compact [--dry-run] <folder>` does an existing run, a
+project or a folder of projects, older builds and reviews too).
 References and the request given once are kept for every later packet. `rounds status` says where a run is after any
-interruption, and `rounds pause` marks a break. The full procedure is in
+interruption, `rounds pause` marks a break, and `rounds stop` closes a run whose budget ran out mid-round (or,
+with `--reason`, one the person ends). The full procedure is in
 [`skill/references/rounds.md`](../construct_hologram/skill/references/rounds.md).
 
 ### Likeness from reference outlines
 
 ```sh
+python3 construct_hologram/cli.py trace-photo dossier/photos/body.png --out body-trace.json --mask body-mask.png
 python3 construct_hologram/cli.py trace body-trace.json --fit nut:bridge=0.648 --out body.json
 python3 construct_hologram/cli.py trace-image photo.jpg --what "the guitar body outline, front view" \
     --features nut,bridge --fit nut:bridge=0.648 --base-url ... --model <a vision model> --key-env ... --out body.json
@@ -151,18 +163,36 @@ a traced outline. See [`skill/references/tracing.md`](../construct_hologram/skil
 | `construct_diagnose` | checks a draft (raw model text or parsed JSON) and returns the report above |
 | `construct_params_template` | a parameter document for an archetype and variant (no arguments: the list) |
 | `construct_expand_params` | the full scene a parameter document builds |
-| `construct_compile` | compiled `construct-geometry` for a scene or parameter document |
+| `construct_compile` | a summary of the compiled construct (counts, bounds, parts, articulations, views, the check's warnings); `inline: true` returns the whole `construct-geometry` |
+| `construct_export` | glTF or OBJ: inline (base64 or text), or, with an output folder, a file there |
+| `construct_print` | a watertight 3MF or STL to print |
+| `construct_review` | the review renders (hero, contact sheets of the canonical views, solid, open) as PNGs in the folder, a few inline (output folder and Chrome needed) |
+| `construct_rounds` | the masterpiece loop: `start`, then per round `change`, `packet` (a sealed folder for a critic), `record` (its answer), `status`, `report` (output folder needed) |
 | `construct_limits` | a mode's limits, with overrides or the words in a request, for the host to enforce |
+| `construct_netlogo_instrument`, `construct_netlogo_draw` | a NetLogo model's run recorded and drawn in time |
 | `hologram_template`, `hologram_validate`, `hologram_compile` | the legacy v0.1 construction sheets |
 
-The tools read only the JSON they are given: no file access, rendering or network. The 0.2
-pre-release names (`hologram_diagnose`, `hologram_params_template`, `hologram_expand_params`,
+**Read-only unless you give it a folder.** By default the tools read only the JSON they are given: no file access,
+no rendering, no network, no processes. Give the server a folder it may write in, `--workdir DIR` in its args or
+`CONSTRUCT_MCP_WORKDIR=DIR` in its env (Claude Desktop: the extension's Output folder setting), and compile and
+export write their files there (the answer carries the path, not megabytes: an MCP client stops at a few MB), and
+`construct_review` and `construct_rounds` work inside it (one project folder each, named by `project` or the scene's
+id; nothing outside the folder is read, reference pictures included). Without it, those two answer how to turn it
+on.
+
+**The critic, through MCP.** `construct_rounds packet` seals a packet folder; ONE fresh critic that has not seen the
+work judges it: a subagent if the host can start one, a second model, or the user, given only that folder and its
+instructions. Its answer goes back through `construct_rounds record`. The agent never judges its own packet. The
+server's `initialize` answer carries these instructions for the host.
+
+The 0.2 pre-release names (`hologram_diagnose`, `hologram_params_template`, `hologram_expand_params`,
 `hologram_compile_scene`) still answer for one release.
 
 ## Building your own runner
 
 Use the files in `construct_hologram/prompts/` directly: `system.md`, `params.md` or `scene.md`,
 `repair.md` (the loop), `vision-review.md` (a self-review for models that can see images),
+`historical.md` (the then-and-now checklist, also included in `system.md`),
 `critic.md` and `round.md` (the critic), and `params.schema.json` for endpoints that constrain
 output to a JSON Schema. `construct_limits` (or `construct_hologram.tiers.limits`) gives a mode's
 limits for your loop to enforce.
@@ -185,6 +215,13 @@ The compiled geometry and its JSON Schema are described in [CONTRACT.md](../CONT
 
 ## The gallery, the docs pictures and the packages
 
+- Historical instructions are canonical in `docs/HISTORICAL.md`. After editing them, run
+  `python3 scripts/sync_historical_reference.py`, `python3 -m construct_hologram.prompts`,
+  `python3 scripts/hermes_submission.py --hub` and `python3 scripts/hermes_plugin.py`; the surface tests check
+  the engine, film, adapters, MCP instructions and both shipped Hermes forms against that procedure.
+- The research advice is one text, `RESEARCH` in `construct_hologram/prompts.py`. After editing it, run
+  `python3 scripts/sync_research.py` (it writes the marked block in SKILL.md, `references/effort.md` and both Hermes
+  skills), then the prompts and the two Hermes builds as above; `test_research` fails when any copy differs.
 - `python3 scripts/build_site.py --out site` builds the examples gallery (see
   [PUBLISHING.md](../PUBLISHING.md)).
 - `python3 scripts/docs_media.py` renders some of the pictures in `docs/media/`.

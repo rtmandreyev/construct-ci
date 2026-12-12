@@ -14,8 +14,14 @@ need them.
 
 | If you want to… | read |
 | --- | --- |
+| see what is new in 1.4: then and now, Dresden's Neumarkt, the Evidence Board, the database, the shell check | [NEW-IN-1.4.md](NEW-IN-1.4.md) |
+| rebuild a thing as it was and as it stands (then and now), step by step with the Parthenon and Dresden, and check it against a source held back | [HISTORICAL.md](HISTORICAL.md) |
+| see what a construct, a world or a dossier stands on, drawn as a drawing sheet, and how to add, check and report its evidence | [BOARD.md](BOARD.md) |
+| browse the database and gallery: every construct and world, each live on the site, with its licence | [database/README.md](../database/README.md) |
+| add a construct to the database by pull request, or read what an entry records | [DATABASE.md](DATABASE.md) |
 | see what is new in 1.3: worlds, one feature each | [NEW-IN-1.3.md](NEW-IN-1.3.md) |
 | place constructs together in a world, in Hermes or by hand | [for/worlds-walkthrough.md](for/worlds-walkthrough.md) and [WORLDS.md](WORLDS.md) |
+| hand a construct or a world to another agent or harness, resume one, set a budget | [PORTABLE.md](PORTABLE.md) |
 | see a world made from one picture, start to finish | [Rain Harbour](../examples/worlds/rain-harbour/) and [Stortorget](../examples/worlds/stortorget/) |
 | see what is new in 1.2, with pictures and commands | [NEW-IN-1.2.md](NEW-IN-1.2.md) |
 | see what was new in 1.1, with pictures and commands | [NEW-IN-1.1.md](NEW-IN-1.1.md) |
@@ -27,6 +33,7 @@ need them.
 | fill in a ready-made template (a book, a CD, a guitar, a bottle, a car) | [ARCHETYPES.md](ARCHETYPES.md) |
 | build a mountain, a route or a planet from real elevation data | [TERRAIN.md](TERRAIN.md) |
 | make a construct assemble across a track of music, for a video or a film | [FILM.md](FILM.md) |
+| see work made with Construct beyond its own gallery | [MADE-WITH-CONSTRUCT.md](MADE-WITH-CONSTRUCT.md) |
 | draw a NetLogo model's run as a construct | [NETLOGO.md](NETLOGO.md) |
 | teach with it, or show it in a museum | [CLASSROOM.md](CLASSROOM.md) |
 | take a construct into Blender, a game engine or the web as a 3D model | [EXPORT.md](EXPORT.md), and the [Blender add-on](../hosts/blender/README.md) |
@@ -40,7 +47,7 @@ need them.
 | contribute, or build Construct into your own tools | [DEVELOPMENT.md](DEVELOPMENT.md) |
 | read the scene and geometry format, for apps | [CONTRACT.md](../CONTRACT.md) |
 | write your own adapter: a construct into another format, tool or craft | [ADAPTERS.md](ADAPTERS.md) |
-| read what changed in each version | [CHANGELOG.md](../CHANGELOG.md) and the release notes for [v1.3.0](releases/v1.3.0.md), [v1.2.0](releases/v1.2.0.md), [v1.1.0](releases/v1.1.0.md), [v1.0.0](releases/v1.0.0.md), [v0.3.0](releases/v0.3.0.md) and [v0.2.1](releases/v0.2.1.md) |
+| read what changed in each version | [CHANGELOG.md](../CHANGELOG.md) and the release notes for [v1.4.0](releases/v1.4.0.md), [v1.3.0](releases/v1.3.0.md), [v1.2.0](releases/v1.2.0.md), [v1.1.0](releases/v1.1.0.md), [v1.0.0](releases/v1.0.0.md), [v0.3.0](releases/v0.3.0.md) and [v0.2.1](releases/v0.2.1.md) |
 | publish the examples gallery yourself | [PUBLISHING.md](../PUBLISHING.md) |
 
 ## Glossary

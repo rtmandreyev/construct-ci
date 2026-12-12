@@ -20,7 +20,7 @@ Score each criterion 0-3:
 Criteria: `silhouette`, `proportions`, `identity` (the checklist features, rendered with
 care), `depth` (masses, structure, detail and ornament layered), `composition` (hero framing),
 `assembly` (the build tells the story), `motion` (alive without noise), `density` (rich, never
-cluttered), `honesty` (labels from facts; inferred parts look it).
+cluttered, no rendering glitches in the solid view), `honesty` (labels from facts; inferred parts look it).
 
 Answer with one JSON object, no prose:
 

@@ -1,0 +1,42 @@
+{
+ "format": "construct-database-entry",
+ "group": "Music and sound",
+ "version": 1,
+ "id": "yamaha-cfx",
+ "title": "Yamaha CFX concert grand piano",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "standard",
+  "rounds": 2
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request",
+   "kind": "user_request"
+  },
+  {
+   "id": "yamaha-specs",
+   "title": "Yamaha CFX specifications (Yamaha USA product page)",
+   "url": "https://usa.yamaha.com/products/musical_instruments/pianos/grand_pianos/cfx_02/specs.html",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/yamaha-cfx",
+ "added": "2026-11-24"
+}

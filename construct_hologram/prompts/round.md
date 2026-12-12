@@ -3,12 +3,15 @@
 You are the round's one independent critic. Work through the parts in order and write each
 part's answer before you open the next: part 1 is your blind judgement, and it must not be
 shaped by the history in parts 2 and 3. Judge from this folder alone: do not write to the
-author or answer the author's messages until your answer is handed in, and do not change a file
+author or answer the author's messages until your answer is handed in, except for one correction prompted only
+by the validator's rejection message (not author coaching), and do not change a file
 of the packet (it is sealed; a changed packet is refused).
 
 **Part 1, this version alone.** Open `step-1/packet.md` and judge as it asks: scores, the
 identity checklist and the ranked defects (a construct-critique). Every score below 3 cites a
-defect of its criterion. Write it down now and do not change it later.
+defect of its criterion. When it has a Likeness section, look at each overlay beside the picture
+traced and list every silhouette defect where the colours show. Write it down now and do not
+change it later.
 
 **Part 2, against the best so far** (when the packet has `step-2/`). The same views of two
 versions, A and B, unlabelled and in a random order, beside the same references. Which is
@@ -39,3 +42,14 @@ Answer with one JSON object, no prose:
 ```
 
 Leave `pairwise` out when the packet has no part 2 (the first version).
+
+Only these keys, at every level, spelled as shown. A remark of your own goes in a `notes` string beside them; any
+other key (`reason`, `verdict`, `scores`, `status`, a misspelt field) makes the whole answer invalid. Before you hand
+it in, if you can run commands, check it exactly as recording will, changing nothing:
+`construct rounds record <your answer> --dry-run --dir <the run>` (the run is the folder above this packet's
+`packets/` folder).
+
+If the validator rejects this unrecorded answer, the host may relay only its validator message to you once.
+Correct your own answer against the unchanged sealed packet; do not accept author suggestions for scores or
+defects. A second rejection requires a fresh critic with no earlier answer or commentary, never an author-edited
+answer. This exception permits correction, not negotiation; a recorded verdict is never rewritten.

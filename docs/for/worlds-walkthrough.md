@@ -30,7 +30,7 @@ Restart the gateway and turn the Desktop half on in **Capabilities → Plugins**
 
 **Constructs → Worlds** lists your worlds and the ones that ship: [the shed](https://rtmandreyev.github.io/construct/worlds/the-shed/) with the Samba and the Vespa;
 [the Villa Savoye lived in](https://rtmandreyev.github.io/construct/worlds/villa-savoye-lived-in/); [a street of landmarks](https://rtmandreyev.github.io/construct/worlds/a-street-of-landmarks/); [KESTREL at Saturn](https://rtmandreyev.github.io/construct/worlds/kestrel-at-saturn/);
-[Rain Harbour](https://rtmandreyev.github.io/construct/worlds/rain-harbour/); [Stortorget](https://rtmandreyev.github.io/construct/worlds/stortorget/). Each also opens in a browser from the gallery. Open one and it builds live in
+[Rain Harbour](https://rtmandreyev.github.io/construct/db/worlds/rain-harbour/); [Stortorget](https://rtmandreyev.github.io/construct/db/worlds/stortorget-at-christmas/). Each also opens in a browser from the gallery. Open one and it builds live in
 the chat, assembling piece by piece.
 
 <p align="center"><img src="../media/worlds/hermes-worlds-tab.png" width="90%" alt="The Worlds tab on the Constructs page: a card for each world with its picture, its placements and an Open button"></p>
@@ -122,7 +122,8 @@ In Blender, the Construct add-on imports a `world.json` or the `.glb` with its b
 ## 7. A world from a picture, in masterpiece mode
 
 Attach a picture (a photo of a real place, a concept painting, a sketch) and ask for a world from it. A world is made
-to be used as it is, so every construct made for it is made to a masterpiece's standard unless you say **fast**.
+to be used as it is, and it is a sandbox (you can move and rearrange its buildings), so every construct made for it
+is made to a masterpiece's standard, seen from the main views or not, unless you say **fast**.
 
 What a good request says, from the two below:
 
@@ -131,24 +132,44 @@ What a good request says, from the two below:
 - **that the words are real:** signs in a real language that mean what they say, never letter-noise copied from a
   generated picture;
 - **the views you want**, for a film or a level: the view from where the picture was taken, a close-up, a high view;
-- **say the plan, then go on:** Hermes states the plan and its cost and starts without waiting.
+- **say the plan, then go on:** Hermes states the plan and its cost and starts without waiting;
+- **for a real place, which kind:** "make me a world of …" or "make me a measured world of …" (each building on its
+  real footprint at its measured height, from open data). Only "measured" or "not measured" chooses; otherwise, or
+  with just "from these photos", Hermes asks once in its plan, naming the place it recognised.
 
 What happens:
 
 1. **The plan.** Hermes lists what the picture holds and what exists already, and decides the constructs worth
-   making: each distinct thing once, placed as often as needed (one market stall placed 41 times).
-2. **The constructs.** Each new construct is built by its own subagent, in masterpiece rounds: a build, a packet of
+   making: each distinct thing once, placed as often as needed (one market stall placed 41 times). It says how many
+   buildings that is and roughly how long; if that is more than you want, it offers a smaller area, never lighter
+   buildings.
+2. **Everything placed first.** Each building stands on its footprint at its height as a block, and the world's
+   check is clean. The blocks are scaffolding: the report counts them until none is left. Figures that disagree
+   between sources (three heights for one tower) never stop the work: Hermes builds the best-documented one with a
+   band covering the others and tells you what it inferred.
+3. **The constructs.** Every building, and every new construct, is built by its own subagent, in masterpiece
+   rounds: a build, a packet of
    review pictures, a fresh critic, a recorded verdict, the fixes, until the stop rules (12 rounds; two in a row that
-   do not beat the best; two hours of the builder's own time). The hero pieces get the full loop; small repeated
+   do not beat the best, once nothing major is left; two hours of the builder's own time). Every building gets the full loop; only small repeated
    props a shorter one. Several builders run at once.
-3. **The world.** The constructs are placed at real size, then the world itself runs masterpiece rounds against the
+4. **The world.** Once every building is detailed, the world itself runs masterpiece rounds against the
    picture: one fresh critic a round judges the world's views beside the picture, and a round that loses puts the
    world and its constructs back. If a run stops at its time ceiling while still improving, you can give it more:
    `rounds extend 90`.
-4. **The hand-over.** The world in the chat, live; what the last critic still found, word for word; what is
+5. **The hand-over.** The world in the chat, live; what the last critic still found, word for word; what is
    documented and what is inferred.
 
 Plan for a long run: each world below took most of a day of model time.
+
+### A real place: a world, or a measured world
+
+When Hermes recognises a real place, its plan names it (so you can check it is the right place) and asks once: "A
+world, or a measured world?" **A world**, as the two worlds below were made: the pictures set the look, every
+building is researched by name, the sizes found are graded by their source and only the rest inferred. **A measured
+world**: the same rounds plus open footprints, heights and a short dossier per building, each building standing on
+its real footprint, graded by what was measured, and checked against data held back where it exists (about an hour
+or two more). The choice is kept with the world. At the end,
+`explain` gives the report: how it was made, how sure the world and each building are, and the licences.
 
 ### Two worlds made this way
 
@@ -170,6 +191,7 @@ critic still found, and what is documented against what is designed.
 - There is no wet or mirror surface yet, and nothing mounts on a wall: a cable fixed to a façade touches it, and the
   world says so.
 - The light view keeps Construct's house palette for every construct, so colour is judged in the solid view.
-- Sizes from a picture are designed, not surveyed, and each part says so: press **P**.
+- In a world, sizes no research found are worked out from the pictures, and each part says so: press **P**. A
+  measured world puts each building on its measured footprint instead.
 
 [Worlds, the reference](../WORLDS.md) · [What's new in 1.3](../NEW-IN-1.3.md)

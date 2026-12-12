@@ -1,0 +1,126 @@
+[
+  {
+    "file": "parthenon-plan.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Parthenon_plan.png",
+    "author": "Io Herodotus",
+    "licence": "CC BY-SA 4.0",
+    "date": "2019",
+    "viewpoint": "Architectural floor plan (top)",
+    "modified": "resized to 1600 px"
+  },
+  {
+    "file": "parthenon-top-view.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parthenon-top-view.svg",
+    "author": "Argento",
+    "licence": "Public domain",
+    "date": "2008",
+    "viewpoint": "Vector floor plan (top)"
+  },
+  {
+    "file": "parthenon-section-annotated.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parthenon_section_annotated.svg",
+    "author": "cmglee, Hermann Luckenbach",
+    "licence": "CC BY-SA 4.0",
+    "date": "2018",
+    "viewpoint": "Annotated cross-section"
+  },
+  {
+    "file": "parthenon-west.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parthenon_from_west.jpg",
+    "author": "Mountain",
+    "licence": "Public domain",
+    "date": "2005",
+    "viewpoint": "West facade (NOW)",
+    "modified": "resized to 1600 px",
+    "camera": {
+      "eye": [
+        -23.359,
+        -0.925,
+        -59.683
+      ],
+      "aim": [
+        -2.712,
+        9.778,
+        -31.864
+      ],
+      "fov": 34.566,
+      "note": "solved from 9 points picked in the photograph (column bases and entablature corners), average 0.32 % of its width"
+    }
+  },
+  {
+    "file": "parthenon-nw.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parthenon.jpg",
+    "author": "Tim Bekaert (Tbc)",
+    "licence": "Public domain",
+    "date": "2005",
+    "viewpoint": "Northwest three-quarter view (NOW)",
+    "modified": "resized to 1600 px"
+  },
+  {
+    "file": "parthenon-south.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parthenon_from_south.jpg",
+    "author": "Thermos",
+    "licence": "CC BY-SA 2.5",
+    "date": "2007",
+    "viewpoint": "South flank view (NOW)",
+    "modified": "resized to 1600 px"
+  },
+  {
+    "file": "parthenon-ne-2021.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_East_Facade_and_the_North_Side_of_the_Parthenon_on_June_21,_2021.jpg",
+    "author": "George E. Koronaios",
+    "licence": "CC BY-SA 4.0",
+    "date": "2021-06-21",
+    "viewpoint": "Northeast three-quarter view (NOW)",
+    "modified": "resized to 1600 px",
+    "camera": {
+      "eye": [
+        27.494,
+        2.037,
+        66.301
+      ],
+      "aim": [
+        7.215,
+        7.976,
+        31.229
+      ],
+      "fov": 40.577,
+      "note": "solved from 12 points picked in the photograph (column bases and entablature corners), average 0.27 % of its width"
+    }
+  },
+  {
+    "file": "parthenon-south-2020.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_South_Side_of_the_Parthenon_on_September_20,_2020.jpg",
+    "author": "George E. Koronaios",
+    "licence": "CC0",
+    "date": "2020-09-20",
+    "viewpoint": "South colonnade view (NOW)",
+    "modified": "resized to 1600 px"
+  },
+  {
+    "file": "parthenon-east-2019.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_East_Facade_of_the_Parthenon_on_August_6,_2019.jpg",
+    "author": "George E. Koronaios",
+    "licence": "CC BY-SA 4.0",
+    "date": "2019-08-06",
+    "viewpoint": "East facade view (NOW)",
+    "modified": "resized to 1600 px"
+  },
+  {
+    "file": "parthenon-cella-walls.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parthenon._Lateral_walls_of_the_Cella.JPG",
+    "author": "Dorieo",
+    "licence": "CC BY-SA 4.0",
+    "date": "2014",
+    "viewpoint": "Interior cella lateral walls (NOW)"
+  },
+  {
+    "file": "parthenon-east-steps.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:East_steps_of_the_Parthenon.jpg",
+    "author": "Twospoonfuls",
+    "licence": "CC BY-SA 4.0",
+    "date": "2015",
+    "viewpoint": "East stylobate steps showing curvature (NOW)",
+    "modified": "resized to 1600 px"
+  }
+]

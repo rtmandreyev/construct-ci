@@ -1,0 +1,107 @@
+{
+ "format": "construct-database-entry",
+ "group": "Furniture",
+ "version": 1,
+ "id": "state-bench",
+ "title": "State Bench",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "machine",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol; the 7 Dec gap fix (the front fascia carried to the wrist rail, a rear top plate, the decks meeting) made by Claude Opus 5.5",
+  "tier": "masterpiece",
+  "rounds": 7
+ },
+ "verdict": "outstanding",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 3,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 3,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Original scientific instrument commission",
+   "url": "User commission, 6 November 2026; scope record in COMMISSION.md",
+   "kind": "user_request"
+  },
+  {
+   "id": "that",
+   "title": "The Analog Thing: Modes",
+   "url": "https://the-analog-thing.org/wiki/Modes",
+   "kind": "document"
+  },
+  {
+   "id": "hybrid",
+   "title": "Analog Paradigm Model-1.1 handbook",
+   "url": "https://analogparadigm.com/downloads/handbook.pdf; search-extracted control-unit and hybrid-controller sections; PDF fetch unavailable",
+   "kind": "document"
+  },
+  {
+   "id": "xy",
+   "title": "Tektronix XYZs of Oscilloscopes",
+   "url": "https://download.tek.com/document/XYZs-of-Oscilloscopes_Primer_03W-8605-8.pdf; XY and acquisition sections returned by search",
+   "kind": "document"
+  },
+  {
+   "id": "victor",
+   "title": "Bret Victor: Kill Math",
+   "url": "https://worrydream.com/KillMath/",
+   "kind": "document"
+  },
+  {
+   "id": "human",
+   "title": "NASA Crew Interfaces, volume 2",
+   "url": "https://www.nasa.gov/reference/10-0-crew-interfaces-vol-2/",
+   "kind": "document"
+  },
+  {
+   "id": "stage",
+   "title": "Thorlabs crossed-roller XY translation stages",
+   "url": "https://www.thorlabs.us/NewGroupPage9.cfm?ObjectGroup_ID=1908",
+   "kind": "document"
+  },
+  {
+   "id": "duffing",
+   "title": "Takashi Kanamaru: Duffing oscillator, Scholarpedia",
+   "url": "https://www.scholarpedia.org/article/Duffing_equation; doi:10.4249/scholarpedia.6327; mathematical content returned by search",
+   "kind": "document"
+  },
+  {
+   "id": "encoder",
+   "title": "Dynapar encoder technology overview",
+   "url": "https://www.dynapar.com/products/technology_overview/",
+   "kind": "document"
+  },
+  {
+   "id": "design",
+   "title": "State Bench original operating and hardware design",
+   "url": "INSTRUMENT_CONCEPT.md; INTERACTION_MODEL.md; HARDWARE_ARCHITECTURE.md",
+   "kind": "document"
+  },
+  {
+   "id": "numerics",
+   "title": "Reproducible unforced tilted Duffing numerical experiment",
+   "url": "science/experiment.json; science/trajectories.json; scripts/generate.py",
+   "kind": "dataset"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/state-bench",
+ "added": "2026-11-24"
+}

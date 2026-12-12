@@ -1,0 +1,44 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "street",
+ "title": "Rain Harbour Road: the wet street",
+ "author": "the Construct project",
+ "world": "rain-harbour",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 7
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 1,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 3,
+  "density": 1,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Rain Harbour street-foundation dimensional contract and supplied night concept",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

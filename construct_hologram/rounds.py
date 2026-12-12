@@ -27,15 +27,18 @@ state), `record` refuses an answer when the packet changed, and a packet is answ
 be rewritten (a new answer needs a new packet).
 
 Files (the run's memory; every command saves them, so a usage limit loses at most one step):
-`state.json`, `ledger.json`, `rounds.md`, `checkpoints/round-NN/` (the scene, its artwork, its renders, the
+`state.json`, `ledger.json`, `rounds.md`, `metrics.json` (the run's time and rounds, for the project), `checkpoints/round-NN/` (the scene, its artwork, its renders, the
 critic's answer and the A/B key, which the critic never sees), `checkpoints/references/` (the reference pictures,
-kept for every later packet) and `packets/round-NN/` (each round's packet, kept).
+kept for every later packet) and `packets/round-NN/` (each round's packet, kept). Renders stay for at most three
+rounds (compact.py): the best whole, the newest recorded as previews, one not yet recorded untouched; every other
+round's images go, and its kept scene draws them again with `construct review`.
 """
 
 import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import stat
 import sys
@@ -44,10 +47,11 @@ import time
 import zlib
 from pathlib import Path
 
-from . import tiers
+from . import metrics, tiers
 
 STATE = "state.json"
 LEDGER = "ledger.json"
+RESUMED = "resumed.json"   # beside the state of a run restored from a pack (portable.py): it resumes paused
 LOG = "rounds.md"
 ANSWER = "construct-round"
 MAX_ITEMS = 4  # ledger items worked on in one round: small batches say which edit did what
@@ -65,7 +69,14 @@ MEDIUM = [
                                                  "the scene's \"open\" view, if it has one"},
 ]
 FINISH_CAP = 4  # logged only: would a cap of this many finish rounds stop the run here?
+RELEASED = ("A wait for a critic of another model family, saved by an earlier 1.4 build, was released: this run "
+            "did not ask for it (`rounds start --confirm-family`).")
 LIKENESS = ("silhouette", "proportions", "identity")  # finish starts once none has a critical or major item open
+# the masterpiece floor (owner, 2026-11-14, after a Sol run stopped at round 4 of 12 with 29 active minutes): two
+# rounds without a win do not end a masterpiece run while the best round is below 3 on one of these, or a critical
+# or major defect is open, as long as rounds and time remain in its budget (the cap and the ceilings still stop it)
+FLOOR_AXES = ("silhouette", "proportions", "identity", "depth", "density", "assembly", "honesty")
+FLOOR_TIERS = ("masterpiece", "timeboxed")   # unbounded has no budget to run on: its stop rules stand
 
 
 class RoundsError(ValueError):
@@ -80,16 +91,29 @@ def _load(folder, name, default):
 
 
 def _save(folder, name, doc):
+    if name == STATE and isinstance(doc, dict) and "resumed" in doc:
+        doc = {k: v for k, v in doc.items() if k != "resumed"}
     p = Path(folder, name)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(p)  # never half a file: a usage limit can stop any step
+    if name == STATE:   # the run's time and rounds, kept beside it so they travel with the construct
+        Path(folder, RESUMED).unlink(missing_ok=True)   # a resumed run is taken up by its first saved step
+        try:
+            metrics.record(folder)
+        except (OSError, ValueError, TypeError):
+            pass
 
 
 def state(folder):
     st = _load(folder, STATE, None)
     if st is None:
         raise RoundsError("no rounds here: start with `construct rounds start scene.json`")
+    r = _load(folder, RESUMED, None)
+    if isinstance(r, dict) and r.get("format") == "construct-resumed" and st.get("status") == "running":
+        st["paused"] = True   # restored from a pack: the time since it was packed is not the author's
+        st["resumed"] = {k: r.get(k) for k in ("pack", "packed", "at")}
+        st["resumed"]["engine"] = (r.get("engine") or {}).get("version")
     return st
 
 
@@ -162,27 +186,267 @@ def pause(folder, now=None):
     return st
 
 
-def extend(folder, minutes, now=None):
-    """More working time for a run, when the person asks: a run stopped by its time ceiling (and only by that: the
-    round cap and two rounds without a win still stand) runs on from where it stopped, with `minutes` more."""
+def _budget_pause(folder, st, now=None, pause=True):
+    """Pause the run at its budget (budget.py), its resume point recorded; returns why, or None. A run paused at its
+    budget resumes by itself once the budget allows another round (the person raised it). With pause False (`rounds
+    status`, a read) a running run is never paused: the reason is only returned."""
+    from . import budget
+    why = budget.check(folder)
+    if why is None:
+        if st.get("status") == "paused" and (st.get("pause") or {}).get("kind") == "budget":
+            st["status"] = "running"
+            st["resumed_from_budget"] = st.pop("pause")
+            _save(folder, STATE, st)
+            with open(Path(folder, LOG), "a", encoding="utf-8") as f:
+                f.write("\n**Resumed: the budget allows another round.**\n")
+        return None
+    if st.get("status") == "running" and pause:
+        tick(st, now, folder)
+        st["paused"] = True   # the time until it is taken up again is not counted
+        st["status"] = "paused"
+        st["pause"] = {"kind": "budget", "why": why, "round": st["round"], "step": st.get("step"),
+                       "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                       "resume": "the person raises the budget (`construct budget <folder> --rounds N`), then "
+                                 "`construct rounds status` resumes round %d at step %s" % (st["round"], st.get("step"))}
+        _save(folder, STATE, st)
+        with open(Path(folder, LOG), "a", encoding="utf-8") as f:
+            f.write("\n**Paused at round %d: %s.** Resume point: round %d, step %s.\n" % (
+                st["round"], why, st["round"], st.get("step")))
+    return why
+
+
+def holdout_note(scene_path, folder=None):
+    """For a then-and-now scene, a line when there is nothing to calibrate against (no held-out file beside it, or
+    one with no checks), so the person hears it at the start of the rounds, not first at `calibrate`."""
+    doc = _load(Path(scene_path).parent, Path(scene_path).name, None) if Path(scene_path).is_file() else None
+    if not isinstance(doc, dict) or not (doc.get("history") or {}).get("periods"):
+        return None
+    places = [Path(scene_path).resolve().parent] + ([Path(folder).resolve()] if folder else [])
+    places += [p.parent for p in places]
+    found = next((p / "heldout" / "holdout.json" for p in places if (p / "heldout" / "holdout.json").is_file()), None)
+    checks = None
+    if found:
+        try:
+            got = json.loads(found.read_text(encoding="utf-8"))
+            checks = got.get("checks") if isinstance(got, dict) else None
+        except (OSError, ValueError):
+            checks = None
+    if found and isinstance(checks, list) and checks:
+        return None
+    return ("nothing to calibrate against: %s, so the final check will be 0 of 0. If an independent source exists (a "
+            "later survey, the site's GIS, a rebuild's figures), add it to the dossier and import again before the "
+            "rounds" % ("%s holds no checks" % found if found else "no heldout/holdout.json beside the scene"))
+
+
+def extend_rounds(folder, rounds, now=None):
+    """More rounds, at the person's explicit request, for a run stopped on its round cap: the cap is raised by that
+    many rounds and the run resumes (the time ceiling and the quality stops still apply). Time alone never raises a
+    cap (`extend` refuses it)."""
     st = state(folder)
-    if not (isinstance(minutes, (int, float)) and 1 <= minutes <= 600):
-        raise RoundsError("extend by 1 to 600 minutes")
-    if st["status"] == "stopped" and "ceiling" not in str(st.get("stop", "")):
-        raise RoundsError("the run stopped on %s, which more time does not change" % st.get("stop"))
-    st["limit_seconds"] = (st.get("limit_seconds") or 0) + int(minutes * 60)
+    if not (isinstance(rounds, int) and not isinstance(rounds, bool) and 1 <= rounds <= 12):
+        raise RoundsError("extend by 1 to 12 rounds")
+    _refuse_requested_stop(st)
+    if st["status"] == "stopped" and not re.match(r"the \d+-round cap\b", str(st.get("stop", ""))):
+        raise RoundsError("the run stopped on %s: only a run stopped on its round cap takes more rounds"
+                          % st.get("stop"))
+    if not st.get("max_rounds"):
+        raise RoundsError("this run has no round cap to raise")
+    st["max_rounds"] = int(st["max_rounds"]) + rounds
     if st["status"] == "stopped":
         st["status"] = "running"
         st.pop("stop", None)
+        st.pop("stop_command", None)
+    st["extension_reason"] = "%d more round%s at the person's request: the cap is now %d" % (
+        rounds, "" if rounds == 1 else "s", st["max_rounds"])
+    st["last_step_at"] = time.time() if now is None else now
+    _save(folder, STATE, st)
+    with open(Path(folder, LOG), "a", encoding="utf-8") as f:
+        f.write("\n**%s.** The time ceiling and the quality stops still apply.\n" % st["extension_reason"].capitalize())
+    return st
+
+
+def extend(folder, minutes, now=None):
+    """Add requested working time, or resume an old no-gain stop below the masterpiece floor.
+
+    An extension never raises the round cap or bypasses a genuine quality stop. Legacy no-gain
+    stops may resume only while the floor is unmet and the extended budget has time and rounds left.
+    """
+    st = state(folder)
+    if not (isinstance(minutes, (int, float)) and not isinstance(minutes, bool) and 1 <= minutes <= 600):
+        raise RoundsError("extend by 1 to 600 minutes")
+    limit = (st.get("limit_seconds") or 0) + int(minutes * 60)
+    reason = None
+    if st["status"] == "stopped":
+        _refuse_requested_stop(st)
+        stop = str(st.get("stop", ""))
+        floor = _floor(st, ledger(folder)) if st["tier"] in FLOOR_TIERS else None
+        legacy_no_gain = re.fullmatch(r"\d+ rounds in a row did not beat round \d+", stop)
+        if legacy_no_gain and floor:
+            reason = "Resumed legacy no-gain stop below the masterpiece floor: %s" % floor
+        elif "ceiling" not in stop:
+            raise RoundsError("the run stopped on %s, which more time does not change" % st.get("stop"))
+        if st.get("max_rounds") and st["round"] > st["max_rounds"]:
+            raise RoundsError("the %d-round cap is already reached; more time does not raise it" % st["max_rounds"])
+        used = st.get("active_seconds", 0) + (st.get("critic_seconds", 0) if st["tier"] in tiers.IN_ALL else 0)
+        if used >= limit:
+            raise RoundsError("the extended time ceiling is still exhausted; request enough time to continue")
+        st["status"] = "running"
+        st.pop("stop", None)
+        st.pop("stop_command", None)
+    st["limit_seconds"] = limit
+    if reason:
+        st["extension_reason"] = reason
+    else:
+        st.pop("extension_reason", None)
     st["last_step_at"] = time.time() if now is None else now   # the time it stood stopped is not counted
     _save(folder, STATE, st)
     with open(Path(folder, LOG), "a", encoding="utf-8") as f:
         f.write("\n**Extended by %d minutes at the person's request: the ceiling is now %d minutes.**\n"
                 % (minutes, st["limit_seconds"] // 60))
+        if reason:
+            f.write(reason + ". The round cap and time ceiling still apply.\n")
     return st
 
 
-def start(scene_path, tier="masterpiece", folder=None, now=None, max_rounds=None, references=(), request=None):
+REQUESTED = "stopped at the person's request: "   # the stop a person asked for (`rounds stop --reason`)
+
+
+def _refuse_requested_stop(st):
+    """`extend` reopens a stop a budget made, never one the person asked for: that is their decision, not a budget."""
+    if st.get("status") == "stopped" and (st.get("stop_command") or {}).get("kind") == "request":
+        raise RoundsError("the run %s; more time or rounds do not reopen it" % st.get("stop"))
+
+
+def _round_budget(folder):
+    """The round budget (budget.json, the project's or its world's) when it is spent, in the words `rounds stop`
+    stops with, or None. A token budget is not a round budget: it pauses the run, it does not close it."""
+    from . import budget
+    for owner, b, kind in budget.governing(folder):
+        if b.get("rounds") and budget.spent(owner)["rounds"] >= b["rounds"]:
+            return "the %sround budget of %d rounds was spent" % ("" if kind == "own" else "world's ", b["rounds"])
+    return None
+
+
+def exhausted(st, folder=None):
+    """The budget a running run has used up, in the words `record` stops with, or None. The same arithmetic as
+    record: the round cap once its last round is judged, then the time ceiling (the author's and the critic's time
+    where the tier counts both, else the active time), on the clocks as they stand; with the run's folder, then the
+    round budget the person set (budget.json)."""
+    lim = st.get("limit_seconds")
+    if st.get("max_rounds") and st["round"] > st["max_rounds"]:
+        return "the %d-round cap (best: round %s)" % (st["max_rounds"], st.get("best_round"))
+    if lim and st["tier"] in tiers.IN_ALL and st.get("active_seconds", 0.0) + st.get("critic_seconds", 0.0) >= lim:
+        return "the %d-minute ceiling on working time, the critic's included" % (lim // 60)
+    if lim and st.get("active_seconds", 0.0) >= lim:
+        return "the %d-minute ceiling on active time" % (lim // 60)
+    return _round_budget(folder) if folder is not None else None
+
+
+def stop(folder, reason=None, scene_path=None, now=None):
+    """Close a run that record cannot close: its budget ran out in the middle of a round (the packet issued, the
+    critic never judged it), or the person ends it. Returns (state, message).
+
+    With a budget exhausted (`exhausted`), the stop is the one `record` would have written, and `extend` reopens a
+    ceiling or cap stop as it does theirs. With none exhausted, only a reason stops it ("stopped at the person's
+    request: <reason>"), and `extend` never reopens that. Either way the best round stays the result: a round in
+    flight is recorded as not judged (never a loss or a win), and the working scene goes back to the best checkpoint
+    when that round changed it, as a lost round is reverted. Caps, clocks, ledger and history are left as they are.
+    A run already stopped is left as it is."""
+    from . import diagnose
+    st = state(folder)
+    if st["status"] == "stopped":
+        return st, "the run has already stopped (%s): nothing to do" % st.get("stop", "stopped")
+    reason = " ".join(str(reason or "").split())[:200]
+    budget = exhausted(st, folder)
+    if budget is None and not reason:
+        raise RoundsError("no budget is exhausted (round %d of %s, %s): the stop rules still run. To end it anyway, "
+                          "at the person's request: `construct rounds stop --reason \"why\"`" % (
+                              st["round"], st.get("max_rounds") or "no cap", _clock_text(st)))
+    scene_path = Path(scene_path) if scene_path else Path(folder, st["scene"])
+    n, best, step_was = st["round"], st.get("best_round"), st.get("step")
+    flight = step_was in ("checkpointed", "packet") or bool(st.get("changes"))
+    restored = False
+    if best is not None:
+        bdir = _round_dir(folder, best)
+        sc = json.loads((bdir / "scene.json").read_text(encoding="utf-8"))
+        try:
+            doc, _ = diagnose.parse_text(scene_path.read_text(encoding="utf-8"))
+        except OSError:
+            doc = None
+        if not isinstance(doc, dict) or tiers.critic_hash(doc) != tiers.critic_hash(sc):   # reverted, as a lost round
+            flight = True
+            _world_files(sc, bdir, scene_path.parent, materials=False)
+            _copy_assets(sc, bdir, scene_path.parent)
+            sc.setdefault("authoring", {"tier": st["tier"], "research": "unavailable"})["rounds"] = timeline(st)
+            scene_path.write_text(_scene_text(sc), encoding="utf-8")
+            restored = True
+    when = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() if now is None else now))
+    cmd = {"kind": "budget" if budget else "request", "at": when, "round": n, "step": step_was}
+    if reason:
+        cmd["reason"] = reason
+    if flight:   # not judged: its packet is spent (a resumed run makes the round's packet again), its tags kept here
+        cmd["unjudged_round"] = n
+        st.setdefault("unjudged", []).append({"round": n, "step": step_was, "changes": st.get("changes", []),
+                                              "packet": st.get("packet"), "packet_sha256": st.get("packet_sha256"),
+                                              "restored": restored, "at": when})
+        st["changes"] = []
+        st["step"] = "authoring"
+        st.pop("packet_at", None)
+    cmd["restored"] = restored
+    st.update({"status": "stopped", "stop": budget or REQUESTED + reason, "stop_command": cmd})
+    st.pop("paused", None)
+    st.pop("pause", None)
+    _save(folder, STATE, st)
+    note = _unjudged_text(st)
+    lines = ["", "## Stopped with `rounds stop` (round %02d, step %s)" % (n, step_was)]
+    if note:
+        lines.append(note)
+    if budget and reason:
+        lines.append("The person's note: %s" % reason)
+    floor_report = _floor_report(st, ledger(folder))
+    if floor_report:
+        lines.append(floor_report)
+    lines.append("**Stopped: %s.**" % st["stop"])
+    with open(Path(folder, LOG), "a", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    out = ["STOP: %s. `construct rounds report` writes the final report." % st["stop"]]
+    if note:
+        out.insert(0, note)
+    if best is None:
+        out.insert(0, "No round was judged: there is no best round, and the working scene stays as it is.")
+    elif budget and "ceiling" in budget:
+        out.append("More time only at the person's request: `construct rounds extend MINUTES`.")
+    elif budget and "cap" in budget:
+        out.append("More rounds only at the person's request: `construct rounds extend --rounds N`.")
+    return st, "\n".join(out)
+
+
+def _clock_text(st):
+    lim = st.get("limit_seconds")
+    used = st.get("active_seconds", 0.0) + (st.get("critic_seconds", 0.0) if st["tier"] in tiers.IN_ALL else 0.0)
+    return "%.1f of %d minutes" % (used / 60, lim // 60) if lim else "no time ceiling"
+
+
+def _unjudged_text(st, after=""):
+    """The line `rounds stop` leaves for the round it closed in flight, or None. At step recorded no packet was
+    issued and no round begun: the last judged round stands (the working scene, changed since, goes back to the best)."""
+    cmd = st.get("stop_command") or {}
+    n = cmd.get("unjudged_round")
+    if n is None:
+        return None
+    u = next((x for x in reversed(st.get("unjudged", [])) if x["round"] == n), {})
+    if (u.get("step") or cmd.get("step")) == "recorded":
+        last = max((h["round"] for h in st.get("history", [])), default="none")
+        return "No round was in flight: round %d had not begun (step recorded, no packet issued), and the last " \
+               "judged round, round %s, stands%s%s." % (n, last, "; the working scene, changed since, is round %s "
+                                                        "again" % st.get("best_round") if u.get("restored") else "", after)
+    return "Round %d was in flight (step %s) and was not judged: not a loss or a win%s%s." % (
+        n, u.get("step") or cmd.get("step"), "; the working scene is round %s again" % st.get("best_round")
+        if u.get("restored") else "", after)
+
+
+def start(scene_path, tier="masterpiece", folder=None, now=None, max_rounds=None, references=(), request=None,
+          builder_model=None, confirm_family=False):
     """Start a run. References and the request given here are kept for every packet (as if given to the first)."""
     import os
     scene_path = Path(scene_path).resolve()
@@ -209,6 +473,10 @@ def start(scene_path, tier="masterpiece", folder=None, now=None, max_rounds=None
           "step": "authoring", "active_seconds": 0.0, "critic_seconds": 0.0, "last_step_at": now,
           "limit_seconds": lim["wall_clock_s"], "max_rounds": lim["review_rounds"], "best_round": None, "no_gain": 0, "status": "running", "changes": [],
           "history": []}
+    if builder_model:   # whose own family's critic cannot confirm a quality stop (with --confirm-family)
+        st["builder_model"] = str(builder_model)[:120]
+    if confirm_family:   # opt-in: an all-3 verdict waits for a critic of another model family before the run stops
+        st["confirm_family"] = True
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "checkpoints").mkdir(exist_ok=True)
     _inputs(folder, st, references, request)
@@ -248,6 +516,23 @@ def change(folder, item, text, now=None):
 
 def _round_dir(folder, n):
     return Path(folder, "checkpoints", "round-%02d" % n)
+
+
+def _solid_view_gate(folder, rd):
+    """Why a round that scored every criterion at 3 is not yet a quality stop: the solid-view and opening warnings
+    on the judged version (checkpoints/round-NN/scene.json) that defects.md beside the run gives no reason for, as a
+    sentence; None when there are none (or the scene is a world, which its own placements answer for)."""
+    from . import audit, params
+    try:
+        doc = json.loads(Path(rd, "scene.json").read_text(encoding="utf-8"))
+        doc = params.expand(doc) if params.is_params(doc) else doc
+        rows = audit.open_solid_view(doc, audit.read_reasons(Path(folder, "defects.md")))
+    except Exception:   # noqa: BLE001 (a scene the audit cannot read is the critic's to judge, not this gate's)
+        return None
+    if not rows:
+        return None
+    return ("every criterion at 3, but not a quality stop yet: " + audit.gate_text(rows, "defects.md beside the run")
+            + "; the run goes on")
 
 
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
@@ -425,11 +710,169 @@ def _packet_dir(folder, scene_path, n, out):
     return p
 
 
-def packet(folder, scene_path, references=(), request=None, out=None, browser=None, seed=None, now=None):
+def contact_sheet(out_png, panels, cols=2, browser=None, box=(640, 400)):
+    """One picture of labelled panels in a grid ([(label, image path)]), drawn by the headless browser; True when
+    written. A or B on every panel of a pair sheet, the left column always A (found in a Corinth run: a critic read a
+    four-column A|B|A|B grid the wrong way and voted for the version it had just praised the other)."""
+    import html as html_mod
+    from . import render
+    if not panels:
+        return False
+    w, h = box
+    rows = (len(panels) + cols - 1) // cols
+    cells = []
+    for label, path in panels:   # by file address: 42 full-size renders inlined made a page that never became ready
+        cells.append('<figure><figcaption>%s</figcaption><img src="%s"></figure>' % (
+            html_mod.escape(label), html_mod.escape(Path(path).resolve().as_uri())))
+    page = ("<!doctype html><html><head><meta charset=utf-8><style>html,body{margin:0;background:#0b0710;color:#f1e9f7;"
+            "font:600 18px -apple-system,Arial,sans-serif}main{display:grid;grid-template-columns:repeat(%d,%dpx);gap:8px;"
+            "padding:8px}figure{margin:0}figcaption{height:26px;line-height:26px;padding-left:4px}img{display:block;"
+            "width:%dpx;height:%dpx;object-fit:contain;background:#050205}</style></head><body><main>%s</main><script>"
+            "Promise.all([...document.images].map(i=>i.decode().catch(()=>0))).then(()=>document.body.setAttribute("
+            "'data-ready','1'))</script></body></html>" % (cols, w, w, h, "".join(cells)))
+    tmp = Path(tempfile.mkdtemp(prefix="construct-sheet-"))
+    try:
+        (tmp / "sheet.html").write_text(page, encoding="utf-8")
+        b = render.Browser(cols * (w + 8) + 8, rows * (h + 34) + 8, browser=browser, gpu=False)
+        try:
+            b.open((tmp / "sheet.html").as_uri())
+            b.shot(out_png)
+        finally:
+            b.close()
+        return True
+    except Exception:   # no browser, or it failed: the separate pictures still carry the same views
+        return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+# part 1's pictures that are sheets of their own (the solid view from all around, the shell's gaps close up): never paired
+ONE_ONLY = {"around.png", "shell.png"}
+PAIR_ROWS = 11   # a pair sheet's rows at most; more pairs go on a second sheet (two at most: part 2 stays three files)
+
+
+def pair_sheets(two, out, browser=None):
+    """step-2's pairs (A-<tag>-<view>, B-<tag>-<view>) as one contact sheet, or two when there are more than
+    PAIR_ROWS views: one view a row, A always left, B always right, labelled on every panel. Returns the files
+    written (Parthenon round 13: 21 pairs on one sheet failed, and the packet said there was no best to compare)."""
+    pairs = []
+    for a in Path(two).glob("A-*"):
+        b = Path(two) / ("B-" + a.name[2:])
+        if b.is_file() and a.suffix.lower() in PICTURES:
+            pairs.append((Path(a.name[2:].split("-", 1)[-1]).stem, a, b))
+    pairs.sort()
+    if not pairs:
+        return []
+    n = 1 if len(pairs) <= PAIR_ROWS else 2
+    per = -(-len(pairs) // n)
+    box = (640, 400) if per <= 8 else (480, 300)
+    out = Path(out)
+    files = []
+    for k in range(n):
+        path = out if k == 0 else out.with_name("%s-%d%s" % (out.stem, k + 1, out.suffix))
+        panels = [x for name, a, b in pairs[k * per:(k + 1) * per] for x in (("A: " + name, a), ("B: " + name, b))]
+        if contact_sheet(path, panels, 2, browser, box):
+            files.append(path)
+    return files
+
+
+def _and(words):
+    """a, b and c."""
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _compact_packet(pk_dir, digest, pairs, shown, browser=None):
+    """A packet a critic reads in few files, for hosts that ask before every file read, with part 1 kept blind:
+    packet.md holds the round's instructions and part 1 alone (write part 1's scores before opening anything
+    else), sheet-1.png part 1's pictures with the references; part2.md holds parts 2 and 3 and the ledger,
+    sheet-2-AB.png the pairs. The step folders stay, for the record; the critic need not open them. (Found twice
+    when builders made their own bundles: part 1 written with the history already in view.)"""
+    from . import prompts
+    one = Path(pk_dir, "step-1")
+    pics = [(Path(p).stem, p) for p in sorted((one / "renders").glob("*.png")) if Path(p).name not in ONE_ONLY]
+    own = []   # the all-around sheet and the gaps' close-ups: whole pictures beside sheet-1 (two files at most)
+    for name in sorted(ONE_ONLY):
+        if (one / "renders" / name).is_file():
+            dst = Path(pk_dir, "sheet-" + name)
+            shutil.copyfile(one / "renders" / name, dst)
+            own.append(dst.name)
+    pics += [("reference: " + Path(p).stem, p) for p in sorted((one / "references").glob("*"))
+             if Path(p).suffix.lower() in PICTURES]
+    pics += [("likeness: " + Path(p).stem, p) for p in sorted((one / "likeness").glob("*"))
+             if Path(p).suffix.lower() in PICTURES]
+    made1 = contact_sheet(Path(pk_dir, "sheet-1.png"), pics, 3, browser)
+    # part 2 is there whenever a best round is (`pairs`), whether or not a sheet could be drawn
+    sheets2 = []
+    if pairs:
+        made = sorted(Path(pk_dir, "step-2").glob("sheet-AB*.png"))
+        for src in made:
+            dst = Path(pk_dir, src.name.replace("sheet-AB", "sheet-2-AB"))
+            shutil.copyfile(src, dst)
+            sheets2.append(dst)
+        if not sheets2:
+            sheets2 = pair_sheets(Path(pk_dir, "step-2"), Path(pk_dir, "sheet-2-AB.png"), browser)
+    names2 = " and ".join("`%s`" % p.name for p in sheets2)
+    part1 = (one / "packet.md").read_text(encoding="utf-8") if (one / "packet.md").is_file() else ""
+    items = json.dumps({"items": [{k: i[k] for k in ("id", "title", "criterion", "severity", "status")} for i in shown]},
+                       indent=1, ensure_ascii=False)
+    first = [prompts.build()["round.md"], "", "## This packet, in few files", "",
+             "- scene_sha256 `%s`" % digest,
+             "- **Now: this file and %s only.** `sheet-1.png` holds part 1's pictures (this version alone), "
+             "each labelled, with the references labelled \"reference\"%s%s." % (
+                 _and(["`%s`" % x for x in ["sheet-1.png"] + own]),
+                 "" if made1 else " (not made here: open step-1/renders/ instead)",
+                 "; %s" % " and ".join("`%s` %s" % (x, "the solid view from all around (8 yaws at eye level, 8 raised)"
+                                                     if "around" in x else "the gaps shell closure measured, close up")
+                                        for x in own) if own else ""),
+             "- **Write part 1's scores and defects now, before you open `part2.md`.** Do not change them afterwards.",
+             "- Then open `part2.md` (parts 2 and 3, the ledger)%s." % (
+                 (" and " + names2) if sheets2 else ""),
+             "", "## Part 1: this version's packet", "", part1.replace("renders/around.png", "sheet-around.png").replace(
+                 "renders/shell.png", "sheet-shell.png").replace("renders/", "sheet-1.png: ").replace(
+                 "references/", "sheet-1.png: reference "), ""]
+    second = ["# Parts 2 and 3", "", "Open this only after part 1 is written down.", ""]
+    second += (["## Part 2: against the best so far", "",
+                "%s: one view a row, **A in the left column, B in the right**, labelled on every panel (%d views%s). "
+                "Answer `pairwise` as the instructions in packet.md say." % (
+                    names2, len(pairs), ", on %d sheets" % len(sheets2) if len(sheets2) > 1 else ""), ""] if sheets2 else
+               ["## Part 2: against the best so far", "",
+                "The pairs could not be drawn on a sheet here: open `step-2/`, where each view is two pictures under one "
+                "tag, `A-<tag>-<view>` and `B-<tag>-<view>` (%d views). Answer `pairwise` as the instructions in "
+                "packet.md say." % len(pairs), ""] if pairs else
+               ["## Part 2", "", "None: this is the first version, leave `pairwise` out.", ""])
+    second += ["## Part 3: the ledger", "", "```json", items, "```", ""]
+    Path(pk_dir, "packet.md").write_text("\n".join(first), encoding="utf-8")
+    Path(pk_dir, "part2.md").write_text("\n".join(second), encoding="utf-8")
+
+
+def vote_contradiction(answer):
+    """A pairwise vote its own lines do not support: the winner is named by no criterion and no difference, while
+    the other version is (the round-11 Corinth critic praised B in its prose and voted A). Blind: it never needs
+    the key. Returns a sentence, or None."""
+    pw = answer.get("pairwise") if isinstance(answer, dict) else None
+    if not isinstance(pw, dict) or pw.get("winner") not in ("A", "B"):
+        return None
+    w = pw["winner"]
+    o = "B" if w == "A" else "A"
+    crit = pw.get("criteria") if isinstance(pw.get("criteria"), dict) else {}
+    diffs = [d for d in pw.get("differences") or [] if isinstance(d, dict)]
+    for_w = sum(1 for v in crit.values() if v == w) + sum(1 for d in diffs if d.get("better") == w)
+    for_o = sum(1 for v in crit.values() if v == o) + sum(1 for d in diffs if d.get("better") == o)
+    if for_w == 0 and for_o > 0:
+        return ("the vote is %s, but every criterion and difference that names a version favours %s (%d of them): "
+                "check the pictures again (A is always the left column) and correct the winner or the lines"
+                % (w, o, for_o))
+    return None
+
+
+def packet(folder, scene_path, references=(), request=None, out=None, browser=None, seed=None, now=None, compact=False):
     """Check the scene in and write the round's one-critic packet. Returns (packet folder, key). The references and
     the request are the run's kept ones unless new ones are given (see _inputs)."""
     from . import critic, diagnose
     st = state(folder)
+    if st["status"] in ("running", "paused") and _budget_pause(folder, st, now):
+        raise RoundsError("paused, not stopped: %s. Resume point: round %d, step %s; %s" % (
+            st["pause"]["why"], st["round"], st["pause"]["step"], st["pause"]["resume"]))
     if st["status"] != "running":
         raise RoundsError("the run has stopped (%s)" % st.get("stop", st["status"]))
     text = Path(scene_path).read_text(encoding="utf-8")
@@ -465,10 +908,12 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
             ref = str(dst)
         refs.append((view, ref))
     one = critic.packet(str(rd / "scene.json"), str(pk_dir / "step-1"), ["%s=%s" % vr if vr[0] else vr[1] for vr in refs],
-                        request, browser=browser, summary=False)
+                        request, browser=browser, summary=False, shell_sites=st.get("shell_sites", []))
+    sites = _shell_sites(doc, n, st.get("shell_sites", []))
     _localise(pk_dir / "step-1")
     for png in Path(pk_dir, "step-1", "renders").glob("*.png"):  # this version's renders, kept with its checkpoint
         shutil.copyfile(png, rd / png.name)
+    _likeness(doc, Path(scene_path).parent, pk_dir / "step-1", rd)
     shutil.rmtree(Path(pk_dir, "step-1", "build"), ignore_errors=True)
     key = None
     if best is not None:
@@ -484,15 +929,17 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
             # both have)
             other = critic.packet(str(best_scene), str(tmp), ["%s=%s" % (v, r) if v else r for v, r in refs
                                                               if v is None or v in has],
-                                  request, browser=browser, summary=False)
+                                  request, browser=browser, summary=False, closure=False)
             two = Path(pk_dir, "step-2")
             two.mkdir(parents=True, exist_ok=True)
-            views = sorted({Path(r).name for r in one["renders"]} & {Path(r).name for r in other["renders"]})
+            views = sorted(({Path(r).name for r in one["renders"]} & {Path(r).name for r in other["renders"]}) - ONE_ONLY)
             old_is = "B" if new_is == "A" else "A"
             for v in views:  # the same picture in other bytes, under a name that says nothing
                 tag = "%04x" % rng.getrandbits(16)
                 _reencode(Path(pk_dir, "step-1", "renders", v), two / ("%s-%s-%s" % (new_is, tag, v)), rng)
                 _reencode(Path(tmp, "renders", v), two / ("%s-%s-%s" % (old_is, tag, v)), rng)
+            # the pairs on one sheet (two when many): each row one view, A always left, B always right, labelled
+            pair_sheets(two, two / "sheet-AB.png", browser)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         _save(rd, "key.json", key)
@@ -503,14 +950,24 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
                                                      for i in shown]})
     from . import prompts
     pairs = [] if key is None else views
+    sheet_ab = Path(pk_dir, "step-2", "sheet-AB.png")
+    more_ab = sorted(Path(pk_dir, "step-2").glob("sheet-AB-*.png"))
     Path(pk_dir, "packet.md").write_text(prompts.build()["round.md"] + "\n## This packet\n\n- scene_sha256 `%s`\n"
                                           "- part 1: step-1/packet.md (this version alone; the references are in "
                                           "step-1/references/)\n- part 2: %s\n"
                                           "- part 3: step-3/ledger.json (%d items)\n" % (
-                                              digest, "step-2/: A-*.png and B-*.png, the same views (%s)" % ", ".join(pairs)
+                                              digest, "step-2/: A-*.png and B-*.png, the same views (%s)%s" % (
+                                                  ", ".join(pairs), "; all of them in step-2/sheet-AB.png%s, one view "
+                                                  "a row, A in the left column, B in the right" % "".join(
+                                                      " and step-2/" + m.name for m in more_ab)
+                                                  if sheet_ab.is_file() else "")
                                               if pairs else "none: this is the first version, leave `pairwise` out",
                                               len(shown)), encoding="utf-8")
+    if compact:
+        _compact_packet(pk_dir, digest, pairs, shown, browser)
     st = state(folder)
+    if sites is not None:
+        st["shell_sites"] = sites
     st["packet"] = str(pk_dir)
     st["packet_sha256"] = _seal(pk_dir)   # sealed: `record` refuses an answer if it changed
     st.pop("packet_temp", None)   # kept after its answer is recorded (packets of older runs were in the temp folder)
@@ -518,6 +975,60 @@ def packet(folder, scene_path, references=(), request=None, out=None, browser=No
     st["packet_at"] = st["last_step_at"]
     _save(folder, STATE, st)
     return pk_dir, key
+
+
+def _likeness(doc, base, one, rd):
+    """The likeness gate's measure for this version (stage 2): `compare` for each traced view, its overlay and the
+    picture traced beside it in step-1/likeness/, a section in step-1/packet.md asking the critic for silhouette
+    defects against it, and the numbers in the round's likeness.json (read by `record`)."""
+    from . import compare as compare_mod
+    try:
+        rows, skipped = compare_mod.likeness(doc, base)
+    except Exception as exc:   # the measure never stops a round: it is said instead
+        rows, skipped = [], ["the comparison could not be made: %s" % exc]
+    if not rows and not skipped:
+        return None
+    lk = one / "likeness"
+    lines = ["", "## Likeness: the outline against its trace", "",
+             "Each traced view's overlay: the reference amber, this version violet, where they agree white. Name every "
+             "silhouette defect where the colours show (criterion silhouette: a horn too short, a waist too shallow, a "
+             "corner the reference does not have), as defects in part 1. The masterpiece mark: %s." % compare_mod.mark_text(), ""]
+    views = []
+    for r in rows:
+        lk.mkdir(parents=True, exist_ok=True)
+        (lk / ("%s-overlay.png" % r["view"])).write_bytes(r["overlay"])
+        ref = None
+        if r["photo"] is not None:
+            ref = "%s-reference%s" % (r["view"], Path(r["photo"]).suffix.lower())
+            shutil.copyfile(r["photo"], lk / ref)
+        lines.append("- %s: `likeness/%s-overlay.png`%s; IoU %.3f, outline distance %.2f%% (%s)" % (
+            r["view"], r["view"], (", the picture traced `likeness/%s`" % ref) if ref else "", r["iou"], r["edge"] * 100,
+            "meets the mark" if r["mark"] else ("below the mark" if r["mark"] is False else "no mark set")))
+        views.append({k: r[k] for k in ("view", "trace", "iou", "edge", "edge_p95", "mark")})
+    lines += ["- not compared: %s" % s for s in skipped]
+    md = one / "packet.md"
+    if md.is_file():
+        md.write_text(md.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    doc_out = {"views": views, "skipped": skipped, "mark": (list(compare_mod.MASTERPIECE_MARK) if compare_mod.MASTERPIECE_MARK else None)}
+    _save(rd, "likeness.json", doc_out)
+    return doc_out
+
+
+def _outline_lock(st, views):
+    """What the round lost against the outline lock (the best numbers of the rounds that met the mark), or []."""
+    from . import compare as compare_mod
+    if compare_mod.LOCK_IOU is None:   # no lock until its tolerances are derived from tests
+        return []
+    lock, out = st.get("likeness_lock") or {}, []
+    for v in views:
+        best = lock.get(v["view"])
+        if not best:
+            continue
+        if v["iou"] < best["iou"] - compare_mod.LOCK_IOU:
+            out.append("%s IoU %.3f against %.3f" % (v["view"], v["iou"], best["iou"]))
+        if v["edge"] > best["edge"] + compare_mod.LOCK_EDGE:
+            out.append("%s outline distance %.2f%% against %.2f%%" % (v["view"], v["edge"] * 100, best["edge"] * 100))
+    return out
 
 
 def _reencode(src, dst, rng):
@@ -551,30 +1062,102 @@ def _reencode(src, dst, rng):
 
 
 def _localise(step_dir):
-    """The critic packet's reference paths, relative to its own folder."""
+    """The critic packet's reference paths, relative to its own folder and written with `/` (on Windows too, where
+    the folder's path uses `\\`, escaped again in packet.json)."""
+    seps = sorted({"/", os.sep})
+
+    def forms(t, json_text):   # as written, and as JSON writes it (either way it escapes non-ASCII)
+        return sorted({t, json.dumps(t)[1:-1], json.dumps(t, ensure_ascii=False)[1:-1]} if json_text else {t},
+                      key=len, reverse=True)
     for name in ("packet.md", "packet.json"):
         p = Path(step_dir, name)
         if p.exists():
-            s = p.read_text(encoding="utf-8").replace(str(Path(step_dir).resolve()) + "/", "").replace(str(step_dir) + "/", "")
+            s = p.read_text(encoding="utf-8")
+            for base in (str(Path(step_dir).resolve()), str(step_dir)):
+                for sep in seps:
+                    for f in forms(base + sep, name.endswith(".json")):
+                        s = s.replace(f, "")
+            for sep in seps:
+                for f in forms("references" + sep, name.endswith(".json")):
+                    s = s.replace(f, "references/")
             p.write_text(s, encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------- the answer
 
+# an extra key named like these would read as a second judgement beside the validated one: refused, never a note
+JUDGEMENT = {"winner", "verdict", "vote", "votes", "preferred", "preference", "choice", "better", "result", "outcome",
+             "score", "scores", "severity", "status", "rank", "grade", "pairwise", "criteria"}
+NOTE_MAX = 8000   # characters of one note (its JSON)
+
+
+def notes(obj, allowed, where, c):
+    """`obj` without the critic's own extra keys, which stay in the answer as written and are never read: a note
+    never changes a score, a winner, a ledger result or any validated field (Prague: `pairwise.evidence_scope`,
+    `evidence_notes` and `inspection` stalled a loop when refused). Refused instead, on `c`: an extra key that
+    looks like a mistyped field (`winer`), one named like a judgement (`verdict` where a winner is the judgement),
+    and one longer than NOTE_MAX. A key that extends a field's name (`evidence_scope`) is a note."""
+    import difflib
+    if not isinstance(obj, dict):
+        return obj
+    clean = {}
+    for k, v in obj.items():
+        if k in allowed:
+            clean[k] = v
+            continue
+        name = str(k).lower()
+        bare = "".join(ch for ch in name if ch.isalpha())
+        one = bare[:-3] + "y" if bare.endswith("ies") else bare[:-1] if bare.endswith("s") else bare   # one of many
+        typo = next((a for a in sorted(allowed) if a not in name
+                     and difflib.SequenceMatcher(None, name, a).ratio() >= 0.8), None)
+        if bare in JUDGEMENT or one in JUDGEMENT:
+            c.err(where, "unknown key %r: it would read as a second judgement beside the validated fields" % k,
+                  "unknown-key", "Remove %r; the judgement goes in %s." % (k, ", ".join(sorted(allowed))))
+        elif typo:
+            c.err(where, "unknown key %r (did you mean %r?)" % (k, typo), "unknown-key",
+                  "Name it %r, or give the note a name of its own." % typo)
+        elif len(json.dumps(v, ensure_ascii=False)) > NOTE_MAX:
+            c.err("%s.%s" % (where, k), "a note of at most %d characters" % NOTE_MAX, "type")
+    return clean
+
+
+def _critique(answer, c=None):
+    """The answer's critique without the critic's own extra keys at any level (an "assessment_basis", a defect's
+    "evidence", say): informational, kept in the round's answer, never read. The fields that matter are validated
+    as strictly as ever."""
+    from . import critic, scene as scene_mod
+    c = c if c is not None else scene_mod._Check()
+    crit = answer.get("critique") if isinstance(answer, dict) else None
+    if not isinstance(crit, dict):
+        return crit
+    out = notes(crit, critic.KEYS, "critique", c)
+    if isinstance(out.get("scores"), dict):
+        out["scores"] = notes(out["scores"], set(tiers.CRITERIA), "critique.scores", c)
+    if isinstance(out.get("checklist"), list):
+        out["checklist"] = [notes(x, {"feature", "present", "quality", "comment"}, "critique.checklist[%d]" % i, c)
+                            for i, x in enumerate(out["checklist"])]
+    if isinstance(out.get("defects"), list):
+        out["defects"] = [notes(x, {"rank", "severity", "criterion", "parts", "view", "problem", "fix"},
+                                "critique.defects[%d]" % i, c) for i, x in enumerate(out["defects"])]
+    return out
+
+
 def validate(doc, first=False, ids=()):
     from . import critic, scene as scene_mod
     c = scene_mod._Check()
-    keys = {"format", "version", "scene_sha256", "critique", "pairwise", "reconcile"}
-    if not c.keys(doc, keys, {"format", "version", "scene_sha256", "critique", "reconcile"} | (set() if first else {"pairwise"}),
-                  "scene"):
+    keys = {"format", "version", "scene_sha256", "critique", "pairwise", "reconcile", "model"}
+    if not c.keys(notes(doc, keys, "scene", c), keys, {"format", "version", "scene_sha256", "critique", "reconcile"} |
+                  (set() if first else {"pairwise"}), "scene"):
         return c.items
     if doc.get("format") != ANSWER:
         c.err("scene.format", "must be %r" % ANSWER, "choice")
-    items = list(c.items) + [dict(i, where="critique." + i["where"]) for i in critic.validate_items(_critique(doc))]
+    crit = _critique(doc, c)
+    items = list(c.items) + [dict(i, where="critique." + i["where"]) for i in critic.validate_items(crit)]
     c = scene_mod._Check()
-    pw = doc.get("pairwise")
-    # a critic's own notes beside the verdict (evidence, a summary) are kept, not refused: refusing them stalled loops
-    if pw is not None and c.keys(pw, {"winner", "criteria", "differences", "reasons", "evidence", "summary", "notes"},
+    PW = {"winner", "criteria", "differences", "reasons", "evidence", "summary", "notes"}
+    pw = notes(doc.get("pairwise"), PW, "pairwise", c) if doc.get("pairwise") is not None else None
+    # a critic's own notes beside the verdict (evidence, a summary, any key of its own) are kept, not refused
+    if pw is not None and c.keys(pw, PW,
                                  {"winner", "criteria", "differences"},
                                  "pairwise"):
         c.choice(pw.get("winner"), ("A", "B", "same"), "pairwise.winner")   # a tie keeps the best: the round did not beat it
@@ -583,17 +1166,20 @@ def validate(doc, first=False, ids=()):
                 c.choice(v, ("A", "B", "same"), "pairwise.criteria." + k)
         for i, d in enumerate(pw.get("differences") if isinstance(pw.get("differences"), list) else []):
             w = "pairwise.differences[%d]" % i
-            if c.keys(d, {"better", "criterion", "parts", "evidence", "notes"}, {"better", "evidence"}, w):
+            DIFF = {"better", "criterion", "parts", "evidence", "notes"}
+            if c.keys(notes(d, DIFF, w, c), DIFF, {"better", "evidence"}, w):
                 c.choice(d.get("better"), ("A", "B"), w + ".better")
                 if "criterion" in d:
                     c.choice(d["criterion"], tiers.CRITERIA, w + ".criterion")
                 c.text(d.get("evidence"), w + ".evidence", 2000)
-    rc = doc.get("reconcile")
-    if c.keys(rc, {"items", "new", "limits"}, {"items", "new"}, "reconcile"):
+    RC = {"items", "new", "limits"}
+    rc = notes(doc.get("reconcile"), RC, "reconcile", c)
+    if c.keys(rc, RC, {"items", "new"}, "reconcile"):
         seen = set()
         for i, it in enumerate(rc["items"] if isinstance(rc["items"], list) else []):
             w = "reconcile.items[%d]" % i
-            if c.keys(it, {"id", "status", "evidence", "notes"}, {"id", "status"}, w):
+            ITEM = {"id", "status", "evidence", "notes"}
+            if c.keys(notes(it, ITEM, w, c), ITEM, {"id", "status"}, w):
                 c.choice(it.get("status"), ("fixed", "open", "regressed", "inexpressible"), w + ".status")
                 if it.get("id") not in ids:
                     c.err(w + ".id", "not an open item of the packet's ledger", "choice")
@@ -608,14 +1194,6 @@ def validate(doc, first=False, ids=()):
                 str(r).isdigit() and v in {m["id"] for m in MEDIUM} for r, v in rc["limits"].items())):
             c.err("reconcile.limits", "expected {rank: \"L1\"|\"L2\"|\"L3\"}", "type")
     return items + c.items
-
-
-def _critique(answer):
-    """The answer's critique without the critic's own extra keys (an "assessment_basis", say): informational, kept in
-    the round's answer, never read. The fields that matter are validated as strictly as ever."""
-    from . import critic
-    crit = answer.get("critique") if isinstance(answer, dict) else None
-    return {k: v for k, v in crit.items() if k in critic.KEYS} if isinstance(crit, dict) else crit
 
 
 def _hash_slip(got, want):
@@ -639,6 +1217,154 @@ def _sorted(items):
     return sorted(items, key=lambda i: (order[i["status"]], SEVERITY.get(i["severity"], 3), i["first_round"]))
 
 
+def _shell_sites(doc, n, earlier):
+    """The gaps shell closure finds in this version, added to those found before (each kept with the round it was
+    first seen in), so every later packet looks at them again; None when shell closure does not read this scene."""
+    from . import params, scene as scene_mod, shell
+    try:
+        sc = params.expand(doc) if params.is_params(doc) else doc
+        if sc.get("format") not in scene_mod.FORMATS:
+            return None
+        res = shell.cached(sc)
+    except (ValueError, KeyError, TypeError, scene_mod.SceneError):
+        return None
+    out = list(earlier)
+    for s in res["leaks"] + res.get("courts", []):
+        if not shell.same_site(s, out):
+            out.append({"round": n, "period": s.get("period"), "at": s["at"], "box": s["box"], "best": s["best"],
+                        "left": s.get("left"), "right": s.get("right")})
+    return out[-24:]
+
+
+SHELL_ITEM = "shell"   # the ledger item shell closure keeps (one, updated each round)
+
+
+def shell_mod_describe(gap):
+    from . import shell
+    return shell.describe(gap)
+
+
+def _shell_gate(rd):
+    """The undeclared gaps in the shell of the judged version (checkpoints/round-NN/scene.json), as shell.check
+    lists them; [] when it is closed; None when it is not a construct shell closure reads (a world's members are checked
+    by its own check) or could not be read."""
+    from . import params, scene as scene_mod, shell
+    try:
+        doc = json.loads(Path(rd, "scene.json").read_text(encoding="utf-8"))
+        doc = params.expand(doc) if params.is_params(doc) else doc
+        if doc.get("format") not in scene_mod.FORMATS:
+            return None
+        res = shell.cached(doc)
+    except (OSError, ValueError, KeyError, TypeError, scene_mod.SceneError):
+        return None
+    return list(res["leaks"]) + list(res.get("courts", [])) + [{"more": res["more"]}] * bool(res.get("more"))
+
+
+AUDIT_ITEM = "audit"   # the ledger item the audit's errors keep (one, updated each round)
+
+
+def _audit_gate(rd):
+    """The audit's errors in the judged version (a part floating, a roof on nothing: what `construct check` fails
+    on), as [{"code", "path", "message"}]; [] when it passes; None when it is not a construct the audit reads."""
+    from . import diagnose, params, scene as scene_mod
+    try:
+        doc = json.loads(Path(rd, "scene.json").read_text(encoding="utf-8"))
+        doc = params.expand(doc) if params.is_params(doc) else doc
+        if doc.get("format") not in scene_mod.FORMATS:
+            return None
+        rep = diagnose.diagnose(doc)
+    except (OSError, ValueError, KeyError, TypeError, scene_mod.SceneError):
+        return None
+    out = []
+    for d in rep["diagnostics"]:
+        if d["severity"] == "error":
+            m = re.search(r"parts\[(\d+)\]", d["path"])
+            k = int(m.group(1)) if m else -1
+            part = doc["parts"][k].get("id") if 0 <= k < len(doc.get("parts") or []) and \
+                isinstance(doc["parts"][k], dict) else None
+            out.append({"code": d["code"], "path": d["path"], "message": d["message"], "part": part})
+    return out
+
+
+def _audit_text(errors):
+    return "%d audit error%s (%s)" % (len(errors), "" if len(errors) == 1 else "s", "; ".join(
+        "%s %s: %s" % (e["code"], e["path"], e["message"][:140]) for e in errors[:3]))
+
+
+def _audit_item(led, n, errors, judged):
+    """Keep the ledger's audit item: open (critical) with the errors the judged version has, fixed once a kept version
+    has none. Returns a ledger line ("+id" when added), or None."""
+    item = next((i for i in led["items"] if i.get("source") == AUDIT_ITEM), None)
+    if not errors:
+        if item and judged and item["status"] != "fixed":
+            item["status"] = "fixed"
+            item["history"].append("r%02d fixed: the audit finds no error" % n)
+            return "%s -> fixed (audit passes)" % item["id"]
+        return None
+    title = ("the audit fails: %s (`construct check` lists them)" % _audit_text(errors))[:600]
+    parts = sorted({e["part"] for e in errors if e.get("part")})[:12]
+    fix = "answer each error `construct check` gives (a part that floats is set on what holds it); a round is never " \
+          "kept while one is open"
+    if item is None:
+        item = {"id": _new_id(led), "title": title, "criterion": "assembly", "severity": "critical", "parts": parts,
+                "fix": fix, "first_round": n, "status": "open", "rounds_attempted": 0, "source": AUDIT_ITEM,
+                "history": ["r%02d new (audit): %s" % (n, title[:200])]}
+        led["items"].append(item)
+        return "+" + item["id"]
+    before = item["status"]
+    item.update({"title": title, "parts": parts, "status": "open" if before != "regressed" else before})
+    if before == "fixed":
+        item["status"] = "regressed"
+    item["history"].append("r%02d audit: %s" % (n, _audit_text(errors)[:200]))
+    return "%s %s -> %s" % (item["id"], before, item["status"]) if item["status"] != before else None
+
+
+def _held(gaps, errors):
+    """Why a version is never kept (the gaps in its shell, the audit's errors), or None."""
+    why = []
+    if errors:
+        why.append(_audit_text(errors))
+    if gaps:
+        rows = [g for g in gaps if "more" not in g]
+        k = len(rows) + sum(g["more"] for g in gaps if "more" in g)
+        why.append("%d gap%s in its shell the outside sees into (%s)" % (k, "" if k == 1 else "s", "; ".join(
+            shell_mod_describe(g) for g in rows[:2])))
+    return "; ".join(why) or None
+
+
+def _shell_item(led, n, gaps, judged):
+    """Keep the ledger's shell item: open with the gaps the version shows (critical: the outside sees in), fixed
+    once a kept version has none. Returns a ledger line ("+id" when added), or None."""
+    from . import shell
+    item = next((i for i in led["items"] if i.get("source") == SHELL_ITEM), None)
+    rows = [g for g in gaps if "more" not in g]
+    more = sum(g["more"] for g in gaps if "more" in g)
+    if not gaps:
+        if item and judged and item["status"] != "fixed":
+            item["status"] = "fixed"
+            item["history"].append("r%02d fixed: shell closure finds no gap" % n)
+            return "%s -> fixed (shell closed)" % item["id"]
+        return None
+    title = ("the outside sees in through %d gap%s in the shell: %s%s" % (
+        len(rows) + more, "" if len(rows) + more == 1 else "s", "; ".join(shell.describe(g) for g in rows[:2]),
+        " (`construct check` lists them all)" if len(rows) + more > 2 else ""))[:600]
+    parts = sorted({p for g in rows for p in (g.get("left"), g.get("right")) if p})[:12]
+    fix = "close each gap (walls, roofs, cornices that meet, a piece that fills it, or glass), or declare a real " \
+          "opening with \"opening\" on the part that frames it; shell closure is measured, a reason does not answer it"
+    if item is None:
+        item = {"id": _new_id(led), "title": title, "criterion": "identity", "severity": "critical", "parts": parts,
+                "fix": fix, "first_round": n, "status": "open", "rounds_attempted": 0, "source": SHELL_ITEM,
+                "history": ["r%02d new (shell closure): %s" % (n, title[:200])]}
+        led["items"].append(item)
+        return "+" + item["id"]
+    before = item["status"]
+    item.update({"title": title, "parts": parts, "status": "open" if before != "regressed" else before})
+    if before == "fixed":
+        item["status"] = "regressed"
+    item["history"].append("r%02d shell closure: %d gap%s" % (n, len(rows) + more, "" if len(rows) + more == 1 else "s"))
+    return "%s %s -> %s" % (item["id"], before, item["status"]) if item["status"] != before else None
+
+
 def _checked(folder, answer):
     """Every check `record` makes of an answer before it writes anything (`record --dry-run` makes them alone).
     Returns (state, round, checkpoint folder, scene, ledger, key, sealed hash, hash slip)."""
@@ -649,7 +1375,16 @@ def _checked(folder, answer):
     rd = _round_dir(folder, n)
     if not (rd / "scene.json").exists():
         raise RoundsError("round %d is not checked in: `construct rounds packet` first" % n)
+    if st.get("step") != "packet" and any(u.get("round") == n for u in st.get("unjudged", [])):
+        raise RoundsError("round %d's packet was closed unjudged by `rounds stop`: make the round's packet again "
+                          "(`construct rounds packet`)" % n)
     sealed = st.get("packet_sha256")
+    if not sealed:
+        # a packet made by hand (md files, no renders, no all-around sheet: the machiya fault test, 6 Dec 2026) is
+        # not a round: a critic judges only what `rounds packet` wrote and sealed
+        raise RoundsError("round %d has no packet made by `construct rounds packet` (the run holds no seal for it): a "
+                          "critic judges only a sealed packet. Make the round's packet (`construct rounds packet`) and "
+                          "give it to a fresh critic" % n)
     if sealed and "%d:%s" % (n, sealed) in st.get("answered", []):
         raise RoundsError("this packet's answer is recorded: a blind verdict is not rewritten. A new answer needs a "
                           "new packet (`construct rounds packet`)")
@@ -683,15 +1418,48 @@ def check(folder, answer):
     RoundsError with every problem; returns a line saying it would be accepted (never the verdict: the pair stays
     blind until it is recorded)."""
     answer = json.loads(json.dumps(answer))
-    _, n, _, _, _, _, _, slip = _checked(folder, answer)
-    return "the answer is valid: `rounds record` would accept it for round %d%s (dry run: nothing written)" % (
+    st, n, rd, _, _, key, _, slip = _checked(folder, answer)
+    vote = vote_contradiction(answer)
+    if vote and n not in st.get("vote_returned", []):
+        raise RoundsError("record would send this answer back once: " + vote)
+    # the gates record runs on the judged version (the machiya and pagoda tests, 6 Dec 2026: a dry run that skipped
+    # them said a leaky round would be accepted)
+    held = _held(_shell_gate(rd), _audit_gate(rd))
+    lk = _load(rd, "likeness.json", None) or {}
+    locked = _outline_lock(st, lk.get("views") or []) if key is not None else []
+    text = "the answer is valid: `rounds record` would record it for round %d%s" % (
         n, "; its scene hash has a slip, which record corrects" if slip else "")
+    if key is None and held:
+        text += (", as the baseline (the first version stands), but the baseline is NOT CLEAN: %s; they would open "
+                 "critical items in the ledger, and no later round is kept until they are closed" % held)
+    elif held:
+        text += (", but it would NOT keep this version, whatever the critic picked: %s (round %d stays the best)" % (
+            held, st["best_round"]))
+    elif locked:
+        text += (", but it would not keep this version even if the critic picked it: the outline lock (%s)" %
+                 "; ".join(locked))
+    return text + " (dry run: nothing written)"
 
 
-def record(folder, answer, scene_path=None, model=None, now=None):
-    """Judge the round from the critic's answer; returns the round's summary dict."""
+def record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
+    """See below; the critic's model (named with the stop, and for --confirm-family) is `model` (a direct call), the answer's own
+    "model", or `critic_model`."""
+    return _record(folder, answer, scene_path, model, now, compact, critic_session, critic_model)
+
+
+def _record(folder, answer, scene_path=None, model=None, now=None, compact=True, critic_session=None, critic_model=None):
+    """Judge the round from the critic's answer; returns the round's summary dict. With `compact` (the default),
+    renders stay for at most three rounds: the best whole, the newest recorded as small previews, one not yet recorded
+    untouched; every other round's images go (compact.py: every text file, scene, answer and reference stays as it
+    is, and a round's scene draws its pictures again)."""
     from . import critic
     st, n, rd, doc, led, key, sealed, slip = _checked(folder, answer)
+    vote = vote_contradiction(answer)
+    if vote and n not in st.get("vote_returned", []):   # sent back once, like any rejected answer
+        st.setdefault("vote_returned", []).append(n)
+        _save(folder, STATE, st)
+        raise RoundsError("sent back once: %s. Relay only this message to the same critic; an answer that keeps the "
+                          "same vote is then recorded as given, the contradiction noted in the log" % vote)
     if sealed:
         st.setdefault("answered", []).append("%d:%s" % (n, sealed))
     if (rd / "round.json").exists():
@@ -720,6 +1488,17 @@ def record(folder, answer, scene_path=None, model=None, now=None):
         diffs = answer["pairwise"]["differences"]
         improvements = [d for d in diffs if d["better"] == new]
         regressions = [d for d in diffs if d["better"] != new]
+    lk = _load(rd, "likeness.json", None) or {}
+    lk_views = lk.get("views") or []
+    locked = _outline_lock(st, lk_views) if won and key is not None else []
+    if locked:   # detail rounds must not undo the shape: the critic's pick is recorded, the best stays
+        won = False
+    gaps = _shell_gate(rd)   # gaps in the shell the outside sees into, on the judged version (shell.py)
+    errors = _audit_gate(rd)   # and the audit's errors (what `construct check` fails on)
+    shell_held = bool(gaps) and won and key is not None
+    audit_held = bool(errors) and won and key is not None
+    if shell_held or audit_held:   # never kept while the outside sees in or the audit fails: the best stays, they lead
+        won = False                # the ledger
     byid = {i["id"]: i for i in led["items"]}
     line = []
     for it in answer["reconcile"]["items"]:
@@ -767,6 +1546,14 @@ def record(folder, answer, scene_path=None, model=None, now=None):
                                  "first_round": n, "status": "regressed", "rounds_attempted": 0,
                                  "history": ["r%02d regressed against round %d: %s" % (n, key["best_round"], d["evidence"][:200])]})
             added.append(nid)
+    if gaps is not None:
+        shell_line = _shell_item(led, n, gaps, won or key is None)
+        if shell_line:
+            (added if shell_line.startswith("+") else line).append(shell_line.lstrip("+"))
+    if errors is not None:
+        audit_line = _audit_item(led, n, errors, won or key is None)
+        if audit_line:
+            (added if audit_line.startswith("+") else line).append(audit_line.lstrip("+"))
     led["items"] = _sorted(led["items"])
     _save(folder, LEDGER, led)
     started = st.get("round_started_active", 0.0)
@@ -808,12 +1595,108 @@ def record(folder, answer, scene_path=None, model=None, now=None):
              "tie": key is not None and answer["pairwise"]["winner"] == "same", "hash_slip": slip,
              "improvements": [d["evidence"][:160] for d in improvements][:4],
              "regressions": [d["evidence"][:160] for d in regressions][:4], "ledger": line, "added": added,
+             "vote_contradiction": vote,
+             "critic_model": model or (answer.get("model") if isinstance(answer.get("model"), str) else None) or critic_model,
              "moved": moved, "answer_sha256": answered}
+    if lk_views or lk.get("skipped"):
+        entry["likeness"] = lk_views
+        if lk.get("skipped"):
+            entry["likeness_skipped"] = lk["skipped"]
+    if locked:
+        entry["outline_lock"] = "the critic preferred it, but it loses against the outline lock (%s): round %d stays " \
+                                "the best" % ("; ".join(locked), st["best_round"])
+    if shell_held:
+        entry["shell_held"] = True
+    if audit_held:
+        entry["audit_held"] = True
+    if errors:
+        entry["audit"] = _audit_text(errors) + (": not kept, round %d stays the best" % st["best_round"]
+                                                if audit_held else "")
+    if key is None and (gaps or errors):   # the first version stands (there is nothing to go back to), but not clean
+        entry["unclean"] = ("the baseline is not clean: %s. They are open critical items in the ledger, and no later "
+                            "round is kept until they are closed" % _held(gaps, errors))
+    if gaps:
+        entry["shell"] = ("%d gap%s in the shell the outside sees into (%s)%s" % (
+            len(gaps), "" if len(gaps) == 1 else "s", "; ".join(shell_mod_describe(g) for g in gaps[:3]),
+            ": not kept, round %d stays the best" % st["best_round"] if shell_held else
+            ": the first version stands, the gaps lead the ledger" if key is None else ""))
+    if won and lk_views and all(v["mark"] for v in lk_views):   # the outline lock holds the best numbers met
+        lock = st.setdefault("likeness_lock", {})
+        for v in lk_views:
+            old = lock.get(v["view"])
+            lock[v["view"]] = {"iou": max(v["iou"], old["iou"]) if old else v["iou"],
+                               "edge": min(v["edge"], old["edge"]) if old else v["edge"], "round": n}
+    if not won and key is not None:   # the pick and the scores disagree: the losing version scored higher
+        best = next((h for h in st["history"] if h["round"] == st["best_round"]), None)
+        if best and sum(scores.values()) >= sum(best["scores"].values()) + 2 and \
+                all(scores[k] >= best["scores"][k] for k in FLOOR_AXES):
+            entry["contradiction"] = "scored %d against round %d's %d, no major axis lower, yet lost the pick" % (
+                sum(scores.values()), st["best_round"], sum(best["scores"].values()))
+            st["contradictions"] = st.get("contradictions", 0) + 1
     st["history"].append(entry)
     stop = None
-    if won and all(v == 3 for v in scores.values()):
-        stop = "every criterion at 3"
-    elif st["no_gain"] >= NO_GAIN:
+    floor = _floor(st, led) if st["tier"] in FLOOR_TIERS else None
+    if floor:
+        entry["floor"] = floor
+    quality = all(v == 3 for v in scores.values())   # 1.3's rule: the floor holds back only the no-gain stop
+    if quality and lk_views and any(v["mark"] is False for v in lk_views):   # a masterpiece meets the likeness mark
+        from . import compare as compare_mod
+        quality = False
+        entry["likeness_gate"] = "every criterion at 3, but the likeness mark (%s) is not met: %s" % (
+            compare_mod.mark_text(), "; ".join("%s IoU %.3f, outline %.2f%%" % (v["view"], v["iou"], v["edge"] * 100)
+                                               for v in lk_views if not v["mark"]))
+    if quality and (gaps or errors):   # never a clean stop while the outside sees in or the audit fails
+        quality = False
+        entry["gate"] = "every criterion at 3, but not a quality stop yet: %s" % "; ".join(
+            x for x in (entry.get("audit"), entry.get("shell")) if x)
+        st["gate"] = {"round": n, "text": entry["gate"]}
+    gate = _solid_view_gate(folder, rd) if quality else None
+    if gate:   # every criterion at 3, but what the solid view shows is not answered: the run goes on (finding 51)
+        quality = False
+        entry["gate"] = gate
+        st["gate"] = {"round": n, "text": gate}
+    elif quality:
+        st.pop("gate", None)
+    # The quality stop (the 1.3 rule): a winning all-3 stops the run, whatever the critic's model; the model is named,
+    # and a weak or unrecorded one is a warning only. A run started with --confirm-family waits for a critic of another
+    # model family first (finding 31); a wait saved by an earlier 1.4 build in a run that did not ask is released.
+    optin = bool(st.get("confirm_family"))
+    awaiting = st.get("awaiting_confirmation")
+    who = entry["critic_model"] or "not recorded"
+    strength = tiers.critic_strength(entry["critic_model"])
+    if strength != "strong":   # recorded with the round, whatever it scored; never holds the stop back
+        entry["critic_strength"] = strength
+        entry["critic_note"] = ("the critic's model is not recorded (`rounds record --critic-model <id>` names it)"
+                                if strength == "unknown" else "the critic (%s) is a small or free model, on the weak "
+                                "list" % who) + ": a warning only, its verdict counts"
+    confirmer = optin and awaiting and tiers.confirms(entry["critic_model"], awaiting["families"], st.get("builder_model"))
+    if quality and (won or awaiting):
+        if confirmer:   # another family agrees: the stop stands
+            stop = "every criterion at 3 (critic: %s), confirmed by a critic of another model family (%s)" % (
+                awaiting.get("critic", "not recorded"), who)
+            st.pop("awaiting_confirmation", None)
+        elif optin:   # the run asked for a second family: wait for one
+            a = awaiting or {"round": n, "families": [], "critic": who}
+            fam = tiers.model_family(entry["critic_model"]) or "unknown"
+            if fam not in a["families"]:
+                a["families"].append(fam)
+            st["awaiting_confirmation"] = a
+            entry["awaiting_confirmation"] = ("every criterion at 3 from %s: awaiting a critic of another model family "
+                                              "(the run asked for it with --confirm-family) before the run stops" % who)
+        else:
+            stop = "every criterion at 3 (critic: %s)" % who
+            if awaiting:
+                st.pop("awaiting_confirmation", None)
+                entry["released"] = True
+    elif confirmer:   # the confirming critic disagrees: its defects open
+        st.pop("awaiting_confirmation", None)
+        entry["confirmation"] = "not confirmed by %s (scores below 3): its defects are open and the run goes on" % who
+    elif awaiting and not optin:   # a wait from an earlier 1.4 build: released, the run goes on
+        st.pop("awaiting_confirmation", None)
+        entry["released"] = True
+    if stop:
+        pass
+    elif st["no_gain"] >= NO_GAIN and not floor and not st.get("awaiting_confirmation"):
         stop = "%d rounds in a row did not beat round %d" % (NO_GAIN, st["best_round"])
     elif st.get("max_rounds") and n >= st["max_rounds"]:
         stop = "the %d-round cap (best: round %d)" % (st["max_rounds"], st["best_round"])
@@ -826,12 +1709,21 @@ def record(folder, answer, scene_path=None, model=None, now=None):
     st.pop("packet_at", None)
     if stop:
         st.update({"status": "stopped", "stop": stop})
+    entry["floor_continues"] = bool(floor and not stop and st["no_gain"] >= NO_GAIN)
+    entry["floor_report"] = _floor_report(st, led)
     _write_log(folder, entry, led, stop)
-    _save(folder, STATE, dict(st, step="recorded"))
+    st["step"] = "recorded"
+    _save(folder, STATE, st)
+    if not stop and _budget_pause(folder, st, now):   # checked before each round: paused, never stopped
+        entry["paused"] = "%s; resume point: round %d. %s" % (st["pause"]["why"], st["round"], st["pause"]["resume"])
+    # State holds the full history; the adjacent sidecar is its portable page/export timeline.
+    # Both survive a generator replacing scene.json (the embedded timeline remains a legacy mirror).
+    _save_history(folder, st, scene_path)
     # the working scene is now the judged version (kept) or the best one (reverted), with the critic's
     # record bound to it and the round history (the timeline in construct.html and review)
     if won:
-        sc, _ = critic.record(json.loads((rd / "scene.json").read_text(encoding="utf-8")), crit, model, round=n)
+        sc, _ = critic.record(json.loads((rd / "scene.json").read_text(encoding="utf-8")), crit, entry["critic_model"],
+                              round=n)   # the model the round recorded, so check can read it
         (rd / "scene.json").write_text(_scene_text(sc), encoding="utf-8")
     else:
         sc = json.loads((_round_dir(folder, restored) / "scene.json").read_text(encoding="utf-8"))
@@ -841,14 +1733,81 @@ def record(folder, answer, scene_path=None, model=None, now=None):
     if scene_path:
         sc.setdefault("authoring", {"tier": st["tier"], "research": "unavailable"})["rounds"] = timeline(st)
         Path(scene_path).write_text(_scene_text(sc), encoding="utf-8")
-    return dict(entry, stop=stop, restored=restored, best_round=st["best_round"])
+    out = dict(entry, stop=stop, restored=restored, best_round=st["best_round"])
+    if critic_session:   # the critic ran in a session of its own (an Antigravity conversation, a subagent): it counts
+        from . import usage
+        try:
+            host, sid = usage.parse_session(critic_session)
+            usage.add_session(folder, host, sid, critic_model, "critic")
+            out["critic_session"] = "%s:%s" % (host, sid)
+        except (ValueError, OSError):
+            pass
+    if compact:
+        from . import compact as compact_mod
+        done = compact_mod.after_record(folder)
+        if done and done.get("saved"):
+            out["compacted"] = {"files": done["files"], "saved_bytes": done["saved"],
+                                "rounds_removed": done.get("dropped_rounds") or []}
+    return out
+
+
+def history_path(scene_path):
+    """The portable timeline beside a scene; no absolute paths or generator edits are needed."""
+    return Path(scene_path).with_suffix(".rounds.json")
+
+
+def _save_history(folder, st, scene_path=None):
+    target = Path(scene_path) if scene_path is not None else Path(folder, st["scene"])
+    path = history_path(target)
+    _save(path.parent, path.name, {"format": "construct-round-history", "version": 1,
+                                  "tier": st["tier"], "rounds": timeline(st)})
+
+
+def with_history(doc, scene_path):
+    """Overlay a file's external round timeline without mutating its generated scene.
+
+    File-based hosts call this after loading/expanding a scene or world, before compiling it.
+    The sidecar wins over embedded authoring.rounds. Legacy runs without a sidecar recover from
+    adjacent state.json only when its scene path matches exactly; embedded-only scenes still work.
+    This reads only fixed adjacent files, never a path supplied by a sidecar. Critic packets must
+    still strip authoring as before; checkpoint scenes have no sidecar of their own.
+    """
+    if not isinstance(doc, dict):
+        return doc
+    path = history_path(scene_path)
+    try:
+        if path.exists():
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(saved, dict) or saved.get("format") != "construct-round-history" or saved.get("version") != 1:
+                raise RoundsError("%s: expected construct-round-history version 1" % path)
+            history, tier = saved.get("rounds"), saved.get("tier", "masterpiece")
+        else:
+            source = Path(scene_path).resolve()
+            legacy = _load(source.parent, STATE, None)
+            if not (isinstance(legacy, dict) and legacy.get("format") == "construct-rounds"
+                    and isinstance(legacy.get("scene"), str)
+                    and Path(source.parent, legacy["scene"]).resolve() == source):
+                return doc
+            history, tier = timeline(legacy), legacy.get("tier", "masterpiece")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise RoundsError("cannot read round history beside %s: %s" % (scene_path, exc)) from exc
+    from . import scene as scene_mod
+    c = scene_mod._Check()
+    tiers.check(c, {"tier": tier, "research": "unavailable", "rounds": history}, set(), [])
+    if c.items:
+        raise RoundsError("invalid round history beside %s: %s" % (
+            scene_path, "; ".join(i["message"] for i in c.items)))
+    authoring = doc.get("authoring", {})
+    if not isinstance(authoring, dict):   # leave malformed scene data for its ordinary validator
+        return doc
+    return dict(doc, authoring={"tier": tier, "research": "unavailable", **authoring, "rounds": history})
 
 
 def timeline(st):
     """The compact round history a page shows: round, kept or not, minutes, what changed."""
-    return [{"round": h["round"], "result": "baseline" if h["baseline"] else "kept" if h["kept"] else "reverted",
-             "minutes": h["minutes"], "changes": sorted({c["ledger"] for c in h["changes"]})[:8],
-             "summary": _summary_line(h)} for h in st["history"]][-40:]
+    return [{"round": h["round"], "result": "baseline" if h.get("baseline", h["round"] == 1) else "kept" if h["kept"] else "reverted",
+             "minutes": h.get("minutes", 0), "changes": sorted({c["ledger"] for c in h.get("changes", [])})[:8],
+             "summary": _summary_line(h)} for h in st.get("history", [])][-40:]
 
 
 def _summary_line(h):
@@ -858,11 +1817,50 @@ def _summary_line(h):
     return (top or "no requests (verdict: %s)" % (h.get("verdict") or "not given"))[:140]
 
 
+def _floor_why(st, led):
+    """Why the masterpiece floor is not met, or None: the best round below 3 on a major axis, or a critical or
+    major defect open."""
+    best = next((h for h in st.get("history", []) if h["round"] == st.get("best_round")), None)
+    low = [k for k in FLOOR_AXES if best and best.get("scores", {}).get(k, 3) < 3]
+    open_major = [i["id"] for i in led["items"] if i["status"] in ("open", "regressed")
+                  and i.get("severity") in ("critical", "major") and not i.get("medium")]
+    why = (["round %s is below 3 on %s" % (st.get("best_round"), ", ".join(low))] if low else []) + (
+        ["open major defects: " + ", ".join(open_major[:6])] if open_major else [])
+    return "; ".join(why) or None
+
+
+def _floor(st, led):
+    """Why a masterpiece run goes on after two rounds without a win, or None (the cap and the time ceilings still
+    end it; a winning all-3 round stops it whatever the floor, 1.3's quality stop)."""
+    why = _floor_why(st, led)
+    return "the masterpiece floor: " + why if why else None
+
+
+def _floor_report(st, led):
+    """Quality and budget are separate: reaching a cap is not reaching the floor."""
+    if st.get("tier") not in FLOOR_TIERS:
+        return None
+    if not st.get("best_round"):
+        return "Masterpiece floor: not assessed (no judged best round)."
+    floor = _floor_why(st, led)
+    if not floor:
+        return "Masterpiece floor: met."
+    stop = str(st.get("stop", ""))
+    budget = st.get("status") == "stopped" and ("cap" in stop or "ceiling" in stop or "round budget" in stop) and \
+        (st.get("stop_command") or {}).get("kind") != "request"
+    return "Masterpiece floor: NOT MET — %s.%s" % (
+        floor, " Budget exhausted, not masterpiece completion; deliver the best round with its open defects." if budget else "")
+
+
 def _write_log(folder, e, led, stop):
     kept = "baseline" if e["baseline"] else "kept (won against round %d)" % e["against"] if e["kept"] else \
+        "reverted by the outline lock (round %d stays the best)" % e["against"] if e.get("outline_lock") else \
+        "not kept: gaps in its shell (round %d stays the best)" % e["against"] if e.get("shell_held") else \
+        "not kept: the audit fails (round %d stays the best)" % e["against"] if e.get("audit_held") else \
         ("reverted (tied with round %d, which stays the best)" if e.get("tie") else "reverted (lost to round %d)") % e["against"]
-    lines = ["", "## Round %02d · %s · %.1f min · %.1f min active · critic %.1f min" % (
-        e["round"], kept, e["minutes"], e["active_minutes"], e.get("critic_minutes", 0.0)),
+    lines = ["", "## Round %02d: %s%s, %.1f min, %.1f min active, critic %.1f min" % (
+        e["round"], kept, " (NOT CLEAN)" if e.get("unclean") else "", e["minutes"], e["active_minutes"],
+        e.get("critic_minutes", 0.0)),
              "Scores: " + ", ".join("%s %d%s" % (k, v, " (%s)" % e["moved"][k] if k in e["moved"] else "")
                                     for k, v in e["scores"].items()),
              "Verdict: %s" % e["verdict"],
@@ -874,12 +1872,42 @@ def _write_log(folder, e, led, stop):
         lines.append("Worse than the best: " + " | ".join(e["regressions"]))
     lines.append("Ledger: " + ("; ".join(e["ledger"]) or "no status changed") + ("; new " + ", ".join(e["added"]) if e["added"] else ""))
     lines.append("Asks about the medium (not worked on): " + ("; ".join(e.get("medium", [])) or "none"))
+    lines.append("Critic: %s%s" % (e.get("critic_model") or "model not recorded",
+                                   " (%s)." % e["critic_note"] if e.get("critic_note") else "."))
+    if e.get("likeness"):
+        lines.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
+            v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
+    if e.get("outline_lock"):
+        lines.append("Not accepted as best: %s." % e["outline_lock"])
+    if e.get("unclean"):
+        lines.append("**%s.**" % (e["unclean"][0].upper() + e["unclean"][1:]))
+    if e.get("audit"):
+        lines.append("Audit: %s." % e["audit"])
+    if e.get("shell"):
+        lines.append("Shell closure: %s." % e["shell"])
+    if e.get("likeness_gate"):
+        lines.append("Not stopped: %s." % e["likeness_gate"])
     if e.get("hash_slip"):
         lines.append("The critic copied the scene hash with a slip; its packet's seal held, so its judgement was recorded.")
     lines.append("Would a %d-round finish cap stop here? %s (log only)" % (FINISH_CAP, e["finish_cap"]))
     limits = [i["id"] for i in led["items"] if i["status"] == "known-limit" and not i.get("medium")]
     if limits:
         lines.append("Known limits: " + ", ".join(limits))
+    if e.get("contradiction"):
+        lines.append("The pick contradicts the scores: %s. Read both answers: the next round should settle it." % e["contradiction"])
+    if e.get("vote_contradiction"):
+        lines.append("The vote contradicted the critic's own lines and was kept after being sent back once: %s." % e["vote_contradiction"])
+    if e.get("awaiting_confirmation"):
+        lines.append("Not a stop yet: %s (`rounds packet`, a critic of another model family, `rounds record "
+                     "answer.json --critic-model <its model>`)." % e["awaiting_confirmation"])
+    if e.get("released"):
+        lines.append(RELEASED)
+    if e.get("confirmation"):
+        lines.append("The quality stop was %s." % e["confirmation"])
+    if e.get("floor_continues"):
+        lines.append("Not stopped after two rounds without a win: %s; rounds and time remain, so the run goes on." % e["floor"])
+    if e.get("floor_report"):
+        lines.append(e["floor_report"])
     if stop:
         lines.append("**Stopped: %s.**" % stop)
     with open(Path(folder, LOG), "a", encoding="utf-8") as f:
@@ -890,24 +1918,68 @@ def summary(e):
     """The short chat report after a round."""
     head = "Round %d: %s, %.1f min (%.1f active; critic %.1f min)." % (
         e["round"], "baseline" if e["baseline"] else "kept: won against round %d" % e["against"] if e["kept"]
+        else "reverted by the outline lock (the working scene is round %d again)" % e["best_round"] if e.get("outline_lock")
+        else "not kept: the outside sees in through gaps in its shell (the working scene is round %d again)" % e["best_round"]
+        if e.get("shell_held")
+        else "not kept: the audit fails (the working scene is round %d again)" % e["best_round"] if e.get("audit_held")
         else "reverted: %s round %d (the working scene is round %d again)" % ("tied with" if e.get("tie") else "lost to",
                                                                             e["against"], e["best_round"]),
         e["minutes"], e["active_minutes"], e["critic_minutes"])
+    if e.get("unclean"):
+        head += " " + e["unclean"][0].upper() + e["unclean"][1:] + "."
     out = [head, "Changed: " + (", ".join("[%s] %s" % (c["ledger"], c["change"][:70]) for c in e["changes"]) or "nothing tagged")]
-    out.append("The critic asks: " + ("; ".join(r[:110] for r in e["requests"]) or "nothing"))
+    out.append("The critic (%s) asks: " % (e.get("critic_model") or "model not recorded")
+               + ("; ".join(r[:110] for r in e["requests"]) or "nothing"))
     if e["regressions"] and e["kept"]:
         out.append("To repair next (top of the ledger): " + "; ".join(r[:100] for r in e["regressions"]))
     elif e["regressions"]:
         out.append("Worse than round %d: %s" % (e["against"], "; ".join(r[:100] for r in e["regressions"])))
+    if e.get("audit"):
+        out.append("Audit: %s; answer each (`construct check` lists them)." % e["audit"])
+    if e.get("shell"):
+        out.append("Shell closure: %s; close them or declare real openings (`construct check` lists them)." % e["shell"])
+    if e.get("contradiction"):
+        out.append("The pick contradicts the scores: %s." % e["contradiction"])
+    if e.get("floor_continues"):
+        out.append("Not stopped: %s; rounds and time remain, so the run goes on." % e["floor"])
+    if e.get("paused"):
+        out.append("Paused at the budget: %s." % e["paused"])
+    if e.get("critic_note"):
+        out.append("Note: %s." % e["critic_note"])
+    if e.get("likeness"):
+        out.append("Likeness: " + "; ".join("%s IoU %.3f, outline %.2f%%%s" % (
+            v["view"], v["iou"], v["edge"] * 100, " (below the mark)" if v["mark"] is False else "") for v in e["likeness"]))
+    if e.get("outline_lock"):
+        out.append("Not accepted as best: %s." % e["outline_lock"])
+    if e.get("likeness_gate"):
+        out.append("Not stopped: %s." % e["likeness_gate"])
+    if e.get("gate"):   # every criterion at 3, held back by the solid view (finding 51): what to answer
+        out.append("Not stopped: %s." % e["gate"])
+    if e.get("awaiting_confirmation"):
+        out.append("Not stopped: %s. Make the next packet (no change needed) and give it to a critic of another model "
+                   "family; record its answer with --critic-model." % e["awaiting_confirmation"])
+    if e.get("released"):
+        out.append(RELEASED)
+    if e.get("confirmation"):
+        out.append("The quality stop was %s." % e["confirmation"])
+    if e["stop"] and e.get("floor_report"):
+        out.append(e["floor_report"])
     out.append("STOP: %s. `construct rounds report` writes the final report." % e["stop"] if e["stop"]
+               else "Paused (not stopped)." if e.get("paused")
                else "Next: round %d, at most %d ledger items." % (e["round"] + 1, MAX_ITEMS))
     return "\n".join(out)
 
 
 def status(folder, now=None):
+    from . import budget
     st = state(folder)
-    tick(st, now, folder)
-    _save(folder, STATE, st)
+    resumed = st.get("resumed")
+    if st["status"] != "stopped":   # a stopped run's clock stands: files written after it (a build) are not rounds
+        tick(st, now, folder)   # shown, not saved: a read never changes a run (the next step counts the same time)
+    if resumed:   # a run resumed from a pack is taken up by the first `rounds` command, this one (portable.py)
+        _save(folder, STATE, st)
+    if st["status"] == "paused":   # the person raised the budget: the run paused at it resumes (that pause's own rule)
+        _budget_pause(folder, st, now, pause=False)
     led = ledger(folder)
     nxt = {"authoring": "edit the scene on at most %d ledger items, tag each edit (`rounds change`), then `rounds packet`"
                         % MAX_ITEMS,
@@ -920,34 +1992,98 @@ def status(folder, now=None):
     elif st["tier"] in tiers.IN_ALL:  # timeboxed: the critic's time counts too
         ceiling = "; %.1f of %d minutes in all" % ((st["active_seconds"] + critic_s) / 60, lim // 60)
     else:
-        ceiling = " of %d active" % (lim // 60)
+        ceiling = ""
+    active = " of %d" % (lim // 60) if lim and st["tier"] not in tiers.IN_ALL else ""   # the ceiling is the author's
     lines = ["Run: %s, tier %s, %s%s." % (st["scene"], st["tier"], st["status"], " (%s)" % st["stop"] if st.get("stop") else ""),
-             "Round %d, step %s; best round %s; %.1f active minutes, critic %.1f minutes%s." % (
-                 st["round"], st["step"], st["best_round"], st["active_seconds"] / 60, critic_s / 60, ceiling),
+             "Round %d, step %s; best round %s; %.1f active minutes%s, critic %.1f minutes%s." % (
+                 st["round"], st["step"], st["best_round"], st["active_seconds"] / 60, active, critic_s / 60, ceiling),
              "Ledger: %s." % ", ".join("%d %s" % (sum(1 for i in led["items"] if i["status"] == s), s) for s in STATUSES)]
-    if st["status"] == "running":
+    floor_report = _floor_report(st, led)
+    if floor_report:
+        lines.append(floor_report)
+    if st.get("awaiting_confirmation"):
+        a = st["awaiting_confirmation"]
+        lines.append(("Awaiting a second critic: round %d scored every criterion at 3, from %s; a critic of another "
+                      "model family confirms it (or its defects open)." % (a["round"], ", ".join(a["families"])))
+                     if st.get("confirm_family") else
+                     "Round %d scored every criterion at 3 under an earlier 1.4 build, which held the stop for a critic "
+                     "of another family; this run did not ask for that (--confirm-family), so the next recorded round "
+                     "settles it, whatever its critic's family: every criterion at 3 stops the run." % a["round"])
+    if st.get("extension_reason") and st["status"] != "stopped":
+        lines.append(st["extension_reason"] + ". The round cap and time ceiling still apply.")
+    if st.get("gate"):
+        lines.append("Round %d: %s." % (st["gate"]["round"], st["gate"]["text"]))
+    lines += budget.lines(folder)
+    if resumed:
+        lines.append("Resumed from a pack (%s, packed %s by Construct %s): it was going on, so it resumed paused; the "
+                     "time since was not counted, and it runs again from here." % (
+                         resumed.get("pack"), resumed.get("packed"), resumed.get("engine")))
+    if st["status"] == "paused":
+        p = st.get("pause") or {}
+        lines.append("Paused (not stopped): %s. Resume point: round %d, step %s. %s." % (
+            p.get("why", "paused"), p.get("round", st["round"]), p.get("step", st["step"]),
+            (p.get("resume") or "")[:1].upper() + (p.get("resume") or "")[1:]))
+    if st["status"] == "stopped" and _unjudged_text(st):
+        lines.append(_unjudged_text(st, " (closed by `rounds stop`)"))
+    spent = _spent_text(st, folder)
+    if spent:
+        lines.append(spent)
+    if st["status"] == "running" and not spent:
         lines.append("Next: " + nxt.get(st["step"], "continue"))
+        if (Path(folder) / "brief.md").is_file() and st["step"] in ("authoring", "recorded"):
+            lines.append("The round's brief: brief.md (`construct rounds brief` writes it again); a fresh builder "
+                         "session starts from it.")
     return "\n".join(lines)
+
+
+def _spent_text(st, folder):
+    """For a run not stopped whose budget is spent: the line status and report show (neither writes the run)."""
+    spent = exhausted(st, folder) if st["status"] in ("running", "paused") else None
+    if not spent:
+        return None
+    flight = st.get("step") in ("checkpointed", "packet") or bool(st.get("changes"))
+    return ("Budget spent, not stopped: %s. No round is left to judge; stop it with `construct rounds stop` (the best "
+            "round, %s, stays the result%s)." % (spent, st["best_round"],
+                                                  ", and the round in flight is recorded as not judged" if flight else ""))
 
 
 def report(folder):
     """The final report: the best round, the curve, the minutes and the known limits as skill gaps."""
     st = state(folder)
     led = ledger(folder)
+    stopped = "Stopped: %s." % st.get("stop") if st.get("status") == "stopped" else "Not stopped (%s)." % st["status"]
     lines = ["## Final report", "",
-             "Best: round %s. Stopped: %s. %.1f active minutes (critic %.1f more) over %d rounds." % (
-                 st["best_round"], st.get("stop", st["status"]), st["active_seconds"] / 60,
+             "Best: round %s. %s %.1f active minutes (critic %.1f more) over %d rounds." % (
+                 st["best_round"], stopped, st["active_seconds"] / 60,
                  st.get("critic_seconds", 0.0) / 60, len(st["history"])), "",
              "| round | result | minutes | min score | sum |", "|---|---|---|---|---|"]
+    floor_report = _floor_report(st, led)
+    if floor_report:
+        lines[4:4] = [floor_report, ""]
+    if st.get("status") == "stopped" and _unjudged_text(st):   # `rounds stop` closed a round in flight
+        lines[3:3] = [_unjudged_text(st, " (closed by `rounds stop`)")]
+    if _spent_text(st, folder):   # spent but not stopped: said, never written into the run
+        lines[3:3] = [_spent_text(st, folder)]
     for h in st["history"]:
         lines.append("| %d | %s | %.1f | %d | %d |" % (h["round"], "baseline" if h["baseline"] else "kept" if h["kept"]
                                                     else "reverted", h["minutes"], min(h["scores"].values()),
                                                     sum(h["scores"].values())))
-    edited = [h["round"] for h in st["history"] if h.get("answer_sha256") and hashlib.sha256(
-        (_round_dir(folder, h["round"]) / "round.json").read_bytes()).hexdigest() != h["answer_sha256"]]
+    answers = {h["round"]: _round_dir(folder, h["round"]) / "round.json" for h in st["history"] if h.get("answer_sha256")}
+    missing = [r for r, f in answers.items() if not f.is_file()]   # a checkpoint deleted or never copied: said, not fatal
+    edited = [h["round"] for h in st["history"] if h["round"] in answers and h["round"] not in missing and
+              hashlib.sha256(answers[h["round"]].read_bytes()).hexdigest() != h["answer_sha256"]]
     if edited:   # a recorded verdict is not rewritten; the decision stands on what was recorded
         lines += ["", "Edited after recording (the run kept the answer as recorded): round %s"
                   % ", ".join(str(n) for n in edited)]
+    if missing:
+        lines += ["", "Missing since recording (the run kept the answer as recorded): round %s's round.json"
+                  % ", ".join(str(n) for n in missing)]
+    held = ["round %d: %s" % (h["round"], h["gate"]) for h in st["history"] if h.get("gate")]
+    if held:   # a quality stop held back by open solid-view warnings, said plainly
+        lines += ["", "Held back from a quality stop: " + " | ".join(held[-3:])]
+    contra = ["round %d (%s)" % (h["round"], h["contradiction"]) for h in st["history"] if h.get("contradiction")]
+    if contra:   # the pick decides; a pick that keeps contradicting the scores is said, not hidden
+        lines += ["", "The pick contradicted the scores in %s." % "; ".join(contra)]
     open_ = [i for i in led["items"] if i["status"] in ("open", "regressed")]
     limits = [i for i in led["items"] if i["status"] == "known-limit" and not i.get("medium")]
     lines += ["", "Open: " + ("; ".join("%s %s" % (i["id"], i["title"][:100]) for i in open_) or "none"), "",

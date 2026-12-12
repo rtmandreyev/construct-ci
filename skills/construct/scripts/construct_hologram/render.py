@@ -10,10 +10,14 @@ Nothing here fetches from the network. The browser is launched with a throwaway 
 loads a local file and is closed afterwards.
 """
 
+import array
+import atexit
 import base64
 import json
 import os
+import re
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -41,6 +45,196 @@ def _script_json(obj):
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c")
 
 
+PACKED = (("lines", 9), ("fills", 5), ("points", 7))
+
+
+def packed_page(page):
+    """A world page's lines, fills and points as little-endian Float32 in base64, one chunk per run of records
+    that belong to one placement (`packed`: {kind: [[placement index or -1, base64], ...]}, in page order), in
+    place of the JSON numbers, which the browser was slowest to read. The viewer turns them back into the same
+    arrays before it reads the geometry; the GPU always received Float32, so what is drawn does not change. The
+    page's other keys are kept as they are."""
+    styles, parts = page["styles"], page["parts"]
+    place = {}
+    for i, p in enumerate(page.get("world", {}).get("placements", [])):
+        place[p.get("id")] = i
+    owner = [place.get(parts[int(s[6])].get("placement"), -1) if int(s[6]) >= 0 else -1 for s in styles]
+    out = dict(page)
+    out["packed"] = {}
+    for k, n in PACKED:
+        a = page[k]
+        chunks, start = [], 0
+        for i in range(0, len(a) + n, n):
+            here = owner[int(a[i + (6 if k == "lines" else 3 if k == "fills" else 4)])] if i < len(a) else None
+            if i and (i >= len(a) or here != prev):
+                f32 = array.array("f", a[start:i])
+                if sys.byteorder == "big":
+                    f32.byteswap()
+                chunks.append([prev, base64.b64encode(f32.tobytes()).decode("ascii")])
+                start = i
+            prev = here
+        out["packed"][k] = chunks
+        out[k] = []
+    return out
+
+
+PIECE_FILE_MAX = 24 * 1024 * 1024   # a static host's largest file is 25 MiB (Cloudflare Pages): a piece is split
+                                    # before 24 MiB of raw bytes, so even incompressible bytes stay under it gzipped
+SOLID_FIELDS = (("pos", 6), ("nrm", 4), ("sty", 2), ("pha", 2))   # bytes a vertex in solid_payload's arrays
+
+
+def _owners(page):
+    """Each style's placement (its index in the world's placements), -1 for none: what packed_page chunks by."""
+    place = {p.get("id"): i for i, p in enumerate(page.get("world", {}).get("placements", []))}
+    parts = page["parts"]
+    return [place.get(parts[int(s[6])].get("placement"), -1) if int(s[6]) >= 0 else -1 for s in page["styles"]]
+
+
+def _runs(owner_of, n):
+    """[placement, first, count] for each run of consecutive elements (0..n-1) with the same placement."""
+    out = []
+    for i in range(n):
+        k = owner_of(i)
+        if out and out[-1][0] == k:
+            out[-1][2] += 1
+        else:
+            out.append([k, i, 1])
+    return out
+
+
+def pieces(page, solid):
+    """A packed world page (packed_page) and its solid payload split for a static host: every byte a placement owns
+    (its runs of lines, fills and points, and of the solid view's vertices and triangles) moved into that
+    placement's piece, everything else kept in the page. Returns (page, solid, {placement: [(array, byte offset,
+    bytes)]}): in the page a moved chunk is [placement, null, its byte length]; in the solid payload each array is
+    {"bytes": its length, "inline": [[byte offset, base64], ...]}. The viewer puts every byte back where it was
+    (hologram.js, loadPieces), so the page it draws once every piece is in is the page drawn whole."""
+    owner = _owners(page)
+    out, moved = dict(page), {}
+    out["packed"] = {}
+    for k, _ in PACKED:
+        chunks, off = [], 0
+        for pl, b64 in page["packed"][k]:
+            raw = base64.b64decode(b64)
+            if pl is not None and pl >= 0:
+                moved.setdefault(pl, []).append((k, off, raw))
+                chunks.append([pl, None, len(raw)])
+            else:
+                chunks.append([pl, b64])
+            off += len(raw)
+        out["packed"][k] = chunks
+    if not solid or not solid.get("vertices"):
+        return out, solid, moved
+    sd = dict(solid)
+    raw = {f: base64.b64decode(solid[f]) for f, _ in SOLID_FIELDS + (("idx", 0),)}
+    sty = array.array("H", raw["sty"])
+    idx = array.array("I" if solid.get("wide") else "H", raw["idx"])
+    if sys.byteorder == "big":
+        sty.byteswap()
+        idx.byteswap()
+    vpl = [owner[s] for s in sty]
+    tri = _runs(lambda t: vpl[idx[3 * t]], len(idx) // 3)
+    ver = _runs(lambda v: vpl[v], len(sty))
+    for f, size in SOLID_FIELDS + (("idx", 3 * idx.itemsize),):
+        data, inline = raw[f], []
+        if len(data) != (len(idx) // 3 if f == "idx" else len(sty)) * size:
+            raise ValueError("the solid payload's %s is %d bytes, not %d a %s" % (f, len(data), size,
+                                                                                 "triangle" if f == "idx" else "vertex"))
+        for pl, first, n in (tri if f == "idx" else ver):
+            a, b = first * size, (first + n) * size
+            if pl >= 0:
+                moved.setdefault(pl, []).append((f, a, data[a:b]))
+            else:
+                inline.append([a, base64.b64encode(data[a:b]).decode("ascii")])
+        sd[f] = {"bytes": len(data), "inline": inline}
+    sd["pieces"] = True
+    return out, sd, moved
+
+
+def write_pieces(page, solid, assets, out_dir, base="pieces/"):
+    """A world written as a folder a static web host serves: index.html (the page's code), pieces/geometry.json.gz
+    and solid.json.gz (the JSON the page carries, without the bytes its placements own) and one gzip file per
+    placement in pieces/ (split past PIECE_FILE_MAX). The page draws as soon as its JSON is in and fills in nearest
+    first; once every piece is in it is the single page's picture, pixel for pixel. Returns the files written (path,
+    bytes)."""
+    import gzip
+    out = Path(out_dir)
+    (out / base).mkdir(parents=True, exist_ok=True)
+    page, solid, moved = pieces(page, solid)
+    files, written = [], []
+    for pl in sorted(moved):
+        body, runs, part = bytearray(), [], 0
+
+        def flush():
+            nonlocal body, runs, part
+            name = "p%04d%s.bin" % (pl, "-%d" % part if part else "")
+            data = gzip.compress(bytes(body), 6, mtime=0)
+            (out / base / name).write_bytes(data)
+            files.append({"file": name, "placement": pl, "runs": runs})
+            written.append((base + name, len(data)))
+            body, runs, part = bytearray(), [], part + 1
+
+        for arr, off, raw in moved[pl]:
+            while raw:
+                room = PIECE_FILE_MAX - len(body)
+                if room <= 0:
+                    flush()
+                    continue
+                take = raw[:room]
+                runs.append([arr, off, len(take)])
+                body += take
+                off, raw = off + len(take), raw[len(take):]
+        flush()
+    page["pieces"] = {"base": base, "files": files}
+    html, _ = build_html(page, None, solid=solid, assets=assets)
+    # the JSON the page carries (a world's parts, styles and placements: 27 MB for Dresden's 33 buildings, over a
+    # host's 25 MiB) goes in its own gzip file too, fetched first; the page's scripts then run in order, unchanged
+    for name in ("geometry", "solid"):
+        m = re.search(r'<script id="hologram-%s" type="application/json">(.*?)</script>' % name, html, re.S)
+        data = gzip.compress(m.group(1).encode("utf-8"), 6, mtime=0)
+        (out / base / ("%s.json.gz" % name)).write_bytes(data)
+        written.append((base + "%s.json.gz" % name, len(data)))
+        html = html[:m.start(1)] + html[m.end(1):]
+    cut = html.index("</script>", html.index('<script id="hologram-solid"')) + len("</script>")
+    html = html[:cut] + PIECES_LOADER.replace("__BASE__", json.dumps(base)) + \
+        html[cut:].replace("<script>", '<script type="text/x-construct-later">')
+    (out / "index.html").write_text(html, encoding="utf-8")
+    written.insert(0, ("index.html", len(html.encode("utf-8"))))
+    big = [f for f, n in written if n > PIECE_FILE_MAX + 1024 * 1024]
+    if big:
+        raise ValueError("over a static host's 25 MiB a file: %s" % ", ".join(big))
+    return written
+
+
+PIECES_LOADER = """
+<script>
+  // a world in pieces (render.write_pieces): the JSON the page carries arrives first, then its scripts run in their
+  // order, as in the single page; the placements' bytes follow (hologram.js, loadPieces)
+  (function () {
+    const base = __BASE__;
+    const get = (f) => fetch(base + f).then((r) => { if (!r.ok) throw new Error(base + f + ": " + r.status); return r.arrayBuffer(); })
+      .then((b) => { const u = new Uint8Array(b);   // gzip, unless the host already took it off
+        return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
+                                              : new TextDecoder().decode(u); });
+    Promise.all([get("geometry.json.gz"), get("solid.json.gz")]).then(([g, s]) => {
+      document.getElementById("hologram-geometry").textContent = g;
+      document.getElementById("hologram-solid").textContent = s;
+      // the page's scripts run as while a page loads (the viewer, history, reading and film each wait for
+      // DOMContentLoaded then), and then start in their order, as in the single page
+      Object.defineProperty(document, "readyState", { configurable: true, get: () => "loading" });
+      try {
+        for (const old of Array.from(document.querySelectorAll('script[type="text/x-construct-later"]'))) {
+          const e = document.createElement("script");
+          e.textContent = old.textContent;
+          old.replaceWith(e);
+        }
+      } finally { delete document.readyState; }
+      document.dispatchEvent(new Event("DOMContentLoaded", { bubbles: true }));
+    }, (err) => { document.body.setAttribute("data-error", String(err.message || err)); });
+  })();
+</script>"""
+
+
 def data_uris(images):
     """{asset id: (media type, bytes)} as data URIs, for the page."""
     return {k: "data:%s;base64,%s" % (m, base64.b64encode(d).decode("ascii")) for k, (m, d) in images.items()}
@@ -53,14 +247,16 @@ def embed_assets(geometry, asset_root):
     return data_uris(images), notes
 
 
-def solid_payload(scene, geometry, phase_of=None, solid=None, glass=()):
+def solid_payload(scene, geometry, phase_of=None, solid=None, glass=(), mapped=(), skip=()):
     """The construct's surfaces for the page's solid view (S): what a modelling program shows, from the same
     solid compile as the 3D export, packed small. Each vertex carries its part's style in `geometry` (so the
     opening, the stages and provenance colours move it as they move the lines), its build phase and a smooth
     normal; glass comes last, drawn see-through. None when the scene has no surfaces. `phase_of` (part id ->
     phase, or a function of a triangle's middle: a part made into several pieces) builds the parts in another
     order (a kit's steps: each piece whole, at once); a part it leaves out is never built. `glass` (part indices:
-    what a finish map finishes as glass, export.page_colours) is drawn see-through too."""
+    what a finish map finishes as glass, export.page_colours) is drawn see-through too; `mapped` (the parts the map
+    finishes at all) are see-through only if the map says glass: its word wins over a part's name. `skip`: the solid
+    triangles (by index) left out (a world's constructs drawn by instancing, world.instanced_solid)."""
     from . import export as export_mod, scene as scene_mod
     solid = solid if solid is not None else scene_mod.compile_scene(scene, solid=True)   # a world gives its own
     styles, parts = geometry["styles"], geometry["parts"]
@@ -70,14 +266,18 @@ def solid_payload(scene, geometry, phase_of=None, solid=None, glass=()):
     by_part = {}
     f = solid["fills"]
     for i in range(0, len(f), 15):
+        if skip and i // 15 in skip:
+            continue
         pi = int(solid["styles"][int(f[i + 3])][6])
         if pi in style_of:
             by_part.setdefault(pi, []).append(tuple((f[i + 5 * j], f[i + 5 * j + 1], f[i + 5 * j + 2], f[i + 5 * j + 4])
                                                      for j in range(3)))
     if not by_part:
         return None
-    # glass by its name (a window, a windscreen): `look.fill` "glass" is how the light draws a part, not its material
-    glassy = {pi for pi in by_part if pi in glass or export_mod.is_glass_name(parts[pi]["id"])}
+    # glass by its name (a window, a windscreen) when no finish map says what it is: `look.fill` "glass" is how the
+    # light draws a part, not its material; a facade (a whole front, its openings drawn on it) is never glass by name
+    glassy = {pi for pi in by_part if pi in glass or (pi not in mapped and parts[pi].get("shape") != "facade"
+                                                       and export_mod.is_glass_name(parts[pi]["id"]))}
     corners = [c for tris in by_part.values() for t in tris for c in t]
     lo = [min(c[a] for c in corners) for a in range(3)]
     hi = [max(c[a] for c in corners) for a in range(3)]
@@ -111,6 +311,27 @@ def solid_payload(scene, geometry, phase_of=None, solid=None, glass=()):
             "pos": b64(pos), "nrm": b64(nrm), "sty": b64(sty), "pha": b64(pha), "idx": b64(idx)}
 
 
+def preview_tags(geometry):
+    """A built page's link preview: its title and its own one-line summary (Open Graph and Twitter). No picture and
+    no address: a page built here does not know where it will be published, and a platform ignores a relative
+    picture (the gallery adds both for its pages)."""
+    def e(v):
+        return str(v).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    title = geometry.get("title") or "Construct"
+    summary = " ".join(str(((geometry.get("subject") or {}).get("summary")) or "").split())
+    first = re.match(r"(.+?[.!?])(\s|$)", summary)
+    if first and len(first.group(1)) >= 40:
+        summary = first.group(1)
+    if len(summary) > 200:
+        summary = summary[:200].rsplit(" ", 1)[0].rstrip(",;:") + "\u2026"
+    tags = [("property", "og:site_name", "Construct"), ("property", "og:type", "website"), ("property", "og:title", title),
+            ("name", "twitter:card", "summary"), ("name", "twitter:title", title)]
+    if summary:
+        tags[3:3] = [("property", "og:description", summary)]
+        tags += [("name", "twitter:description", summary), ("name", "description", summary)]
+    return "".join('<meta %s="%s" content="%s">\n' % (k, n, e(v)) for k, n, v in tags)
+
+
 def build_html(geometry, asset_root=None, film=False, solid=None, extra=None, assets=None):
     """The construct page. `film` also embeds film mode (viewer/film.js) after the viewer; without it the page
     is the stock viewer, unchanged. `solid` (solid_payload) gives the page its solid view (S)."""
@@ -126,6 +347,7 @@ def build_html(geometry, asset_root=None, film=False, solid=None, extra=None, as
     fill = {"__TITLE__": title, "__GEOMETRY__": _script_json(geometry), "__ASSETS__": _script_json(assets),
             "__SOLID__": _script_json(solid), "__VIEWER__": viewer.replace("</script", "<\\/script")}
     html = re.sub("__(?:TITLE|GEOMETRY|ASSETS|SOLID|VIEWER)__", lambda m: fill[m.group(0)], template)
+    html = html.replace("</title>\n", "</title>\n" + preview_tags(geometry), 1)
     if film:  # a script of its own, right after the viewer's, so it runs before the viewer starts
         code = (VIEWER / "film.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
         mark = "\n</script>\n<script>\n  // the improvement rounds"
@@ -136,6 +358,14 @@ def build_html(geometry, asset_root=None, film=False, solid=None, extra=None, as
         assert html.count(mark) == 1
         html = html.replace(mark, "\n</script>\n<script>\n" + extra.replace("</script", "<\\/script")
                             + "\n</script>\n<script>\n  // the improvement rounds")
+    w = geometry.get("world") or {}
+    if geometry.get("history") or w.get("history") or w.get("measure") or any(
+            p.get("world_state") is not None for p in geometry.get("parts", [])):
+        # Descendant selections need the same visibility pass even when the containing world has no history.
+        code = (VIEWER / "history.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
+        mark = "\n</script>\n<script>\n  // the improvement rounds"
+        assert html.count(mark) == 1
+        html = html.replace(mark, "\n</script>\n<script>\n" + code + "\n</script>\n<script>\n  // the improvement rounds")
     if geometry.get("reading") or geometry.get("presentation", {}).get("labels"):
         # how to read it, the run's replay and labels as their parts are drawn (viewer/reading.js): only for a scene
         # that asks; every other page is the stock viewer, unchanged
@@ -249,6 +479,41 @@ class _WebSocket:
             pass
 
 
+PROFILE_PREFIX = "hologram-chrome-"
+STALE_PROFILE_S = 24 * 3600   # a profile older than this was left by a run that was killed: removed at the next start
+_LIVE_PROFILES = set()
+
+
+def _remove_profile(path, tries=20):
+    """Remove a browser profile; Chrome's helpers may still be writing into it for a moment after it quits."""
+    for _ in range(tries):
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.exists(path):
+            return True
+        time.sleep(0.15)
+    return False
+
+
+def sweep_profiles(now=None, older=STALE_PROFILE_S):
+    """Remove the profiles killed runs left in the temp folder (not this process's live ones). The removed paths."""
+    now = time.time() if now is None else now
+    gone = []
+    for d in Path(tempfile.gettempdir()).glob(PROFILE_PREFIX + "*"):
+        try:
+            if d.is_dir() and str(d) not in _LIVE_PROFILES and now - d.stat().st_mtime > older:
+                shutil.rmtree(d, ignore_errors=True)
+                gone.append(str(d))
+        except OSError:
+            pass
+    return gone
+
+
+@atexit.register
+def _remove_live_profiles():   # a run that ends without close() (an exception up the stack, sys.exit)
+    for path in list(_LIVE_PROFILES):
+        _remove_profile(path, tries=3)
+
+
 class Browser:
     """A throwaway headless Chromium with one page."""
 
@@ -257,11 +522,15 @@ class Browser:
         if not exe:
             raise CaptureError("No Chromium-family browser found. Install Chrome/Chromium/Edge or set HOLOGRAM_CHROME. "
                                "The HTML preview itself works in any WebGL2 browser without this.")
-        self.profile = tempfile.mkdtemp(prefix="hologram-chrome-")
+        sweep_profiles()
+        self.profile = tempfile.mkdtemp(prefix=PROFILE_PREFIX)
+        _LIVE_PROFILES.add(self.profile)
         args = [exe, "--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + self.profile,
                 "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
                 "--disable-component-update", "--disable-sync", "--mute-audio", "--hide-scrollbars",
                 "--allow-file-access-from-files", "--enable-webgl", "--ignore-gpu-blocklist",
+                # never the system's keychain or password store: no prompt can appear over a headless capture
+                "--use-mock-keychain", "--password-store=basic",
                 "--window-size=%d,%d" % (width, height), "about:blank"]
         if not gpu:  # software WebGL: slower, but works without a GPU (CI, servers)
             args[-2:-2] = ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
@@ -369,7 +638,33 @@ class Browser:
                 self.proc.kill()
             except Exception:
                 pass
-        shutil.rmtree(self.profile, ignore_errors=True)
+        kill_helpers(self.profile)
+        _remove_profile(self.profile)
+        _LIVE_PROFILES.discard(self.profile)
+
+
+def kill_helpers(profile):
+    """End every process still running on this browser's profile. A Chrome killed while its GPU hangs (a timed-out
+    capture) leaves its helpers behind, the GPU process holding its memory, adopted by launchd; each names the profile
+    on its command line. The pids killed (none where `ps` is missing)."""
+    from . import procenv
+    try:
+        out = subprocess.run(["ps", "-ww", "-Ao", "pid=,command="], capture_output=True, text=True, timeout=10,
+                             env=procenv.minimal()).stdout
+    except Exception:   # closing never fails over this (no `ps`, a stubbed process module)
+        return []
+    flag, gone = "--user-data-dir=" + profile, []
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        if not pid.isdigit() or int(pid) == os.getpid() or flag not in command.split():
+            continue
+        pid = int(pid)
+        try:
+            os.kill(pid, signal.SIGKILL)
+            gone.append(pid)
+        except OSError:
+            pass
+    return gone
 
 
 def open_browser(html_probe, width, height, scale, browser=None):
@@ -399,10 +694,11 @@ def _url(html_path, **params):
 SHEETS = ("assembly", "views", "life", "motion", "provenance")
 
 
-def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS, browser=None):
+def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS, browser=None, rounds=True):
     """Capture the review set: contact sheets (assembly, views, life, motion, provenance),
     a still of the reduced-motion state, a still of each of the scene's own views, the solid
-    view and a labelled hero once assembled and opened. Returns the written paths."""
+    view (its hero, and front, side, back and top on one sheet) and a labelled hero once
+    assembled and opened. Returns the written paths."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     written = []
@@ -435,8 +731,15 @@ def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS,
             p = out / "solid.png"
             b.shot(p)
             written.append(str(p))
-        if b.evaluate("JSON.stringify(((HOLOGRAM_GEOMETRY.provenance || {}).authoring || {}).rounds || [])") != "[]":
-            # the improvement rounds' timeline, over the still (`construct rounds` recorded them)
+            # and from every side (front, side, back, top) on one sheet: an open gable, a roof under a second skin,
+            # a front drawn see-through show from the side the hero never looks from
+            b.open(_url(html_path, sheet="solid", ui=0, capture=1))
+            p = out / "sheet-solid.png"
+            b.shot(p)
+            written.append(str(p))
+        if rounds and b.evaluate("JSON.stringify(((HOLOGRAM_GEOMETRY.provenance || {}).authoring || {}).rounds || [])") != "[]":
+            # the improvement rounds' timeline, over the still (`construct rounds` recorded them): the author's own
+            # review only, never a critic's packet (it lists every round, its result and the last critic's requests)
             b.open(_url(html_path, motion="reduced", ui=0, capture=1, rounds=1))
             p = out / "rounds.png"
             b.shot(p)
@@ -453,6 +756,101 @@ def review(html_path, out_dir, width=1440, height=900, scale=1.0, sheets=SHEETS,
     finally:
         b.close()
     return written
+
+
+CLOSEUP_COLOUR = "#ff2bd6"   # the flagged part, in the solid view's close-up: a colour no finish map uses
+
+
+def closeups(html_path, out_dir, rows, width=1280, height=800, scale=1.0, browser=None):
+    """A close-up of each flagged part in the solid view, the part itself coloured CLOSEUP_COLOUR and framed from the
+    hero's side (finding 51: a critic sees what the audit measured). `rows`: [{"part", "code"}]. Written as
+    closeup-<n>-<part>.png; returns [{"part", "code", "render"}] for those drawn."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    done = []
+    if not rows:
+        return done
+    b = open_browser(_url(html_path, ui=0, capture=1, motion="reduced", solid=1), width, height, scale, browser)
+    try:
+        for i, row in enumerate(rows, 1):
+            b.open(_url(html_path, ui=0, capture=1, motion="reduced", solid=1, camera="still"))
+            ok = b.evaluate("""(() => {
+              const H = window.HOLO, h = H.hologram, g = window.HOLOGRAM_GEOMETRY, id = %s;
+              const p = g.parts.find((x) => x.id === id);
+              if (!p || !p.instances.length) return false;
+              const lo = [0, 1, 2].map((k) => Math.min(...p.instances.map((b) => b.min[k])));
+              const hi = [0, 1, 2].map((k) => Math.max(...p.instances.map((b) => b.max[k])));
+              const c = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2);
+              const r = 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+              const f = H.fitted("hero"), fov = h.cameraFor("hero").fov;
+              h.userCamera = { target: c, yaw: f.yaw, pitch: f.pitch, dist: Math.max(r * 3.2, 0.3), fov: fov };
+              H.finish.preview([id], %s);   // an id is matched whole (part ids hold no * or ?)
+              H.renderAt(H.timeline().settled + 1, { solid: true });
+              return true; })()""" % (json.dumps(row["part"]), json.dumps(CLOSEUP_COLOUR)))
+            if not ok:
+                continue
+            name = "closeup-%d-%s.png" % (i, re.sub(r"[^A-Za-z0-9_.-]+", "-", row["part"])[:48])
+            b.shot(out / name)
+            done.append({"part": row["part"], "code": row["code"], "render": name})
+    finally:
+        b.close()
+    return done
+
+
+AROUND_PITCHES = (6, 35)   # the all-around sheet: a ring at eye level and a raised ring, every 45 degrees of yaw
+
+
+def _views(html_path, out_dir, rows, width, height, scale, browser):
+    """Solid-view stills from free cameras, the page opened once a period: rows of {"name", "label", "target" (None:
+    the hero's), "yaw", "pitch", "dist" (None: the hero's), "period", "parts" (coloured CLOSEUP_COLOUR)}. Written
+    as <name>.png; returns [(label, path)]."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    done = []
+    if not rows:
+        return done
+    b = open_browser(_url(html_path, ui=0, capture=1, motion="reduced", solid=1, period=rows[0].get("period")),
+                     width, height, scale, browser)
+    try:
+        opened = None
+        for row in sorted(rows, key=lambda r: str(r.get("period") or "")):
+            if opened != (row.get("period"),):
+                b.open(_url(html_path, ui=0, capture=1, motion="reduced", solid=1, camera="still", period=row.get("period")))
+                opened = (row.get("period"),)
+            ok = b.evaluate("""(() => {
+              const H = window.HOLO, h = H.hologram, f = H.fitted("hero"), fov = h.cameraFor("hero").fov, ids = %s;
+              const t = %s, d = %s;
+              h.userCamera = { target: t || f.target, yaw: %f, pitch: %f, dist: d || f.dist, fov: fov };
+              H.finish.preview(ids.length ? ids : null, %s);
+              H.renderAt(H.timeline().settled + 1, { solid: true });
+              return true; })()""" % (json.dumps(row.get("parts") or []), json.dumps(row.get("target")),
+                                      json.dumps(row.get("dist")), row["yaw"], row["pitch"], json.dumps(CLOSEUP_COLOUR)))
+            if not ok:
+                continue
+            p = out / ("%s.png" % re.sub(r"[^A-Za-z0-9_.-]+", "-", row["name"])[:60])
+            b.shot(p)
+            done.append((row.get("label") or row["name"], str(p)))
+    finally:
+        b.close()
+    order = {r["name"]: n for n, r in enumerate(rows)}
+    done.sort(key=lambda x: order.get(Path(x[1]).stem, 0))
+    return done
+
+
+def around(html_path, out_dir, width=480, height=300, scale=1.0, browser=None, period=None, pitches=AROUND_PITCHES):
+    """The solid view from all around, at the hero's framing: 8 yaws (0 the front, 90 the right side) at each pitch,
+    so a corner is seen as squarely as a front (a slit at a corner shows edge-on in the front, side and back views).
+    Written as around-<pitch>-<yaw>.png; returns [(label, path)]."""
+    rows = [{"name": "around-%02d-%03d" % (pitch, yaw), "label": "yaw %d, pitch %d" % (yaw, pitch), "yaw": yaw,
+             "pitch": pitch, "period": period} for pitch in pitches for yaw in range(0, 360, 45)]
+    return _views(html_path, out_dir, rows, width, height, scale, browser)
+
+
+def leak_views(html_path, out_dir, rows, width=640, height=400, scale=1.0, browser=None):
+    """A close-up in the solid view of each place shell closure looked at (shell.py): rows of {"name", "label",
+    "target", "yaw", "pitch", "dist", "period", "parts"}, the parts beside the gap coloured CLOSEUP_COLOUR.
+    Returns [(label, path)]."""
+    return _views(html_path, out_dir, rows, width, height, scale, browser)
 
 
 def stills(html_path, out_dir, views, width=1280, height=800, scale=1.0, browser=None):

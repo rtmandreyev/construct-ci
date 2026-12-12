@@ -19,10 +19,82 @@ from . import params as params_mod
 from . import scene as scene_mod
 
 AUDIT_HINTS = {
+    "face-inferred": "Find a photograph of that face (street-level images, postcards, archive and heritage photographs, "
+                     "another date where the fabric is unchanged), save it with construct fetch (it records the source "
+                     "URL), add the date and licence the page states to its entry, add it as a source and cite it in "
+                     "authoring.approach.faces; or give the reason in defects.md.",
+    "face-unshown": "Save the photograph with construct fetch <url> --into <project> (it saves the image in "
+                    "dossier/photos/ and writes its credits.json entry), add the faces it shows to that entry and cite "
+                    "it; or, when no photograph of that face exists, mark it \"inferred\". Never write a credits "
+                    "entry, a file or a face for a picture that was not found.",
+    "credit-unfetched": "Fetch it again with construct fetch <its page or image URL> --into <project> (a file the user "
+                        "attached: its path), which writes the entry itself; then add only what you saw (faces, shows, "
+                        "viewpoint, and the author, date and licence the page states). Never write fetched_at or a "
+                        "hash by hand.",
+    "fact-unquoted": "Fetch the page the fact comes from (construct fetch <url> --into <project>) and copy the sentence or "
+                     "table row that gives it, exactly as the snapshot in dossier/pages/ has it, into \"quote\" (with "
+                     "\"as_written\" when the figure is written otherwise, \"25.5 in\"); or grade the fact \"inferred\". "
+                     "Never write a quote that is not in the page.",
+    "quote-missing": "Fetch the source's page with construct fetch (the snapshot must be of the source's ref) and quote "
+                     "it exactly as the snapshot has it; or grade the fact \"inferred\". Never write a quote that is "
+                     "not in the page, and never edit a snapshot.",
+    "number-not-in-quote": "Quote the sentence or row that gives this figure (with \"as_written\" as the page writes "
+                           "it), or correct the value to what the page says; if no page gives it, grade the fact "
+                           "\"inferred\". Never change the quote to fit the value.",
+    "traced-no-trace": "Trace the outline from the saved photo or drawing (construct trace-photo on a clean "
+                       "background; otherwise a model's trace naming the saved photo) and name the trace in the part's "
+                       "basis: {\"kind\": \"trace\", \"file\": \"traces/body.json\"}; or grade the shape \"inferred\". "
+                       "Never call an outline placed by eye traced.",
+    "trace-unbacked": "Save the photo the trace was read from with construct fetch and trace it again (trace-photo records "
+                      "its file and sha256; a model's trace names it in \"photo\": {\"file\": \"dossier/photos/...\"}).",
+    "trace-edited": "Run construct trace-photo again (with other parameters if its mask was wrong) instead of editing its "
+                    "outline: a hand-moved outline is not a trace. Or grade the shape \"inferred\".",
+    "principle-unquoted": "Fetch the page the design rule comes from (construct fetch) and put the sentence that states it, "
+                          "exactly as the snapshot has it, in the principle's \"quote\"; or, if it is the design's own "
+                          "choice, make it {\"kind\": \"decision\", \"note\": ...}. Never write a quote the page does not hold.",
+    "outline-coarse": "Fit the trace again with construct trace (it keeps up to 128 points, thinned evenly with the "
+                      "extremes kept) and build the outline from that profile; never cut a traced outline to a few dozen "
+                      "points by hand.",
+    "critic-weak": "A warning only (the verdict counts): if you can, have a model not on the weak list (free, flash, "
+                   "mini, nano, lite, haiku, small) judge the same version (critique --record with --model, or rounds "
+                   "record --critic-model).",
+    "critic-unknown": "Record the model that judged: critique --record answer.json --model <its id>, or rounds record "
+                      "--critic-model <its id>.",
+    "credit-altered": "Fetch the original again with construct fetch (under a new --name if the changed file must stay); "
+                      "a saved picture or snapshot is never edited, cropped or resized in place.",
+    "faces-unlisted": "Add authoring.approach.faces: {\"front\": \"photo-front\", \"rear\": \"inferred\", ...}, one entry per "
+                      "modelled face, each the source that shows it or \"inferred\".",
+    "see-through-by-name": "Rename the part for what it is (a frame, a mullion, a facade), or name it in the finish map: "
+                           "a rule naming a part wins over its name in the solid view.",
+    "curve-bulge": "Add points along the bend where the tube should curve, list the points where it turns sharply in "
+                   "\"corners\" (their indices in the path), or set \"smooth\": false.",
+    "open-roof": "Close each gable end with a wall (an extruded triangle under the roof), or make the roof one extruded prism.",
+    "rides-unmoved": "Add the part to the articulation's \"parts\" so it moves with what it is drawn on (a joint on a door "
+                     "leaf, a seam on a lid).",
+    "repeat-anchor": "A repeat steps from the FIRST copy: move `at` back by (count - 1) / 2 x step (the message gives it).",
+    "off-centre-opening": "Set the openings from the host's axis: its middle, or under the apex of a gable or arch.",
+    "lopsided-gable": "Make the gable's outline symmetric about its base, or set the openings under its apex if the building is so.",
+    "source-skin": "Mark the surveyed outline \"reference\": true (evidence, drawn faint, out of the solid view and exports "
+                   "once covered), or trim it onto the modelled surface.",
     "floating": "Move the part so its box touches what holds it (a centred box sits half its height above "
                 "its \"at\"; use \"anchor\": \"base\" to stand it on \"at\"), or set \"floating\": true only if it truly hovers.",
     "stage-order": "Give the part a stage equal to or later than the part it rests on.",
-    "overclaim": "Lower the part's size certainty to the weakest certainty among its basis facts, or cite a source.",
+    "overclaim": "Claim no more than the evidence gives: lower the part's size certainty to the weakest certainty among "
+                 "its basis facts, or cite a source; a claimed grade above the audit's measure comes down to it.",
+    "underclaim": "Claim at the strongest level the evidence supports: an axis a cited plan, survey or dataset gives is "
+                  "traced or verified, not inferred (move a source that does not show this part to history.sources); a "
+                  "claimed grade below the audit's measure goes up to it.",
+    "no-claim": "State the grade the audit computes in history.claim (one per period, or one for all).",
+    "unsupported-base": "Rest the part on what holds it: lower it onto the part below, extend that part under it, or "
+                        "add a support (a wall, a pier, a bracket); declare \"floating\": true only if it truly hovers.",
+    "all-inferred": "Grade by the evidence: a size from a measured dimension (basis: that fact) is verified, an outline "
+                    "fitted to a measured drawing traced; inferred only where nothing was measured.",
+    "survivors-unmeasured": "A surviving part a survey measured: put that dimension in its basis and grade its size "
+                            "verified ({\"size\": \"verified\", \"shape\": ...}); analogy is for what is lost.",
+    "measured-no-data": "Record the open data used (`construct footprints` adds its source; in Hermes, construct_command footprints), or set "
+                          "authoring.approach.data to \"none\" and say so in the report.",
+    "date": "Leave the placement out of the period it postdates (its periods), or correct the date.",
+    "no-provenance": "Give the placement provenance: its tier and its position's certainty, source and band_m.",
     "accuracy": "Use subject.accuracy \"generic\" (a typical example) unless key parts rest on evidence, or "
                 "\"original\" for a new design with nothing real to reconstruct.",
     "decorative-identity": "Designed parts of a requested object are \"inferred\", not \"decorative\".",
@@ -60,8 +132,12 @@ AUDIT_HINTS = {
                     "if you can see images). A joint that only poses a part (an elbow) needs none: ignore this.",
     "glass-name": "Rename the part with glass, glazing or window in its id (\"hood-door-glass\"), and every reference "
                   "to it (basis, motions, articulations, identity, stages).",
-    "no-surface": "Give it a solid shape (a tube for a rod or a rail, a box or a loft for a panel), or make it role "
-                  "\"detail\" if it is only a drawn line.",
+    "no-surface": "First say what it is. A mark that belongs on a surface (a seam, a crease, grain, a course, a body "
+                  "line, a belt): move it onto that surface, within the contact gap (the warning names the nearest "
+                  "surface and how far off it stands), or move the surface to it where the line is the truer drawing; "
+                  "a mark is a detail or identity part, not a main or structural one. An object (a mast, a wire, a rod, "
+                  "a rail, a post, a bollard, a bench, a bar): give it a solid shape at its real size, a tube, a lathe, "
+                  "a box or a loft.",
     "tube-outline": "Build the body as a loft through its sections (or filled slices with section curves) and keep "
                     "tubes for real rods, pipes and frames.",
     "data-lock": "Restore the data parts, facts and sources from `construct netlogo`; change only a data part's "
@@ -85,12 +161,23 @@ AUDIT_HINTS = {
     "likeness": "Trace a side or front reference (construct trace) and record a passing comparison (construct compare "
                 "--record), or record a lower outcome than outstanding.",
     "self-graded": "Record \"self-reviewed\", or run an independent critic (construct critique) and record its answer.",
+    "shell-leak": "Close the gap: carry the wall, roof or cornice on each side until they meet (or add the piece that "
+                  "fills it: a pier, a reveal, a spandrel, a closing slab), or put glass in it. If it is a real opening "
+                  "(a door, a window, an arcade, a vent, an open hatch), declare it: \"opening\": \"door\" (window, "
+                  "arcade, vent, hatch) on the part that frames it. A reason in defects.md does not answer it.",
+    "shell-court": "Air open to the sky that the outside looks down into: a court, or a roof missing. Roof it, or, if "
+                   "it is a real court (a light well, a roof terrace, a cloister), declare it: \"opening\": \"court\" "
+                   "on its floor or the walls round it (sight lines from above then pass). A reason in defects.md does "
+                   "not answer it.",
 }
 # check --fit's codes: the message says where; the hint says what to write
 FIT_HINTS = {
     "pokes": "Trim the part (or move it) so it ends at the other part's face; if it is meant to pass through, "
              "leave it.",
     "crosses-glass": "Stop the part at the glass, or split the pane around it (a pillar between two panes).",
+    "glass-gap": "Bring the pane's edge to the body or frame that holds it, or the body to the pane: end the pane where "
+                 "the opening ends and close the rest with the body (a sill, a pillar), or split it into panes that "
+                 "each meet it. A flat pane beside a body that curves in plan or leans in meets it along one line only.",
     "open": "Close the shape where it shows: \"caps\": true on a tube, cylinder, cone or extrusion, a lathe's profile "
             "started and ended on its axis (x 0), or end it inside the part it meets.",
     "buried": "Leave it if it is meant to be hidden; otherwise move it out to where it shows, or delete it.",
@@ -151,8 +238,10 @@ def parse_text(text):
     return obj, diags
 
 
-def diagnose(scene, prior=()):
-    """The report for a parsed draft."""
+def diagnose(scene, prior=(), base=None, verify_traces=False, shell=False):
+    """The report for a parsed draft; `base`, the scene's folder, lets the evidence checks see what was saved (the
+    photographs, the page snapshots, the traces); `verify_traces` reads each pixel trace again from its photo;
+    `shell` also looks for gaps in the shell the outside sees into (shell.py; `construct check` asks for it)."""
     diags = list(prior)
     if isinstance(scene, dict) and scene.get("format") == scene_mod.FORMATS[1]:
         diags.append(_diag("warning", "legacy-format", "$.format", "%r is the format's old id" % scene_mod.FORMATS[1],
@@ -175,13 +264,20 @@ def diagnose(scene, prior=()):
             diags.append(_diag("error", "budget", "$.parts", str(exc), BUDGET_HINT))
     report = None
     if geometry is not None:
-        report = audit_mod.audit(scene, geometry)
+        report = audit_mod.audit(scene, geometry, base=base, verify_traces=verify_traces)
         index = {p.get("id"): i for i, p in enumerate(scene.get("parts", []))}
         for sev, rows in (("error", report["errors"]), ("warning", report["warnings"])):
             for r in rows:
-                path = "$.parts[%d]" % index[r["part"]] if r.get("part") in index else "$"
-                diags.append(_diag(sev, r["code"], path, (("%s: " % r["part"]) if r.get("part") else "") + r["message"],
-                                   AUDIT_HINTS.get(r["code"])))
+                path = r.get("path") or ("$.parts[%d]" % index[r["part"]] if r.get("part") in index else "$")
+                d = _diag(sev, r["code"], path, (("%s: " % r["part"]) if r.get("part") else "") + r["message"],
+                          AUDIT_HINTS.get(r["code"]))
+                for k in ("measured", "fix"):   # what was measured, and the change that answers it (finding 51)
+                    if k in r:
+                        d[k] = r[k]
+                diags.append(d)
+    closure = None
+    if shell and geometry is not None:
+        closure = shell_diagnostics(scene, diags)
     errors = [d for d in diags if d["severity"] == "error"]
     out = {
         "ok": not errors,
@@ -192,14 +288,43 @@ def diagnose(scene, prior=()):
         "stats": dict(geometry["counts"], size_m=[round(geometry["bounds"]["max"][k] - geometry["bounds"]["min"][k], 4)
                                                 for k in range(3)]) if geometry else None,
     }
+    if closure is not None:
+        out["shell"] = closure
     out["repair_text"] = repair_text(out)
     return out
 
 
-def diagnose_text(text):
+def shell_diagnostics(scene, diags):
+    """Shell closure (shell.py, cached by the scene's hash): a `shell-leak` warning a gap, added to `diags`; returns
+    the summary a report carries ({cell_m, seconds, leaks, declared, more, ...}), or None when it could not run."""
+    from . import shell as shell_mod
+    try:
+        res = shell_mod.cached(scene)
+    except (ValueError, KeyError, TypeError, scene_mod.SceneError) as exc:
+        return {"error": "%s: %s" % (type(exc).__name__, exc)}
+    for s in res["leaks"]:
+        d = _diag("warning", "shell-leak", "$", shell_mod.describe(s), AUDIT_HINTS["shell-leak"])
+        d["measured"] = {k: s[k] for k in ("period", "at", "height_m", "width_m", "yaw", "left", "right", "through")}
+        diags.append(d)
+    for s in res.get("courts", []):
+        d = _diag("warning", "shell-court", "$", shell_mod.describe(s), AUDIT_HINTS["shell-court"])
+        d["measured"] = {k: s[k] for k in ("period", "at", "height_m", "width_m", "yaw", "left", "right", "through")}
+        diags.append(d)
+    if res.get("more"):
+        diags.append(_diag("warning", "shell-leak", "$", "%d more gaps in the shell like these (a construct's first %d "
+                                                          "are listed a period)" % (res["more"], shell_mod.MAX_SITES),
+                           AUDIT_HINTS["shell-leak"]))
+    return {"cell_m": res["cell_m"], "smallest_m": shell_mod.smallest(res), "seconds": res["seconds"],
+            "leaks": len(res["leaks"]) + res.get("more", 0),
+            "declared": len(res["declared"]), "courts": len(res.get("courts", [])),
+            "declared_at": [{"period": s["period"], "opening": s["opening"], "at": s["at"], "height_m": s["height_m"]}
+                            for s in res["declared"][:12]]}
+
+
+def diagnose_text(text, base=None, verify_traces=False, shell=False):
     scene, diags = parse_text(text)
     if params_mod.is_params(scene):
-        return diagnose_params(scene, diags)
+        return diagnose_params(scene, diags, shell=shell)
     if isinstance(scene, dict) and scene.get("format") in ("construct-trace", "construct-critique"):
         if scene["format"] == "construct-trace":
             from . import trace as trace_mod
@@ -217,7 +342,7 @@ def diagnose_text(text):
                "diagnostics": diags, "stats": None}
         out["repair_text"] = repair_text(out)
         return out
-    return diagnose(scene, diags)
+    return diagnose(scene, diags, base=base, verify_traces=verify_traces, shell=shell)
 
 
 # warnings a viewer would see at once: the repair loop goes on until they are gone
@@ -252,7 +377,7 @@ def repair_text(report, limit=40):
     return "\n".join(lines)
 
 
-def diagnose_params(doc, prior=()):
+def diagnose_params(doc, prior=(), shell=False):
     """The report for a parameter document: its own problems, then the generated scene's."""
     diags = list(prior)
     if doc.get("format") == params_mod.FORMATS[1]:
@@ -278,4 +403,4 @@ def diagnose_params(doc, prior=()):
         out["repair_text"] = repair_text(out)
         return out
     # facts, sources and assets keep their paths: the builder copies them first, in order
-    return diagnose(params_mod.expand(doc), diags)
+    return diagnose(params_mod.expand(doc), diags, shell=shell)

@@ -18,7 +18,10 @@ Hermes (<b>Worlds</b> on the Constructs page) or with <code>construct build exam
   <img src="blender-photo.jpg" width="49%" alt="The world from the same place, in Blender at dusk: the same gables, stalls, spruce and block">
 </p>
 <p align="center"><sub>Left, the one photograph it was asked from; right, the world from the same place, at dusk in Blender
-from the world's export.</sub></p>
+from the world's export, in the photograph's own frame. The camera was solved from 14 points picked in the photograph
+(the two gables, the spruce, the granite block, the houses at both edges), on average 1.4 % of the width off. The
+gables, the spruce, the houses and the block line up. The stalls do not: the world's stand lower than the
+photograph's and in other rows, and its block sits square to the houses where the real one is turned.</sub></p>
 
 Put side by side, the world is close to the photograph: the same gables in the same order and colours, No. 20's
 stepped red front beside No. 18's orange curve and its round window, the spruce rising in front of them, the rows of

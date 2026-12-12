@@ -1,0 +1,76 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "arecibo-observatory",
+ "title": "Arecibo — the 305 m spherical reflector",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 1,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request",
+   "url": "The Arecibo Observatory radio telescope: the 305 m spherical dish in a karst sinkhole, three reinforced-concrete support towers, the cables, and the 900-ton suspended platform with its azimuth arm and Gregorian dome.",
+   "kind": "user_request"
+  },
+  {
+   "id": "wiki",
+   "title": "Arecibo Telescope — Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Arecibo_Telescope — dimensions, cable count, tower heights, platform mass, azimuth arm, Gregorian upgrade, panels.",
+   "kind": "document"
+  },
+  {
+   "id": "naic",
+   "title": "Some parameters of the old Arecibo telescope platform and dish (NAIC/NRAO note)",
+   "url": "https://naic.nrao.edu/arecibo/phil/hardware/arecibo2.0/doc/Arecibo%202.0%20-%20fixed%20spherical%20primary,%20active%20secondary,%20Rx%20at%20vertex.pdf — dish depth 50 m, radius of curvature 265 m, 213 m illuminated surface, 15 m ground screen, 22 m Gregorian secondary, tower heights 111/80/80 m.",
+   "kind": "measurement"
+  },
+  {
+   "id": "ref-photos",
+   "title": "Wikimedia Commons photographs of the telescope (viewed locally, not embedded)",
+   "url": "Aerial site view, platform close-ups, tower, catwalk, dish interior; used to read the platform truss, dome, cable fan and tower crowns.",
+   "kind": "reference_image"
+  },
+  {
+   "id": "design",
+   "title": "Scene author's reconstruction and staging",
+   "url": "Declarative geometry, truss detail, terrain simplification, assembly staging, survey grid and signal cone. No external artwork or photograph is embedded.",
+   "kind": "generated"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "poster.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/films/arecibo-observatory",
+ "added": "2026-11-24",
+ "notes": "Made in film mode: it assembles across a piece of music; the video is in the gallery's film section.",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "NO",
+  "note": "572 m across, too large for the shipped worlds; weak verdict"
+ }
+}

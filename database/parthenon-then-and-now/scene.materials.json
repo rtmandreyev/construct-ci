@@ -1,0 +1,15 @@
+{
+  "about": "Presentation palette, not an archaeological colour measurement: aged warm Pentelic marble; near-white modern restoration; ivory and gold on reconstructed Athena; marble architectural sculpture. Original finishes are not established by this colour map. Sculpture is a schematic interpretation after the local Michaelis/Lenormant/Carrey evidence, not a scanned replica.",
+  "materials": [
+    {"name":"ivory-interpretation","parts":["athena-statue-head-*","athena-statue-neck-*","athena-statue-nose-*","athena-statue-face-*","athena-statue-right-*","athena-statue-left-*","athena-nike-head-*"],"color":"#eee0b9","metallic":0,"roughness":0.62},
+    {"name":"pentelic-restored","parts":["col-*-now-ysma","cap-*-now-ysma","cornice-north-ysma-now","architrave-pronaos-now","cella-north-ysma-now","cella-north-east-anta-ysma-now","cella-doorwall-east-n-ysma-now","col-pronaos-*-now","col-s11-now-shaft","col-s13-now-shaft"],"color":"#faf8f4","metallic":0,"roughness":0.68},
+    {"name":"gilded-interpretation","parts":["athena-statue-*","athena-peplos-*","athena-nike-*","athena-spear-*","athena-shield-*"],"color":"#c9a448","metallic":0.88,"roughness":0.3},
+    {"name":"pediment-tympanum-shadow","parts":["pediment-east-then","pediment-west-then"],"color":"#8e7d67","metallic":0,"roughness":0.82},
+    {"name":"bronze-dark","parts":["door-*"],"color":"#6a5532","metallic":0.8,"roughness":0.4},
+    {"name":"piraic-limestone","parts":["subbasement-*"],"color":"#8b8373","metallic":0,"roughness":0.9},
+    {"name":"acropolis-rock","parts":["acropolis-bedrock*"],"color":"#5d5850","metallic":0,"roughness":0.94},
+    {"name":"pentelic-roof-aged","parts":["roof-*","ceiling-*"],"color":"#d8ccb8","metallic":0,"roughness":0.85},
+    {"name":"pentelic-sculpted","parts":["acroterion-*","pediment-sculpt-*","pediment-frag-*","panathenaic-frieze-*","metope-*","triglyph-*"],"color":"#ded1b9","metallic":0,"roughness":0.8},
+    {"name":"pentelic-ancient","parts":["*"],"color":"#c9b493","metallic":0,"roughness":0.86}
+  ]
+}

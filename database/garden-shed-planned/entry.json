@@ -1,0 +1,42 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "garden-shed-planned",
+ "title": "Garden shed with the planned log store and deck (inferred from one photograph)",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The owner's request: a construct of the shed in refs/photo-1.jpg, then a second version with a lean-to log store and a deck",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo",
+   "title": "Garden shed at Harlow Museum & Walled Gardens, Essex 01.jpg, by Acabashi, CC BY-SA 4.0",
+   "url": "refs/photo-1.jpg, sha256 1802d1cd2c0e763427cd1468e10c02616363847b98462c258e7e770ad3d144d7, https://commons.wikimedia.org/wiki/File:Garden_shed_at_Harlow_Museum_%26_Walled_Gardens,_Essex_01.jpg (openly licensed stand-in for the owner's own photo)",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/garden-shed-planned",
+ "added": "2026-11-24"
+}

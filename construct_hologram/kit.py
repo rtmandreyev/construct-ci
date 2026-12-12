@@ -1806,7 +1806,7 @@ ASSEMBLY_JS = r"""
         (r.onto ? onto(r.ontoN) : s.kind === "bench" ? "<span class=onto>start of this assembly</span>" : "") +
         (r.p.clear ? " <i>clear</i>" : "") + "</li>";
     }).join("");
-    top.innerHTML = "<div class=n>" + esc(K.title) + " &middot; step " + (k + 1) + " of " + K.steps.length + "</div>" +
+    top.innerHTML = "<div class=n>" + esc(K.title) + ": step " + (k + 1) + " of " + K.steps.length + "</div>" +
       "<h2>" + esc(s.name || "Step " + (k + 1)) + (s.times > 1 ? "<span class=x>&times; " + s.times + "</span>" : "") + "</h2>" +
       (s.kind === "bench" ? "<div class=bench>At the bench: build this on its own first (the model so far is ghosted)</div>" :
        s.bench ? "<div class=bench>Still at the bench: onto the sub-assembly, not the model yet</div>" :
@@ -1881,9 +1881,9 @@ ASSEMBLY_JS = r"""
       if (u < 1 || !H.userCamera) {
         H.userCamera = { target: [0, 1, 2].map(function (a) { return camFrom.target[a] + (focus.target[a] - camFrom.target[a]) * e; }),
                          yaw: camFrom.yaw, pitch: camFrom.pitch + (focus.pitch - camFrom.pitch) * e,
-                         dist: camFrom.dist + (focus.dist - camFrom.dist) * e, fov: 34 };
+                         dist: camFrom.dist + (focus.dist - camFrom.dist) * e, fov: focus.fov };   // the view's own lens
         if (u >= 1) camFrom = { target: focus.target.slice(), yaw: H.userCamera.yaw, pitch: H.userCamera.pitch, dist: focus.dist,
-                                fov: 34 };
+                                fov: focus.fov };
         if (!startAt) HOLO.renderAt(T, { solid: true, open: 0, build: to, highlight: K.steps[at].window, fly: 0, reveal: K.reveal,
                                          from: K.steps[at].from });
       }
@@ -2009,8 +2009,8 @@ def booklet(kit):
     paints = {}
     for p in kit["pieces"]:
         paints.setdefault((p["paint"]["name"], p["paint"]["color"]), []).append(p["number"])
-    rows = ['<header class=cover><div class=brand>Construct kit</div><h1>%s</h1><p class=sub>%s scale &middot; %s on '
-            '%s &middot; %s &middot; %s &times; %s &times; %s mm built</p>'
+    rows = ['<header class=cover><div class=brand>Construct kit</div><h1>%s</h1><p class=sub>%s scale, %s on '
+            '%s, %s, %s &times; %s &times; %s mm built</p>'
             '<img class=hero src="img/complete.svg" alt="The finished model">%s</header>' % (
                 e(kit["title"]), kit["scale"], counted(len(kit["pieces"]), "piece"), counted(len(kit["plates"]), "plate"),
                 counted(len(kit["steps"]), "step"), *kit["size_mm"],
@@ -2034,7 +2034,7 @@ def booklet(kit):
     rows.append("</section><section><h2>Plates</h2>")
     for plate in kit["plates"]:
         rows.append("<figure class=plate><img src='img/plate-%d.svg' alt='Plate %d'><figcaption>Plate %d%s</figcaption></figure>"
-                    % (plate["number"], plate["number"], plate["number"], " &middot; clear" if plate.get("clear") else ""))
+                    % (plate["number"], plate["number"], plate["number"], ", clear" if plate.get("clear") else ""))
     rows.append("</section><section><h2>Building it</h2>")
     for s in kit["steps"]:
         kind = s.get("kind")

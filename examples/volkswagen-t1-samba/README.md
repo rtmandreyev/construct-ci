@@ -1,10 +1,10 @@
 # Volkswagen T1 Samba
 
-[![Volkswagen T1 Samba, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/volkswagen-t1-samba/)
+[![Volkswagen T1 Samba, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/volkswagen-t1-samba/)
 
-**masterpiece · Claude Opus 5.5**
+**masterpiece, Claude Opus 5.5**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/volkswagen-t1-samba/): drag to orbit, R replays the assembly, L shows
+[Open the live construct](https://rtmandreyev.github.io/construct/db/volkswagen-t1-samba/): drag to orbit, R replays the assembly, L shows
 labels. The scene it was built from: [scene.json](scene.json).
 
 As a 1:16 model kit (98 pieces, 48 steps): [in 3D](https://rtmandreyev.github.io/construct/examples/volkswagen-t1-samba/kit/assembly.html), [its booklet](https://rtmandreyev.github.io/construct/examples/volkswagen-t1-samba/kit/booklet.html) and [its plates to print](https://github.com/rtmandreyev/construct/releases/latest/download/construct-kit-volkswagen-t1-samba.zip). The kit is made from a kit-ready

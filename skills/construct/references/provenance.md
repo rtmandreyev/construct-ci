@@ -6,14 +6,24 @@ The construct's look tells the truth about what is known; the scene records why.
 
 | certainty | means | needs | looks |
 |---|---|---|---|
-| `verified` | checked against a cited source | a `source` id, or a verified basis fact | crisp light |
+| `verified` | checked against a cited source | a `source` id, or a verified basis fact; a fact also its `quote` | crisp light |
 | `user_supplied` | the user said or gave it | ideally a `user_request`/`user_supplied` source | crisp |
-| `traced` | fitted to an orthographic drawing, plan or elevation that a verified size scales | that reference as `source` (`drawing` or `reference_image`) | as inferred; blue in the provenance view |
+| `traced` | fitted to an orthographic drawing, plan or elevation that a verified size scales | that reference as `source` (`drawing` or `reference_image`); a traced outline (a shape drawn from points (a profile, a path, a curve, a loft's sections)) also its trace file in `basis` (`{"kind": "trace", "file": ...}`); a box or cylinder sized from the drawing needs none | as inferred; blue in the provenance view |
 | `inferred` | your reasoning: typical sizes, proportions, designed from a description | a `note` saying why helps | a step back |
 | `decorative` | chosen for presentation, not evidence | nothing | dotted, faint |
 
 - Facts carry certainty; parts carry certainty and cite the facts they rest on (`basis`).
   A part never claims more than its basis (the audit flags overclaims).
+- **A verified fact quotes its source.** Save the page with `python3 ${HERMES_SKILL_DIR}/scripts/cli.py fetch <url> --into
+  <project>` (a text snapshot in `dossier/pages/`, the source's `ref` its URL; a document saved
+  in `dossier/` may be named by its path instead), then give the fact `"quote"`: the exact
+  sentence or table row that states it, and `"as_written"` when the figure is written otherwise
+  ("25.5 in" for 0.648 m). `check` warns `fact-unquoted` (no quote), `quote-missing` (not in
+  the saved text, compared ignoring case and spacing) and `number-not-in-quote` (the value, as
+  written or converted between in, ft, mm, cm and m within 0.5%, is not in it). A reason in
+  defects.md answers none of these: fetch and quote, or grade the fact `inferred`. Never write
+  a quote the page does not hold. Facts from the user, and figures computed from a dataset
+  (an elevation model, a recorded run), need none.
 - `subject.accuracy`: `generic` unless you are modelling *this particular* thing from
   evidence; `documented` only when its key parts are evidence-backed (audit-enforced).
 - `subject.synthetic: true` for examples and demonstrations only; a real request is
@@ -27,13 +37,15 @@ The construct's look tells the truth about what is known; the scene records why.
   computed from: a crater on a moon of known radius, a fret placed by the scale length.
 - A shape is `verified` only when a source of kind `drawing`, `measurement` or `dataset` gives its
   coordinates (the audit warns: `shape-overclaim`); `traced` when you fitted it to an orthographic
-  reference (a blueprint, a plan, a patent elevation, a square-on overhead); `inferred` when it was
+  reference (a blueprint, a plan, a patent elevation, a square-on overhead): a primitive (a box, a
+  cylinder) by its dimensions read from the drawing, an outline (a profile, a path, a curve, a
+  loft) recorded as a trace file named in its `basis` (`traced-no-trace` otherwise); `inferred` when it was
   read off a perspective photograph or designed. Looking for orthographic drawings is the fastest
   way to make a real object's construct more than a guess.
 - **Guesses come in shades.** The provenance view deepens an inferred part from designed (cites
   nothing) through described (a document, a basis fact) and seen (read from a picture of it, cited as
   its `source`) to seen and checked (also resting on a verified fact, or passing a silhouette
-  comparison, `construct compare --record`); a traced part deepens once its reference's comparison
+  comparison, `python3 ${HERMES_SKILL_DIR}/scripts/cli.py compare --record`); a traced part deepens once its reference's comparison
   passes. So cite on every part the picture or page you read it from: a part modelled from a photo
   that does not cite it shows as designed.
 - **Designed to a requirement.** A new design (`subject.accuracy: "original"`) or a designed part
@@ -43,14 +55,24 @@ The construct's look tells the truth about what is known; the scene records why.
   of each part that realises it. The part stays `inferred`, shaded designed (a requirement says
   what it must do, not what it looks like); the legend splits DESIGNED into "designed · to a
   requirement" and "designed", and names the requirements' sources.
+- **What a design rests on.** In a new design (`"original"`, or a fictional subject) a part may
+  say, in its `basis` beside its fact keys, what each choice rests on:
+  `{"kind": "measured", "fact": "<key>", "scale": 1.5}` (a fact from a source, with any scaling),
+  `{"kind": "principle", "source": "<id>", "note": "the rule", "quote": "..."}` (a sourced design
+  rule, quoted from the page saved with `fetch`) or `{"kind": "decision", "note": "why"}` (the
+  design's own choice). `check` warns `principle-unquoted` for a principle whose quote is missing or
+  not in its source's saved snapshot (no reason in defects.md answers it); a measured entry naming a
+  requirement meets it. The legend (P) counts each kind; the board lists them under the part.
+  Details: `docs/for/invent-from-what-exists.md`.
 - **Unknown stays unknown.** A fact you do not know is not written at all (never `null`, a
   placeholder or a plausible guess), and nothing is labelled with it.
 
 ## Sources
 
 `{"id", "kind", "title", "rights", "ref"}`. Cite what you actually used: the request, a
-measurement the user gave, a document they supplied, a page you read. `ref` is citation
-text; the tools never fetch it. Rights: `synthetic`, `user_private`, `permitted`,
+measurement the user gave, a document they supplied, a page you read. `ref` is the
+citation (a page's URL); the compiler never fetches it, and `fetch` saves the page you read
+as the snapshot a fact's quote is checked against. Rights: `synthetic`, `user_private`, `permitted`,
 `public_domain`, `reference_only` (you may describe it, not reproduce it).
 
 ## Artwork

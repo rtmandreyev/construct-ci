@@ -1,0 +1,209 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*",
+        "*plinth*"
+      ],
+      "name": "granite-plinth",
+      "color": "#76726a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*frame*",
+        "*mullion*",
+        "*rail*",
+        "*gallery*"
+      ],
+      "name": "dark-joinery",
+      "color": "#2c3035",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.6
+    },
+    {
+      "parts": [
+        "*aparthotel-sign*"
+      ],
+      "name": "aparthotel-sign-stone",
+      "color": "#cfc8bc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*eg-sign*"
+      ],
+      "name": "restaurant-sign",
+      "color": "#c24c2e",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*belt*",
+        "*cornice*",
+        "*sill*",
+        "*sturz*",
+        "*pediment*",
+        "*rococo*",
+        "*chimney*-cap*"
+      ],
+      "name": "sandstone-trim",
+      "color": "#ebe5d6",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "n7-west-wall-now",
+        "n7-west-firewall-l-now",
+        "n7-west-chimney-*-now"
+      ],
+      "name": "n7-yellow-plaster-now",
+      "color": "#e5cf86",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "n7-west-dorm*-now-dormer-wall"
+      ],
+      "name": "n7-dormer-cheek-now",
+      "color": "#e3dcc9",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "n7-west-roof-now",
+        "n7-west-dorm*-now-dormer-cap"
+      ],
+      "name": "n7-red-clay-now",
+      "color": "#924536",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*4f-wall-now",
+        "*4f-pier-now",
+        "*cornice-4f-now"
+      ],
+      "name": "l1-copper-terracotta-now",
+      "color": "#8c4835",
+      "finish": "paint",
+      "metallic": 0.15,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*l1*roof-upper-now",
+        "*l1*deck-upper-now"
+      ],
+      "name": "l1-red-clay-upper-now",
+      "color": "#894436",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*l1*roof-lower-now",
+        "*l1*deck-lower-now",
+        "*l1*dorm*-now*",
+        "*ridge-box-now"
+      ],
+      "name": "l1-zinc-now",
+      "color": "#4d545d",
+      "finish": "brushed",
+      "metallic": 0.45,
+      "roughness": 0.48
+    },
+    {
+      "parts": [
+        "*l1*wall-now"
+      ],
+      "name": "l1-grey-limestone-now",
+      "color": "#cfc8bc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*wall-then",
+        "*firewall-l-then",
+        "*chimney*-then",
+        "*dorm*-then-dormer-wall"
+      ],
+      "name": "prewar-ochre-plaster-then",
+      "color": "#cbb894",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*hinterhaus-then"
+      ],
+      "name": "prewar-rear-plaster-then",
+      "color": "#c7bea9",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "n7-west-roof-then",
+        "n7-west-dorm*-then-dormer-cap"
+      ],
+      "name": "prewar-terracotta-clay-then",
+      "color": "#7a4638",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*roof*-then",
+        "*deck*-then",
+        "*dorm*-then-dormer-cap"
+      ],
+      "name": "prewar-weathered-clay-then",
+      "color": "#5b4840",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#2d4050",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-sandstone",
+      "color": "#cfc8bc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    }
+  ]
+}

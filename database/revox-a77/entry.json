@@ -1,0 +1,51 @@
+{
+ "format": "construct-database-entry",
+ "group": "Music and sound",
+ "version": 1,
+ "id": "revox-a77",
+ "title": "ReVox A77 — reel-to-reel tape recorder",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "machine",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash; the 7 Dec gap fix (the tape packs' backs closed) made by Claude Opus 5.5",
+  "tier": "showcase",
+  "rounds": 3
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request",
+   "kind": "user_request"
+  },
+  {
+   "id": "manual",
+   "title": "ReVox A77 Service Manual (front panel, tape path, head cover)",
+   "kind": "document"
+  },
+  {
+   "id": "spec",
+   "title": "ReVox A77 performance specification (reeltoreel.de) and Museum of Magnetic Sound Recording A77 MK IV page",
+   "kind": "document"
+  },
+  {
+   "id": "photo-front",
+   "title": "Front and three-quarter photographs of the A77 (Wikimedia Commons, CC BY / CC BY-SA)",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/revox-a77",
+ "added": "2026-11-24"
+}

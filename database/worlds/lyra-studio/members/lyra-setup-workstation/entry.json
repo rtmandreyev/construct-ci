@@ -1,0 +1,72 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-setup-workstation",
+ "title": "LYRA Setup Workstation",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "original",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash, fixed with Gemini",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "lyra-spec",
+   "title": "LYRA STOCK STUDIO - canonical construct world (sections 1-9, 57-61)",
+   "url": "refs/LYRA-STOCK-STUDIO.md",
+   "kind": "document"
+  },
+  {
+   "id": "workbench-jpg",
+   "title": "Studio_workbench.jpg - generated visual reference (look and proportion only)",
+   "url": "refs/Studio_workbench.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "jackson",
+   "title": "Jackson USA Signature Misha Mansoor Juggernaut HT7 - specifications",
+   "url": "https://jacksonguitars.com/products/usa-signature-misha-mansoor-juggernaut-ht7",
+   "kind": "document"
+  },
+  {
+   "id": "gear4music",
+   "title": "Harlem S 7-String electric guitar, 26.5 in scale - overall length, body dimensions",
+   "url": "https://www.gear4music.com/us/en/Guitar-and-Bass/Harlem-S-7-String-Electric-Guitar-and-15W-Amp-Pack-Blue-Sparkle/5FAW",
+   "kind": "document"
+  },
+  {
+   "id": "stewmac-cradle",
+   "title": "StewMac Rock-n-Roller neck rest, 3-3/4 in (95 mm) for solidbody electrics",
+   "url": "https://www.stewmac.com/luthier-tools-and-supplies/tools-by-job/tools-for-maintenance/rock-n-roller-neck-rest",
+   "kind": "document"
+  },
+  {
+   "id": "stewmac-mat",
+   "title": "StewMac GuitarTek TekMat - 35 x 15.75 in (90 x 40 cm) bench pad",
+   "url": "http://www.stewmac.com/luthier-tools-and-supplies/guitartek-tekmat",
+   "kind": "document"
+  },
+  {
+   "id": "bench-height",
+   "title": "Workbench height and ergonomics: 840-900 mm standing bench, higher for precision work",
+   "url": "https://kcsupply.co.uk/blogs/news/workbench-height-ergonomics-getting-the-working-height-right",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

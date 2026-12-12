@@ -4,11 +4,11 @@
 > instrument is an invented concept made from its public manual; Xfer Records and its people had no part in it and
 > have not seen or approved it.
 
-[![SERUM 2 / 61, a 61-key hardware synthesizer concept, as a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/serum-2-61/)
+[![SERUM 2 / 61, a 61-key hardware synthesizer concept, as a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/serum-2-61/)
 
-**masterpiece · GPT-6.1 Sol, in Codex**
+**masterpiece, GPT-6.1 Sol, in Codex**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/serum-2-61/): drag to orbit, R replays the
+[Open the live construct](https://rtmandreyev.github.io/construct/db/serum-2-61/): drag to orbit, R replays the
 assembly (the electronics are built before the panel and keys, and the service deck then opens on its stay), P
 shows how each part is known, S shows it as a solid. The scene: [scene.json](scene.json). The whole story, from the brief to what it does
 not show: [Documentation → product](../../docs/for/documentation-to-product.md).
@@ -47,10 +47,10 @@ local path, and its brief is [PROMPT.md](PROMPT.md).
 | Fixed key slip, performance-side continuation, rear keybed baffle, stepped-corner end return, two key cheeks, lower/plinth returns and end cleats | Close the deck/key opening and its corners without covering OCT−/OCT+/HOLD. The key openings now show a closed return, not the harness. All new parts cite the standalone/61-key premises. |
 | End structures' inner edges made continuous; rear carrier raised; filter-2/envelope overlays trimmed; plinth widened 4 mm; service loop routed inside the rear wall | Form deliberate reveals around the existing deck, apron and tray. All 258 existing IDs/bases, 61 keys/12 mm black-key rise, FILES/SHIFT and `accuracy: "original"` are retained. [Exact part changes](case-finish/part-change-log.json). |
 | [Finish map](materials.json) sourced from **manual pp. 16, 37 and 188**: charcoal/blue-grey surfaces, lime oscillator/activity accents, cyan modulation/selection | RGB samples, screenshot regions and physical finish choices are recorded in the map. Eight thin glass covers and seventeen graph/lightguide surfaces make the feedback visible in the GLB. No annotation colours or logos are used. Construct keeps its own palette. |
-| Built solid views and the actual mapped GLB inspected in **Blender/Cycles** | [Hero](case-finish/renders/hero.jpg) · [deck/key junction](case-finish/renders/front-junction.jpg) · [right end](case-finish/renders/end-right.jpg) · [left end](case-finish/renders/end-left.jpg) · [rear](case-finish/renders/rear.jpg) · [plain corner check](case-finish/renders/corner-check-end-left.jpg). [Construct in closed solid mode](https://rtmandreyev.github.io/construct/examples/serum-2-61/?solid=1&open=0&motion=reduced&camera=still) · the GLB: `construct export scene.json --out serum.glb --materials materials.json`. This follow-up is self-reviewed and does not inherit the original critic's score. |
+| Built solid views and the actual mapped GLB inspected in **Blender/Cycles** | [Hero](case-finish/renders/hero.jpg), [deck/key junction](case-finish/renders/front-junction.jpg), [right end](case-finish/renders/end-right.jpg), [left end](case-finish/renders/end-left.jpg), [rear](case-finish/renders/rear.jpg), [plain corner check](case-finish/renders/corner-check-end-left.jpg). [Construct in closed solid mode](https://rtmandreyev.github.io/construct/examples/serum-2-61/?solid=1&open=0&motion=reduced&camera=still), the GLB: `construct export scene.json --out serum.glb --materials materials.json`. This follow-up is self-reviewed and does not inherit the original critic's score. |
 
 The fixed slip has a **1.5 mm closing reveal**. A 0.02° cross-section sweep through the original **0–80° hinge travel** finds 1.515 mm minimum deck/slip distance; the bound between samples gives **at least 1.46 mm**. Side reveals are 1 mm; the rear-wall reveal is 0.94–1.50 mm. The baffle clears the black-key tails by 1.5 mm and the scanner harness by at least 1.9 mm. [Calculation](case-finish/hinge-clearance.json). These are nominal geometric clearances; production tolerances and load testing remain engineering work.
-[Visual review](case-finish/REVIEW_NOTES.md) · [Verification record](case-finish/verification-summary.json).
+[Visual review](case-finish/REVIEW_NOTES.md), [Verification record](case-finish/verification-summary.json).
 
 ### Revised after the run: the open deck and the displays (Construct 1.2.1, 7 November 2026)
 

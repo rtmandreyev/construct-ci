@@ -32,7 +32,7 @@ Score each criterion 0–3 from the captures, against the references:
 | composition | strong hero framing with margin; nothing cut off; the best side | `hero.png`, each view |
 | assembly | the build order tells the object's story: foundations first, the reveal last | `sheet-assembly.png` |
 | motion | articulations and idle life bring it alive without noise, about real pivots | `sheet-motion.png`, `sheet-life.png` |
-| density | one clear object at hero scale; up close every region has something true (a bare face or empty corner is unfinished); never clutter: no hairlines, nothing hovering or poking through | every sheet, `solid.png` |
+| density | one clear object at hero scale; up close every region has something true (a bare face or empty corner is unfinished); never clutter: no hairlines, nothing hovering or poking through; **no rendering glitches in the solid view** (a wall or roof drawn see-through, an open gable you see under, a surveyed second skin over the modelled wall, a pipe bowed off its line, openings off their gable's axis) | every sheet, `solid.png`, `sheet-solid.png`, each `closeup-*.png` |
 | honesty | labels only from facts; inferred and decorative parts look it; the caption says GENERIC or APPROXIMATE when it is, ORIGINAL DESIGN for a new design | `sheet-provenance.png`, `hero.png` |
 
 It is **good** when every criterion scores 2 or more and you would show it as it is.
@@ -64,7 +64,7 @@ checklist, the scene's hash) and renders from the views of your references besid
   Do not give it your conversation.
 - **Hermes**: delegate the same task (the delegation toolset), or run the critic as a
   second model call: add `--base-url`, `--model` and `--key-env` to the command above.
-- **`construct author --critic`** (or `--tier masterpiece`) runs it for you every round.
+- **`python3 ${HERMES_SKILL_DIR}/scripts/cli.py author --critic`** (or `--tier masterpiece`) runs it for you every round.
 - **Masterpiece rounds** (`rounds packet` / `rounds record`, [rounds](rounds.md)) use one critic
   per round in three parts: this version blind, then against the best so far (A/B), then the
   defect ledger. The pairwise pick decides; scores are recorded, and every score below 3 must
@@ -83,11 +83,12 @@ again.
 |---|---|
 | `review/hero.png` | the main impression with labels: is it instantly *this* object? |
 | `sheet-views.png` | hero, front, side, back, top, three-quarter: silhouette from every side, proportions, nothing missing or poking through |
-| `sheet-assembly.png` | ghost → collapse → staged build → settle: order makes sense, nothing hovers before its support, the tip of construction reads |
+| `sheet-assembly.png` | the opening preview (one cell, labelled PREVIEW BEFORE THE BUILD: a faint ghost of the whole, not the build), then the staged build and settle: order makes sense, nothing hovers before its support, the tip of construction reads |
 | `sheet-life.png` | idle events at their peak: visible but not chaotic, suited to the subject |
 | `sheet-provenance.png` | certainty colours (verified ice-white, size verified cyan, shape verified violet, traced blue, user-supplied green, inferred amber, decorative magenta): is the honest story visible, and is anything amber that a cited dimension or drawing could vouch for? Pale amber (designed) on a part you read from a reference means it does not cite it. |
 | `still-reduced-motion.png` | the still state alone |
 | `solid.png` | the surfaces as a solid, as a print or a modelling program shows them (S in the page): panels that meet, glass inside its frames, nothing crumpled, faceted or poking through. The light forgives these; a print does not. |
+| `sheet-solid.png` | the solid from the front, side, back and top: what the hero never looks at. An open gable (you see under the roof), a surveyed outline standing over the modelled wall, a front or a roof drawn see-through, a pipe bowed off its line. |
 | `sheet-motion.png` | opening and part motion across seconds |
 | `view-<id>.png` | each of your scene's own views, still: is the target framed with context? |
 
@@ -130,17 +131,25 @@ again.
 | too dark/faint | role `mass`/`identity` instead of `structure`; `look.glow`; fewer competing parts |
 | wrong rotation axis in motion | axis and pivot are world values for the first copy |
 | labels collide | fewer annotations, `offset` them apart |
-| a part pokes through another in `solid.png` (a fender edge up through a bonnet, a pillar over the roof) | `check --fit` names it and where: trim it to end at the other's face |
+| a part pokes through another in `solid.png` (a fender edge up through a bonnet, a pillar over the roof) | `check --fit` names it and where (a building's build runs it every time, in its audit): trim it to end at the other's face |
 | a part through a pane (`check --fit`: crosses-glass) | stop it at the glass, or split the pane around it |
+| a gap beside a pane in `solid.png` (`check --fit`: glass-gap): a side window whose rear end stands in the air, a hole between the glass and the body | bring the pane's edge to the body, or the body to the pane: a flat pane beside a cabin that narrows in plan or leans in meets it along one line only, so end the pane where the opening ends and close the rest with the body (a sill, a pillar), or split the pane |
 | an open shell (`check --fit`: open): a tube end or a lathe's top you can see into | `"caps": true`, or start and end the lathe's profile on its axis |
 | a part buried in another (`check --fit`) | usually the other is far too thick (a fender that swallows the strut tower): thin it; or the buried part is not needed |
+| `no-surface`: a mast, a wire, a lamp post or a bench missing from `solid.png`, or a seam, crease or body line standing off its surface | it is drawn only as lines, clear of every surface. A mark that belongs on a surface (a seam, a crease, grain, a body line): move it onto that surface (the warning names the nearest one and how far off it stands), or the surface to it where the line is the truer drawing. An object: make it a tube, a lathe or a box at its real size (lines lying on a surface stay lines) |
+| `see-through-by-name`: a wall, a front or a roof drawn clear in the solid view | its id says window, glass or canopy: rename it for what it is (a frame, a facade), or name it in the finish map (a rule naming it wins over its name) |
+| `open-roof`: a pitched sheet whose underside the open air sees sideways | close each gable with a wall (an extruded triangle under the roof), or make the roof one extruded prism |
+| `curve-bulge`: a tube bowed off its own points | its points are spaced unevenly round a bend: add points along the bend, mark its sharp turns in `corners` (their indices in the path), or `"smooth": false` |
+| `repeat-anchor`: a repeated group sitting (count - 1) / 2 x step off the middle of what holds it | `at` is the first copy, not the middle: paste the corrected `at` the message gives |
+| `off-centre-opening` / `lopsided-gable`: openings off a gable's or arch's axis, or a gable whose apex is off its base centre over centred openings | set the openings from the host's axis; make a traced gable outline symmetric if the building is |
+| `source-skin`: a surveyed or GIS outline 0.3 to 3 m outside the modelled wall or roof | keep it as evidence out of the drawing (`context`, or role `ground`), or trim it onto the modelled surface |
 
 Fix, `check`, `review` again, within the tier's review rounds.
 
 ## Refining the solid
 
 The light forgives what a solid, a print or a kit does not. When a construct will be printed, made a kit or
-exported for an engine, refine its solid: open the page and press **S**, run `construct check scene.json --fit`
+exported for an engine, refine its solid: open the page and press **S**, run `python3 ${HERMES_SKILL_DIR}/scripts/cli.py check scene.json --fit`
 (the parts that poke through others where it shows, and the parts buried in others, the most visible first;
 some are meant, a part set through another by design), fix the scene so parts meet at faces, and `review`
 again: `solid.png` shows the result, and the critic sees it too. Proportions are checked as before, against the

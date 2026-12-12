@@ -1,0 +1,80 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "johanneum",
+ "title": "Johanneum (Kurfuerstliches Stallgebaeude / Verkehrsmuseum), Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen; round 7 (the skylight and cornice fix) built and judged by Claude Opus 5.5",
+  "tier": "standard",
+  "rounds": 7
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "Museum Johanneum (c. 1930-1933) / Verkehrsmuseum Dresden (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "alkis-footprint",
+   "title": "ALKIS Sachsen surveyed building footprint DESNALK0q80046wKBL (Augustusstrasse 1 / Johanneum)",
+   "kind": "dataset"
+  },
+  {
+   "id": "gurlitt-1901",
+   "title": "Cornelius Gurlitt, Beschreibende Darstellung der aelteren Bau- und Kunstdenkmaeler des Koenigreichs Sachsen, Heft 22: Stadt Dresden, 1901, Stallhof pp. 405-415",
+   "url": "https://archive.org/details/stadtdresden02gurl",
+   "kind": "report"
+  },
+  {
+   "id": "photo-05-pre1945",
+   "title": "Pre-1945 postcard view of Dresden Neumarkt and Johanneum (05-johanneum-pre1945.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-01-1930",
+   "title": "Bundesarchiv B 145 Bild-P019711, Dresden Neumarkt with Johanneum stair (1930)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-02-1933-1944",
+   "title": "Deutsche Fotothek df_ps_0000524_002, Johanneum Englische Treppe putti (1933/1944)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-2013",
+   "title": "Johanneum Juedenhof and Augustusstrasse facade photograph (buildings/johanneum-2013.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "sib-sanierung-2012",
+   "title": "Staatsbetrieb Saechsisches Immobilien- und Baumanagement (SIB), Aussenhuelle und Dachsanierung Johanneum 2006-2012",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

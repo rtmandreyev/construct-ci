@@ -1,5 +1,859 @@
 # Changelog
 
+## 1.4.0 — unreleased
+
+**Historical mode:** a thing as it was and as it stands, then and now, every part saying how it stands in time and
+how it is known, and the result checked against a source held back. [docs/HISTORICAL.md](docs/HISTORICAL.md)
+
+- **Periods and states.** A construct carries periods (THEN, NOW, any dated period between) and each part its state:
+  surviving, lost, restored or later, with an error band in metres for what is reconstructed. Competing
+  reconstructions are named hypotheses (one shown by default). A new certainty, `analogy`, says a part is modelled
+  on a surviving or comparable one (`{of, strength}`), on either axis.
+- **How sure, as a number.** A seven-step evidence order ranks every part; the evidence measure (identity, size,
+  shape, weighted by built volume) gives each period a grade: well documented, mostly documented, partly or mostly
+  reconstructed (provisional cuts). The claimed grade is checked both ways: an over-claim and an under-claim are
+  both errors.
+- **The page.** THEN, NOW and the periods between as buttons (lost parts sink and return; the camera stays), the
+  grade as bars, ghosts of what is lost, the source lens, one-line hovers; the light view keeps its standard look,
+  and line types show only in the provenance view. Exports take a period and a hypothesis.
+- **Assembly order.** A then-and-now building assembles structurally: bottom-up tiers by each part's base, a part
+  hung from a higher support right after its support, so nothing shows before what holds it; a then-and-now subject
+  that is not a building assembles by its evidence. Every scene without a history keeps its authored stages, as in
+  1.3 (`animation.assembly.order`: `build`, `structural` or `evidence` asks for one). `stage-order` judges the
+  authored stages, and the glTF and FreeCAD `stage-N` groups are always the authored stages.
+- **From research to a build.** `construct dossier import` re-grades every fact of a research dossier by rule (a
+  survey is verified; a plan reading or a secondhand figure traced; a scholar's reconstruction analogy; a figure
+  worked out from others inferred), keeps what the dossier said, sets bands from the spread between sources, gives
+  each source's reading its own key, and holds the ground truth out of the build (`heldout/`, with a leak check). It
+  refuses a dossier that describes a later rebuild or survey but holds nothing out. A reconstructed outline's band
+  is at least 1% of its length (provisional, not yet calibrated).
+- **The check.** `construct calibrate` measures the construct against the held-out values through a map written
+  before the result is seen (each check naming its endpoints); a check left unbuilt is said, never counted. The
+  skill names the usual independent pairs (an old excavation plan against a modern survey or the site's GIS;
+  pre-destruction evidence against a rebuild; drawings against city 3D data); a comparison with values the build
+  used is labelled a consistency check and never counted. Results so far, reported as they fell: Corinth 1 of 3,
+  Dresden 0 of 6 (its rules adopted after: readings widen a band, endpoints named first, unbuilt not counted).
+- **The report.** `construct explain` writes the final report in a fixed outline: how sure each period is, the
+  check's result (or "no independent check"), the known defects per period with their reasons, the open questions.
+- **Worlds of real places.** Placements carry provenance (position, orientation, footprint, each with certainty,
+  source and band), the world has its own evidence measure, and `construct footprints` stands constructs on open
+  footprints (GeoJSON or CityJSON). When the agent recognises a real place it names it and asks once in its plan:
+  **a world** (the pictures set the look, every building researched by name, the sizes found graded by their
+  source, never all inferred) or **a measured world** (open footprints, heights
+  and a dossier per building, a held-out check where data allows; then and now of a place is always measured). Only
+  "measured" or "not measured" chooses; the choice is kept in the world (`standard` or `measured`; records saying
+  `picture` or `researched` read as the same), and `construct explain world.json` writes its report with the
+  licences.
+
+**Two then-and-nows ship.** The Parthenon and the Temple of Apollo at Corinth (`examples/parthenon-then-and-now`,
+`examples/apollo-at-corinth-then-and-now`), each with what its evidence board reads: the build input, the open
+questions, the reported check, the reasons for known defects and the openly licensed photographs with their
+credits (never the dossier's texts or the held-out material). Both are on the Constructs page's "start from" list,
+marked Then & Now; Open copies one in, board inputs included, with no model turn. The walkthrough, on the command
+line and in Hermes: [docs/NEW-IN-1.4.md](docs/NEW-IN-1.4.md). Hermes's Check says "No independent check" with the
+reason when a construct's check holds only consistency comparisons. Open on a shipped then-and-now makes its evidence
+board with the build, so its view opens with its board (a board being made is waited for, never made twice, and
+published even when no page followed it); Open on any shipped construct you already have opens yours, with
+Another copy beside it; a tile's board button reads "Make board" until there is one.
+
+**Dresden's Neumarkt ships as an example, first.** `examples/worlds/dresden-neumarkt/` holds the database's measured
+world (its world.json and its 33 constructs, the same bytes as `database/worlds/dresden-neumarkt/`, CC BY 4.0) with
+four of its credited photographs (about 1898, 1930, 2015, 2024) beside Blender renders of the world from the same
+places, and its page says where the result is close and where it is not; the Parthenon and Corinth pages show their
+photographs the same way. Dresden comes first in the README's examples, the examples index, the site's worlds and the
+database's curated order (the worlds' group first, then the Parthenon and Corinth leading theirs), and the database
+entry names its folder (`gallery`), so the site builds its live world from there. The Hermes plugin ships it too (owner, 7 Dec:
+"I want Dresden shipped anyway"), seven worlds in all: Hermes's plugin scanner notes a file over 1 MB as a medium
+finding and installs (its verdict stays safe), so the plugin's test allows a shipped world's scenes up to 2 MB and
+keeps everything else under 1 MB; its card opens it in pieces (next paragraph). The walkthrough
+([docs/NEW-IN-1.4.md](docs/NEW-IN-1.4.md)) is rewritten in 1.3's form: numbered chapters, each a thing you can open,
+with its renders, reference pairs, commands and numbers.
+
+**Big worlds open in Hermes in pieces.** A world whose page is over 32 MB (measured: the single page costs a card
+about 41 ms a megabyte before its first picture on a first open, pieces draw first in 1.0-1.5 s) is built by the
+plugin in pieces too, and its card loads them one file at a time through the host (a new /piece route: slug, build,
+name, inside the build, 25 MiB a piece), nearest the camera first; Dresden's 206 MB page opens on its card. Smaller
+pages keep the single page, and PAGE_MAX (192 MB) still guards it.
+
+**Opening a shipped construct or world from Hermes waits for its build.** Open, Open yours and Another copy no longer
+hang on one request the host abandons after 30 s (Dresden's first open checked the world for 90 s before answering,
+then showed nothing): the copy is made and its build started at once, the card follows the build through a new
+read-only /job route with the time so far, and ends in the view or the build's own error on the card itself. A
+timed-out request is asked again without making a second copy, and a failed open no longer leaves the page's buttons
+disabled.
+
+**The construct database.** `database/`, beside the gallery: every construct that passes the checks, each with its
+record (`entry.json`: author, licence, the model, tier and rounds that made it, the critic's verdict and scores,
+period, an optional place on Earth, sources, and the licence of every reference photograph). Contributions come as
+pull requests: `python3 scripts/database.py add <project>` copies a frozen construct in and drafts its entry, and the
+pull request's check (`.github/workflows/database.yml`, `scripts/database.py check`) validates the entry against
+`construct_hologram/database-entry.schema.json`, requires a licence, a unique id, the size limits, and applies the
+licence filter (a reference file is published only under public domain, CC0, CC BY or CC BY-SA with its attribution;
+any other stays a cited source, with why it was withheld; `scripts/database.py licences` reports both), and runs `construct check` and the solid-view gate (each warning fixed or given a reason in
+`defects.md`). Entries are under CC BY 4.0 and may be used to train models; those that cannot be CC BY keep their own
+licence and are marked not for training: the seven NetLogo-derived ones (CC BY-NC-SA 3.0) and the Stortorget world
+with its members (CC BY-SA 4.0, as the photograph it was made to match). Every commit carries a `Signed-off-by:` line (the Developer Certificate of
+Origin). It holds finished, original constructs, each once (the check refuses the same scene twice). Worlds made as
+worlds stay worlds (`database/worlds/<id>/`, the constructs built for them as members); a world that only arranges
+constructs already there is not an entry. `scripts/database.py site` writes a browsable copy: constructs as cards,
+worlds as toggles, each opening its built page. Seeded with the 1.4 gallery's 50 constructs (featured, with the
+gallery's curation verdicts) and its two worlds made as worlds (Stortorget at Christmas, Rain Harbour), Sounion and
+the Stari Most, VIGIL (without its fins), CANTICLE and the skull cyborg, and six constructs back from the repository's
+history. Its site, which now is the published site, is below.
+[docs/DATABASE.md](docs/DATABASE.md)
+
+**One site: the database shows the gallery.** The published site is now the construct database: a browsing page
+(search, filters by group, licence, period and model, sort; the gallery view of the `featured` entries, or
+everything) and a page for every entry at `db/<id>/` with its stills, its record and its live construct one click
+away (a world's in pieces, nearest first); on a phone the still comes first. The gallery's old addresses send the
+reader on; the films, kits, pipeline and models that come alive are in the tour (`tour.html`).
+`scripts/check_links.py` checks every link in the documents and the built site. [docs/DATABASE.md](docs/DATABASE.md)
+
+**Proprietary entries.** `"licence": "proprietary"`, under `database/LICENSE-PROPRIETARY`: all rights reserved,
+viewable on the site only. The tooling carries it through: a proprietary entry is never marked for training, never
+offered for download, and its page says so; `database.py training-set` copies only the CC BY entries marked for
+training, with their credits. CANTICLE's hall is proprietary from 4 December 2026 (a copy taken earlier under CC BY
+4.0 stays under it). Their scene files are not in the repository: they are kept in a private folder
+(`CONSTRUCT_PRIVATE_DB`, default `~/construct-private-db`); the repository keeps the record, the stills and the
+licence. `database.py check` and the site build read the private copies when present and work without them (the page
+then shows the still with "Live view not built here").
+
+**New entries.** Dresden's Neumarkt with the Frauenkirche (a measured world of 33 constructs, CC BY 4.0), and,
+proprietary, the Kagerō, the LYRA studio (22 constructs), The Complex (18 constructs, its layout reconstructed) and
+the album film Uneen:Seen's frozen constructs (a new group, "Uneen:Seen film"). The Kagerō and the LYRA pieces were
+migrated with `construct migrate-corners` to the corners they were built with.
+The films' brass refractor and Soyuz are featured again.
+
+**Link previews.** The gallery's pages carry Open Graph and Twitter tags, so a shared link shows its picture:
+each example's hero, each world's still, the index's 2:1 hero, by absolute address and with their sizes, and each
+example's own one-line summary as the description. A page built with `construct build` carries its title and
+summary, and no picture, since it does not know where it will be published.
+
+**Portable work:** any construct or world packed whole and resumed later by another agent, provider, harness or
+workflow with nothing lost. [docs/PORTABLE.md](docs/PORTABLE.md)
+
+- **`construct pack`.** One self-describing pack (a zip or a folder): a manifest with a checksum for every file and
+  the engine's version and commit; for a world, each member's own project with its state (rounds, best round and
+  scores, status, open audit and solid-view warnings, open ledger items, the next action); sources with their rights;
+  the decisions recorded; the usage so far (opt-in); a generated HANDOFF.md for whoever resumes. It only reads; what
+  can be made again is left out and listed; a coordinator's notes are carried as attachments, never interpreted.
+- **`construct resume`.** Every checksum verified (a changed, missing or added file refuses the pack); a newer
+  engine's pack refused; an older one's upgraded through the engine's migrations after a verified backup; the project
+  restored with a world's members beside it, its copies pointed at them; where to start printed. A run that was going
+  on resumes paused, never finished.
+- **A run in its own folder.** A project whose rounds keep their state in `run/` (`rounds start --dir run`) is
+  found there by pack (its status and next action), resume, budget (its rounds, the project's budget.json at the
+  top governing the run) and the Hermes panels; it is no longer packed as "not started".
+- **Budgets.** `construct budget <project|world> --rounds N [--tokens N]` (tokens only with usage on; none unless
+  set). Checked after each round and at packet time: at the limit the run pauses with its resume point recorded,
+  never stops; `rounds status`, `world list` and the Desktop's metrics show what is spent.
+- **Every surface.** The command line, the skill, MCP (`construct_rounds` actions `pack`, `resume`, `budget`) and
+  Hermes (`construct_command`; still 13 tools).
+- **A world's members not placed yet.** From the Prague field test, where 42 of a world's buildings were projects
+  beside it with placeholders standing in: a world's pack carries the members its plan names (`world record
+  --members`, kept as `authoring.members`; Hermes `construct_world` record `members`) and those named at packing
+  (`--with`, `--with-glob`), shown in HANDOFF.md as "not placed yet" with their own state and restored beside the
+  world. A project that looks related (the world's name's first words, or `for_world`) but is not in the pack is
+  named in a WARNING and in HANDOFF.md, never taken in silently.
+- **The handoff travels into the folder.** resume writes the pack's HANDOFF.md and its attachments/ into the
+  restored project (byte for byte, never interpreted) and names them, so an agent given only the folder sees the
+  handoff and the coordinator's notes; packing it again writes a new handoff and keeps the attachments.
+- **MCP `rounds record`** now takes the `critic_model` and `critic_session` its schema offered.
+
+**The flagship path by default.** A historical construct or a world of a real place is made to the standard of the
+flagship worlds: a plan with its honest cost (a construct to this standard takes 2 to 4 hours of active work and
+usually more than one usage window), masterpiece rounds with a fresh critic each, **fast** offered as a stated draft.
+
+- **The masterpiece floor.** Two rounds without a win no longer end a masterpiece or timeboxed run while the best
+  round is below 3 on a major axis or a major defect is open; the 12-round cap and the time ceiling still do. A
+  losing version that scored clearly higher is reported as contradicting the critic's pick.
+- **New findings in the check:** `unsupported-base` (a building's mass resting on nothing for most of its base;
+  rays cast onto the real surfaces, eaves allowed to overhang), `all-inferred` (everything a guess though measured
+  evidence exists; never all inferred, in either kind of world), `survivors-unmeasured` (most of what survives, by volume, graded as a
+  guess though it was surveyed), and for a measured world `measured-no-data`.
+- **Glass that meets the body.** `check --fit` names `glass-gap`: a pane whose edge stands clear of every other part
+  over a stretch (a point of the edge meets what holds it within one voxel of another part's surface, or inside it).
+  Found on the Kagero: its flat side windows, beside a canopy and sidepods that narrow toward the tail, stood up to
+  9 cm off the body at their rear ends, and the fit passed them clean; the F40's and the 911's side glass and the
+  AURIC's door glass stand off the same way. The vehicle recipe now says why (a flat pane beside a cabin that
+  narrows in plan meets it along one line) and what to do (end the pane where its opening ends, close the rest with
+  the body, or split it).
+- **Every building to the same bar.** A world places everything first, then brings every building to the
+  masterpiece bar as its own construct, seen from the main views or not (a world is a sandbox); blocks are
+  scaffolding, counted in the report until none is left, and never lumped into one "context" construct. Cost is met
+  with time and the area chosen in the plan, never with lighter buildings. World rounds come after the detail.
+- **Conflicting figures never stop a run.** The agent applies the band rule itself (a band covering the readings,
+  endpoints named where known, the rest unclaimed) and says what it inferred.
+- **Short commands.** "make me a construct of …", "make me a world of …", "make me a measured world of …" and "then
+  and now: …" start the flagship workflow, with fast, masterpiece, "as it was in <date>", "no pictures" and go in
+  the same line; the plan still ends "Go, or fast?". In Hermes, `/construct make|world|measured|then-and-now <it>`
+  sends the phrase as your message where Hermes allows a command to (in the gateway only with
+  `plugins.entries.construct.allow_gateway_injection: true`), and otherwise prints it to send.
+- **Photographs are researched, not asked for.** A world, a measured world and a named subject research every
+  photograph of each building found online, with no question and no licence filter, saved with `construct fetch`
+  (which records the source URL) and the date and licence added when known; the one dated nearest the scene is preferred, and attached pictures anchor the scene
+  without limiting it. Each construct lists its faces in `authoring.approach.faces` with the source that shows
+  each or `"inferred"`: `check` warns `face-inferred` (an `answer` item in `check --summary`) and
+  `faces-unlisted`, and the critic's packet names the inferred faces. A cited face counts only when its photograph
+  is saved in `dossier/photos/` and its `credits.json` entry lists the face (`face-unshown` otherwise), so a
+  citation with nothing behind it is a guess too, and nothing is ever recorded for a picture that was not found. Licences are enforced only where something
+  is published; a test keeps the repository's examples to pictures anyone may share.
+- **One research text, first in every mode.** The research advice is one text (`prompts.RESEARCH`), written into
+  SKILL.md, `references/effort.md`, both Hermes skills, the prompts and the MCP instructions by
+  `scripts/sync_research.py`; a parity test fails when a copy drifts. A named real subject is researched first in
+  every mode, fast included, up a ladder (measured drawings and templates, dimension tables, straight-on photos
+  traced with `trace-photo`, other photos graded inferred), its gaps listed in research.md; nothing is cited that
+  was not fetched or attached; a host that cannot fetch asks its host to.
+- **The likeness gate in rounds.** For a traced subject, each round's packet runs `compare` for every traced view:
+  the overlay and the picture traced go to the critic, who is asked for silhouette defects against them, and the
+  IoU and outline distance are recorded in the round, `state.json` and `metrics.json`. Once a round meets the
+  masterpiece mark, a later one that loses shape is not accepted as best (the outline lock), and a quality stop needs
+  the mark on every traced view. The mark and the lock's tolerances are not set yet: they are derived from tests, and
+  until then likeness is measured and reported and gates nothing. `check`'s comparison thresholds are unchanged. `check` warns
+  `outline-coarse` for an outline built from under half its trace's points.
+- **Critic strength.** A critic whose model id has a word on the weak list (free, flash, mini, nano, lite, haiku,
+  small: `tiers.WEAK_CRITICS`, or `CONSTRUCT_WEAK_CRITICS`), or whose model is not recorded, is a warning, never a
+  block: the round's log and summary say so and `check` warns `critic-weak` or `critic-unknown`, but its verdict
+  counts and its winning all-3 stops the run like any other. The scene's critic record now carries the model
+  `rounds record --critic-model` gave.
+- **The assembly sheet starts with the build.** Its first three cells sampled a ceremony's opening preview (a faint
+  ghost of the whole for 0.9 s, by design), so a critic read a whole object, then a body, as parts disappearing.
+  The preview is now one cell labelled PREVIEW BEFORE THE BUILD, and the samples start with the build.
+- **Evidence is acquired by tools.** `construct fetch <url> ... --into <project>` saves an image (a real JPEG, PNG,
+  GIF or WebP, at most 20 MB, never replacing a file) in `dossier/photos/` and a page (HTML, text, a PDF's text) in
+  `dossier/pages/` as a text snapshot headed by its URL, time and hash, and writes each entry itself
+  (`credits.json`, `pages/index.json`); the agent adds only what it saw. `check` warns `credit-unfetched` for an
+  entry the tool did not write and `credit-altered` for a file changed since. Without a network it says the host
+  must fetch, and how; the User-Agent is generic.
+- **Quoted facts.** A verified fact carries `quote` (the exact sentence or table row of its source) and, when the
+  page writes the figure otherwise, `as_written`; `check` warns `fact-unquoted`, `quote-missing` (not in the saved
+  snapshot of the source's page) and `number-not-in-quote` (the value, as written or converted between in, ft, mm,
+  cm and m within 0.5%, is not in the quote). No reason in defects.md answers them. `dossier import` keeps quotes
+  and lists the read figures no saved page backs (`import-report.json`, `quotes`).
+- **The pixel tracer.** `construct trace-photo <photo> --out trace.json` reads an outline from a photo on a clean
+  background (a cut-out's alpha, a threshold on plain white, or a flood from the border through a grey gradient),
+  fills holes, keeps the largest piece, follows its boundary and resamples it denser at the turns; `--mask` writes
+  the mask to check by eye. Standard library only: PNG decoded here, JPEG, GIF and WebP through the review's
+  browser. The trace records its photo (`photo`: file and sha256) and how it was read (`tracer`); it is the first
+  choice in `references/tracing.md` for a clean background, a model's trace the fallback for a busy one.
+- **Shapes held to their traces.** A part's `basis` may name the trace its outline was read into (`{"kind":
+  "trace", "file": "traces/body.json"}`; `construct trace` writes it into the part stub). `check` warns
+  `traced-no-trace` for a traced outline (a shape drawn from points; not a box or cylinder sized from a drawing)
+  whose basis names no trace file in the project, `trace-unbacked` for a trace
+  whose photo matches no saved picture, and with `--verify-traces` `trace-edited` for a `trace-photo` trace that its
+  tool, re-run with the recorded parameters, no longer gives. `trace-image` records the saved photo it traced. No
+  reason in defects.md answers them.
+- **What a design rests on.** A part of an original or fictional design may say in its `basis` what each choice
+  rests on: `{"kind": "measured", "fact", "scale"}` (a fact from a source, scaled), `{"kind": "principle",
+  "source", "note", "quote"}` (a sourced rule, quoted from its saved page) or `{"kind": "decision", "note"}`. `check`
+  warns `principle-unquoted`; a measured entry naming a requirement meets it (`requirement-unmet`). The legend (P)
+  counts the parts designed from each kind and the evidence board lists them under the part. KESTREL passes as it was.
+
+**A lens per view.** A view (a scene's or a world's) may carry `fov`, its vertical field of view in degrees (more than 0,
+less than 180: where the projection exists). The page and everything drawn from a view use it (review stills, sheet
+cells, boards, kit guides, Hermes stills and saved views, films), and a tour flies from one lens to the next. A view
+without it keeps the 34-degree lens, pixel for pixel. A camera given as eye, target and lens is a view of its own
+(`eye` with a point `target`, compiled to the saved-camera form): `construct world view --eye --target --fov`, Hermes
+`construct_world` op `view`, or a scene's `presentation.views` (MCP's `construct_compile` and `construct_review` too).
+
+**The Hermes plugin.** A card opens its project's newest build with a *Round k of N* menu; `construct_command` runs
+dossier, period, calibrate, footprints and explain; `construct_world` op `record` keeps how a world is made and its
+sources; `construct_edit` sets `analogy`. When the gateway still runs an older plugin than the files on disk, every
+answer says to restart it (`plugin_stale`). The skill no longer lets the agent write its own skills for Construct
+work: what it learns goes in the report.
+Ready for Hermes Desktop's redesigned shell: a full-screen card, world editor or Evidence Board starts below the
+redesign's 79-pixel window-drag band (34 in the classic shell), so its header takes clicks instead of moving the window;
+the Start buttons wait for the new chat Hermes now opens asynchronously; a renamed or deleted profile answers "no such
+profile" instead of an error.
+
+**Usage, from the Parthenon in Antigravity.** Once a host is agreed, the others are named in one line instead of
+the whole question again, and a run with no yes prints the question and exits 0. `--session host:id=model:role` and
+`--sessions-file` record many sessions in one call. A host's model id with an effort suffix
+(`claude-opus-5-5-high`) is priced, with `--estimate`, as its base model, and says so.
+
+**Usage on every surface, opt-in.** `construct metrics <project> [--html]` shows a project's time and rounds and, for
+the hosts the user agreed to, its tokens (in, cached, out) and tool calls by host, model and role, on Hermes, Claude
+Code, Codex and Antigravity, with tokens per round and per accepted round, the builder and critic split, the largest
+consumers and any plan-quota share the user noted (`--note`). Reading is opt-in, host by host: nothing is read before
+the user says yes (`--usage on|off [--host X]`, stored in Construct's config); only usage numbers are read from this
+machine's own records, no conversation text is kept and nothing leaves the machine. A session counts when its
+working folder is the project's or when the project records it (`--session host:id`, `rounds record
+--critic-session`, for Antigravity critics and subagents). No dollars by default; `--estimate` adds an estimate at
+dated API list prices, never a bill. `rounds report`, `explain` and the MCP server's `construct_rounds report`
+print the one-line summary with the page; Hermes's Metrics panel uses the same reader.
+
+**The MCP server.** `construct_compile` answers with a summary (a 4.5 MB construct in under 400 KB; `inline: true`
+for the whole geometry). It stays read-only unless the user gives it a folder (`--workdir DIR`, or the Claude
+Desktop bundle's Output folder): then exports are written there, and `construct_review` (the review renders) and
+`construct_rounds` (the masterpiece loop, the critic a fresh reviewer, never the agent) work inside it.
+
+**A second critic for the quality stop, when asked for.** The quality stop is 1.3's: a round that wins and scores
+every criterion at 3 stops the run, whatever the critic's model, family or strength, even while a major defect is
+open (the solid-view gate and the outline lock still hold it back; the masterpiece floor holds back only the stop
+after two rounds without a win). `rounds record` keeps each critic's model
+(the answer's `model`, or `--critic-model`), and the stop and the round's summary name it, "every criterion at 3
+(critic: claude-opus-5-5)", or say it was not recorded. Critics do differ in leniency by model family (on the same
+Parthenon bundles Gemini 4 Hydrogen gave a round eight 3s where Claude Opus gave all 2s), so a run can ask for a
+second opinion: started with `rounds start --confirm-family` (MCP `construct_rounds` start: `confirm_family`), an
+all-3 verdict waits for a critic of another model family, another than the all-3 critic's and than the builder's
+when `--builder-model` names it; the run stops when that critic agrees, and the stop says it was confirmed, and if
+it scores below 3 its defects open and the run goes on. Without it nothing waits, so a run judged by one model
+family alone can still stop on quality. A run saved by an earlier 1.4 build while it awaited a second critic,
+without having asked for one, has that wait released at its next recorded round: an all-3 there stops it, and
+anything less lets it go on, the log saying the wait was released. The compact packet keeps part 1 blind: its text
+and sheet come first, parts 2-3 and the ledger in a second file opened after part 1 is written. `calibrate` gains
+measures that follow the geometry instead of its bounding box: `section` (a beam's height or a shaft's diameter at a
+station), `rise` (curvature), `tilt` (inclination) and `deviation` (entasis).
+
+**From the Parthenon run on Gemini 4 Hydrogen.** The dossier's own grade (`dossier_certainty`, traced say) that the
+import keeps is accepted by `check`. A rejected choice gives an example: a licence written as `rights` points to
+`permitted` with `licence`; a traced part names the source kinds it needs (drawing or reference image); `analogy.of`
+says the nearest id. Raw held-out material goes under `heldout/` only, on every surface, and `dossier import` and
+`dossier check` warn about a `heldout*` folder or a file the pre-registration names inside the dossier.
+
+**From the Corinth run on Gemini 4 Hydrogen.** A pairwise packet also carries `step-2/sheet-AB.png`, one view a row,
+A always in the left column and B in the right, labelled on every panel; `rounds record` sends an answer back once
+when its vote is named by none of its own criteria and differences while the other version is (then keeps it,
+noted). `rounds packet --compact` gives a critic four files to read, for hosts that ask before every file read: part
+1's text and sheet, written blind first, then a second text (parts 2-3 and the ledger) and the A/B sheet. A then-and-now run with nothing held out says so at `dossier import` and `rounds
+start`, not first at `calibrate`. `rounds extend --rounds N` raises the cap of a run stopped on it, when asked;
+time alone still never does. A source a part counts only through a basis fact is listed with it (`via_basis`).
+`rounds change --dir run D3 "..."` works with `--dir` first. `explain` lists buried parts as hidden inside another
+part, not as defects, so it and `check --fit` agree. The skills say a critic with no workspace (an agentapi
+conversation) returns its JSON in its reply.
+
+**From the Acropolis fast test world.** A world's period now drives each placed construct's own: THEN and NOW on the
+world show the Parthenon whole and as the ruin, in the page, the audit, the evidence measure and every export. A
+placement's `period_map` chooses which of its periods shows in each world period; left out, the same id, then the same
+kind, then the nearest date. The overlap check runs per period (a THEN copy and a NOW copy at one spot do not overlap,
+and an overlap in one period says which) and with oriented boxes, so a turned building no longer collides with a
+neighbour its axis-aligned box only reaches. A member's finish rule that cannot be read (`"finish": "stone"`) is left
+out and named, with the finishes allowed, and the rest of the world's map applies. `construct footprints --ground
+<terrain>` stands each building on a terrain member, its height sampled from the surface under the footprint, its
+outline drawn at that ground, and the audit no longer calls it unsupported. `construct world new|place|move|remove|
+list|view|record|refresh|undo <folder>` assembles a world from the command line, on any host with a shell, each change
+checked before it is written; the skills and the MCP server's instructions say so. `print`, `kit` and `freecad` of a
+world say what to use instead; `video` of a world takes `--period`. A view that belongs to a period (the world's
+"TODAY (2026)") switches to that period when chosen on the page or by a host, as it already did when a page or a
+capture opened on it; a period named in a capture's address holds.
+
+**The evidence board.** `construct board <project>` writes one self-contained page that shows what a construct, a
+world or a historical dossier stands on, as a drawing sheet: the construct's own glTF export with each part's line
+type for how it is known (continuous measured or traced, dashed by analogy, phantom for a reconstruction), the
+sources as numbered balloons (click one and every part resting on it lights), facts drawn as dimensions where the
+model has the span (the calibration map's parts and axis where it names them; "documented, model" where they
+differ), a title block with the period, the evidence measure, the hypothesis and the revision table, and notes
+beside it. A historical construct or world adds then and now and a date bar; a dossier its figures by
+publication, the photographs placed where they were taken (stand there and lay the picture over the drawing),
+plans and open data with what each licence allows, the open questions, and the held-out check, sealed until
+`calibrate` reports it (the board never opens `heldout/` or the ground truth). A world gets a tag per construct and
+each construct's own board on a click. It reads only Construct's own outputs; the research step now writes the plain
+words it shows (a fact's `label` and `about`, a source's `cite`, questions as `- [about] Question? Where it
+stands.`), and the scene accepts them. Nothing is fetched: a picture is on the page only when it is already on disk
+(saved at research with `construct fetch`), large ones shrunk in the headless browser; `--remove-images` deletes them and
+keeps every link and credit. The figures are grouped by part, lettered on the drawing as in a drawing's key
+(Platform, Columns, Walls and rooms, Entablature, Roof, with how many are disputed or not settled), every leader ends
+on its part, labels read as plain words, and the date bar carries the dated events (built, removals, restorations,
+surveys, publications, photographs). In Hermes it is `construct_inspect` with `board=true`, shown in the chat like a build
+(Hermes keeps its 13 tools; a board never becomes the project's page). three.js r180 is the Hermes plugin's own
+bundle, now also in the runtime for this page (NOTICE). [docs/BOARD.md](docs/BOARD.md)
+
+**The evidence board, after the owner's review.** The timeline is a row of discrete stops, never a slider: each
+period, each dated event (showing the state the scene has for it, and saying so) and each year with photographs; click
+one or move with the arrow keys. A photograph gets a camera only from Construct's own record (the view the builder
+compared it with in the rounds) or a scene view its viewpoint words name, fitted as the construct page fits a view,
+its field of view from the photograph's lens where the JPEG records one; a photograph's stop or marker stands there,
+with the picture one click from being laid over the drawing at the same scale, labelled an approximate viewpoint.
+Markers stand on the ground just outside the construct, show with the Photos tab or a toggle, and a photograph with
+no camera has none. The board's colours are the construct page's own, read from it when the board is made. Every
+shipped construct and world, and older 1.2/1.3 projects, make a board: with no dossier the sources and facts are the
+scene's, with no periods there is no timeline, with no photographs no marker, and a panel with nothing in it (no
+review rounds, no photographs) is left out rather than shown empty; a test builds one for every shipped example.
+
+**From Prague: a critic's own notes at any level.** rounds.md said a critic's extra notes are kept, but only the top
+of the critique was: a key of its own inside `pairwise` (`evidence_scope`, `evidence_notes`, `inspection`), a
+difference, a defect or a ledger item was refused as unknown and stalled the loop. Such a key is now kept verbatim
+in the recorded answer at every level and never read; a mistyped field, a key named like a second judgement and an
+over-long note are still refused, as is every malformed validated field.
+
+**From Prague: a large scene's check in seconds.** A façade of 8,192 copies whose elements stood on nothing took
+the audit almost six minutes: asking whether one part comes near another walked every line and triangle in each grid
+cell, every part's, and kept the asked one's. The cells are now indexed by part too (and a box test comes first), and
+each part's box is worked out once: the same scene checks in about 13 s, with the same findings word for word (every
+shipped example compared).
+
+**Budgets: copies almost free, more triangles.** Measured on a Retina Mac (finding 44): copies cost a page almost
+nothing by themselves (8,192 at a fixed line budget: 2 MB more, 0.02 s more to the first frame, 60 fps), while lines
+and triangles cost about 115 and 130 bytes each and a little frame time. A construct may now hold **8,192 copies**
+(was 1,024) and **64,000 triangles** (was 48,000; the solid compile's 267,000 keeps its ratio); parts (1,024), lines
+(48,000) and the scene file (1 MiB) are as they were. The skill says what to do at the part limit: a row of like
+elements is one part with `repeat`, a symmetric front a `mirror`, elements never seen apart one part.
+
+**A world of full-detail buildings: an overview, when asked for.** `presentation.world_detail: overview` (or
+`construct build --world-detail overview`) draws each construct without its `detail` parts (identity-toned parts
+stay), counted so by the world's budget and audit, each construct still compiled and checked whole and given its own
+page beside the world's (`members/`). A double-click opens a construct whole over the world (in Hermes, in the card,
+with Back to the world). Ten 4,096-copy houses: a 27 MB page instead of 104 MB, 60 fps instead of 48. `auto` (the
+default) and `full` draw every construct whole (an earlier 1.4 build made `auto` an overview over a budget; see
+below), and exports stay whole.
+
+**A world over the budget, whole when asked for.** A world past 2,000,000 solid triangles is still refused by
+default, now with both ways out in the message: `--world-detail overview`, or `construct build --whole` /
+`construct export --whole` for one page or one file anyway (it may be slow to open on a smaller machine).
+[docs/WORLDS.md](docs/WORLDS.md)
+
+**From Canticle: a large world's solid view without shimmer.** Seen from outside everything it draws (the world,
+its grid and projector), the page starts its depth range at half the distance to that box instead of at 1 % of the
+camera's distance, so surfaces a few millimetres apart no longer fight across a world of a hundred metres and more.
+Inside it (a street, a room, a close-up) the range is as before. The small steps toward the eye that keep a detail
+part (a window flush with its wall), an artwork or an edge in front of its surface are scaled with the near plane, so
+each stays the same distance in front as before rather than shrinking with the finer depth steps.
+
+**From Prague: what the solid view draws see-through.** The solid view took any part whose id said window, glass or
+canopy for glass, even when its finish map said copper or stone: the Old Town Hall's façade rectangles, mullions,
+lintels and the Orloj's canopy were drawn clear. A rule of the finish map that names a part now wins over its name
+(a catch-all `*` names nothing), a `facade` is never glass by its name, and a building's stone and joinery
+(mullion, transom, lintel, reveal, jamb, stone, tracery, moulding, arch, soffit, recess, shadow, shutter) is never
+glass: the last word that says either decides (a transom's glazing is glass, a glazing's transoms are not). The
+shipped Villa Savoye, garden shed, Duomo, Sainte-Chapelle and Serum now draw their frames solid.
+
+**From Prague: a tube keeps the corners it is given.** A smoothed tube was swept through every point as one curve,
+so a ridge or a downpipe with a corner bowed off its points (0.75 m on a 3-point ridge, 1.86 m on another). A tube
+now takes `corners`, the indices of the path points where it turns sharply, and is smoothed only between them, so it
+bends there; without `corners` it is smoothed as in 1.3. No turn angle decides it: a curve sampled coarsely turns as
+sharply at its points as a corner does (Saturn's plume jets 54°, a power loom 70°, both meant smooth), so a corner
+rule by angle (45°, in earlier 1.4 builds) kinked them. The Sagrada Família's pointed archivolts mark their corners
+and are pointed again (two sculpture clusters that rested on the old rounding moved onto their arches).
+A scene built on those earlier 1.4 builds (16 Nov to 1 Dec 2026) gets its corners back with `construct
+migrate-corners scene.json --force`: the turns over 45 degrees written in as `corners`, so 1.4 draws it point for
+point as it was built (Dresden's Neumarkt 1, Friedensbrunnen, Friedrich-August-Denkmal and Lutherdenkmal: identical
+lines and triangles; Neumarkt 1 back under the page budget, 47,870 lines). A 1.3 scene needs nothing: the 21 shipped
+examples whose tubes the earlier builds drew differently are drawn by 1.4 exactly as 1.3.2 drew them.
+
+**From Prague: what the solid view shows, named.** Four new audit warnings, each naming the part, what was
+measured and the fix: `see-through-by-name` (a building's mass or structure part the solid view draws clear because its id says
+window or glass), `curve-bulge` (a tube bowed more than three radii and 15% of its span off its own points),
+`open-roof` (a building's pitched sheet whose underside the open air sees sideways over more than 5 m²: an open
+gable, by casting rays along it) and `source-skin` (a surveyed or GIS outline standing 0.3 to 3 m outside the
+modelled wall or roof over more than 10 m²). A building's build checks its solids (`fit`) every time, and `review`
+adds `sheet-solid.png`: the solid from the front, side, back and top, which the critic sees too.
+
+**From Prague: openings off their axis.** The Old Town Hall's three gable lancets sat 0.80 m off centre, one over
+the gable's edge: their `at` was the gable's middle, but a repeat steps from its first copy. A building's audit now
+warns `repeat-anchor` (a repeated opening group sitting (count - 1) / 2 x step off the middle of what holds it, with
+the corrected `at` to paste), `off-centre-opening` (openings off both the middle and the apex of a gable, dormer or
+arch, or over its edge) and `lopsided-gable` (an extruded gable whose apex is more than 5% of its width off its base
+centre while the openings in it keep to the middle, as the Storch house's traced outline). The vocabulary says, next
+to `repeat`, that `at` is the first copy, with an example.
+
+**Safeguards (finding 51).** What the Prague buildings taught, made hard to repeat:
+
+- **A repeat's anchor.** `"repeat": {"count": 3, "anchor": "centre", "step": {...}}` makes `at` the middle of the run;
+  the default, `"first"`, keeps every scene as it was.
+- **Reference parts.** `"reference": true` marks survey or GIS geometry kept as evidence: it stays in the scene for
+  every check, is drawn as a faint line, and is left out of the solid view and exports once the modelled parts cover
+  60% of its surface within 3 m (`presentation.references`: auto, show, hide). A surveyed second skin's warning
+  suggests it.
+- **Warnings a program can act on.** Each solid-view and opening warning carries `measured` (what was measured) and
+  `fix` (the change that answers it: the corrected `at`, `"reference": true`, `"smooth": false`...), in the audit
+  and in `check --json`.
+- **The gate.** A round that scores every criterion at 3 is not a quality stop while a solid-view or opening
+  warning is open on the judged version without a reason in `defects.md` beside the run (`- <part id>: <reason>`,
+  as the fit check's defects); `rounds record`, `status` and `report` say which. A building is placed (or
+  refreshed) in a world only on the same terms. A refusal names each open warning, its part and its fix; a reason
+  clears one warning (`- <part id> (<code>): <reason>`, or the part alone when it has only one); the owner can
+  override a placement in words (`--accept-open-warnings "<why>"`, kept in the world's authoring), which an agent
+  never does on its own.
+- **The same gate in Hermes.** The Hermes world tool (`new`, `place` and its batch `placements`, `refresh`) and the
+  Desktop's place by hand refuse a building on the same terms as the command line, with the same text, before
+  anything is copied in; they have no override (only the owner's, on the command line). The rounds' quality stop
+  was already gated on every path (the Hermes command tool and the MCP server run the same `rounds record`).
+- **The critic sees it.** Every round's packet (and the compact packet's sheet) carries the solid view from the
+  front, side, back and top, and a close-up of each part the audit flags (up to four), the part coloured magenta, with
+  what was measured; the rubric's `density` now names rendering glitches in the solid view.
+- **Regressions kept out.** One small fixture per Prague failure (`testdata/solid-view/`: a wall drawn see-through
+  by its name, an open gable, a bowed tube, a survey's double skin, a repeat set from its middle, a lopsided gable),
+  each flagged by its check and drawn right by its engine fix, with a corrected twin that must be clean; and a
+  release sweep (`scripts/release_sweep.py`, in CI) that fails on any new error or solid-view warning in a shipped
+  example.
+- **The skill.** craft.md gains an Architecture section (survey geometry is reference; close every gable; a
+  symmetric facade from its axis; a repeat's anchor; name a part for what it is; tubes and their corners), and
+  each round starts with a solid-view self-check before the builder hands it to the critic.
+
+**Hermes Desktop: then and now, the evidence board, how it was made.** No new tab and no new tool.
+
+- **The gallery.** A construct with periods carries a Then & Now mark and the evidence grade its audit computed
+  (never the scene's claim); the Constructs page gains a Historical filter beside its groups.
+- **The project view.** A historical construct opens at any of its periods (Then, Now, any dated one), and has
+  Evidence board, Check (what `calibrate` reported, "2 of 3 within band", or no independent check, with why) and
+  Report (`construct explain`, written on request, kept, and marked when the construct changed since). A
+  researched construct (sources and facts, or a dossier) gets the Evidence board too; a draft does not.
+- **The evidence board inside Hermes,** in the large frame construct pages use: made on request
+  (`/construct board`, a job), kept as a board build, marked when the construct or its dossier changed since, its
+  sources' links opening in the browser, with Open in browser and full screen. A board shown in a chat now opens
+  as a board.
+- **How it was made,** behind an info control on every card and tile and in the project view: Construct's own
+  record always (mode, rounds, the best round and its scores, why it stopped, active and critic time, first and
+  last activity, the engine version, the models by role); with the user's yes for a host, per model and role its
+  tokens (new, cached, output, reasoning and cache writes where the host records them), model calls, tool calls by
+  tool, subagent sessions and cache hits, and the cost: Hermes's own figure labelled by its status (estimated,
+  actual, included, unknown), other hosts only at the plugin's list prices. A build spanning hosts shows each
+  host's share; what a host does not record says "not recorded". With usage off, the panel says what it would
+  read and asks before turning it on for that host (`/construct usage on|off <host>`, the same consent
+  `construct metrics --usage` stores).
+- **Found in use, fixed.** A page's buttons run in the page's own quiet session, never in whichever chat was last
+  in front (one revived a chat the user had stopped). Worlds' Open opens your copy of a shipped world when you
+  have one (Another copy makes a new one), takes one click however many arrive, shows a building banner that stays
+  until the world opens in its project view, and every build started from the page is published even when no page
+  followed it (`/construct settle`). How it was made explains an empty record (what is missing and why) instead
+  of a near-blank panel. The evidence board is a button on every researched construct's tile, a link from How it
+  was made, and where the Historical filter opens each construct. Every nested view has a trail back (Constructs,
+  the project, what is open in it), and the page's tabs stay in view.
+- **How it was made, usage.** Turning usage reading on shows what it is doing at once (turning on, then reading the
+  records) and takes one click however many arrive; the question is brought into view. Token counts say they are
+  tokens: the panel groups them under Tokens (new input, cached input, output, reasoning, cache writes) apart from
+  Calls, and the metrics table's columns read "New input tokens", "Cached input tokens", "Output tokens".
+- **Records.** metrics.json records the Construct version that wrote it (and the first); build cards in Hermes
+  record theirs. The usage readers keep model calls (Hermes's `api_call_count`, Claude Code's responses), tool
+  names (Hermes's `tool_name`, Claude Code, Codex, Antigravity) and Hermes's parent sessions.
+
+**The construct page's panels keep apart.** With provenance on, the legend was drawn over the then-and-now panel
+(periods, Ghosts, Fit period, Order, the hypotheses and the grade) in a card in Hermes, and a construct made in
+rounds pushed the panel off a small frame. Whatever the frame and wherever a host's card puts the legend, the page
+now places it below the panel when they share a side, gives it the height that is left (it scrolls), keeps the
+caption to its left, and starts the panel under the round list only while that list shows (shortened to fit).
+
+**Instancing in a world's page.** A construct placed at least eight times (stalls, lamps, trees) is written once and
+drawn by the GPU in one draw for all its copies: lines, fills and points from a texture and a table of copies (each
+vertex finds its copy by the draw's own count), solid surfaces from one indexed buffer by one multi-draw. Each copy
+is placed by its rotation, scale and offset, first style and assembly span exactly as the world placed it, and keeps
+each line's own index; every placement keeps its parts, styles, audit and provenance, and the audit's and exports'
+geometry is unchanged. Fewer copies are not instanced (their draws cost more than they save);
+`presentation.instancing: false` writes every copy out. Measured (headless Chrome, a Mac's GPU, frame medians of six
+runs against the code before; the same drawing to a few pixels): Stortorget 61.2 to 24.0 MB, load 1.38 to 0.84 s,
+frame 18.2 to 17.9 ms light and 17.5 to 17.2 solid, JS heap 86 to 42 MB; Prague's 34 stalls 77.2 to 67.1 MB, 0.81 to
+0.73 s, frames unchanged (6.86 to 6.87, 5.56 to 5.58 ms), heap 225 to 97 MB; Rain Harbour (two to six copies each)
+unchanged.
+
+**The world run's scheduler (finding 45).** Prague's run averaged about 3 jobs over 38 hours: builders idle while
+their critics judged, a memory guard that stepped down and never back up, a full re-verification after every batch.
+`construct world schedule <world> --runs 'members/*'` (and `construct_command` in Hermes) reads each member's run and
+a reading of the machine and says what to start now: how many jobs at once, down under memory, swap or disk pressure
+and back up when calm; builders for the ready members, a builder taking another member while its round is judged
+(one round in flight per member); light acceptance of a stopped member with the world's full verification at
+checkpoints; `rounds extend` for a member still improving at its cap; a fresh builder after a round that did not win.
+Every part is a switch in the world's `schedule.json`, off being the old behaviour; the quality rules are unchanged.
+With a simulated builder and critic and no model (24 members, memory taken by another program for two hours): 1,305
+simulated minutes against 4,225, 8.1 jobs at once against 1.9, 4 full verifications against 23, the guard back up
+after the pressure.
+
+**A part left behind when its articulation opens (Grok's find).** The garden shed's door-open hinge moved the leaf,
+ledges, brace, strap and latch bar but not the board joint drawn on the leaf, so the joint's lines hung in the open
+doorway (and in Blender renders). The joint now opens with the door in both shed examples (and so in the-shed world),
+in the light view and in the glTF export Blender and Godot import. A new audit warning, `rides-unmoved`, names a part
+whose every point lies on an articulation's moving surfaces, mostly on no fixed one (a rim or seam where a lid meets
+its case is an interface, fixed on purpose), and not on a hinge's own axis. Across every shipped example and world
+member it finds the two shed doors and nothing else.
+
+**One member from a world's pack.** `construct resume <pack> --member <name>` restores only that member (its files
+checked, the pack's handoff and attachments beside it, its run resumed paused), to take up one construct without
+restoring the whole world: one Prague house in seven seconds, 51 MB of the pack's 8 GB.
+
+**A lean round for a world's members (finding 52).** Prague's builders, in long resumed sessions with renders kept
+in the context and whole files pasted, re-read 4,848 M cached tokens against 147 M new input. Every `rounds record`
+(and `rounds start`) now writes the next round's `brief.md` in the run's folder: the round, the best round, the items
+to fix (at most four, the ledger's order, each with its parts and fix), the files and the steps, never the history;
+`rounds brief` writes and prints it again. `rounds parts --item D3 | --part ID | --match TEXT | --index` reads the
+scene in slices, and `check --summary` gives the errors and the solid view's warnings whole and counts the rest. The
+skill (references/rounds.md, the world section), docs/WORLDS.md and Hermes's command tool say how: a fresh builder
+session a round from the brief, pictures looked at by short side calls that answer in text, files read in slices,
+compaction at half the window. The quality rules are unchanged (four items, a fresh blind critic, the stop rules, the
+same effort). Measured with no model by `scripts/round_tokens.py` on five Prague and three Dresden members: a round's
+own reading went from 40 to 218 thousand tokens (the whole scene, the whole ledger, check, two renders) to 4 to 15
+thousand, and the context each turn re-reads fell 9 to 13 times over a run (today's session counted as compacted at
+272 thousand tokens).
+
+**The evidence board turns without shimmer.** Turning the Parthenon, its roof shimmered at some angles and then
+stopped. The board drew its surfaces translucent and sorted them with the lines by distance, an order that changes
+as the drawing turns, so whether a tile's line showed through the tile over it flipped from one angle to the next
+(drawn in the reverse order, some 130 000 of 1.6 million pixels changed). The surfaces are now opaque, in the colour
+the translucent ones made over the sheet, and drawn first; each line is drawn in full where nothing is in front of
+it and faintly where a surface is, by depth alone, in a fixed order per part; a surface sits a fixed fraction deeper
+along the eye's ray, so a line on its own edge always wins; and the depth range follows the camera, as the
+construct page's does. The drawing is now the same whatever the order (none changed), and turns as fast. The
+construct page has no such order: its lines are added light in a fixed order over opaque surfaces.
+
+**The evidence board, as the owner found it in Hermes.**
+
+- The drawing has its own area: the title block and the date bar sit in a band below it, never on it; a narrow
+  sheet starts with fewer details in the band (title, what is shown, how sure, the hypothesis), the rest one click
+  away.
+- Switching hypotheses shows what changes: the parts the new one brings are lit and drawn over the walls in front
+  of them, the parts it takes away stay in the conflict colour, and a note says so in words, with the hypothesis's
+  confidence, note and sources (or that the two differ in no drawn part).
+- A photograph's marker in the drawing names its photograph and year, never stands inside the construct's outline,
+  and a click stands where it was taken and shows the picture; the timeline's photograph stops say "Photograph"
+  instead of a glyph.
+- The tab row wraps instead of cutting a tab off; the timeline says how many stops lie off screen at each end
+  ("2 earlier", "3 later") and brings them in with a click; a date figure reads 432 BC, never -432.
+
+**No dot dividers.** The construct page (its caption, legend, keys line, arranging bar, historical panel and round
+history), the evidence board, the Hermes Desktop plugin and the /construct command text no longer separate items
+with "·": words, commas, brackets or space between them instead ("APPROXIMATE RECONSTRUCTION, 96 LINES", "OPEN PORCH
+(MODERATE)", "ROUNDS: 3, BEST: ROUND 2"). A round's heading in rounds.md reads "## Round 02: kept, ...". The shipped examples' own content (their titles, labels,
+notes and READMEs, "Sainte-Chapelle, Paris"), the model kit's pages and the public site's builder follow; only a
+run's own log (examples/villa-savoye/run/) keeps its dots, as it was written.
+
+**Found by a measured world (Dresden).**
+
+- A building seated on its terrain by `construct footprints --ground` (its `ground.on`) stands on that terrain in
+  the overlap check too, as in the floating check: no false overlap with the ground's terrain, paving, rails and lamps.
+- The footprint geometry (`min_rect`, its hull) takes points as `[x, z]` lists, as JSON gives them, as well as tuples.
+- A dossier import config may carry its own notes, a top-level `about` and `holdout.why`, as the starter configs do;
+  every other key stays strict, and the why never reaches the build.
+- **What stands in the air drawn as lines warns.** Dresden's masts, tram wires, lamp posts, Litfaßsäulen, bollards,
+  benches, gate bars and terrace posts were drawn as `paths` (lines only) in roles `identity` and `detail`, so the
+  solid view, exports and prints had no surface for them and they vanished, and `no-surface` (main and structural
+  parts only) said nothing. Now any part drawn only as lines, whatever its role, that stands clear of every surface
+  warns `no-surface`, with the fix (a tube, a lathe, a box). Lines lying on a surface (seams, rustication, trim,
+  glazing bars, cobble courses) stay legal: on a surface is the contact check's own gap (1% of the construct's size),
+  every sample of the part within it of a surface or the ground. Over a copy of Dresden's 25 members, 16 of its 948
+  line-only parts warn (balcony railings and bars, the tram catenary, the lamps and Litfaßsäule, a rooftop script and
+  a ridge cresting standing proud, one roof's seams set clear of their roof); no seam or course on a wall does.
+  The vehicle template's wheel arches stood as a flat arc 5 to 7 cm off the lofted side; each point of the arc is
+  now laid on the side itself (the smoothed loft the solid view draws, seen from the side at its height and length),
+  so the arch is a line on the body, legal under `no-surface`, with no dimension of its own. Where an arch rises
+  past the side's top edge (over a low wedge's bonnet) it is drawn up to the edge. A builder still models a real
+  lip where a car has one.
+- **A world's page draws what is on screen, and keeps every part.** A world over 400,000 lines or triangles was
+  switched to an overview, which dropped every construct's `detail` parts (Prague's missing faces and details).
+  Now `auto` draws every construct whole and the page has no line, triangle or point cap (`overview` stays, when
+  asked; the solid and export cap is unchanged). The viewer treats each placement as a piece, with its runs of
+  lines, fills, points and surfaces and its box, and skips a piece wholly outside the view: no pixel changes (Rain
+  Harbour, 41 views, light and solid: none differs), `?lod=0` draws every piece. A finer skip, parts under one
+  device pixel, is in the viewer and off until measurement shows it is worth it (`?lod=1` turns it on).
+  Measured on a copy of Dresden (715,699 lines, 760,036 triangles, 202 MB), six alternating runs on a shared
+  Mac: first picture 3.6 s (old viewer 3.9), JS heap 176.5 MB either way (the 562 MB seen before was garbage not
+  yet collected, not a leak), a frame over its 38 views 21.3 ms light and 11.2 ms solid (26.2 and 9.8), within the
+  runs' spread; the sub-pixel skip 22.1 and 9.7 ms: no frame time bought, so it stays off.
+- **A world's page carries its numbers packed.** Its lines, fills and points were JSON numbers, the slowest part of the page
+  for the browser to read; now they are little-endian Float32 in base64, one chunk per run of a placement's records
+  (`packed` in the page's geometry; `render.packed_page`), and the viewer turns them back into the same arrays before
+  it reads anything. The GPU always received Float32, so no pixel changes: Rain Harbour and Stortorget, 48 views each,
+  light and solid, none differs. Measured on this Mac (headless Chrome, 1280 x 800 at 2x, five alternating runs): the
+  page 27.8 to 24.5 MB (Rain Harbour) and 30.2 to 26.0 MB (Stortorget), first picture 0.52 to 0.49 s and 0.47 to 0.43 s,
+  JS heap 35.3 to 10.9 MB and 41.7 to 21.9 MB. A single construct's page is unchanged. The single page decodes its
+  chunks all before the first frame; a world in pieces (below) draws them as they come, nearest first.
+- **A world in pieces, for a web host.** `construct build world.json --out build --pieces` also writes `build/site/`:
+  `index.html` (the page's code), the JSON the page carries in `pieces/geometry.json.gz` and `solid.json.gz`, and
+  one gzip piece a placement with its lines, fills, points and share of the solid view (`render.write_pieces`;
+  split before 24 MiB, so every file stays under a static host's 25 MiB). Over http the page draws at once and fills
+  in nearest the camera first, six pieces at a time; the solid view and a world's evidence outlines come with the
+  last piece, and from then on it is the single page byte for byte: no pixel differs (Dresden, 49 views, and Rain
+  Harbour, 48 views, light and solid). Dresden's copy (33 members, 930,958 lines, 1,005,868 triangles): the single
+  page 204.8 MB, first picture 3.4 to 4.0 s; in pieces 0.2 MB of code, 2.3 MB of JSON and 33 pieces of 26.1 MB in
+  all (the largest 1.3 MB), first picture 1.0 to 1.5 s, every piece in by 2.2 to 3.3 s (three alternating runs,
+  headless Chrome on a shared Mac). `construct.html` stays one file, for offline use and small worlds.
+- **No glitter in the solid view.** The solid view draws into a 4x multisampled framebuffer of its own, resolved
+  onto the canvas (thin rails, mullions and roof ladders no longer shimmer as they cross the pixels), and a `detail`
+  part sits 8 steps of the 24-bit depth buffer toward the eye, so a window or panel flush with its wall no longer
+  z-fights; where it lands on the screen is unchanged. The light view is untouched: multisampling the whole page
+  tripled Dresden's light-view frame time (orbit 26 to 77 ms), so it stays as it was. Proof (every view, 1280 x
+  800): the light view is pixel-identical (Rain Harbour 48 views, Dresden 49); in the solid view 0.81% (Rain
+  Harbour) and 3.00% (Dresden) of pixels move by more than 16 levels, 78% and 95% of them on edges, the rest the
+  removed z-fighting. Dresden frame time, solid view (1280 x 800 at 2x, three alternating runs on a shared
+  Mac, medians): orbit 10.3 to 13.1 ms, views 15.7 to 22.7 ms; the untouched light view varied as much (orbit 37.2 to
+  46.8 ms) on the same runs. Closing a browser also ends any helper still running on its profile: a Chrome killed
+  while its GPU hung left its GPU process adopted by launchd, holding memory (`render.kill_helpers`).
+- **Shell closure: no slit the outside sees into** (owner, 4 Dec: the Frauenkirche's corner stair towers had
+  full-height slots with the galleries behind them, and a round-12 critic scored it with them: the fixed views look at
+  corners edge-on). `check` now looks at every construct from about two hundred and forty directions all round (every
+  5 degrees at eye level and from 25 degrees up, every 10 from 10 and 20 degrees below, every 15 from 55 degrees up,
+  straight down;
+  each period) and lists each gap the outside sees into, `shell-leak`: how wide, how high, from which yaws, the parts
+  on each side and what shows through. Interior is geometry, never a name: the filled surfaces (glass included, so a
+  pane closes its window) go into a voxel lattice (the construct's longest side / 320), air that at most 12 directions
+  see is inner air, inner air joined to air no direction sees is an inside, and a ray that reaches an inside has come
+  through a gap; a niche, a porch or a notch is seen into all along and is no gap. A real opening is declared:
+  `"opening": "door"` (window, arcade, vent, hatch) on the part that frames it, a part on a joint, a facade's own
+  openings; those are listed apart. Standard library only (a slab of cells is one Python integer), cached by what the
+  surfaces are made of. Measured (first check, compile included, every period, on a shared Mac under load): median 2.5 s a construct, at most 24.8 s, over 146 scenes; the Frauenkirche, two periods of 24,000 triangles each, 8 to 20 s; a check of an unchanged construct is at once. `check --no-shell` leaves it out.
+- **The gate.** `check --summary` lists every `shell-leak` to answer, and a reason in `defects.md` never answers one.
+  `rounds record` never keeps a version the outside sees into, nor one the audit fails: the critic's pick is
+  recorded, the best round stays, and the gaps and errors lead the ledger as critical items (fixed once a kept version
+  is clean); a first version with them stands, said plainly not to be clean, and no round is a quality stop while
+  one is open.
+- **The gap gate's loopholes closed** (owner, 6 Dec: two tests, a Kyoto machiya with planted faults and Hydrogen's
+  Horyu-ji pagoda, found them). (1) A declared opening excused every gap whose mouth touched its box: on the
+  machiya's front house a corner slit, an open upper storey and a roof standing clear of its walls merged with the
+  declared ground-floor lattice and read "closed". Now each ray is followed through the lattice, and only the sight
+  lines that pass through a declared part's box (or the box round declared parts that touch: two jambs under a head)
+  are declared; a gap with a declared part at its own mouth is declared too (a door beside its jamb); every other
+  mouth is a leak of its own, and leaks between the same parts a metre apart are one. The machiya's three now read as
+  leaks (the upper storey, the roof clear of the rear wall, the corner slit); the lattice's frame, the rear passage
+  and the kura's door stay declared. Two of its "correct" openings are not framed by what declares them, and now say
+  so: the lattice's frame is a facade, which stands on its base, so it is drawn 0.7 m above the lower part of the
+  lattice it was meant to frame (with the frame moved over the lattice, the corner slit reads alone, 0.12 m wide
+  and 4.9 m long); and the courtyard's arcade is a solid box, so the passage's undeclared end onto the open courtyard
+  reads as a leak. (2) `rounds record` refuses a packet that
+  `rounds packet` did not make and seal: the machiya's hand-made packet, md files only and no seal in the run, would
+  have been recorded (the seal was checked only when there was one). (3) `rounds record --dry-run` runs every check record runs: the seal, the
+  answer, the gaps in the shell, the audit's errors and the outline lock, and says whether record would keep the
+  version. (4) The audit's errors gate a round like gaps do: a version with one (the machiya's roof floating
+  over its walls) is never kept after round 1. Round 1 still stands as the baseline, but the round's report, its log
+  heading ("NOT CLEAN") and the dry run say plainly that it is not clean, and each error and gap is an open critical
+  ledger item (`audit`, `shell`) until a kept version closes it. (5) Shell closure said "to 0.1 m" yet missed the
+  pagoda's 0.23 m slot between two sloped roofs: no direction threaded it. A ring of viewers 10 degrees below the
+  eaves (every 10 degrees of yaw, 36 directions more) finds it; the check now finds gaps from two and a half cells
+  (a slit seen square-on from 2, the pagoda's slot from 2.3) and says so ("finds gaps from 0.25 m, cell 0.1 m"). A
+  gap's size was the spread of the rays that reached the inside, so wide openings read small (the pagoda's 0.37 m
+  slit all round as "1 m", a 0.5 m soffit cut as "0.1 m"): it is now measured on the triangles at its mouth, the
+  narrowest place across the ray on the way in, width and length ("0.2 m wide and 5 m long"). Method version 3:
+  every cached result is read again. Time on Dresden's members (six, uncached, one after the other on the
+  same Mac): 43.7 s before, 44.3 s after (each 0.92 to 1.12 times); Dresden's world check, first time, 549 s before,
+  766 s after on a loaded Mac. Tests: test_shell (Declared: gaps beside a declared window are leaks and the window is declared; Resolution:
+  a slit of the smallest size found wherever it falls on the lattice and measured, a wide slot at its real size, the
+  pagoda's slot; Gate: a hand-made packet refused, the dry run's gates, a dirty baseline kept but said plainly, then
+  no round kept until it is clean), each failing on the engine before. The stricter check on the shipped examples and
+  the database (nothing edited; the list and close-ups went to the owner): examples 22 gaps to 72 (35 at places the
+  old check listed none, every one of them excused before by a declared opening's box: Neuschwanstein, the Nissan's
+  wheel arches, the Sagrada Familia's nave gables, the state bench, the tea house, the Tompion clock, the Volkswagen
+  Samba, Rain Harbour's Auric), the database 56 to 171 (47 new places), the worlds 58 to 164 (14 new places); the rest
+  is old leaks split into their separate mouths (the tube worms' openings, the Sounion porch's intercolumniations).
+- **The check's own false alarms answered** (owner, 7 Dec, after the triage of the stricter check's new places:
+  TRIAGE.md's CHECK class). (1) A `terrain` or `globe` shape was always the site, so the Volkswagen Samba's 32 body
+  panels (its roof, rear apron and quarters) vanished and the bus read as open: now such a part is the site only when
+  it lies under everything and spans it (or is alone), and a body panel is a surface like any other. (2) A court open
+  to the sky (Sagrada's trench between the nave and its gable screens, Villa Savoye's ramp well and terrace) read as an
+  inside: air the outside looks down into that is open to the sky over at least 2 m (and 8 cells) is now listed apart,
+  `shell-court` ("a court, or a roof missing"), never passed in silence: it holds a round like a gap until it is roofed
+  or declared with the new kind `"opening": "court"` (sight lines from above pass, a slit in its walls does not).
+  (3) A world's seam pair was checked on the union's coarser lattice, so a slit between two of the Braun's own speaker
+  ribs showed only in the table and Braun pair: a gap between one member's own parts is now that member's when it has
+  an inside of its own and its own check looks at least 2.5 times closer than the pair's (listed under it if that
+  check finds it there, else not at all: Stortorget's stall gaps now read under the stall, not the Christmas tree;
+  Dresden's terrace houses keep their seam gaps), and a pair with a much smaller member is checked at twice the
+  cells. (4) An open `tube` declares its own open ends for what comes in through them into the tube itself, when
+  they are wide enough to look through (4 cells) and a ray crosses them at 20 degrees or more (the tube worms' tubes;
+  a handrail's end frames nothing). Lathes, open cylinders and cones were tried and left out: their ends excused real
+  holes (the Porsche's and the Aston Martin's wheel wells through the rims, the orrery's gear deck, the Revox's tape
+  pack), so the black hole's jet sheaths and the worms' chimney still need `"opening": "vent"`; eye height is measured from the ground (y 0 when foundations go below
+  it: the end station's door leaves were seen from under its floor). Method version 4. Tests: test_shell Checks (a
+  terrain roof closes a hall, a terrain site stays the ground; a roofless well with a gallery is a court, a declared
+  court passes and its wall slit does not; an open tube declares its mouth and the same lathe does not; eye height
+  over y 0)
+  and Worlds (a hall's own slit under a table reads under the hall). Re-measured on every example, the database and
+  the worlds: see work/shell-check/GATE-FIX-NEW-LEAKS.md.
+- **Worlds.** `check` on a world runs every member's shell closure in place, and checks members that form one building
+  as one shell across their seams: placements whose boxes touch (not the site, nor what others stand on) or that share
+  the new placement key `building`; a gap at a seam is reported once, by the pair.
+- **The critic sees all round.** Every packet carries `around.png`, the solid view from 8 yaws at eye level and 8
+  raised in one picture, and, when shell closure finds gaps, `shell.png`: each gap close up from where it shows, the
+  parts on each side magenta, and each gap an earlier round found, as it is now, to judge the repair. The compact
+  packet copies them beside `sheet-1.png` (`sheet-around.png`, `sheet-shell.png`): two files more at most; they are
+  never paired.
+- **Measured on everything.** Every shipped example (85 scenes, world members included), the database's 61 entries and the 7 worlds, Dresden among them, were checked; nothing was edited (the list goes to the owner). Examples: 21 with gaps, 45 gaps, 17 through declared openings; database: 19 with gaps, 40 gaps, 18 declared; worlds: 121 gaps in members in place and at seams (Dresden: 42, 30 of them the Frauenkirche's roof and dome dormers in both periods, 8 the Johanneum's, 3 at seams of touching houses; its first world check, 33 members and 63 touching pairs, took 886 s, then at once). On the Frauenkirche as it was before the owner's fix, shell closure finds what the prototype found (the open choir shoulders, 0.4 to 23 m up; the choir pier slots, 4.4 to 18.5 m; the west pier slot, 0.25 m wide, 0.6 to 21.8 m) and, as fixed, nothing below the roofs. Tests: test_shell (a slit found where it is, with the parts on each side; a declared door passes, an undeclared doorway does not; glass closes a window; a niche is no gap; check, --summary and defects.md; a round with a gap not kept, the repair kept and the item fixed; no quality stop on a first version with a gap; two halves of a hall closed across their seam, and a slit at the seam found; the packet's text and close-up camera).
+- **`no-surface` holds the gate like the other solid-view warnings** (owner's decision). A round is not a quality
+  stop, and a building is not placed or refreshed in a world, while a `no-surface` warning is open without a reason
+  in `defects.md` (`- <part id> (no-surface): <reason>`); the warning carries `measured` (its shape, the point clear
+  of every surface and the gap, or a main part's role) and `fix`, and the critic sees the part close up. The release
+  sweep's baseline records the 304 `no-surface` warnings the shipped examples hold today (32 of 85 examples: data
+  trails and orbits in the NetLogo and sky examples, rigging, wires, railings and rods elsewhere), so a new one
+  fails it; three of Stortorget's members (the Christmas spruce, the russet and the yellow mansard houses) hold
+  some, so a refresh of them waits for a fix or a reason. A regression fixture (`testdata/solid-view/line-only-lamp`)
+  keeps a lamp post drawn as a line flagged and its tube twin clean.
+- **`no-surface` says mark or object** (owner's decision). The warning found two different things: marks meant to
+  lie on a surface that stand off it (a cheek's grain 6 mm off its extrude, rock cracks over a metre off their
+  strata, body lines, pleats, lancets) and real thin objects that vanish (mullions, wires, cresting, rails). Its
+  advice is now split, in both forms of the warning, `fix` (`mark`, `object`), `diagnose` and the craft and review
+  references: a mark is moved onto its surface, or the surface to it where the line is the truer drawing; an
+  object gets a solid (a tube, a lathe, a box) at its real size. The clear-of-surface form also names the nearest
+  surface and how far off it the part stands (`measured.nearest_surface`, `nearest_m`), a measure with no threshold
+  of its own.
+- **Lines drawn from recorded data are marked so** (owner's decision). `construct netlogo` marks each line part it
+  draws from a recording (tracks, links, fronts, walls, landmark frames, the time axis) `"data_line": true`, under
+  the data lock, and `no-surface` does not ask them for a solid: they are the data's drawing, not objects. The mark
+  holds only on a part from the recording's own `dataset` source with the lock intact; on an art layer's part, a
+  hand-built lamp post or after the lock breaks it excuses nothing, and the warning says so. A scene without the
+  key is read as before, but a NetLogo construct made on 1.3 (locked, no marks) now gets `no-surface` warnings on
+  its recorded lines (4 to 7 on each of the six shipped examples, re-marked since): `construct netlogo-remark
+  scene.json --force` (Hermes: `construct_command netlogo-remark`) marks the recording's lines and recomputes the
+  lock over them, refusing a broken lock, and the warning names it (`docs/NETLOGO.md`, vocabulary).
+
+**From the Parthenon finish round.** A compact round packet (`rounds packet --compact`) with many A/B pairs (21 on
+the Parthenon's round 13) skipped part 2's sheet and told the critics it was the first version, so the round had no
+blind pairwise vote. A pair sheet now loads its pictures by file address (one page holding 42 full-size renders
+never became ready), more than eleven pairs go on a second sheet (part 2 stays three files at most), and part 2 is
+there whenever a best round is: on the sheets, or pointing at `step-2/` if no sheet could be drawn. The craft guide
+gains "Figures and ruins": figure sculpture lofted from traced profiles, not stacked primitives; ruin interiors
+with rubble, fallen drums and exposed foundations, not empty grids; views that never crop the building.
+
+**One bundled library, and where it may be used.** NOTICE now says that three.js r180 (with GLTFLoader and
+OrbitControls, MIT) is bundled, and has been in the Hermes plugin since 1.2.0: the earlier line that no third-party
+software was bundled was wrong. The rule, in NOTICE and CONTRIBUTING: the construct page (the hologram viewer) stays
+plain WebGL2 with no dependencies; three.js is the single permitted library, only for secondary viewers that read the
+exported glTF (the Hermes viewer, the evidence board, film and website integrations, future XR), one bundled file,
+never fetched; any other library needs a named requirement and the owner's OK. The repository holds it once
+(`construct_hologram/viewer/three-bundle.min.js`); the Hermes plugin build copies it, and a test holds every shipped
+copy to the same bytes. SECURITY.md and the Hermes plugin's README say so too.
+
+**Long runs stay small.** Once a round is recorded, `rounds record` turns its packet's renders and the renders of every
+checkpoint but the best round's into JPEG previews of the same base name (longest side 800 px), with ffmpeg or the
+headless browser; every scene, answer, score, ledger, packet text and reference stays, and `compacted.json` keeps
+each original's size and hash (`--keep-renders` turns it off). `construct compact [--dry-run] <folder>` does an
+existing run, a project or a folder of projects at once, and also keeps the newest builds and review whole while
+older ones keep previews and drop their page and geometry when a kept scene rebuilds them. On a copy of a Prague
+building run (12 rounds) it went from 482 MB to 199 MB. Renders now stay for at most three rounds (the best whole,
+the newest recorded as previews, one not yet recorded untouched); every other round's images go, listed in
+`compacted.json`, and its kept scene draws them again with `construct review`.
+
+**Fixes.** **The critic's packet is blind again**: since the rounds loop began, `rounds packet` included the
+review still `rounds.png`, which draws the run's whole history (each round kept or reverted, the best, the minutes,
+the previous critic's top requests). A packet now holds no timeline picture, and its renders are built from the
+scene without its rounds, verdicts and next steps, so no still can show them; the author's own review keeps it.
+The renderer's headless browser removes its profile folder when it closes, and sweeps the ones killed
+runs left behind (64 folders, 103 MB, were found in one temporary folder).
+
+**Before release: the 1.4 audit's fixes** (1.4 against 1.3.2, on 189 real projects and 36 runs). Builds of this
+release before it was out said `1.4.0.dev0` (product, pyproject, the Hermes plugin and skill), so runs, packs and
+exports made on them say so (the Blender manifest takes it as `1.4.0-dev0`).
+- **1.3's assembly and quality stop are back** (the owner's decisions): see Assembly order and the second critic
+  above. A round summary says why the floor holds a run back ("Not stopped: the masterpiece floor: ..."), and the
+  status and report name the floor once ("Masterpiece floor: NOT MET — round 2 is below 3 on proportions; open major
+  defects: D1"), the report with its blank lines. `rounds report` no longer stops on a checkpoint's missing
+  `round.json`: it says it is missing.
+- **Worlds.** `construct footprints` gave a near-square footprint an inferred orientation citing the dataset, which
+  its own check refused (an under-claim): it now cites nothing there. It reads the world as written, so it no longer
+  writes the run's round history into it. The hints for measured worlds name `construct footprints` (in Hermes,
+  `construct_command footprints`). The WORLDS.md walkthrough runs as written (`--id chair`).
+- **The schema and the contract.** `geometry.schema.json` describes a then-and-now construct's `history` (the
+  geometry's and each part's) and `analogy`, CONTRACT.md says them (Then and now), and every shipped example's
+  geometry is held to the schema. The two then-and-now examples ship their dossier import (`build/`), so their
+  boards show what was checked in a fresh clone.
+- **Hermes.** Its README and the submission notes said that nothing but gallery scenes was fetched, but
+  `construct_command fetch` downloads what the agent cites (as SECURITY.md says): now they say so. `construct_inspect`'s legend key
+  is "designed to a requirement" (it was "designed · to a requirement").
+- **MCP.** `construct_compile` and `construct_export` are no longer labelled read-only (with an output folder they
+  write); an output folder that does not exist no longer fails a compile or an export: they answer in the reply, as
+  1.3 did, and say why nothing was written. `construct_rounds` takes `builder_model`, `critic_session_model`,
+  `rounds` (extend by rounds), and the actions `brief` and `parts`.
+- **Smaller.** `--confirm-family` counts OpenAI's bare `o1`, `o3` and `o4` ids as OpenAI. `trace-image` records the
+  photo as the project names it, not as it was typed. The headless browser runs with `--use-mock-keychain` and
+  `--password-store=basic`, so a capture never asks the keychain. The historical guide's links work from a skill's
+  copy, and the Hermes optional skill runs its commands through its own script.
+- **`rounds stop`** (found in real runs, 2 December). A run stopped only when a round was recorded, so a time
+  ceiling that ran out in the middle of a round (the packet issued, the critic never asked) left it `running` with no
+  time left: judging another round went over the ceiling, and editing `state.json` is tampering. `construct rounds
+  stop [--dir DIR]` closes it with the stop `record` would have written (the time ceiling by record's own arithmetic,
+  the critic's time included where the tier counts it, or the round cap); with no budget exhausted it needs
+  `--reason TEXT` and stops "at the person's request: ...", which `extend` never reopens (a ceiling or cap stop it
+  reopens as before). The best round stays the result; a round in flight is recorded as not judged, never a loss or
+  a win, its packet closed, and the working scene goes back to the best round if that round changed it, as a lost
+  round is reverted. Caps, clocks, the ledger and the history stay as they were; rounds.md, `status` and `report`
+  show the stop, `status` names `rounds stop` when a running run's budget is exhausted, and a stopped run is left as
+  it is. MCP `construct_rounds` has the action `stop` (with `reason`).
+- **A spent budget, read** (7 December): `rounds status`/`report` never pause, write or (once stopped) clock a run, `rounds stop` counts budget.json's rounds as spent, and a stop at step `recorded` says the last judged round stands.
+
 ## 1.3.2 — 2026-11-13
 
 - **The Hermes plugin asks before it runs a program.** *Ask before running programs* is now on by default: before

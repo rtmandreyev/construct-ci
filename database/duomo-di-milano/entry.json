@@ -1,0 +1,88 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "duomo-di-milano",
+ "title": "Duomo di Milano",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Claude Opus 5.5",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 1,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Request: a Masterpiece-tier construct of Milan Cathedral (Duomo di Milano)",
+   "kind": "user_request"
+  },
+  {
+   "id": "wiki-en",
+   "title": "Wikipedia: Milan Cathedral (length 158.6 m, width 92 m, nave 45 m, Madonnina spire 108.5 m, five aisles)",
+   "url": "https://en.wikipedia.org/wiki/Milan_Cathedral",
+   "kind": "document"
+  },
+  {
+   "id": "wiki-it",
+   "title": "Wikipedia (it): Duomo di Milano (tiburio 68 m, octagonal; six façade buttresses; five portals; polygonal apse; marble roof terraces)",
+   "url": "https://it.wikipedia.org/wiki/Duomo_di_Milano",
+   "kind": "document"
+  },
+  {
+   "id": "structurae",
+   "title": "Structurae: Milan Cathedral (west façade 61.5 m wide, 56 m high; nave 16.75 m wide)",
+   "url": "https://structurae.net/en/structures/milan-cathedral",
+   "kind": "document"
+  },
+  {
+   "id": "gac-spires",
+   "title": "Google Arts & Culture (Veneranda Fabbrica): 135 spires; the Madonnina, 4.16 m, gilded copper, 1774",
+   "url": "https://artsandculture.google.com/story/MgVR0yTIpkZdJQ",
+   "kind": "document"
+  },
+  {
+   "id": "ref-plan",
+   "title": "Plan of the Duomo of Milan, Touring Club Italiano 2005 (Wikimedia Commons)",
+   "url": "https://commons.wikimedia.org/wiki/File:Plan_of_the_Duomo_of_Milan_2005_-_Touring_Club_Italiano_GR_Milano@0155_(cropped).tif",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-facade",
+   "title": "Duomo di Milano (facade), 27 Dec. 2012 (Wikimedia Commons), near-frontal",
+   "url": "https://commons.wikimedia.org/wiki/File:Duomo_di_Milano_(facade)_-_Italy_-_27_Dec._2012.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-three-quarter",
+   "title": "Duomo (Milan) - Facade (Wikimedia Commons), three-quarter from the north-west",
+   "url": "https://commons.wikimedia.org/wiki/File:Duomo_(Milan)_-_Facade.jpg",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/duomo-di-milano",
+ "added": "2026-11-24"
+}

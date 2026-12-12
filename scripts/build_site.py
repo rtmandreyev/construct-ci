@@ -36,6 +36,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import database_site  # noqa: E402  (the database's entry pages and the browsing page: the site's constructs)
+
 OWNER = "rtmandreyev"
 REPO = "construct"
 SITE_URL = "https://%s.github.io/%s/" % (OWNER, REPO)
@@ -189,12 +192,12 @@ def _load_beyond():
     return json.loads(path.read_text(encoding="utf-8"))["beyond"] if path.exists() else []
 
 
-WORLDS_ORDER = ["rain-harbour", "stortorget", "villa-savoye-lived-in", "the-shed", "a-street-of-landmarks",
-                "kestrel-at-saturn"]
+WORLDS_ORDER = ["dresden-neumarkt", "rain-harbour", "stortorget", "villa-savoye-lived-in", "the-shed",
+                "a-street-of-landmarks", "kestrel-at-saturn"]
 
 
 def _load_worlds():
-    """The worlds that ship (examples/worlds/<slug>/world.json), the two made from a picture first."""
+    """The worlds that ship (examples/worlds/<slug>/world.json): Dresden first, then the two from a picture."""
     found = {p.parent.name: p.parent for p in (EXAMPLES / "worlds").glob("*/world.json")}
     order = [s for s in WORLDS_ORDER if s in found] + sorted(s for s in found if s not in WORLDS_ORDER)
     out = []
@@ -235,17 +238,69 @@ WHY_FILM = ("Why a film? The film carries the music and plays the long, music-sh
 
 def provenance(ex):
     """The one line every card, page and README carries: the mode and the model."""
-    return "%s · %s" % (ex["mode"], ex["model"])
+    return "%s, %s" % (ex["mode"], ex["model"])
 
 
-def _page(title, body, depth, description):
+OG_HERO = ROOT / "docs" / "media" / "marketplace" / "hero.jpg"   # the index's link preview (2400 x 1200, 2:1)
+
+
+def jpeg_size(path):
+    """A JPEG's (width, height) from its frame header, or None."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return None
+    i = 2
+    while i + 9 < len(data):
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+            i += 2
+            continue
+        i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
+    return None
+
+
+def social(title, description, path, image=None, size=None):
+    """Link-preview tags (Open Graph and Twitter) for a page at SITE_URL + path. A platform ignores a relative
+    picture, so `image` (a path in the site) is made absolute; with none, no picture is named."""
+    e = lambda v: html.escape(str(v), quote=True)
+    tags = [("property", "og:site_name", "Construct"), ("property", "og:type", "website"),
+            ("property", "og:title", title), ("property", "og:description", description),
+            ("property", "og:url", SITE_URL + path), ("name", "twitter:card", "summary_large_image" if image else "summary"),
+            ("name", "twitter:title", title), ("name", "twitter:description", description)]
+    if image:
+        url = SITE_URL + image
+        tags += [("property", "og:image", url)]
+        if size:
+            tags += [("property", "og:image:width", size[0]), ("property", "og:image:height", size[1])]
+        tags += [("property", "og:image:alt", title), ("name", "twitter:image", url)]
+    return "".join("<meta %s=\"%s\" content=\"%s\">\n" % (k, n, e(v)) for k, n, v in tags)
+
+
+def one_line(text, limit=200):
+    """The first sentence of a description, at most `limit` characters (cut at a word)."""
+    text = " ".join(str(text or "").split())
+    m = re.match(r"(.+?[.!?])(\s|$)", text)
+    text = m.group(1) if m and len(m.group(1)) >= 40 else text
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def _page(title, body, depth, description, og=None):
+    """A gallery page; `og` = {"path": its path in the site, "image": a picture's path in the site, "size": (w, h)}
+    adds its link preview."""
     up = "../" * depth
+    preview = social(title, description, og["path"], og.get("image"), og.get("size")) if og else ""
     return ("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-            "<title>%s</title>\n<meta name=\"description\" content=\"%s\">\n"
+            "<title>%s</title>\n<meta name=\"description\" content=\"%s\">\n%s"
             "<link rel=\"icon\" href=\"%sassets/favicon.svg\" type=\"image/svg+xml\">\n"
             "<link rel=\"stylesheet\" href=\"%sassets/site.css\">\n</head>\n<body>\n%s\n</body>\n</html>\n"
-            % (html.escape(title), html.escape(description), up, up, body))
+            % (html.escape(title), html.escape(description), preview, up, up, body))
 
 
 def _beyond_buttons(b):
@@ -256,41 +311,42 @@ def _beyond_buttons(b):
                    for i, (label, href) in enumerate(buttons))
 
 
-def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
+def index_page(examples, films=(), beyond=(), kits=(), worlds=(), og=None):
     """The landing page, in five parts: the full pipeline (from a hologram to a finished 3D model), the
     constructs (a compact scroller), model kits, film mode, and models come alive (a live simulation, then
     recorded runs). A part with nothing in it is left out."""
     kit_cards = [
         "<div class=\"card film\"><a href=\"examples/%s/kit/assembly.html\"><img src=\"examples/%s/kit-thumb.jpg\" "
         "alt=\"%s as a model kit, its 3D guide\" loading=\"lazy\" width=\"1200\" height=\"750\"></a><div class=\"body\">"
-        "<h2><a href=\"examples/%s/kit/assembly.html\">%s</a></h2><p class=\"prov\">kit · %s · %d pieces · %d steps</p>"
+        "<h2><a href=\"examples/%s/kit/assembly.html\">%s</a></h2><p class=\"prov\">kit: %s, %d pieces, %d steps</p>"
         "<div class=\"choose\"><a class=\"button primary\" href=\"examples/%s/kit/assembly.html\">The kit in 3D</a>"
         "<a class=\"button\" href=\"examples/%s/kit/booklet.html\">The booklet</a>"
-        "<a class=\"button\" href=\"%s\">Plates to print (.zip)</a></div></div></div>"
+        "%s</div></div></div>"
         % (k["slug"], k["slug"], html.escape(k["title"]), k["slug"], html.escape(k["title"]), html.escape(k["scale"]),
-           k["pieces"], k["steps"], k["slug"], k["slug"], KIT_ZIP % k["slug"])
+           k["pieces"], k["steps"], k["slug"], k["slug"], "<a class=\"button\" href=\"%s\">Plates to print (.zip)</a>"
+           % (KIT_ZIP % k["slug"]) if k.get("open", True) else "")
         for k in kits]
     number = iter(range(4 if worlds else 3, 7))
     world_cards = [
         "<div class=\"card film\"><a href=\"worlds/%s/\"><img src=\"worlds/%s/thumb.jpg\" alt=\"%s, a world of "
         "constructs\" loading=\"lazy\" width=\"1200\" height=\"750\"></a><div class=\"body\"><h2><a href=\"worlds/%s/\">%s"
-        "</a></h2><p class=\"prov\">world · %d constructs, placed %d times%s</p>%s<p class=\"world-line\">%s</p>"
+        "</a></h2><p class=\"prov\">world: %d constructs, placed %d times%s</p>%s<p class=\"world-line\">%s</p>"
         "<div class=\"choose\"><a class=\"button primary\" href=\"worlds/%s/\">Open the world</a>%s</div></div></div>"
         % (w["slug"], w["slug"], html.escape(w["title"]), w["slug"], html.escape(w["title"]), w["constructs"],
-           w["placements"], (" · %d world rounds, %s" % (w["rounds"], w["verdict"])) if w["rounds"] and w["verdict"] else "",
+           w["placements"], (", %d world rounds, %s" % (w["rounds"], w["verdict"])) if w["rounds"] and w["verdict"] else "",
            ("<p class=\"prov\"><a href=\"worlds/%s/#constructs\">%d construct%s made for it</a></p>"
             % (w["slug"], len(w["own"]), "" if len(w["own"]) == 1 else "s")) if w.get("own") else "",
            html.escape(w["summary"][:220] + ("…" if len(w["summary"]) > 220 else "")), w["slug"],
            ("<a class=\"button\" href=\"%s/tree/main/examples/worlds/%s\">How it was made</a>" % (REPO_URL, w["slug"]))
            if w["readme"] else "")
         for w in worlds]
-    world_part = ("<section class=\"part films\" id=\"worlds\"><div class=\"eyebrow\">3 · Worlds</div>"
+    world_part = ("<section class=\"part films\" id=\"worlds\"><div class=\"eyebrow\">3. Worlds</div>"
                   "<h2 class=\"section\">Whole constructs, together in one place</h2><p class=\"section\">A world places "
                   "constructs at their real sizes, each still itself: its parts, its record, its joints. Two were made in "
                   "Hermes from a single picture each, in masterpiece rounds; the rest from the constructs above. "
                   "<a href=\"%s/blob/main/docs/for/worlds-walkthrough.md\">Worlds, step by step</a>.</p>"
                   "<div class=\"grid\">\n%s\n</div></section>" % (REPO_URL, "\n".join(world_cards))) if worlds else ""
-    kit_part = ("<section class=\"part films\" id=\"kits\"><div class=\"eyebrow\">%d · Model kits</div>"
+    kit_part = ("<section class=\"part films\" id=\"kits\"><div class=\"eyebrow\">%d. Model kits</div>"
                 "<h2 class=\"section\">A construct as a kit to print, glue and paint</h2><p class=\"section\">Each "
                 "kit's steps in 3D, each piece dropping into place in its paint, its booklet, to print, as a kit "
                 "sheet draws it, and its plates for your slicer. Made and checked by software and AI critics; none has yet been built by a person. "
@@ -299,17 +355,17 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
     film_cards = [
         "<div class=\"card film\"><a href=\"films/%s/\"><img src=\"films/%s/poster.jpg\" alt=\"%s, the finished construct "
         "of its film\" loading=\"lazy\" width=\"1200\" height=\"750\"></a><div class=\"body\"><h2><a href=\"films/%s/\">%s</a>"
-        "</h2><p class=\"prov\">film · %s</p><div class=\"choose\"><a class=\"button primary\" href=\"films/%s/\">Open the live "
+        "</h2><p class=\"prov\">film: %s</p><div class=\"choose\"><a class=\"button primary\" href=\"films/%s/\">Open the live "
         "construct</a><a class=\"button\" href=\"films/%s/#film\">Watch the film</a></div></div></div>"
         % (f["slug"], f["slug"], html.escape(f["title"]), f["slug"], html.escape(f["title"]),
-           html.escape("%s · %s" % (f["mode"], f["model"])), f["slug"], f["slug"])
+           html.escape("%s, %s" % (f["mode"], f["model"])), f["slug"], f["slug"])
         for f in films]
     cards = [
         "<a class=\"card\" href=\"examples/%s/\"><img src=\"examples/%s/thumb.jpg\" alt=\"%s, a holographic construct\" "
         "loading=\"lazy\" width=\"1200\" height=\"750\"><div class=\"body\"><h2>%s</h2><p class=\"prov\">%s</p></div></a>"
         % (e["slug"], e["slug"], html.escape(e["title"]), html.escape(e["title"]), html.escape(provenance(e)))
         for e in examples]
-    shelf = ("<section class=\"part\" id=\"constructs\"><div class=\"part-head\"><div><div class=\"eyebrow\">2 · Constructs"
+    shelf = ("<section class=\"part\" id=\"constructs\"><div class=\"part-head\"><div><div class=\"eyebrow\">2. Constructs"
              "</div><h2 class=\"section\">Anything you can describe</h2><p class=\"section\">Each made by an AI agent from "
              "a description, in fast or masterpiece mode. Open one to watch it build itself; drag to turn it, "
              "<kbd>R</kbd> replays the assembly, <kbd>P</kbd> shows how each part is known, <kbd>S</kbd> shows it as a "
@@ -317,7 +373,7 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
              "<div class=\"shelf\" id=\"shelf\"><div class=\"grid\">\n%s\n</div></div>"
              "<p class=\"shelf-count\">%d constructs</p></section>"
              % ("\n".join(cards), len(examples)))
-    film_part = ("<section class=\"part films\" id=\"films\"><div class=\"eyebrow\">%d · Film mode</div>"
+    film_part = ("<section class=\"part films\" id=\"films\"><div class=\"eyebrow\">%d. Film mode</div>"
                  "<h2 class=\"section\">Constructs that assemble to music</h2><p class=\"section\">A construct can "
                  "assemble across a whole piece of music: the build pauses, surges and flares with it, and you get a "
                  "video with the music in it. Each opens on its live construct; the film is one click away. "
@@ -328,7 +384,7 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
     live = [b for b in models if b.get("kind") == "simulation"]
     recorded = [b for b in models if b.get("kind") != "simulation"]
     pipeline = "".join(
-        "<section class=\"part\" id=\"pipeline\"><div class=\"eyebrow\">1 · The full pipeline</div>"
+        "<section class=\"part\" id=\"pipeline\"><div class=\"eyebrow\">1. The full pipeline</div>"
         "<h2 class=\"section\">From light to a finished 3D model</h2>"
         "<div class=\"feature\"><a class=\"feature-img\" href=\"examples/%s/\"><img src=\"examples/%s/hero.jpg\" alt=\"%s\" "
         "loading=\"lazy\" width=\"1440\" height=\"900\"></a><div class=\"feature-text\">"
@@ -363,9 +419,9 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
         "model's run\" loading=\"lazy\" width=\"1200\" height=\"750\"></a><div class=\"body\"><h2><a href=\"examples/%s/\">%s</a>"
         "</h2><p class=\"prov\">%s</p><p class=\"credit\">%s</p><div class=\"choose\">%s</div></div></div>"
         % (b["slug"], b["slug"], html.escape(b["title"]), b["slug"], html.escape(b["title"]), html.escape(b["line"]),
-           html.escape(b["credit"] + (" · art direction: %s" % b["art"] if b.get("art") else "")), _beyond_buttons(b))
+           html.escape(b["credit"] + (", art direction: %s" % b["art"] if b.get("art") else "")), _beyond_buttons(b))
         for b in recorded)
-    alive = ("<section class=\"part\" id=\"models\"><div class=\"eyebrow\">%d · Models come alive</div>"
+    alive = ("<section class=\"part\" id=\"models\"><div class=\"eyebrow\">%d. Models come alive</div>"
              "<h2 class=\"section\">Agent-based models, two ways</h2><p class=\"section\">A NetLogo model can come "
              "into Construct as a live simulation you run on the page, or as one recorded run, drawn with time as "
              "height.</p>%s"
@@ -375,7 +431,7 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
              "art-direction pass adds the labels and milestones on top, and a data lock keeps it off the data. "
              "<a href=\"%s/blob/main/docs/NETLOGO.md\">The NetLogo bridge</a>.</p>"
              "<div class=\"grid models\">\n%s\n</div></section>" % (next(number), live_features, REPO_URL, model_cards)) if models else ""
-    body = ("<header class=\"site\"><div class=\"eyebrow\">Construct · examples</div>"
+    body = ("<header class=\"site\"><div class=\"eyebrow\">Construct examples</div>"
             "<h1>Describe a thing. Get a hologram, <em>a 3D model and its parts</em>.</h1>"
             "<p>Construct lets any AI agent build an animated holographic model of a thing from a description, and "
             "takes it further: into Blender and game engines as a 3D model with working parts, or, for a "
@@ -395,8 +451,17 @@ def index_page(examples, films=(), beyond=(), kits=(), worlds=()):
                REPO_URL, pipeline, shelf, world_part, kit_part, film_part, alive,
                "The pages under Models come alive keep their own licences, given on each. " if models else "",
                REPO_URL))
-    return _page("Construct · examples", body, 0, "Holographic constructs built by AI agents, the 3D models they "
-                                               "export, and agent-based models drawn in time.")
+    return _page("Construct examples", body, 0, INDEX_DESCRIPTION, og)
+
+
+NAV = ('<a href="tour.html">Tour</a><a href="tour.html#worlds">Worlds</a><a href="tour.html#films">Films</a>'
+       '<a href="tour.html#kits">Kits</a><a href="tour.html#models">Models come alive</a>')
+# the landing page's old sections live in the tour now: an old link to one of them goes there
+OLD_ANCHORS = ("<script>(function () { var h = location.hash; if (['#pipeline', '#worlds', '#kits', '#films', "
+               "'#models'].indexOf(h) >= 0) location.replace('tour.html' + h); })();</script>\n")
+
+INDEX_DESCRIPTION = ("Holographic constructs built by AI agents, the 3D models they export, and agent-based models "
+                     "drawn in time.")
 
 
 def _placed(n):
@@ -428,9 +493,9 @@ def _world_constructs(w, examples=(), thumbs=None):
                                                   links)) if gallery else ""))
 
 
-def world_construct_page(w, c):
+def world_construct_page(w, c, og=None):
     """A construct made for a world: its live construct, as an example's page shows one, under the world's page."""
-    body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">made for %s · %s</p><nav>"
+    body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">made for %s, %s</p><nav>"
             "<a class=\"button\" href=\"../../\">%s</a>"
             "<a class=\"button\" href=\"../../../../\">All examples</a>"
             "<a class=\"button\" href=\"construct.html?rounds=0\">Full screen</a>"
@@ -444,11 +509,11 @@ def world_construct_page(w, c):
             "<kbd>space</kbd> pauses.</p></div>"
             % (html.escape(c["title"]), html.escape(w["title"]), _placed(c["placed"]), html.escape(w["title"]), REPO_URL,
                w["slug"], c["name"], html.escape(c["title"])))
-    return _page("%s · %s · Construct" % (c["title"], w["title"]), body, 4,
-                 "%s: a holographic construct made for %s, a Construct world." % (c["title"], w["title"]))
+    return _page("%s in %s, Construct" % (c["title"], w["title"]), body, 4,
+                 "%s: a holographic construct made for %s, a Construct world." % (c["title"], w["title"]), og)
 
 
-def world_page(w, examples=(), thumbs=None):
+def world_page(w, examples=(), thumbs=None, og=None):
     """A world's own page: the live world, what it holds, and where it came from; below it, the constructs
     made for it and the gallery constructs it places."""
     body = ("<header class=\"site\"><div class=\"eyebrow\">World</div><h1>%s</h1><p>%s</p><div class=\"links\">"
@@ -463,10 +528,11 @@ def world_page(w, examples=(), thumbs=None):
                ("<a class=\"button\" href=\"%s/tree/main/examples/worlds/%s\">How it was made</a>" % (REPO_URL, w["slug"]))
                if w["readme"] else "", REPO_URL, html.escape(w["title"]), w["constructs"], w["placements"],
                _world_constructs(w, examples, thumbs)))
-    return _page("%s · Construct" % w["title"], body, 2, w["summary"][:160])
+    return _page("%s, Construct" % w["title"], body, 2, one_line(w["summary"], 160), og)
 
 
-def example_page(ex, kit=None):
+def example_page(ex, kit=None, og=None, line=None):
+    """An example's page; `line` is its scene's own one-line summary, the description its link preview shows."""
     kit_buttons = ("<a class=\"button\" href=\"kit/assembly.html\">The kit in 3D</a>"
                    "<a class=\"button\" href=\"kit/booklet.html\">The kit's booklet</a>"
                    "<a class=\"button\" href=\"%s\">The kit's plates (.zip)</a>" % (KIT_ZIP % ex["slug"])) if kit else ""
@@ -483,7 +549,8 @@ def example_page(ex, kit=None):
             "<kbd>space</kbd> pauses.</p></div>"
             % (html.escape(ex["title"]), html.escape(provenance(ex)), kit_buttons, REPO_URL, ex["slug"],
                html.escape(ex["title"])))
-    return _page("%s · Construct" % ex["title"], body, 2, "%s: a holographic construct. %s" % (ex["title"], provenance(ex)))
+    return _page("%s, Construct" % ex["title"], body, 2,
+                 one_line(line) if line else "%s: a holographic construct. %s" % (ex["title"], provenance(ex)), og)
 
 
 # a legend's glyphs, drawn in the viewer's own tones (the violet palette), as on the Simple Viral Marketing page
@@ -513,12 +580,12 @@ def _legend(items):
     return "<aside class=\"legend\" aria-label=\"Legend\">%s</aside>" % rows
 
 
-def data_page(item):
+def data_page(item, og=None):
     """A "beyond" construct with no page of its own (a recorded NetLogo run): the live construct, its credit.
     An art-directed one (`"art"`: who directed it) opens with its labels on and credits the direction."""
     art = item.get("art")
     q = "rounds=0&amp;labels=1" if art else "rounds=0"
-    body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">%s · %s%s</p><nav>"
+    body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">%s, %s%s</p><nav>"
             "<a class=\"button\" href=\"../../\">All examples</a>"
             "<a class=\"button\" href=\"construct.html?%s\">Full screen</a>"
             "<a class=\"button\" href=\"scene.json\">Scene</a>"
@@ -528,18 +595,17 @@ def data_page(item):
             "<p class=\"hint\">%s Drag to orbit; click it, then scroll to zoom; <kbd>R</kbd> replays the assembly, which rises with the "
             "run's ticks%s.</p></div>"
             % (html.escape(item["title"]), html.escape(item["label"]), html.escape(item["credit"]),
-               html.escape(" · art direction: %s" % art) if art else "", q, REPO_URL, item["slug"], q,
+               html.escape(", art direction: %s" % art) if art else "", q, REPO_URL, item["slug"], q,
                html.escape(item["title"]), _legend(item["legend"]) if item.get("legend") else "", html.escape(item["line"]),
                "; click it, then <kbd>L</kbd> hides the art direction's labels" if art else ""))
-    return _page("%s · Construct" % item["title"], body, 2, "%s: %s" % (item["title"], item["line"]))
+    return _page("%s, Construct" % item["title"], body, 2, "%s: %s" % (item["title"], item["line"]), og)
 
 
-def film_page(film):
+def film_page(film, og=None, open_=True):
     body = ("<div class=\"viewer\"><div class=\"bar\"><h1>%s</h1><p class=\"prov\">%s</p><nav>"
-            "<a class=\"button\" href=\"../../\">All examples</a>"
+            "<a class=\"button\" href=\"../../\">All constructs</a>"
             "<a class=\"button\" href=\"construct.html?rounds=0\">Live construct, full screen</a>"
-            "<a class=\"button\" href=\"scene.json\">Scene</a>"
-            "<a class=\"button\" href=\"%s/tree/main/examples/films/%s\">Source</a></nav></div>"
+            "%s<a class=\"button\" href=\"%s/tree/main/examples/films/%s\">Source</a></nav></div>"
             "<div class=\"film-view\"><div class=\"tabs\">"
             "<input type=\"radio\" name=\"view\" id=\"live\" checked><label for=\"live\">Open the live construct</label>"
             "<input type=\"radio\" name=\"view\" id=\"watch\"><label for=\"watch\">Watch the film</label>"
@@ -558,13 +624,14 @@ def film_page(film):
             " watch.addEventListener('change', function () { history.replaceState(null, '', '#film'); });"
             " function pick() { if (location.hash === '#film') watch.checked = true; else if (location.hash === '#live') live.checked = true; }"
             " pick(); addEventListener('hashchange', pick); })();</script>"
-            % (html.escape(film["title"]), html.escape("%s · %s" % (film["mode"], film["model"])), REPO_URL, film["slug"],
+            % (html.escape(film["title"]), html.escape("%s, %s" % (film["mode"], film["model"])),
+               "<a class=\"button\" href=\"scene.json\">Scene</a>" if open_ else "", REPO_URL, film["slug"],
                html.escape(film["title"]), html.escape(film["title"]), html.escape(WHY_FILM)))
-    return _page("%s · film · Construct" % film["title"], body, 2,
-                 "%s assembling across a piece of music: a Construct film, and the live construct." % film["title"])
+    return _page("%s, a film, Construct" % film["title"], body, 2,
+                 "%s assembling across a piece of music: a Construct film, and the live construct." % film["title"], og)
 
 
-def _film(film, films_dir, out, studio):
+def _film(film, films_dir, out, studio, open_=True):
     """One film's folder on the site: the video as given, its poster, the live construct and the scene."""
     src, dst = EXAMPLES / "films" / film["slug"], out / "films" / film["slug"]
     video = Path(films_dir) / film["video"]
@@ -578,8 +645,10 @@ def _film(film, films_dir, out, studio):
     tmp = out / ".build" / ("film-" + film["slug"])
     studio.build(str(_public_scene(src / "scene.json", tmp.parent)), str(tmp), asset_root=str(src))
     shutil.copyfile(studio.page_in(tmp), dst / "construct.html")
-    shutil.copyfile(src / "scene.json", dst / "scene.json")
-    (dst / "index.html").write_text(film_page(film), encoding="utf-8")
+    if open_:   # a proprietary film's scene is shown, never offered (database/LICENSE-PROPRIETARY)
+        shutil.copyfile(src / "scene.json", dst / "scene.json")
+    (dst / "index.html").write_text(film_page(film, og=_og("films/%s/" % film["slug"], dst / "poster.jpg", out),
+                                              open_=open_), encoding="utf-8")
 
 
 def _public_scene(path, tmp):
@@ -641,10 +710,36 @@ def kit_workers():
     return max(1, min(n, memory // KIT_MEMORY))
 
 
-def build(out, films_dir=None, kits=False):
-    """The site in `out`; with `films_dir` (the folder holding the videos films.json names) also the films, and
-    with `kits` the model kits (examples/kits.json: a few minutes each, made side by side)."""
+def _og(path, picture, out):
+    """A page's link preview: its path in the site, and a picture already copied into the site (`picture`, under
+    `out`) with its size; no picture when there is none."""
+    picture = Path(picture) if picture else None
+    if picture is None or not picture.is_file():
+        return {"path": path}
+    return {"path": path, "image": picture.relative_to(out).as_posix(), "size": jpeg_size(picture)}
+
+
+def _summary(scene_path):
+    """A scene's own one-line description (subject.summary), or None."""
+    try:
+        doc = json.loads(Path(scene_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    summary = (doc.get("subject") or {}).get("summary")
+    return summary if isinstance(summary, str) and summary.strip() else None
+
+
+def build(out, films_dir=None, kits=False, jobs=3, cache=None):
+    """The site in `out`: the database's browsing page and every entry's page (database_site), the gallery's old
+    addresses sent on to them, the tour (tour.html: the full pipeline, worlds, kits, films, models come alive);
+    with `films_dir` (the folder holding the videos films.json names) also the films, and with `kits` the model kits
+    (examples/kits.json: a few minutes each, made side by side). `jobs` live pages are built at once; `cache` keeps
+    them between builds."""
     sys.path.insert(0, str(ROOT))
+    database_site.REPO_URL = REPO_URL
+    recs = database_site.records()
+    by_gallery = {r["entry"]["gallery"]: r for r in recs if r["entry"].get("gallery")}
+    proprietary = {g for g, r in by_gallery.items() if not database_site.is_open(r)}
     studio = importlib.import_module("construct_hologram.studio")
     out = Path(out)
     if out.exists():
@@ -658,25 +753,50 @@ def build(out, films_dir=None, kits=False):
     if kits:
         with ThreadPoolExecutor(max_workers=kit_workers()) as pool:
             made = {k["slug"]: k for k in pool.map(lambda spec: _kit(spec, out), _load_kits())}
-    for ex in examples:
+    extras = {}
+    for ex in examples:   # each example's old address sends the reader on to its entry's page
         src, dst = EXAMPLES / ex["slug"], out / "examples" / ex["slug"]
+        rec = by_gallery.get("examples/" + ex["slug"])
+        if not rec:
+            raise SystemExit("examples/%s is in the gallery but not in the database" % ex["slug"])
         dst.mkdir(parents=True, exist_ok=True)   # a kit may be there already
-        if (src / "construct.html").exists():  # an original render kept (see its README)
-            shutil.copyfile(src / "construct.html", dst / "construct.html")
-        else:
-            tmp = out / ".build" / ex["slug"]
-            studio.build(str(_public_scene(src / "scene.json", tmp.parent)), str(tmp), asset_root=str(src))
-            shutil.copyfile(studio.page_in(tmp), dst / "construct.html")
-        for name in ("scene.json", "hero.jpg", "thumb.jpg"):
+        target = "../../" + rec["path"]
+        (dst / "index.html").write_text(database_site.redirect_page(target), encoding="utf-8")
+        (dst / "construct.html").write_text(database_site.redirect_page(target + "construct.html"), encoding="utf-8")
+        links = extras.setdefault(rec["path"], {"links": []})["links"]
+        if ex["slug"] in made:
+            links += [("The model kit in 3D", "examples/%s/kit/assembly.html" % ex["slug"]),
+                      ("Kit booklet", "examples/%s/kit/booklet.html" % ex["slug"])]
+            if (src / "kit-thumb.jpg").exists():
+                shutil.copyfile(src / "kit-thumb.jpg", dst / "kit-thumb.jpg")
+        if (src / "README.md").exists():
+            links.append(("How it was made", "%s/tree/main/examples/%s" % (REPO_URL, ex["slug"])))
+        for name in ("hero.jpg", "thumb.jpg"):   # the old picture addresses (and the tour's cards) keep working
             shutil.copyfile(src / name, dst / name)
-        (dst / "index.html").write_text(example_page(ex, made.get(ex["slug"])), encoding="utf-8")
-        if ex["slug"] in made and (src / "kit-thumb.jpg").exists():
-            shutil.copyfile(src / "kit-thumb.jpg", dst / "kit-thumb.jpg")
+        extras[rec["path"]]["head"] = social("%s, Construct" % rec["entry"]["title"], one_line(
+            _summary(src / "scene.json") or rec["entry"]["title"], 160), rec["path"], rec["path"] + "hero.jpg",
+            jpeg_size(rec["folder"] / "hero.jpg"))
     worlds = _load_worlds()
     world_mod = importlib.import_module("construct_hologram.world")
     for w in worlds:   # each world's live page, built from its world.json beside the gallery it names
         src, dst = EXAMPLES / "worlds" / w["slug"], out / "worlds" / w["slug"]
         dst.mkdir(parents=True)
+        rec = by_gallery.get("examples/worlds/" + w["slug"])
+        if rec:   # a world made as a world is a database entry: its old addresses send the reader on
+            (dst / "index.html").write_text(database_site.redirect_page("../../" + rec["path"]), encoding="utf-8")
+            (dst / "construct.html").write_text(database_site.redirect_page("../../%slive/index.html" % rec["path"]),
+                                                encoding="utf-8")
+            for name in ("thumb.jpg", "hero.jpg"):
+                if (src / name).exists():
+                    shutil.copyfile(src / name, dst / name)
+            members = {m["rec"]["source"].name: m["rec"] for m in rec["members"] if not m["shared"]}
+            for c in w["own"]:
+                m = members.get(c["name"])
+                if m:
+                    (dst / "constructs" / c["name"]).mkdir(parents=True)
+                    (dst / "constructs" / c["name"] / "index.html").write_text(
+                        database_site.redirect_page("../../../../" + m["path"]), encoding="utf-8")
+            continue
         tmp = out / ".build" / ("world-" + w["slug"])
         world_mod.build(src / "world.json", tmp)
         shutil.copyfile(tmp / "construct.html", dst / "construct.html")
@@ -693,11 +813,17 @@ def build(out, films_dir=None, kits=False):
                 thumbs.add(c["name"])
             else:
                 print("no thumb.jpg for %s/%s: run scripts/build_site.py --world-thumbs" % (w["slug"], c["name"]))
-            (cdst / "index.html").write_text(world_construct_page(w, c), encoding="utf-8")
-        (dst / "index.html").write_text(world_page(w, examples, thumbs), encoding="utf-8")
+            cpage = "worlds/%s/constructs/%s/" % (w["slug"], c["name"])
+            (cdst / "index.html").write_text(world_construct_page(w, c, og=_og(cpage, cdst / "thumb.jpg", out)),
+                                             encoding="utf-8")
+        (dst / "index.html").write_text(world_page(w, examples, thumbs, og=_og("worlds/%s/" % w["slug"], dst / "hero.jpg", out)),
+                                        encoding="utf-8")
     films = _load_films() if films_dir else []
     for film in films:
-        _film(film, films_dir, out, studio)
+        _film(film, films_dir, out, studio, open_="examples/films/" + film["slug"] not in proprietary)
+        rec = by_gallery.get("examples/films/" + film["slug"])
+        if rec:
+            extras.setdefault(rec["path"], {"links": []})["links"].insert(0, ("Watch the film", "films/%s/#film" % film["slug"]))
     beyond = _load_beyond()
     for item in beyond:  # published as it is (its own licence), beside the construct built from its scene
         src, dst = EXAMPLES / item["slug"], out / "examples" / item["slug"]
@@ -716,12 +842,37 @@ def build(out, films_dir=None, kits=False):
             studio.build(str(_public_scene(src / "scene.json", tmp.parent)), str(tmp), asset_root=str(src))
             shutil.copyfile(studio.page_in(tmp), dst / "construct.html")
         if "index.html" not in item["files"]:
-            (dst / "index.html").write_text(data_page(item), encoding="utf-8")
+            pic = next((dst / n for n in ("hero.jpg", "thumb.jpg") if (dst / n).is_file()), None)
+            (dst / "index.html").write_text(data_page(item, og=_og("examples/%s/" % item["slug"], pic, out)),
+                                            encoding="utf-8")
+        rec = by_gallery.get("examples/" + item["slug"])
+        if rec:   # a database entry with a page of its own here (a live simulation, a recorded run)
+            extras.setdefault(rec["path"], {"links": []})["links"].insert(0, ("Its own page", "examples/%s/" % item["slug"]))
     shutil.rmtree(out / ".build", ignore_errors=True)
-    kit_list = [dict(made[k["slug"]], title=next(e["title"] for e in examples if e["slug"] == k["slug"]))
+    kit_list = [dict(made[k["slug"]], title=next(e["title"] for e in examples if e["slug"] == k["slug"]),
+                     open="examples/" + k["slug"] not in proprietary)   # a proprietary kit is shown, its plates not offered
                 for k in _load_kits() if k["slug"] in made]
-    (out / "index.html").write_text(index_page(examples, films, beyond, kit_list, worlds), encoding="utf-8")
-    (out / "404.html").write_text(_page("Not found · Construct", "<header class=\"site\"><h1>Not here</h1><p>That page "
+    shutil.copyfile(OG_HERO, out / "assets" / "preview.jpg")   # the index's link preview
+    (out / "tour.html").write_text(index_page(examples, films, beyond, kit_list, worlds,
+                                              og=_og("tour.html", out / "assets" / "preview.jpg", out)), encoding="utf-8")
+    failed = database_site.build_live(recs, out, jobs, cache)
+    if failed:
+        raise SystemExit("%d live pages failed to build:\n%s" % (len(failed), "\n".join(
+            "  %s: %s" % (k, v) for k, v in sorted(failed.items()))))
+    for rec in recs:   # every other entry's page has a link preview too: its still, its scene's summary or its record
+        extra = extras.setdefault(rec["path"], {"links": []})
+        if "head" not in extra:
+            hero = database_site._stills(rec)[0]
+            text = _summary(rec["source"] / "scene.json") if rec["source"] and rec["kind"] != "world" else None
+            extra["head"] = social("%s, Construct" % (rec["entry"].get("title") or rec["id"]),
+                                   one_line(text or database_site.description(rec), 160), rec["path"],
+                                   rec["path"] + hero if hero else None, jpeg_size(rec["folder"] / hero) if hero else None)
+    database_site.write_assets(out)
+    database_site.write_pages(recs, out, extras, nav=NAV)
+    (out / "index.html").write_text(database_site.index_page(recs, nav=NAV, head_extra=social(
+        "Construct", INDEX_DESCRIPTION, "", "assets/preview.jpg", jpeg_size(out / "assets" / "preview.jpg")) + OLD_ANCHORS),
+        encoding="utf-8")
+    (out / "404.html").write_text(_page("Not found, Construct", "<header class=\"site\"><h1>Not here</h1><p>That page "
                                         "does not exist.</p><a class=\"button\" href=\"%s\">All examples</a></header>"
                                         % SITE_URL, 0, "Page not found."), encoding="utf-8")
     return out
@@ -774,7 +925,7 @@ def set_url(owner_repo):
     owner, repo = owner_repo.split("/", 1)
     new_site, new_repo = "https://%s.github.io/%s/" % (owner, repo), "https://github.com/%s/%s" % (owner, repo)
     docs = [str(p.relative_to(ROOT)) for p in list(EXAMPLES.glob("*/README.md")) + list((ROOT / "docs").rglob("*.md"))]
-    for rel in LINKED + ["scripts/build_site.py"] + docs:
+    for rel in LINKED + ["scripts/build_site.py", "scripts/database_site.py"] + docs:
         p = ROOT / rel
         if not p.exists():
             continue
@@ -796,6 +947,8 @@ def main(argv=None):
     ap.add_argument("--films", metavar="DIR", help="the folder holding the film videos (kept outside the repository)")
     ap.add_argument("--no-films", action="store_true", help="build without the film section")
     ap.add_argument("--no-kits", action="store_true", help="build without the model kits")
+    ap.add_argument("--jobs", type=int, default=3, help="live pages built at once (default 3)")
+    ap.add_argument("--cache", metavar="DIR", help="keep the built live pages here, to reuse while nothing changed")
     ap.add_argument("--set-url", metavar="OWNER/REPO", help="move every public link to another repository")
     ap.add_argument("--world-thumbs", action="store_true", help="render the missing thumb.jpg of each construct made "
                     "for a world, beside its scene (needs a browser and ffmpeg), then stop")
@@ -808,10 +961,10 @@ def main(argv=None):
         return 0
     if _load_films() and not (args.films or args.no_films):
         ap.error("examples/films.json lists films: give --films DIR (the videos), or --no-films")
-    out = build(args.out, None if args.no_films else args.films, kits=not args.no_kits)
+    out = build(args.out, None if args.no_films else args.films, kits=not args.no_kits, jobs=args.jobs, cache=args.cache)
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
-    print("site: %s (%d examples, %d films, %.1f MB)" % (out, len(_load_examples()), 0 if args.no_films else len(_load_films()),
-                                                          size / 1e6))
+    print("site: %s (%d database entries, %d films, %.1f MB)" % (out, len(database_site.records()),
+                                                                0 if args.no_films else len(_load_films()), size / 1e6))
     return 0
 
 

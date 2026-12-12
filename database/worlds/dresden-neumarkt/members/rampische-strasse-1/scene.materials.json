@@ -1,0 +1,221 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*-plinth-mass",
+        "*-dgm1-subbase"
+      ],
+      "name": "granite-plinth",
+      "color": "#8e877a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "h1-walls-mass-now",
+        "h1-erker-now-body"
+      ],
+      "name": "h1-yellow-ochre-plaster-2026",
+      "color": "#dab468",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "h1-walls-mass-then",
+        "h1-alt-walls-then",
+        "h1-erker-then-body"
+      ],
+      "name": "h1-stone-plaster-1930",
+      "color": "#c6b07c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "h2-walls-mass-now"
+      ],
+      "name": "h2-rose-ochre-plaster-2026",
+      "color": "#ccab96",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "h2-walls-mass-then"
+      ],
+      "name": "h2-buff-plaster-1930",
+      "color": "#ba9889",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "h3-walls-mass-now",
+        "h3-erker-now-body",
+        "h3-zwerch-now-body"
+      ],
+      "name": "h3-sage-cream-plaster-2026",
+      "color": "#b5bfa8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "h3-walls-mass-then",
+        "h3-erker-then-body",
+        "h3-zwerch-then-body"
+      ],
+      "name": "h3-grey-buff-plaster-1930",
+      "color": "#9da894",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "h4-walls-mass-now",
+        "h4-erker-now-body",
+        "h4-zwerch-now-body",
+        "fw-h4-east-now"
+      ],
+      "name": "h4-cream-sandstone-2026",
+      "color": "#ded3bc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "h4-walls-mass-then",
+        "h4-erker-then-body",
+        "h4-zwerch-then-body",
+        "fw-h4-east-then"
+      ],
+      "name": "h4-warm-grey-1930",
+      "color": "#cdc1ab",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-mullion*",
+        "*-door-leaf*"
+      ],
+      "name": "dark-painted-joinery",
+      "color": "#594f43",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*-balcony-rail",
+        "*-balcony-balusters"
+      ],
+      "name": "wrought-iron",
+      "color": "#24272a",
+      "finish": "brushed",
+      "metallic": 0.65,
+      "roughness": 0.45
+    },
+    {
+      "parts": [
+        "*-surround*",
+        "*-sill*",
+        "*-apron*",
+        "*-door-transom*",
+        "*-pediment*",
+        "*-lintel*",
+        "*-pil-*",
+        "*-lisene-*",
+        "*-bandelwerk-*",
+        "*-cornice*",
+        "*-belt*",
+        "*-eaves*",
+        "*-corbel",
+        "*-parapet",
+        "*-consoles",
+        "*-deck",
+        "*-dormer-*-body*",
+        "*-lukarne-*-body*",
+        "*-chimney-*"
+      ],
+      "name": "stucco-sandstone-trim",
+      "color": "#efe8d8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "fw-*",
+        "north-eaves-*",
+        "east-eaves-*"
+      ],
+      "name": "limestone-party-wall",
+      "color": "#c7bfb0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*-now-roof-*",
+        "*-now-mansard-*",
+        "*-now-slope-*",
+        "*-now-cap*",
+        "*-d-*-now-*-cap*",
+        "*-lukarne-now-cap*",
+        "*-zwerch-now-pediment"
+      ],
+      "name": "slate-roof-2026",
+      "color": "#3c4046",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*-then-roof-*",
+        "*-then-mansard-*",
+        "*-then-slope-*",
+        "*-d-*-then-*-cap*",
+        "*-dormer-then-cap*",
+        "*-zwerch-then-pediment"
+      ],
+      "name": "historic-slate-roof-1930",
+      "color": "#47433f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#384c5c",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-plaster",
+      "color": "#dab468",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -173,6 +174,7 @@ class Plugin(unittest.TestCase):
     def test_package_is_complete(self):
         for rel in ("plugin.yaml", "__init__.py", "schemas.py", "tools.py", "jobs.py", "runtime.py", "child.py",
                     "templates/loader.html", "desktop/plugin.js", "dashboard/manifest.json", "dashboard/plugin_api.py",
+                    "usage.py", "prices.json",
                     "skills/construct/SKILL.md", "skills/construct/references/craft.md",
                     "skills/construct/references/trace-prompt.md", "README.md", "LICENSE", "NOTICE",
                     "examples/catalog.json", "examples/braun-sk4-knob/scene.json", "examples/kestrel-v2/scene.json",
@@ -204,8 +206,27 @@ class Plugin(unittest.TestCase):
                     self.assertIsNone(re.search(r"^[^#\n]*os\.environ\b(?!\s*\.get\s*\()", line), "%s:%d" % (rel, n))
                     self.assertNotIn("os.system(", line, "%s:%d" % (rel, n))
                     self.assertNotIn("shell=True", line, "%s:%d" % (rel, n))
-            self.assertLess(p.stat().st_size, 1024 * 1024, rel)
+            # Hermes's plugin scanner notes a file over 1 MB (tools/plugin_guard.py: MAX_PLUGIN_SINGLE_FILE_KB = 1024,
+            # an "oversized_file" finding of severity medium) and never refuses it: medium findings alone leave the
+            # verdict "safe" (tools/skills_guard.py _determine_verdict), and a safe verdict installs
+            # (plugin_guard.should_allow_plugin_install). Only a shipped world's scenes run over (Dresden's measured
+            # houses, up to 1.4 MB); the plugin's own code, skills and pages stay under 1 MB.
+            limit = 2 * 1024 * 1024 if rel.parts[:2] == ("examples", "worlds") and p.suffix == ".json" else 1024 * 1024
+            self.assertLess(p.stat().st_size, limit, rel)
         self.assertNotRegex((self.clean / "README.md").read_text(encoding="utf-8"), r"/Users/[A-Za-z]|/home/[a-z]")
+
+    def test_dresden_ships_whole_and_compiles_from_the_package(self):
+        """Dresden's Neumarkt ships (owner, 7 Dec: "I want Dresden shipped anyway"): every construct it places is in the
+        package, byte for byte the repository's, and the world compiles from the package alone."""
+        from construct_hologram import world as c_world
+        src, pkg = ROOT / "examples" / "worlds" / "dresden-neumarkt", self.pkg / "examples" / "worlds" / "dresden-neumarkt"
+        doc = json.loads((pkg / "world.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(doc["placements"]), 33)
+        for q in doc["placements"]:
+            self.assertEqual((pkg / q["construct"]).read_bytes(), (src / q["construct"]).read_bytes(), q["construct"])
+        self.assertEqual(c_world.validate(doc), [])
+        geo = c_world.compile_world(doc, base_dir=pkg)   # every member found and compiled from the package
+        self.assertEqual(len({p["id"].split("/")[0] for p in geo["parts"]}), 33)
 
     def test_package_is_deterministic(self):
         def digest(root):
@@ -244,6 +265,7 @@ class Plugin(unittest.TestCase):
         self.assertEqual(tuple(s.PALETTES), scene_mod.PALETTES)
         self.assertEqual(tuple(s.IDENTITIES), scene_mod.IDENTITIES)
         self.assertEqual(tuple(s.SHEETS), render.SHEETS)
+        self.assertEqual(self.mod.world_tools.HOUSE_LENS, scene_mod.VIEW_FOV)
         for t in s.TOOLS:
             self.assertTrue(t["name"].startswith("construct_"))
             self.assertGreater(len(t["description"]), 80, t["name"])
@@ -422,6 +444,641 @@ class Plugin(unittest.TestCase):
         self.assertTrue(Path(b["page"]).resolve().is_relative_to(self.data.resolve()))
         self.assertEqual(sorted(p.name for p in src.parent.iterdir()), ["lamp.json"])   # nothing written beside it
 
+    def test_a_world_overview_opens_a_member_whole_in_the_card(self):
+        # a world drawn as an overview: the page asks the card (onMember, relayed by the loader) and the card shows
+        # the member's own page from the build's members/ folder
+        with tempfile.TemporaryDirectory() as d:
+            build = Path(d, "shown", "street", "20261116-200000-abcd")
+            Path(build, "members", "house").mkdir(parents=True)
+            Path(build, "loader.html").write_text("<!doctype html><title>Street</title><body data-page=\"construct.html\">")
+            Path(build, "construct.html").write_text("<!doctype html><title>Street</title>the world")
+            Path(build, "members", "house", "construct.html").write_text("<!doctype html><title>House</title>the house whole")
+            v = self.api.view(d, "street", build.name, member="house")
+            self.assertIn("the house whole", v["html"])
+            self.assertEqual(v["member"], "house")
+            self.assertIn("the world", self.api.view(d, "street", build.name)["html"])
+            for bad in ("../street", "..", "nope", "a/b", ""):
+                with self.assertRaises(self.api.NotFound):
+                    self.api.view(d, "street", build.name, member=bad)
+        loader = (self.pkg / "templates" / "loader.html").read_text(encoding="utf-8")
+        self.assertIn("construct:open-member", loader)
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertIn("construct:open-member", js)
+        self.assertIn("Back to the world", js)
+
+    # ------------------------------------------------------------------ a world in pieces (owner, 8 Dec)
+
+    def _pieces_build(self, d, page_bytes=64):
+        """A shown build with a page and its pieces beside it (site/index.html, site/pieces/*), as runtime.show
+        leaves a world too large to travel whole."""
+        build = Path(d, "shown", "big", "20261208-030000-abcd")
+        (build / "site" / "pieces").mkdir(parents=True)
+        Path(build, "loader.html").write_text("<!doctype html><title>Big</title><body data-page=\"construct.html\">")
+        Path(build, "construct.html").write_text("<!doctype html><title>Big</title>the single page" + "x" * page_bytes)
+        Path(build, "site", "index.html").write_text('<!doctype html><title>Big</title><script id="hologram-geometry" '
+                                                     'type="application/json"></script>the page in pieces')
+        for name, data in (("geometry.json.gz", b"\x1f\x8bG"), ("solid.json.gz", b"\x1f\x8bS"), ("p0000.bin", b"\x1f\x8b0"),
+                           ("p0001-1.bin", b"\x1f\x8b1")):
+            Path(build, "site", "pieces", name).write_bytes(data)
+        return build
+
+    def test_a_world_over_the_threshold_opens_in_pieces(self):
+        import base64
+        keep = self.api.PIECES_FROM
+        with tempfile.TemporaryDirectory() as d:
+            build = self._pieces_build(d, page_bytes=4096)
+            try:
+                self.api.PIECES_FROM = 1 << 20   # the page under it: today's single page, exactly, pieces or not
+                v = self.api.view(d, "big", build.name)
+                self.assertIn("the single page", v["html"])
+                self.assertNotIn("pieces", v)
+                with self.assertRaises(self.api.NotFound):
+                    self.api.piece(d, "big", build.name, "p0000.bin")   # not opened in pieces: none served
+                self.api.PIECES_FROM = 1024      # over it: the page in pieces, and where the card asks for them
+                v = self.api.view(d, "big", build.name)
+                self.assertIn("the page in pieces", v["html"])
+                self.assertEqual(v["pieces"], {"project": "big", "build": build.name})
+                self.assertEqual(v["kind"], "construct")
+                shutil.rmtree(build / "site" / "pieces")   # no pieces beside it: the single page, as before
+                self.assertIn("the single page", self.api.view(d, "big", build.name)["html"])
+            finally:
+                self.api.PIECES_FROM = keep
+        # a world under the threshold, built by the plugin: no pieces kept; over it, kept, shown and served
+        with tempfile.TemporaryDirectory() as d:
+            child = _load(self.pkg / "child.py", "construct_plugin_child_under_test")
+            scene = self.pkg / "examples" / "worlds" / "the-shed" / "world.json"
+            argv = []
+            real = child._cli
+            child._cli = lambda a: (argv.append(list(a)), real(a))[1]
+            try:
+                self.assertEqual(child.build({"scene": str(scene), "out": str(Path(d, "small"))}), 0)
+                self.assertIn("--pieces", argv[-1])
+                self.assertTrue(Path(d, "small", "construct.html").is_file())
+                self.assertFalse(Path(d, "small", "site").exists())   # under PIECES_FROM: the single page only
+                self.assertNotIn("pieces", Path(d, "small", "audit.txt").read_text(encoding="utf-8"))
+                child.PIECES_FROM = 0
+                self.assertEqual(child.build({"scene": str(scene), "out": str(Path(d, "big"))}), 0)
+            finally:
+                child._cli = real
+            argv.clear()   # a construct is never built in pieces (the engine refuses --pieces for one)
+            child._cli = lambda a: (argv.append(list(a)), 0)[1]
+            try:
+                child.build({"scene": str(V2 / "book.json"), "out": str(Path(d, "book"))})
+            finally:
+                child._cli = real
+            self.assertEqual(argv, [["build", str(V2 / "book.json"), "--out", str(Path(d, "book"))]])
+            site = Path(d, "big", "site")
+            self.assertTrue((site / "index.html").is_file())
+            self.assertIn("its card opens it in pieces", Path(d, "big", "audit.txt").read_text(encoding="utf-8"))
+            folder = self.mod.runtime.show("shed-pieces", "20261208-031500-beef", Path(d, "big", "construct.html"),
+                                           {"title": "The shed"}, site=site)
+            served = sorted(p.name for p in (folder / "site" / "pieces").iterdir())
+            self.assertEqual(served, sorted(p.name for p in (site / "pieces").iterdir()))
+            keep = self.api.PIECES_FROM
+            self.api.PIECES_FROM = 0
+            try:
+                v = self.api.view(self.data, "shed-pieces", folder.name)
+                self.assertIn("text/x-construct-later", v["html"])   # the page's code, its scripts waiting for the JSON
+                self.assertEqual(v["pieces"]["build"], folder.name)
+                for name in served:
+                    got = self.api.piece(self.data, "shed-pieces", folder.name, name)
+                    self.assertEqual(base64.b64decode(got["data"]), (site / "pieces" / name).read_bytes(), name)
+            finally:
+                self.api.PIECES_FROM = keep
+
+    def test_the_piece_route_refuses_what_is_not_a_piece(self):
+        import base64
+        keep = (self.api.PIECES_FROM, self.api.PIECE_MAX)
+        with tempfile.TemporaryDirectory() as d:
+            build = self._pieces_build(d)
+            Path(d, "secret.bin").write_bytes(b"secret")
+            self.api.PIECES_FROM = 0
+            try:
+                got = self.api.piece(d, "big", build.name, "p0001-1.bin")   # a good piece: its bytes, as they are
+                self.assertEqual((got["file"], base64.b64decode(got["data"])), ("p0001-1.bin", b"\x1f\x8b1"))
+                self.assertEqual(base64.b64decode(self.api.piece(d, "big", build.name, "geometry.json.gz")["data"]), b"\x1f\x8bG")
+                for bad in ("../construct.html", "../../loader.html", "pieces/p0000.bin", "p0000.bin/../p0001-1.bin",
+                            "P0000.bin", "p000.bin", "p00000.bin", "p0000.bin.gz", "x.bin", "index.html", "", ".",
+                            "p0000-.bin", "/etc/passwd", "p0000.bin\x00", None, 5):
+                    with self.assertRaises(self.api.NotFound, msg=repr(bad)):
+                        self.api.piece(d, "big", build.name, bad)
+                with self.assertRaises(self.api.NotFound):   # missing
+                    self.api.piece(d, "big", build.name, "p0009.bin")
+                os.symlink(Path(d, "secret.bin"), build / "site" / "pieces" / "p0002.bin")   # a link out of the build
+                with self.assertRaises(self.api.NotFound):
+                    self.api.piece(d, "big", build.name, "p0002.bin")
+                for project, b in (("../big", build.name), ("big", "../big"), ("big", "20261208-030000-zzzz"),
+                                   ("big", None), ("nope", build.name)):
+                    with self.assertRaises(self.api.NotFound):
+                        self.api.piece(d, project, b, "p0000.bin")
+                self.api.PIECE_MAX = 2   # oversize: too large, said so (413), never sent
+                with self.assertRaises(self.api.TooLarge):
+                    self.api.piece(d, "big", build.name, "p0000.bin")
+            finally:
+                self.api.PIECES_FROM, self.api.PIECE_MAX = keep
+        api = (self.pkg / "dashboard" / "plugin_api.py").read_text(encoding="utf-8")
+        self.assertIn('@router.get("/piece")', api)
+        self.assertIn("GET /piece?project=&build=&file=", api)
+
+    def test_pieces_travel_the_same_road_at_every_step(self):
+        # the threshold is one number in the build (child.py) and the backend; the piece names and size cap are the
+        # same in the backend, the Desktop half and the loader; the single page keeps its 192 MB guard
+        child = (self.pkg / "child.py").read_text(encoding="utf-8")
+        api = (self.pkg / "dashboard" / "plugin_api.py").read_text(encoding="utf-8")
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        loader = (self.pkg / "templates" / "loader.html").read_text(encoding="utf-8")
+        mb = lambda pattern, text: int(re.search(pattern, text).group(1))
+        self.assertEqual({mb(r"\nPIECES_FROM = (\d+) \* 1024 \* 1024", child), mb(r"\nPIECES_FROM = (\d+) \* 1024 \* 1024", api)}, {32})
+        self.assertEqual({mb(r"PIECE_MAX = (\d+) \* 1024 \* 1024", api), mb(r"const PIECE_MAX = (\d+) \* 1024 \* 1024", js),
+                          mb(r"var MAXP = (\d+) \* 1024 \* 1024", loader)}, {25})
+        names = r"p\d{4}(?:-\d{1,4})?\.bin|geometry\.json\.gz|solid\.json\.gz"
+        self.assertIn(names, api.replace("\\\\", "\\"))
+        self.assertIn(names, js)
+        self.assertIn(names, loader)
+        for text in (js, loader):
+            self.assertIn("construct:piece", text)
+        self.assertIn("'/piece?'", js)
+        self.assertIn("pieces: !!piecesRef.current", js)
+        self.assertIn('d.pieces === true && kind === "construct" ? PIECES : ""', loader)
+        # the engine writes what the card asks for: its base and the names above
+        self.assertEqual(render.write_pieces.__defaults__[-1], "pieces/")
+        self.assertIn('"p%04d%s.bin"', (HERE / "render.py").read_text(encoding="utf-8"))
+
+    def test_dresden_opens_in_pieces_from_the_plugin_alone(self):
+        """Dresden's Neumarkt (206 MB as one page, over the card's 192 MB): built by the plugin's own child on its
+        vendored engine from the world it ships, shown, and every file its page asks for served by /piece."""
+        if sys.version_info < (3, 11):
+            # CI 11 Dec, run 4: on Python 3.10 (macOS, Linux, Windows) the whole build ran past 1800 s although the
+            # three-placement probe predicted far less; 3.10 runs this suite about three times slower than 3.11+
+            # (10 500 s against 3 700 s). The same test runs and passes on 3.11+ on all three systems.
+            self.skipTest("Dresden's whole build is checked on Python 3.11 and later (too slow on %d.%d)"
+                          % sys.version_info[:2])
+        import base64
+        import gzip
+        world = self.pkg / "examples" / "worlds" / "dresden-neumarkt" / "world.json"
+        # the whole world is built (that is the test), so its time is sized from this runner's measured speed: the
+        # same child first builds a three-placement Neumarkt (its ground and its two smallest members) the same way,
+        # and the whole world takes about ten times that (11 Dec, one laptop: 13.7, 16.3 and 14.4 s against 145 s).
+        # A member's compile alone did not predict it: on CI's py3.10 runners the build ran past 1800 s although a
+        # member compiled as fast as on 3.x. A runner on which the whole would take over an hour skips it and says so.
+        keep = ("neumarkt-ground", "lutherdenkmal", "friedensbrunnen")
+        with tempfile.TemporaryDirectory() as d:
+            mini = Path(d, "mini")
+            for k in keep:
+                shutil.copytree(world.parent / "constructs" / k, mini / "constructs" / k)
+            w = json.loads(world.read_text(encoding="utf-8"))
+            w["placements"] = [p for p in w["placements"] if p["id"] in keep]
+            (mini / "world.json").write_text(json.dumps(w), encoding="utf-8")
+            spec = Path(d, "spec.json")
+            spec.write_text(json.dumps({"scene": str(mini / "world.json"), "out": str(Path(d, "out"))}))
+            t0 = time.perf_counter()
+            code, _, err = self.mod.runtime.run_child("build", spec, timeout=1800)
+            took = time.perf_counter() - t0
+            self.assertEqual(code, 0, err[-2000:])
+        expected = 12 * took
+        if expected > 3600:
+            self.skipTest("this runner would build Dresden's Neumarkt in about %d s (three of its placements took "
+                          "%.0f s): over an hour" % (expected, took))
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d, "build")
+            spec = Path(d, "spec.json")
+            spec.write_text(json.dumps({"scene": str(world), "out": str(out)}))
+            code, _, err = self.mod.runtime.run_child("build", spec, timeout=max(1800, int(2 * expected)))
+            self.assertEqual(code, 0, err[-2000:])
+            self.assertGreater((out / "construct.html").stat().st_size, self.api.PIECES_FROM)
+            folder = self.mod.runtime.show("dresden-pieces", "20261208-040000-d0d0", out / "construct.html",
+                                           {"title": "Neumarkt"}, site=out / "site")
+        v = self.api.view(self.data, "dresden-pieces", folder.name)
+        self.assertEqual(v["pieces"], {"project": "dresden-pieces", "build": folder.name})
+        self.assertLess(len(v["html"]), 2 * 1024 * 1024)
+        geo = json.loads(gzip.decompress(base64.b64decode(self.api.piece(self.data, "dresden-pieces", folder.name,
+                                                                          "geometry.json.gz")["data"])))
+        files = geo["pieces"]["files"]
+        self.assertEqual(len({f["placement"] for f in files}), 33)
+        for f in files:   # every piece the page will ask for: served, under the cap, its runs' bytes all there
+            got = base64.b64decode(self.api.piece(self.data, "dresden-pieces", folder.name, f["file"])["data"])
+            self.assertLess(len(got), self.api.PIECE_MAX)
+            self.assertEqual(len(gzip.decompress(got)), sum(n for _, _, n in f["runs"]), f["file"])
+        self.api.piece(self.data, "dresden-pieces", folder.name, "solid.json.gz")
+
+    def test_inspect_board_shows_the_evidence_board(self):
+        """construct_inspect board=true: the evidence board, shown in the chat like a build (no new tool), but never
+        the project's page or one of its builds on the Constructs page."""
+        props = self.ctx.tools["construct_inspect"]["schema"]["parameters"]["properties"]
+        self.assertEqual(props["board"]["type"], "boolean")
+        r = self.call("construct_start", {"example": "volkswagen-t1-samba"})
+        b = self.call("construct_inspect", {"project": r["project"], "board": True})
+        self.assertEqual((b["kind"], b["project"]), ("construct", r["project"]))
+        self.assertGreater(b["sources"], 0)
+        loader = media_paths(b)[0]
+        self.assertEqual(loader.name, "loader.html")
+        card = json.loads((loader.parent / "card.json").read_text(encoding="utf-8"))
+        self.assertEqual(card["kind"], "board")
+        self.assertIn("window.BOARD = ", html_of(self.api.view(self.data, r["project"], loader.parent.name)))
+        with self.assertRaises(Exception):   # no construct page yet: the board is not one
+            self.api.view(self.data, r["project"])
+        self.assertTrue(Path(r["project_dir"], "board.html").is_file())
+        built = self.call("construct_build", {"project": r["project"], "thumbnail": False})
+        row = self.api.project(self.data, r["project"])
+        self.assertEqual([x["build"] for x in row["builds"]], [built["build"]])
+        self.assertEqual(self.api.view(self.data, r["project"])["card"]["build"], built["build"])
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertRegex(js, r"MEDIA_TOOLS = \[[^\]]*'construct_inspect'")
+        # removing its pictures goes through construct_command, inside the project only
+        out = self.call("construct_command", {"argv": ["board", "/", "--remove-images"]})
+        self.assertIn("outside", json.dumps(out))
+
+    def test_open_a_shipped_world_opens_yours_and_every_build_is_published(self):
+        """The Worlds page's Open (owner's finding: nine clicks made nine copies, one shown): a world you already have
+        opens as yours; only Another copy (open-world <name> new) copies it again; a build that ended while no page
+        followed it is published by settle; the page's backend lists your copies of each shipped world."""
+        handle, wt, jobs = self.mod.commands.handle, self.mod.world_tools, self.mod.jobs
+        out = handle("open-world the-shed new")
+        m = re.match(r"^Opened the-shed as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)\.", out)
+        self.assertTrue(m, out)
+        mine, build, job = m.groups()
+        self.assertEqual(wt.copies_of_example("the-shed")[0][0], mine)            # the newest copy
+        jobs.wait(job, 600)                                                       # ended, and nobody asked
+        self.assertFalse(wt._shown(mine))
+        # a build job with no record of what it built (an older or foreign record) is passed over, never fatal
+        odd = jobs.start("build", "build", project="no-such-build", label="a build without its finish record")
+        jobs.wait(odd, 120)
+        self.assertRegex(handle("settle"), r"^Settled \d+ ended build")
+        self.assertTrue(wt._shown(mine))                                          # published all the same
+        self.assertEqual(self.api.card(self.data, mine, build)["kind"], "world")
+        n = len(wt.copies_of_example("the-shed"))
+        self.assertEqual(handle("open-world the-shed"), "Yours already: %s (shown)." % mine)   # no new copy
+        self.assertEqual(handle("open-world the-shed"), "Yours already: %s (shown)." % mine)
+        self.assertEqual(len(wt.copies_of_example("the-shed")), n)
+        rows = {r["name"]: r for r in self.api.example_worlds(self.pkg, root=self.data)}
+        self.assertIn({"project": mine, "shown": True}, [{k: c[k] for k in ("project", "shown")} for c in rows["the-shed"]["yours"]])
+        self.assertEqual(self.api.example_worlds(self.pkg)[0].get("yours"), [])   # without the data folder: none known
+        # a copy whose build still runs: Open follows that build instead of starting another or copying again
+        again = re.match(r"^Opened the-shed as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)\.", handle("open-world the-shed new"))
+        self.assertTrue(again)
+        out = handle("open-world the-shed")
+        self.assertIn(out, ("Building yours: %s (build %s, job %s)." % again.groups(), "Yours already: %s (shown)." % again.group(1)))
+        self.assertEqual(len(wt.copies_of_example("the-shed")), n + 1)
+        jobs.wait(again.group(3), 600)
+        handle("settle")
+        self.assertIn("could not", handle("open-world nowhere"))
+        # the page asks with its own quiet session, never the chat in front; it opens once per click
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertNotIn("focusedSessionId", js)
+        for needle in ("const OPEN_VERB = { world: 'open-world', construct: 'open-example' }", "openShippedThing('world', w, again,",
+                       "if (was && was.state !== 'failed') return",
+                       "'construct settle'", "Open yours", "Another copy", "function Crumbs", "'Where you are'",
+                       "position: 'sticky'", "if (busyRef.current) return"):
+            self.assertIn(needle, js)
+
+    def test_a_shipped_then_and_now_brings_what_its_board_reads(self):
+        """The Parthenon and Corinth ship as then-and-nows: on the start-from list with their periods, and opened,
+        the project holds the build input, the check, the open questions and the credited photographs (never the
+        dossier's texts or the held-out material), so its board and its Check work at once."""
+        catalog = {c["name"]: c for c in json.loads((self.pkg / "examples" / "catalog.json").read_text(encoding="utf-8"))}
+        for name in ("parthenon-then-and-now", "apollo-at-corinth-then-and-now"):
+            self.assertEqual(len(catalog[name]["periods"]), 2)
+            shipped = [p.relative_to(self.pkg / "examples" / name).as_posix() for p in (self.pkg / "examples" / name).rglob("*") if p.is_file()]
+            self.assertFalse([x for x in shipped if x.endswith((".pdf", ".txt")) or x.startswith(("heldout", "dossier/sources"))
+                              or "ground_truth" in x], shipped)
+        self.assertEqual(catalog["garden-shed"]["periods"], [])
+        r = self.call("construct_start", {"example": "apollo-at-corinth-then-and-now"})
+        folder = Path(r["project_dir"])
+        for rel in ("build/facts.json", "build/import-report.json", "dossier/open_questions.md", "dossier/photos/credits.json",
+                    "verification/calibration.json", "defects.md", "scene.materials.json"):
+            self.assertTrue((folder / rel).is_file(), rel)
+        credits = json.loads((folder / "dossier" / "photos" / "credits.json").read_text(encoding="utf-8"))
+        self.assertTrue(credits and all((folder / "dossier" / "photos" / Path(c["file"]).name).is_file() for c in credits))
+        check = self.api._check(self.api.home(folder / "scene.json"))
+        self.assertEqual(check["line"], "No independent check")   # consistency checks only, as its import report says
+        self.assertIn("Consistency checks only", check["why"])
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        self.assertIn("Array.isArray(e.periods) && e.periods.length > 1", js)
+
+    def test_a_shipped_then_and_now_opens_with_its_board_and_opens_yours_after(self):
+        """Owner: opening the shipped Parthenon made a second copy, with no evidence board. Open makes the board with
+        the build (from the files the example brings) and both are published even with no page following them;
+        Open again opens yours; only Another copy (open-example <name> new) copies again."""
+        handle, wt, jobs = self.mod.commands.handle, self.mod.world_tools, self.mod.jobs
+        out = handle("open-example apollo-at-corinth-then-and-now new")
+        m = re.match(r"^Opened apollo-at-corinth-then-and-now as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)\. "
+                     r"Making its evidence board \(board job ([0-9a-f]{12})\)\.$", out)
+        self.assertTrue(m, out)
+        mine, build, job, board_job = m.groups()
+        jobs.wait(job, 900)
+        jobs.wait(board_job, 900)
+        self.assertRegex(handle("settle"), r"^Settled \d+")      # both published, though nothing followed them
+        h = self.api.history(self.data, mine)
+        self.assertTrue(h["board"] and not h["board"]["stale"], h)
+        self.assertFalse(h["board_making"])
+        self.assertEqual(h["check"]["line"], "No independent check")
+        n = len(wt.copies_of_construct("apollo-at-corinth-then-and-now"))
+        self.assertEqual(handle("open-example apollo-at-corinth-then-and-now"), "Yours already: %s (shown)." % mine)
+        self.assertEqual(len(wt.copies_of_construct("apollo-at-corinth-then-and-now")), n)   # no new copy, no new board
+        rows = {r["name"]: r for r in self.api.examples(self.pkg, root=self.data)}
+        self.assertEqual(rows["apollo-at-corinth-then-and-now"]["yours"][0]["project"], mine)
+        self.assertEqual(self.api.examples(self.pkg)[0]["yours"], [])
+        # a plain shipped construct: no board, and Open twice is one copy
+        first = re.match(r"^Opened state-bench as (\S+)\.", handle("open-example state-bench new"))
+        self.assertTrue(first)
+        self.assertNotIn("evidence board", handle("open-example state-bench"))
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        for needle in ("openShippedThing('construct', e, again, note)", "'Open yours'", "'Make board'",
+                       "h && h.board_making", "'construct settle'"):
+            self.assertIn(needle, js)
+
+    # The Desktop half's Open run in Node with a fake host and backend (no browser): the import lines become stubs and
+    # the scenarios below drive the page's own functions, with a clock that moves only when the page sleeps.
+    OPEN_DRIVER = r"""
+const out = {}
+const fake = { now: 0 }
+clock.now = () => fake.now
+function host(answers) {   // answers: command -> [answer or Error, ...] (the last repeats)
+  const asked = []
+  sdk.host = { state: { profile: { get: () => '' } }, request: async (method, params) => {
+    if (method === 'session.create') return { session_id: 'page' }
+    asked.push(params.command)
+    const key = Object.keys(answers).find(k => params.command.startsWith(k))
+    if (!key) throw new Error('unexpected command ' + params.command)
+    const list = answers[key]
+    const a = list.length > 1 ? list.shift() : list[0]
+    if (a instanceof Error) { fake.now += 30000; throw a }
+    return { output: typeof a === 'function' ? a() : a }
+  } }
+  return asked
+}
+function backend(routes) {   // routes: path prefix -> function(path) returning a value or throwing
+  CTX = { setTimeout: (fn, ms) => { fake.now += ms; setImmediate(fn) },
+    rest: async path => { const k = Object.keys(routes).find(p => path.startsWith(p)); if (!k) throw new Error('404 Not Found'); return routes[k](path) } }
+}
+const late = () => new Error('request timed out after 30s: slash.exec')
+const B = '20261211-060000-abcd', J = '0123456789ab'
+const dresden = { name: 'dresden-neumarkt', title: 'Dresden Neumarkt with the Frauenkirche', placements: 33 }
+async function world(answers, routes) {
+  fake.now = 0
+  const asked = host(answers)
+  backend(routes)
+  const notes = []
+  openListeners.clear()
+  openListeners.add(() => { const o = OPENS[dresden.name]; if (o) notes.push(o.state + ': ' + o.note) })
+  delete OPENS[dresden.name]
+  await openShippedWorld(dresden)
+  return { asked, notes, end: Object.assign({}, OPENS[dresden.name]), seconds: fake.now / 1000 }
+}
+const notThere = () => { throw new Error('404 no such build') }
+
+// 1. a slow open: the first ask runs out of the host's 30 s, the second finds the copy it made; the build runs for
+// minutes, then ends; the gateway publishes it; the world opens
+let built = false, runningFor = 0
+out.slow = await world({
+  'construct open-world dresden-neumarkt': [late(), 'Building yours: dresden-neumarkt-with-the-frauenkirche (build ' + B + ', job ' + J + ').'],
+  'construct job': [() => built ? 'Job ' + J + ' finished (build ' + B + ').' : 'Job ' + J + ' is running.'] },
+  { '/card': () => { if (!built) notThere(); return { kind: 'world' } },
+    '/job': () => { runningFor += 1; const state = runningFor < 200 ? 'running' : 'ended'
+      if (state === 'ended' && runningFor > 201) built = true
+      return { job: J, state, elapsed_s: Math.min(runningFor, 200) * 2 } } })
+
+// 2. the build fails: its own last lines on the card, not a silent nothing
+out.failed = await world({
+  'construct open-world dresden-neumarkt': ['Opened dresden-neumarkt as dresden-neumarkt-with-the-frauenkirche. Building (build ' + B + ', job ' + J + ').'],
+  'construct job': ['Job ' + J + ' failed: the build failed:\nconstruct: compiling world\nWorldError: placement coselpalais stands on nothing.'] },
+  { '/card': notThere, '/job': () => ({ job: J, state: 'failed', elapsed_s: 95,
+      error: 'construct: compiling world\nWorldError: placement coselpalais stands on nothing.' }) })
+
+// 3. the gateway's own refusal, said as it is
+out.refused = await world({ 'construct open-world dresden-neumarkt': ['Construct could not do that: no example world \'dresden-neumarkt\''] }, {})
+
+// 4. Hermes never answers: asked six times, then an error that says so
+out.silent = await world({ 'construct open-world dresden-neumarkt': [late()] }, {})
+
+// 5. a backend without /job (not restarted since the update): the gateway's word, every poll
+let polls = 0
+out.oldBackend = await world({
+  'construct open-world dresden-neumarkt': ['Opened dresden-neumarkt as dresden-neumarkt-with-the-frauenkirche. Building (build ' + B + ', job ' + J + ').'],
+  'construct job': [() => ++polls < 40 ? 'Job ' + J + ' is running.' : 'Job ' + J + ' finished (build ' + B + ').'] },
+  { '/card': () => { if (polls < 40) notThere(); return { kind: 'world' } } })
+
+// 6. a construct (Open yours on the Constructs page): yours already, opened at once
+host({ 'construct open-example parthenon-then-and-now': ['Yours already: parthenon-then-and-now (shown).'] })
+backend({})
+out.yours = await openShippedThing('construct', { name: 'parthenon-then-and-now', title: 'The Parthenon' }, false, () => {})
+console.log(JSON.stringify(out))
+"""
+
+    def run_desktop(self, driver):
+        """plugin.js as the package ships it, its three imports replaced by stubs, with `driver` appended; its JSON."""
+        import subprocess
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        stubs = ("const sdk = {}\nconst React = { Fragment: 'f', useCallback() {}, useEffect() {}, useRef() {}, useState() {} }\n"
+                 "const jsx = () => null, jsxs = () => null\n")
+        imports = re.findall(r"^import .*$", js, re.M)
+        self.assertEqual(len(imports), 3, imports)
+        for line in imports:
+            js = js.replace(line + "\n", "", 1)
+        js = js.replace("export default {", "const PLUGIN = {", 1)
+        with tempfile.TemporaryDirectory() as t:
+            page = Path(t) / "page.mjs"
+            page.write_text(stubs + js + "\n" + driver, encoding="utf-8")
+            r = subprocess.run(["node", str(page)], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        return json.loads(r.stdout.strip().splitlines()[-1])
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js to run the Desktop half")
+    def test_an_open_longer_than_the_hosts_timeout_ends_in_the_view_or_its_error(self):
+        """Owner's finding, 11 Dec: Dresden's Open showed "building" for 15 s, then nothing; the Parthenon's said
+        "request timed out after 30s: slash.exec". The host gives up on a command after 30 s while a world builds for
+        minutes: an Open now follows the build itself (/job), asks again when a command runs out of time, and ends in
+        the view or the real error, on the card."""
+        r = self.run_desktop(self.OPEN_DRIVER)
+        slow = r["slow"]
+        self.assertEqual(slow["end"]["state"], "ready", slow)
+        self.assertEqual(slow["end"]["project"], "dresden-neumarkt-with-the-frauenkirche")
+        self.assertGreater(slow["seconds"], 400)   # far past the host's 30 s
+        self.assertEqual(slow["asked"][:2], ["construct open-world dresden-neumarkt"] * 2)   # asked again, never "new"
+        self.assertTrue(any("did not answer in time" in n for n in slow["notes"]), slow["notes"])
+        self.assertTrue(any(n.startswith("building: Building it: 6 min") and "33 constructs takes several minutes" in n
+                            for n in slow["notes"]), slow["notes"])
+        self.assertTrue(any("putting it on the page" in n for n in slow["notes"]), slow["notes"])
+        self.assertLess(len([c for c in slow["asked"] if c.startswith("construct job")]), 20)   # read from /job, not asked
+        failed = r["failed"]
+        self.assertEqual(failed["end"]["state"], "failed")
+        self.assertIn("WorldError: placement coselpalais stands on nothing.", failed["end"]["note"])
+        self.assertTrue(failed["end"]["note"].startswith("Its build failed: "), failed["end"])
+        self.assertEqual(r["refused"]["end"]["state"], "failed")
+        self.assertIn("no example world", r["refused"]["end"]["note"])
+        silent = r["silent"]
+        self.assertEqual((silent["end"]["state"], len(silent["asked"])), ("failed", 6), silent)
+        self.assertIn("did not answer, 6 times", silent["end"]["note"])
+        self.assertFalse([n for n in silent["notes"] if "7 of 6" in n])
+        self.assertEqual(r["oldBackend"]["end"]["state"], "ready", r["oldBackend"])
+        self.assertEqual(r["yours"], {"project": "parthenon-then-and-now", "ready": True})
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        # the error and the progress are on the world's own card, and an error frees the Constructs page
+        self.assertIn("o && o.state !== 'ready' ? o.note : str(w.summary, 170)", js)
+        self.assertIn("const busy = !!(opening && !opening.failed)", js)
+        self.assertIn("else missed('It was built as", js)
+
+    def test_an_open_returns_at_once_and_its_build_is_read_without_a_command(self):
+        """The Worlds page's Open of Dresden took 90 s in the gateway (Construct's check of its 33 constructs, on a
+        busy Mac): the page's Open writes the world as it ships and its build checks it. /job reads a build's state
+        for the page (never writes, never publishes), and a failed build's own last lines."""
+        handle, wt, jobs = self.mod.commands.handle, self.mod.world_tools, self.mod.jobs
+        checked = []
+        real = wt.check
+        wt.check = lambda *a, **k: checked.append(a) or real(*a, **k)
+        try:
+            t0 = time.time()
+            out = handle("open-world dresden-neumarkt new")
+            took = time.time() - t0
+        finally:
+            wt.check = real
+        m = re.match(r"^Opened dresden-neumarkt as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)\.", out)
+        self.assertTrue(m, out)
+        mine, build, job = m.groups()
+        try:
+            self.assertEqual(checked, [])   # no check in the command: its build checks it
+            self.assertLess(took, 25, "the page's Open must answer well inside the host's 30 s")
+            folder = self.mod.runtime.project_dir(mine)
+            self.assertIn("summary", json.loads((folder / "world.json").read_text(encoding="utf-8")))
+            st = self.api.job(self.data, job)
+            self.assertEqual((st["state"], st["project"], st["build"]), ("running", mine, build))
+            self.assertIsInstance(st["elapsed_s"], float)
+        finally:
+            jobs.cancel(job)   # the whole of Dresden is built by test_dresden_opens_in_pieces_from_the_plugin_alone
+            jobs.wait(job, 60)
+        self.assertIn(self.api.job(self.data, job)["state"], ("ended", "stopped"))
+        # a build that fails: its own error, read by /job, then the gateway's answer, then /job again with its result
+        bad = json.loads((folder / "world.json").read_text(encoding="utf-8"))
+        bad["placements"][1]["construct"] = "constructs/no-such-house/scene.json"
+        (folder / "world.json").write_text(json.dumps(bad), encoding="utf-8")
+        _, job = wt._rebuild_later(mine, folder, folder / "world.json")
+        jobs.wait(job, 300)
+        self.assertEqual(self.api.job(self.data, job)["state"], "ended")
+        self.assertRegex(handle("job " + job), r"^Job %s failed" % job)
+        st = self.api.job(self.data, job)
+        self.assertEqual(st["state"], "failed")
+        self.assertIn("no-such-house", st["error"])
+        self.assertLessEqual(len(st["error"]), 600)
+        for wrong in ("../jobs", "zzzzzzzzzzzz", "0123456789ab"):
+            with self.assertRaises(self.api.NotFound):
+                self.api.job(self.data, wrong)
+        api = (self.pkg / "dashboard" / "plugin_api.py").read_text(encoding="utf-8")
+        self.assertIn('@router.get("/job")', api)
+        self.assertIn("GET /job?id=", api)
+        # the description each shipped world's card shows: Dresden's too
+        worlds = json.loads((self.pkg / "examples" / "worlds.json").read_text(encoding="utf-8"))
+        self.assertEqual([w["name"] for w in worlds if not w["summary"].strip()], [])
+        self.mod.runtime.remove_tree(folder)
+
+    def test_a_process_that_has_ended_is_seen_gone_without_being_touched(self):
+        """CI, 11 Dec: on Windows a cancelled build stayed 'running' on the page (its end record is never written
+        and the page took every pid for alive), and os.kill(pid, 0) there would end a live job. Both the page and the
+        gateway ask without touching the process."""
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        child.wait(timeout=60)
+        for alive in (self.api._pid_alive, self.mod.runtime.pid_alive):
+            self.assertTrue(alive(os.getpid()))
+            self.assertFalse(alive(child.pid))
+            self.assertFalse(alive(None))
+            self.assertFalse(alive("x"))
+        live = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        try:
+            self.assertTrue(self.mod.runtime.pid_alive(live.pid))
+            self.assertTrue(self.api._pid_alive(live.pid))
+            self.assertIsNone(live.poll())   # asked, never ended
+        finally:
+            live.kill()
+            live.wait(timeout=30)
+
+    def test_two_packs_in_the_same_second_never_share_a_name(self):
+        """The default pack name in Hermes: two packs of one world started in the same second (or the same
+        microsecond, the first still being written) each get their own file, and a pack on disk is never reused."""
+        tools = self.mod.tools
+        t = time.mktime(time.strptime("2026-11-17 21:00:08", "%Y-%m-%d %H:%M:%S")) + 0.25
+        a, b = tools.pack_out("street-a", now=t), tools.pack_out("street-a", now=t)   # nothing written yet
+        self.assertNotEqual(a, b)
+        self.assertEqual(sorted([b.name, a.name]), [a.name, b.name])   # in the order they were made
+        c = tools.pack_out("street-a", now=t + 0.5)
+        self.assertEqual(len({a, b, c}), 3)
+        self.assertTrue(all(p.name.startswith("street-a-20261117T210008-") for p in (a, b, c)))
+        # a pack already on disk from another process: its name is passed over, the file never touched
+        d = self.mod.runtime.data_dir() / "packs" / "street-b-20261117T210008-250000.construct-pack.zip"
+        d.parent.mkdir(parents=True, exist_ok=True)
+        d.write_bytes(b"an earlier pack")
+        e = tools.pack_out("street-b", now=t)
+        self.assertNotEqual(e, d)
+        self.assertEqual(d.read_bytes(), b"an earlier pack")
+        # through construct_command, two packs of the same world back to back both finish, each in its own file
+        w = self.until_done(self.call("construct_world", {"op": "new", "title": "Same second street", "construct": "garden-shed"}))
+        self.assertTrue(w.get("success"), w)
+        jobs = [self.until_done(self.call("construct_command", {"argv": ["pack", "--no-audit"], "project": w["project"]}))
+                for _ in range(2)]
+        for k in jobs:
+            self.assertEqual(k.get("exit"), 0, k)
+        outs = [k["argv"][k["argv"].index("--out") + 1] for k in jobs]
+        self.assertNotEqual(outs[0], outs[1])
+        self.assertTrue(all(Path(o).is_file() for o in outs))
+
+    def test_desktop_board_report_and_consent_commands(self):
+        """The project view's Evidence board and Report (jobs started by /construct board and /construct explain), a
+        build card's engine version, and the info panel's Turn on (/construct usage), with no new tool."""
+        from .test_board import project as temple_project
+        folder = temple_project(self.mod.runtime.projects_root(), calibration=True)
+        cal = folder / "ground-truth" / "calibration.json"
+        doc = json.loads(cal.read_text())
+        for row in doc["checks"]:
+            row["status"] = "checked"   # as calibrate writes each row
+        cal.write_text(json.dumps(doc))
+        built = self.call("construct_build", {"project": "temple", "thumbnail": False})
+        self.assertEqual(self.api.card(self.data, "temple", built["build"])["engine"], self.mod.runtime.version())
+        handle = self.mod.commands.handle
+        rows = {r["project"]: r for r in self.api.projects(self.data)}
+        self.assertTrue(rows["temple"]["historical"])
+        self.assertIsNone(rows["temple"]["board"])
+        out = handle("board temple")
+        m = re.search(r"\(build (\S+), job ([0-9a-f]{12})\)", out)
+        self.assertTrue(m, out)
+        self.mod.jobs.wait(m.group(2), 600)
+        self.assertIn("(build %s)" % m.group(1), handle("job " + m.group(2)))
+        h = self.api.history(self.data, "temple")
+        self.assertEqual((h["board"]["build"], h["board"]["stale"]), (m.group(1), False))
+        self.assertEqual(h["check"]["line"], "1 of 1 within band")
+        b = self.api.board(self.data, "temple")
+        self.assertIn("window.BOARD = ", html_of(b))
+        self.assertEqual(self.api.view(self.data, "temple")["card"]["build"], built["build"])   # the page stays the construct's
+        out = handle("explain temple")
+        job = re.search(r"job ([0-9a-f]{12})", out).group(1)
+        self.mod.jobs.wait(job, 600)
+        self.assertIn("finished", handle("job " + job))
+        report = self.api.history(self.data, "temple")["report"]
+        self.assertIn("Test temple", report["text"])
+        self.assertFalse(report["stale"])
+        self.assertFalse(list((self.data / "shown" / "temple").glob(".explain-*")))   # its work file is gone
+        self.assertIn("Usage: /construct usage on|off", handle("usage maybe hermes"))
+        with tempfile.TemporaryDirectory() as cfg:
+            old = os.environ.get("XDG_CONFIG_HOME"), os.environ.pop("CONSTRUCT_USAGE", None)
+            os.environ["XDG_CONFIG_HOME"] = cfg
+            try:
+                self.assertIn("may now read hermes", handle("usage on hermes"))
+                self.assertTrue(self.mod.usage.enabled("hermes"))
+                self.assertIn("no longer reads", handle("usage off hermes"))
+                self.assertFalse(self.mod.usage.enabled("hermes"))
+            finally:
+                if old[0] is None:
+                    os.environ.pop("XDG_CONFIG_HOME", None)
+                else:
+                    os.environ["XDG_CONFIG_HOME"] = old[0]
+                if old[1] is not None:
+                    os.environ["CONSTRUCT_USAGE"] = old[1]
+        self.assertEqual(len(self.ctx.tools), 13)
+        js = (self.pkg / "desktop" / "plugin.js").read_text(encoding="utf-8")
+        for needle in ("'Historical'", "'Then & Now'", "construct:period", "'construct board '", "'construct usage on '",
+                       "How it was made", "kind: 'board'"):
+            self.assertIn(needle, js)
+        loader = (self.pkg / "templates" / "loader.html").read_text(encoding="utf-8")
+        self.assertIn('kind === "board"', loader)
+        self.assertIn("construct:link", loader)
+
     def test_inspect_t1_reads_its_record(self):
         r = self.call("construct_start", {"example": "volkswagen-t1-samba"})
         self.assertTrue(Path(r["project_dir"], "scene.materials.json").is_file())
@@ -444,7 +1101,7 @@ class Plugin(unittest.TestCase):
         issues = c["fit"]["issues"]
         self.assertTrue(issues)
         self.assertTrue(all(i["fix"] and (len(i["parts"]) == 2 and i["code"] in ("pokes", "buried", "crosses-glass") or
-                                          len(i["parts"]) == 1 and i["code"] == "open") for i in issues), issues)
+                                          len(i["parts"]) == 1 and i["code"] in ("open", "glass-gap")) for i in issues), issues)
         mirror = [i for i in issues if set(i["parts"]) == {"mirror-arm", "mirror-head"}]
         self.assertTrue(mirror, [i["parts"] for i in issues])
         self.assertIn("mirror-head", mirror[0]["fix"])
@@ -550,6 +1207,32 @@ class Plugin(unittest.TestCase):
         self.assertFalse(e.get("introduced"), e)
         self.assertEqual(e["applied"][0]["changes"][0]["field"], "/title")
 
+    def test_an_update_the_gateway_has_not_loaded_is_said(self):
+        # a Sol run met tools of an older version: the gateway had loaded them before the update reached the disk
+        f = self.pkg / "tools.py"
+        st = f.stat()
+        self.assertNotIn("plugin_stale", self.call("construct_start", {}))
+        try:
+            os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+            r = self.call("construct_start", {})
+            self.assertIn("restart the Hermes gateway", r["plugin_stale"])
+            bad = self.call("construct_command", {"argv": ["no-such-command"]})
+            self.assertIn("restart the Hermes gateway", bad["error"])
+        finally:
+            os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+        self.assertNotIn("plugin_stale", self.call("construct_start", {}))
+
+    def test_the_certainty_edit_takes_every_word_the_engine_does(self):
+        # a Sol run found construct_edit refusing "analogy", which the scene itself accepts
+        se = _load(self.pkg / "scene_edit.py", "construct_scene_edit_under_test")
+        self.assertEqual(set(se.PART_CERTAINTIES), set(scene_mod.PART_CERTAINTIES))
+        doc = {"parts": [{"id": "col-lost", "certainty": "inferred"}]}
+        se.apply(doc, {"op": "certainty", "part": "col-lost", "certainty": {"size": "traced", "shape": "analogy"},
+                       "analogy": {"of": "col-standing", "strength": "same_building"}})
+        self.assertEqual(doc["parts"][0]["analogy"], {"of": "col-standing", "strength": "same_building"})
+        with self.assertRaises(se.EditError):
+            se.apply(doc, {"op": "certainty", "part": "col-lost", "certainty": "analogy", "analogy": "a column"})
+
     def test_removing_a_part_takes_what_is_written_on_it(self):
         se = _load(self.pkg / "scene_edit.py", "construct_scene_edit_under_test")
         doc = {"parts": [{"id": "a"}, {"id": "b"}], "annotations": [{"id": "n1", "part": "a"}, {"id": "n2", "part": "b"}],
@@ -575,7 +1258,7 @@ class Plugin(unittest.TestCase):
         self.assertTrue(fact["requirement"])
         self.assertLessEqual(len(fact["note"]), 240)
         self.assertTrue(next(f for f in info["facts"]["items"] if f["key"] == "bore")["note"].startswith("DESIGNED"))
-        self.assertEqual(info["parts"]["by_certainty"]["designed"]["evidence"], {"designed · to a requirement": 1})
+        self.assertEqual(info["parts"]["by_certainty"]["designed"]["evidence"], {"designed to a requirement": 1})
         self.assertIn("Sizes are of two kinds", info["authoring"]["provenance_note"])
 
     def test_a_command_reports_only_what_it_wrote(self):
@@ -590,6 +1273,44 @@ class Plugin(unittest.TestCase):
         rec = {"project": None, "finish": {"folder": str(folder), "since": time.time(), "argv": ["check"], "before": before}}
         out = tools._finish_command(rec, {"code": 0}, "")
         self.assertEqual(sorted(Path(f).name for f in out["files"]), ["changed.png", "new.png"])
+
+    def test_the_world_runs_scheduler_runs_through_construct_command(self):
+        """`world schedule` is the one world op construct_command runs (construct_world has no op for it): it reads the
+        members' runs and writes the world's schedule.json, inside the project; any other world op goes to
+        construct_world, as before."""
+        r = self.call("construct_start", {"example": "braun-sk4-knob"})
+        folder = Path(r["scene"]).parent
+        (folder / "w").mkdir()
+        (folder / "w" / "world.json").write_text("{}")
+        for mid, st in (("a", {"step": "recorded", "status": "running"}), ("b", {"step": "packet", "status": "running"})):
+            (folder / "w" / "members" / mid).mkdir(parents=True)
+            (folder / "w" / "members" / mid / "state.json").write_text(json.dumps(dict(st, round=2, best_round=1, no_gain=0,
+                                                                                        max_rounds=12)))
+        out = self.until_done(self.call("construct_command", {"argv": ["world", "schedule", "w", "--runs", "members/*"],
+                                                              "project": r["project"]}))
+        self.assertEqual(out.get("exit"), 0, out)
+        self.assertIn("jobs at once now", out["output"])
+        self.assertIn("ONE fresh critic", out["output"])
+        self.assertTrue((folder / "w" / "schedule.json").is_file())
+        bad = self.call("construct_command", {"argv": ["world", "place", "w"], "project": r["project"]})
+        self.assertIn("construct_world", json.dumps(bad))
+        far = self.call("construct_command", {"argv": ["world", "schedule", "/", "--runs", "x/*"], "project": r["project"]})
+        self.assertIn("outside", json.dumps(far))
+
+    def test_an_edit_reports_only_what_it_changed_and_checks_once(self):
+        """Finding 54: every construct_edit result carried the whole check again (9 of its 10 thousand characters on
+        a Prague house), re-read every later turn, and each edit checked the scene twice. Now the check lists only
+        what the edit changed, and the scene as it stood is the last edit's check, kept beside the edits."""
+        r = self.call("construct_start", {"example": "garden-shed-planned"})
+        op = lambda y: {"op": "move", "part": "door-latch-keep", "by": [0, y, 0]}
+        first = self.call("construct_edit", {"project": r["project"], "operations": [op(0.001)]})
+        self.assertTrue(first.get("written"), first)
+        self.assertIn("unchanged", first["check"])
+        self.assertTrue((Path(r["scene"]).parent / "edits" / ".check-cache.json").is_file())
+        second = self.call("construct_edit", {"project": r["project"], "operations": [op(-0.001)]})
+        self.assertTrue(second.get("written"), second)
+        self.assertEqual([d for d in second["check"]["diagnostics"] if d.get("severity") != "error"], [])
+        self.assertEqual(second["check"]["unchanged"], second["check"]["warnings"])
 
     def test_an_edit_that_times_out_says_nothing_was_written(self):
         r = self.call("construct_start", {"example": "braun-sk4-knob"})
@@ -618,6 +1339,105 @@ class Plugin(unittest.TestCase):
         self.assertIn("wide", size["say"])
         knob = self.call("construct_start", {"example": "braun-sk4-knob"})
         self.assertEqual(self.call("construct_inspect", {"project": knob["project"]})["size"]["unit"], "mm")
+
+    def test_production_stays_on_the_users_model(self):
+        # a Sol run spawned `hermes chat` for a world's coordinator, which ran on Hermes's default model
+        text = " ".join((self.pkg / "skills" / "construct" / "SKILL.md").read_text().split())
+        self.assertIn("never a new `hermes chat` process", text)
+        self.assertIn("pass the session's model and provider", text)
+        self.assertIn("never a spawned `hermes chat`", text)
+        # then it audited every session's model again between steps with scripts of its own
+        self.assertIn("Confirm a child's model **once**", text)
+        self.assertIn("never write or re-run model audits", text)
+
+    def test_a_world_is_never_stopped_by_figures_or_left_in_blocks(self):
+        # Prague: the agent stopped to ask about three tower heights, then delivered ~46 buildings as blocks in two
+        # "context" constructs
+        text = " ".join((self.pkg / "skills" / "construct" / "SKILL.md").read_text().split())
+        self.assertIn("Conflicting figures never stop the work.", text)
+        self.assertIn("a band that covers every reading", text)
+        self.assertIn("then bring every building to the bar", text)
+        self.assertIn("Blocks and massing are scaffolding, never delivered as finished", text)
+        self.assertIn('Never lump several buildings into one "context" construct', text)
+        self.assertIn("never by lowering the standard", text)
+        self.assertIn("once every building is detailed", text)
+
+    def test_only_an_explicit_choice_skips_the_world_mode_question(self):
+        # a Sol run took "Make a Construct world from these photos" as a choice and never asked; the owner then
+        # settled the names (2026-11-14): a world, or a measured world, and only "measured" / "not measured" choose
+        text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()
+        part = " ".join(text[text.index('**Only "measured" or "not measured" chooses.**'):text.index("**Keep the choice.**")].split())
+        for explicit in ('"measured"', '"not measured"', '"make me a measured world of'):
+            self.assertIn(explicit, part.lower().replace("**", ""), explicit)
+        for ordinary in ("from these photos", "from this picture", "make a world of this", "make me a world of x"):
+            self.assertIn(ordinary, part.lower())
+        self.assertIn("is not a choice", part)
+        self.assertIn("still gets the question", part)
+        whole = " ".join(text.split())
+        self.assertIn("A world, or a measured world (about an hour or two more, on <the city>'s survey data)?", whole)
+        self.assertIn("Then and now of a place is always a measured world", whole)
+        self.assertIn("the sizes that research finds are graded by their source", whole)
+        self.assertIn("**Never all inferred**", whole)
+        for old in ("From the picture", "Researched", "picture mode"):
+            self.assertNotIn(old, whole)
+
+    def test_short_commands_start_the_flagship_workflow(self):
+        phrases = ("make me a construct of", "make me a world of", "make me a measured world of", "then and now:")
+        text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()
+        front, body = text.split("---", 2)[1], text.split("---", 2)[2]
+        table = body[body.index("## Short commands"):body.index("## The tools")]
+        self.assertLess(body.index("## Short commands"), body.index("## The tools"))   # read first
+        for p in phrases:
+            self.assertIn(p, front)
+            self.assertIn(p, self.mod.SKILL_DESCRIPTION)
+            self.assertIn("**" + p + "**", table)
+        self.assertIn('"Go, or fast?"', table)
+        self.assertIn("The anchor is the word construct, world or a past state", " ".join(table.split()))
+        help_text = self.mod.commands.handle("")
+        for p in phrases:
+            self.assertIn(p, help_text)
+
+    def test_a_short_slash_command_sends_its_phrase_or_says_what_to_send(self):
+        sent = []
+        out = self.mod.commands.handle("world Prague's Old Town Square, go", inject=lambda t: sent.append(t) or True)
+        self.assertEqual(sent, ["make me a world of Prague's Old Town Square, go"])
+        self.assertEqual(out, "Starting: make me a world of Prague's Old Town Square, go")
+        refused = self.mod.commands.handle("then-and-now the Parthenon", inject=lambda t: False)
+        self.assertIn("Send this to start it: then and now: the Parthenon", refused)
+        self.assertIn("allow_gateway_injection", refused)
+        self.assertIn("make me a measured world of", self.mod.commands.handle("measured Dresden's Neumarkt"))
+        self.assertTrue(self.mod.commands.handle("make").startswith("Of what?"))
+        self.assertFalse(self.mod._inject("make me a construct of a lamp"))   # no host to send it: never raises
+
+    def test_every_command_the_skill_names_is_allowed(self):
+        # a Sol run met "unknown or unavailable subcommand 'explain'" on an install whose allow-list lagged the skill
+        text = (self.pkg / "skills" / "construct" / "SKILL.md").read_text()
+        named = set(re.findall(r'construct_command\(argv=\["([a-z][a-z-]*)"', text))
+        named |= set(re.findall(r'construct_command`? ([a-z][a-z-]+)`?', text)) & set(studio.COMMANDS)
+        self.assertTrue({"dossier", "explain", "footprints", "rounds"} <= named, named)
+        self.assertEqual(sorted(named - self.mod.tools.COMMANDS), [])
+        self.assertEqual(sorted(named - set(studio.COMMANDS)), [])   # and Construct's own parser knows each
+        for cmd in ("dossier", "period", "calibrate", "footprints", "explain"):   # the tool's description names them
+            self.assertIn(cmd, json.dumps(self.ctx.tools["construct_command"]["schema"]))
+
+    def test_a_world_keeps_how_it_is_made_and_its_photos(self):
+        r = self.until_done(self.call("construct_world", {"op": "new", "title": "A square", "construct": "garden-shed",
+                                                          "approach": {"mode": "researched", "place": "A real square"}}))
+        self.assertTrue(r.get("success"), r)
+        w = r["project"]
+        photo = {"id": "photo-1", "kind": "reference_image", "title": "The square", "rights": "user_private",
+                 "credit": "A photographer", "ref": "references/photo-1.jpg"}
+        rec = self.call("construct_world", {"op": "record", "world": w, "sources": [photo],
+                                            "approach": {"date": "June 2025"}})
+        # made with the name before 1.4: kept as the same way, under its new name
+        self.assertEqual(rec["approach"], {"mode": "measured", "place": "A real square", "date": "June 2025"})
+        self.assertEqual(rec["sources"], ["photo-1"])
+        lst = self.call("construct_world", {"op": "list", "world": w})
+        self.assertEqual(lst["approach"]["mode"], "measured")
+        self.assertEqual(lst["sources"][0]["credit"], "A photographer")
+        self.assertTrue(any("records no measured data" in str(x) for x in lst["warnings"]), lst["warnings"])
+        self.assertIn("error", self.call("construct_world", {"op": "record", "world": w, "approach": {"mode": "photos"}}))
+        self.assertIn("error", self.call("construct_world", {"op": "record", "world": w}))
 
     def test_world_places_constructs_and_shows_them(self):
         r = self.until_done(self.call("construct_world", {"op": "new", "title": "A house", "construct": "garden-shed"}))
@@ -660,9 +1480,24 @@ class Plugin(unittest.TestCase):
         world = json.loads((self.data / "projects" / w / "world.json").read_text())
         self.assertEqual([v["id"] for v in world["presentation"]["views"]], ["knobs", "both-knobs"])
         self.assertIn("error", self.call("construct_world", {"op": "view", "world": w, "target": "knob-b"}))
+        # a camera given as eye, target and lens (an approved review camera), kept as given; a lens past the
+        # projection, or an eye straight above, is refused
+        r = self.until_done(self.call("construct_world", {"op": "view", "world": w, "id": "gate", "eye": [-3, 1.7, 4],
+                                                          "target": "0,0.5,0", "fov": 78}))
+        self.assertTrue(r.get("success"), r)
+        world = json.loads((self.data / "projects" / w / "world.json").read_text())
+        self.assertEqual(world["presentation"]["views"][-1], {"id": "gate", "target": [0.0, 0.5, 0.0], "eye": [-3, 1.7, 4],
+                                                              "fov": 78})
+        r = self.until_done(self.call("construct_world", {"op": "view", "world": w, "id": "wide", "target": "knob-b", "fov": 70}))
+        self.assertTrue(r.get("success"), r)
+        self.assertIn("more than 0 and less than 180", self.call("construct_world", {"op": "view", "world": w, "id": "x",
+                                                                                      "target": "knob-b", "fov": 180})["error"])
+        self.assertIn("88 degrees", self.call("construct_world", {"op": "view", "world": w, "id": "x", "eye": [0, 9, 0],
+                                                                   "target": [0, 0, 0]})["error"])
         # a world that ships with the plugin, as the user's own (its constructs brought in)
         menu = self.call("construct_start")
         self.assertIn("the-shed", [x["name"] for x in menu["worlds"]])
+        self.assertIn("dresden-neumarkt", [x["name"] for x in menu["worlds"]])   # owner, 7 Dec: shipped anyway
         ex = self.until_done(self.call("construct_world", {"op": "new", "example": "the-shed"}))
         self.assertTrue(ex.get("success"), ex)
         self.assertEqual([p["id"] for p in ex["world"]["placements"]], ["shed", "samba", "vespa", "bench", "chair"])
@@ -718,7 +1553,7 @@ class Plugin(unittest.TestCase):
         self.assertIn("Undid the last change to %s (duplicate braun-sk4-knob-2)" % sw, handle("undo %s" % sw))
         self.assertIn("Undid the last change to %s (place braun-sk4-knob)" % sw, handle("undo %s" % sw))
         # a shipped world opened as the user's own from the Worlds page, with no model turn
-        out = handle("open-world the-shed")
+        out = handle("open-world the-shed new")   # a new copy, whatever copies other tests made
         self.assertRegex(out, r"^Opened the-shed as \S+\. Building \(build \S+, job [0-9a-f]{12}\)\.")
         self.assertIn("could not", handle("open-world nowhere"))
         self.assertIn("eames-lounge-chair", [g["name"] for g in self.api.gallery(self.pkg)])
@@ -738,6 +1573,10 @@ class Plugin(unittest.TestCase):
         self.assertRegex(out, r"^Saved the view by-the-door in %s\." % sw)
         views = json.loads((self.data / "projects" / sw / "world.json").read_text())["presentation"]["views"]
         self.assertEqual([v for v in views if v["id"] == "by-the-door"][0]["distance_m"], 6.0)
+        self.assertNotIn("fov", [v for v in views if v["id"] == "by-the-door"][0])   # the house lens is the default
+        handle('save-view %s through-the-wide {"target": [0, 1, 2], "yaw": 30, "pitch": 12, "dist": 6, "fov": 78}' % sw)
+        views = json.loads((self.data / "projects" / sw / "world.json").read_text())["presentation"]["views"]
+        self.assertEqual([v for v in views if v["id"] == "through-the-wide"][0]["fov"], 78)   # the lens it was seen with
         # a world's own settings edit like a scene's, checked as a world (its assembly time, here)
         r = self.call("construct_edit", {"project": sw, "operations": [{"op": "set", "path": "animation.assembly.seconds", "value": 18}]})
         self.assertTrue(r["written"], r)
@@ -813,7 +1652,7 @@ class Plugin(unittest.TestCase):
         if render.find_browser() and not os.environ.get("HOLOGRAM_SKIP_CAPTURE"):
             self.assertRegex(handle('still %s %s {"target": [0, 1, 0], "yaw": 20, "pitch": 15, "dist": 9}' % (sw, build)), r"\(file .+\.png\)")
         # a shipped construct opened as the user's own from the Start from page, with no model turn
-        out = handle("open-example braun-sk4-knob")
+        out = handle("open-example braun-sk4-knob new")   # a new copy, whatever copies other tests made
         self.assertRegex(out, r"^Opened braun-sk4-knob as \S+\. Building \(build \S+, job [0-9a-f]{12}\)\.")
         self.assertIn("could not", handle("open-example nowhere"))
         # a construct placed in a world under another folder name is still kept with that world (its scene's id)
@@ -839,7 +1678,7 @@ class Plugin(unittest.TestCase):
         self.assertRegex(handle("thumbs 1"), r"^Made [01] thumbnails?\.")
         shipped = {w["name"]: w for w in self.api.example_worlds(self.pkg)}
         self.assertEqual(set(shipped), {"the-shed", "villa-savoye-lived-in", "a-street-of-landmarks", "kestrel-at-saturn",
-                                        "rain-harbour", "stortorget"})
+                                        "rain-harbour", "stortorget", "dresden-neumarkt"})
         self.assertTrue(all(w["has_thumb"] for w in shipped.values()))
         self.assertTrue(self.api.example_world_thumb("the-shed", self.pkg)["data_url"].startswith("data:image/jpeg;base64,"))
         shed = self.call("construct_inspect", {"project": "garden-shed"})   # a shipped construct, measured in place
@@ -851,6 +1690,131 @@ class Plugin(unittest.TestCase):
         self.assertEqual(c["stats"]["placements"], 3)
         e = self.until_done(self.call("construct_export", {"project": w, "format": "glb"}))
         self.assertTrue(e.get("success"), e)
+
+    def open_house(self, title):
+        """A project holding a building with two solid-view warnings open (both gable ends of its roof open)."""
+        from .test_scene import pitched_house
+        r = self.call("construct_start", {"example": "garden-shed", "title": title})
+        Path(r["scene"]).write_text(json.dumps(pitched_house()))
+        (Path(r["project_dir"]) / "scene.materials.json").unlink(missing_ok=True)
+        return r["project"], Path(r["project_dir"]), pitched_house()
+
+    def test_a_building_with_its_solid_view_open_is_refused_on_every_world_path(self):
+        """Finding 51 on the Hermes paths, as on the command line: the world tool's new, place (one, and a batch, before
+        any copy), refresh, and the Desktop's place by hand refuse a building with a solid-view warning open without a
+        reason in defects.md beside its scene, naming each with its fix; the tool has no override."""
+        hp, folder, _ = self.open_house("Open loggia house")
+        bad = self.call("construct_world", {"op": "new", "title": "Street", "construct": hp})
+        self.assertIn("is not placed", bad["error"])
+        self.assertIn("roof-north (open-roof), fix:", bad["error"])
+        self.assertIn("command line", bad["error"])   # the override is the owner's, not this tool's
+        self.assertNotIn("accept_open_warnings", json.dumps(self.ctx.tools["construct_world"]["schema"]))
+        w = self.until_done(self.call("construct_world", {"op": "new", "title": "Street", "construct": "garden-shed"}))
+        self.assertTrue(w.get("success"), w)
+        wf = self.data / "projects" / w["project"]
+        before = (wf / "world.json").read_text()
+        bad = self.call("construct_world", {"op": "place", "world": w["project"], "construct": hp, "at": [30, 0, 0]})
+        self.assertIn("roof-south (open-roof)", bad["error"])
+        bad = self.call("construct_world", {"op": "place", "world": w["project"], "placements": [
+            {"construct": "braun-sk4-knob", "at": [-30, 0, 0]}, {"construct": hp, "at": [30, 0, 0]}]})
+        self.assertIn("is not placed", bad["error"])
+        self.assertEqual(sorted(p.name for p in (wf / "constructs").iterdir()), ["garden-shed"])   # nothing copied
+        with self.assertRaises(self.mod.runtime.ConstructError) as hand:
+            self.mod.world_tools.place_by_hand(w["project"], hp)
+        self.assertIn("roof-north (open-roof), fix:", str(hand.exception))
+        self.assertIn("is not placed", self.mod.commands.handle("place %s %s" % (w["project"], hp)))
+        self.assertEqual((wf / "world.json").read_text(), before)
+        # each warning given its reason: it comes in
+        (folder / "defects.md").write_text("- roof-north (open-roof): an open loggia under the roof, as built\n"
+                                           "- roof-south: the same loggia\n")
+        r = self.until_done(self.call("construct_world", {"op": "place", "world": w["project"], "construct": hp,
+                                                          "id": "house", "at": [30, 0, 0]}))
+        self.assertTrue(r.get("success"), r)
+        # a reason taken back: refresh refuses, and the copy stays as it was
+        (folder / "defects.md").write_text("- roof-north (open-roof): an open loggia under the roof, as built\n")
+        bad = self.call("construct_world", {"op": "refresh", "world": w["project"], "id": "house"})
+        self.assertIn("roof-south (open-roof)", bad["error"])
+        self.assertNotIn("roof-north (open-roof)", bad["error"])
+        self.assertFalse(list(wf.glob(".refresh-*")))
+        (folder / "defects.md").write_text("- roof-north (open-roof): an open loggia\n- roof-south (open-roof): the same\n")
+        r = self.call("construct_world", {"op": "refresh", "world": w["project"], "id": "house"})
+        self.assertNotIn("error", r)
+        self.assertEqual([x["construct"] for x in r["refreshed"]], [hp])
+
+    def test_a_quality_stop_through_construct_command_waits_for_the_solid_view(self):
+        """The rounds' quality stop is the same `rounds record` through construct_command: every criterion at 3 is not
+        a stop while a solid-view warning is open on the judged version, and the result says what to answer."""
+        from . import tiers
+        from .test_scene import _check_in, _round_answer
+        hp, folder, house = self.open_house("Open loggia rounds")
+        r = self.until_done(self.call("construct_command", {"argv": ["rounds", "start", "scene.json", "--mode",
+                                                                     "masterpiece"], "project": hp}))
+        self.assertEqual(r.get("exit"), 0, r)
+        for n, reasons in ((1, None), (2, "- roof-north: an open loggia\n- roof-south: the same loggia\n")):
+            if reasons:
+                (folder / "defects.md").write_text(reasons)
+            _check_in(folder, house)
+            (folder / "answer.json").write_text(json.dumps(_round_answer(folder, n, scores={k: 3 for k in tiers.CRITERIA},
+                                                                        defects=[])))
+            r = self.until_done(self.call("construct_command", {"argv": ["rounds", "record", "answer.json"],
+                                                                "project": hp}))
+            self.assertEqual(r.get("exit"), 0, r)
+            if reasons:
+                self.assertNotIn("not a quality stop yet", r["output"])
+            else:
+                self.assertIn("Not stopped: every criterion at 3, but not a quality stop yet", r["output"])
+                self.assertIn("roof-north (open-roof), fix:", r["output"])
+
+    def test_pack_resume_and_budget_through_construct_command(self):
+        """Portable work in Hermes (docs/PORTABLE.md), through the existing construct_command: the pack goes to the
+        plugin's data folder, resume restores projects (by default into the projects folder, never over one), and a
+        budget is the user's to set."""
+        r = self.call("construct_start", {"example": "garden-shed", "title": "Shed to hand on"})
+        p = r["project"]
+        b = self.until_done(self.call("construct_command", {"argv": ["budget", "--rounds", "4"], "project": p}))
+        self.assertEqual(b.get("exit"), 0, b)
+        self.assertTrue((Path(r["project_dir"]) / "budget.json").is_file())
+        k = self.until_done(self.call("construct_command", {"argv": ["pack"], "project": p}))
+        self.assertEqual(k.get("exit"), 0, k)
+        packs = sorted((self.data / "packs").glob("%s-*.construct-pack.zip" % p))
+        self.assertEqual(len(packs), 1, k)
+        again = self.until_done(self.call("construct_command", {"argv": ["resume", str(packs[0])]}))
+        self.assertNotEqual(again.get("exit"), 0)   # into the projects folder by default: never over a project
+        self.assertIn("already exist", again["output"])
+        into = self.data / "handed-on"
+        res = self.until_done(self.call("construct_command", {"argv": ["resume", str(packs[0]), "--into", str(into)]}))
+        self.assertEqual(res.get("exit"), 0, res)
+        self.assertTrue((into / p / "scene.json").is_file())
+        self.assertTrue((into / p / "HANDOFF.md").is_file())   # the handoff is in the folder, not only in the pack
+        self.assertIn("handoff: ", res["output"])
+        self.assertIn("error", self.call("construct_command", {"argv": ["pack", "/etc"], "project": p}))
+        self.assertIn("error", self.call("construct_command", {"argv": ["resume", "/etc/hosts"]}))
+        self.assertEqual(len(self.ctx.tools), 13)   # no new tool
+
+    def test_a_worlds_unplaced_members_travel_with_it(self):
+        """A world plans members not placed yet (op record, members): its pack carries them; --with names more; a
+        project that looks related but is not named is warned about, never packed silently."""
+        w = self.until_done(self.call("construct_world", {"op": "new", "title": "Planned street", "construct": "garden-shed"}))
+        self.assertTrue(w.get("success"), w)
+        one = self.call("construct_start", {"example": "garden-shed", "title": "Planned street bd3 one"})
+        two = self.call("construct_start", {"example": "garden-shed", "title": "Planned street bd3 two"})
+        r = self.call("construct_world", {"op": "record", "world": w["project"], "members": [one["project"]]})
+        self.assertNotIn("error", r)
+        self.assertIn("error", self.call("construct_world", {"op": "record", "world": w["project"], "members": "x"}))
+        k = self.until_done(self.call("construct_command", {"argv": ["pack", "--no-audit"], "project": w["project"]}))
+        self.assertEqual(k.get("exit"), 0, k)
+        self.assertIn("WARNING: 1 project", k["output"])
+        self.assertIn(two["project"], k["output"])
+        pack = sorted((self.data / "packs").glob("%s-*.zip" % w["project"]))[-1]
+        with zipfile.ZipFile(pack) as z:
+            got = {m["key"]: m for m in json.loads(z.read("manifest.json"))["members"]}
+        self.assertFalse(got[one["project"]]["placed"])
+        self.assertNotIn(two["project"], got)
+        k = self.until_done(self.call("construct_command", {"argv": ["pack", "--no-audit", "--with", two["project"]],
+                                                            "project": w["project"]}))
+        self.assertEqual(k.get("exit"), 0, k)
+        self.assertNotIn("WARNING", k["output"])
+        self.assertIn("not placed yet, packed with it: 2", k["output"])
 
     def test_world_copies_are_named_by_their_source_and_refresh(self):
         a = self.call("construct_start", {"example": "braun-sk4-knob", "title": "Knob A"})

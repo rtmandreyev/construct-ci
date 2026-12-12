@@ -1,0 +1,4 @@
+- roof-combination-tiles-south (open-roof): the gable ends are closed by tympanum-west/-east under raking-geison-west/-east (checked in the 1.4 solid front, back and side views); the open edge is the real eave overhang along the flank, which a Doric temple roof has.
+- roof-combination-tiles-north (open-roof): as above: gables closed by the tympana and raking geisa; the open edge is the flank eave overhang.
+- roof-overlap-south (open-roof): the cover-tile layer over the same roof; gables closed by the tympana and raking geisa; open only at the flank eaves.
+- roof-overlap-north (open-roof): as roof-overlap-south, north flank.

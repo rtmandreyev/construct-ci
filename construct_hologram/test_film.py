@@ -205,11 +205,11 @@ class Cli(unittest.TestCase):
 
 
 class Stock(unittest.TestCase):
-    """Film mode is strictly optional: without it, Construct writes the pinned viewer (0.2.1's, with one change in
-    1.1: a label waits for its part to be built)."""
+    """Film mode is strictly optional: without it, Construct writes the pinned viewer. The 1.4 pin includes
+    historical visibility, depth exclusion and explicit period framing; film never changes that stock viewer."""
 
     def test_the_viewer_is_the_pinned_viewer(self):
-        self.assertEqual((HERE / "viewer" / "hologram.js").read_bytes(), (HERE / "testdata" / "hologram-1.3.0.js").read_bytes())
+        self.assertEqual((HERE / "viewer" / "hologram.js").read_bytes(), (HERE / "testdata" / "hologram-1.4.0.js").read_bytes())
 
     def test_a_page_carries_film_mode_only_when_asked(self):
         geometry = scene.compile_scene(studio.load(str(EXAMPLES / "cd.json")))
@@ -309,7 +309,7 @@ class Viewer(unittest.TestCase):
             legend, caption = json.loads(b.evaluate(text))
         finally:
             b.close()
-        self.assertIn("DESIGNED · TO A REQUIREMENT · 1", legend)
+        self.assertIn("DESIGNED TO A REQUIREMENT (1)", legend)
         self.assertIn("The spec sheet", legend)
         self.assertIn("ORIGINAL DESIGN", caption)
         self.assertNotIn("RECONSTRUCTION", caption)

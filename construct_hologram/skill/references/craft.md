@@ -133,6 +133,82 @@ d['authoring']['review_rounds'] = 2
 Keep each round's reasoning in the comments: the next round, and the next reader, can see what
 was answered. A changed scene makes the critic's record stale; critique the version you deliver.
 
+## 6. Figures and ruins
+
+Three weaknesses a second critic sees where the first one passes them (the Parthenon, round 13):
+- **Figure sculpture from profiles, not stacked primitives.** A statue, a pediment group or an acroterion
+  built from cylinders and spheres reads as a toy. Trace its outline and section from photographs or
+  drawings (`trace-image`, `loft-from-traces`), front and side, and loft or revolve that profile; keep
+  the faces few and the contour true.
+- **A ruin's interior is not an empty grid.** Where the walls are gone, show what is there: rubble,
+  fallen drums lying where they fell, exposed foundations and cuttings, the floor's broken edge.
+  Each from the evidence (a photograph, a plan); a ruin left as clean slabs reads as unfinished.
+- **Views never crop the building.** Every named view frames the whole subject (or the one feature it
+  is named for) with a margin; check every view's still, not only the hero.
+
+## 7. Architecture
+
+What Prague's full-detail buildings taught (the solid view shows all of it; the light forgives it):
+- **Survey and GIS geometry is reference.** A city's roof planes, a cadastral footprint, a scanned outline are
+  evidence: keep them as parts marked `"reference": true` (drawn faint, left out of the solid view and exports once
+  your modelled parts cover them), and model the building's own walls and roofs on them. Never leave a surveyed
+  plane standing as a second skin a metre outside the modelled wall (`source-skin`).
+- **Close every gable.** A pitched roof of two sheets leaves its ends open: under it, the solid view sees the sky
+  (`open-roof`). Close each end with a gable wall (an `extrude` of the triangle under the roof), or make the roof
+  one extruded prism.
+- **A symmetric facade is built from its axis.** Set the openings from the middle of what holds them, or under the
+  apex of a gable or arch, and keep a traced gable outline symmetric when the building is (`off-centre-opening`,
+  `lopsided-gable`). Draw one half and `mirror` it where you can.
+- **A repeat steps from its first copy.** `at` is the first window, not the middle of the row: three lancets centred
+  on a gable start at -(count - 1) / 2 x step, or say `"anchor": "centre"` (`repeat-anchor` names the slip and gives
+  the corrected `at`).
+- **Name a part for what it is.** The solid view takes a part whose id says window, glass or canopy for glass: a
+  wall or a frame named so is drawn see-through (`see-through-by-name`). Mullions, lintels, reveals and facades are
+  never glass by name; a finish-map rule naming a part wins over its name.
+- **What stands in the air is a solid.** Masts, wires, lamp posts, bollards, benches, gate bars and posts drawn
+  as lines (`paths`, a `curve`) vanish from the solid view, exports and prints, whatever their role: make them a
+  tube, a lathe or a box at their real size (`no-surface` names each one clear of every surface, and holds a
+  quality stop and a world's placement like every solid-view warning). Lines lying on a surface (seams,
+  rustication, trim, glazing bars, cobble courses) stay lines.
+- **A mark lies on what it marks.** A seam, a crease, wood grain, an arris or a body line set off its surface is
+  flagged by the same warning: it is not an object, so do not give it a solid. Move it onto the surface (the
+  warning names the nearest surface and how far off it stands), or move the surface to it where the line is the
+  truer drawing (a cheek's real edge). The tracks, fronts and axes `construct netlogo` draws from a recording are
+  marked `data_line` under its data lock and owe no surface; the mark excuses nothing in a hand-built scene.
+- **Close the shell.** Walls, roofs and cornices that should meet, meet: a slot between two of them shows the
+  inside (galleries, a stair, the void under a roof) to anyone walking round, while the front, side and back views
+  look at the corners edge-on, so a critic may not see it (the Frauenkirche's stair-tower slits, 4 Dec 2026). `check`
+  looks from all round (about two hundred and forty directions, every period) and lists each gap the outside sees into
+  (`shell-leak`: how wide and how long, measured at its mouth, how high, from which yaws, the parts on each side, what
+  shows through it); its first line says the narrowest gap it can find (two and a half cells of its lattice). Close
+  it: carry the wall, roof or cornice on, add the pier, reveal, spandrel or closing slab that fills it, or put glass in
+  it. A real opening (a door, a window, an arcade, a vent, an open hatch) is declared on the part that frames it,
+  `"opening": "door"`; a part on a joint and a facade's own openings are declared already. A declaration excuses
+  only what it frames: the sight lines through the part's box (or through the box round declared parts that touch,
+  two jambs under a head), or a gap with a declared part at its own mouth. A slit at the corner of a declared lattice,
+  an open storey above it or a roof clear of the walls beside it is a leak of its own (the Kyoto machiya test, 6 Dec
+  2026). A declared part that is a solid box frames nothing: build the frame round the opening. An open `tube`
+  declares its own open ends for what comes in through them into it (a worm's tube, a jet's core), when they are
+  wide enough to look through; an open lathe, cylinder or cone does not (it is a tyre or a rim as often as a pipe):
+  declare its mouth with `"opening": "vent"`. Air open to the sky that the outside looks down into is listed apart (`shell-court`: a court, or a
+  roof missing): roof it, or, for a real court (a light well, a roof terrace, a trench between a nave and its
+  gables), declare `"opening": "court"` on its floor or the walls round it; sight lines from above then pass, a slit
+  in its walls does not. A `terrain` or `globe` shape is a surface like any other when it bounds a body (the Samba's
+  roof panels); it is the site only when it lies under everything and spans it. Eye height is measured from the
+  ground (y 0 when foundations go below it). A reason in `defects.md` does not answer a gap or a court, and a round
+  is not kept while one is open. A world checks across the seams of a building built in pieces (placements whose
+  boxes touch, or that share `"building"`).
+- **Answer every solid-view warning** by fixing it, or by one line in `defects.md`: `- <part id> (<code>):
+  <reason>`. A quality stop and a world's placement wait for them. `--accept-open-warnings` is the owner's
+  override, in their words: never use it on your own.
+- **Pipes and ridges with corners stay straight between them.** List each point where a tube turns sharply in
+  `corners` (its index in the path: `"corners": [2]` for a 3-point ridge); the tube is smoothed only between them.
+  Points spaced unevenly round a bend still swing past them (`curve-bulge`): add points, mark the corner, or
+  `"smooth": false`.
+  A scene built on a 1.4.0.dev engine (16 Nov to 1 Dec 2026) had every turn over 45 degrees kept as a corner by the
+  engine: `python3 TOOLS migrate-corners scene.json --force` writes those corners in, so it is drawn as it was built
+  (a 1.3 scene needs nothing: 1.3 smoothed as 1.4 does).
+
 ## What does not help
 
 - More code. The strongest generators were 160–420 lines; the rest were longer.

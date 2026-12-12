@@ -1,0 +1,430 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*",
+        "*plinth*"
+      ],
+      "name": "granite-plinth",
+      "color": "#6a665e",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*glazing*"
+      ],
+      "name": "window-glass",
+      "color": "#334756",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*frame*",
+        "*portal-then*",
+        "*rear-portal*"
+      ],
+      "name": "dark-window-frame",
+      "color": "#2c2926",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*juliet*",
+        "*ds-*"
+      ],
+      "name": "dark-ironwork",
+      "color": "#25272a",
+      "finish": "paint",
+      "metallic": 0.25,
+      "roughness": 0.52
+    },
+    {
+      "parts": [
+        "*shutter-louver*"
+      ],
+      "name": "shutter-louver-inset",
+      "color": "#969e8e",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*shutter*"
+      ],
+      "name": "wooden-shutter",
+      "color": "#e4ded0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.72
+    },
+    {
+      "parts": [
+        "*cruciform*",
+        "*mullion*",
+        "*eg-*-mullions"
+      ],
+      "name": "window-mullion-bar",
+      "color": "#ece7db",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*innenhof-walkways*"
+      ],
+      "name": "courtyard-stone-ribs",
+      "color": "#d2c9b7",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*valley*"
+      ],
+      "name": "roof-valley-coping",
+      "color": "#bcb19b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*awning*"
+      ],
+      "name": "shop-awning",
+      "color": "#8c352d",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*wb-eg*then-fascia"
+      ],
+      "name": "wb-shop-signboard-then",
+      "color": "#dfd6c1",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.68
+    },
+    {
+      "parts": [
+        "*fascia*"
+      ],
+      "name": "shop-fascia",
+      "color": "#262320",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.65
+    },
+    {
+      "parts": [
+        "*wa-wall-s1-then",
+        "*wb-wall-s1-then",
+        "*wc-wall-s1-then"
+      ],
+      "name": "eg-dark-plaster-then",
+      "color": "#5f594f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wa-wall*then",
+        "*wa-dorm*then-body",
+        "*wa-chim*then-shaft",
+        "*brandwand-then"
+      ],
+      "name": "wa-plaster-then",
+      "color": "#968e80",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wb-wall*then",
+        "*wb-dorm*then-body",
+        "*wb-chim*then-shaft"
+      ],
+      "name": "wb-plaster-then",
+      "color": "#9d8d75",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wc-wall*then",
+        "*wc-dorm*then-body"
+      ],
+      "name": "wc-plaster-then",
+      "color": "#878074",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*wa-wall-s1-now"
+      ],
+      "name": "wa-eg-now",
+      "color": "#b9b2a4",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*wa-wall*now",
+        "*wa-dorm*now-body",
+        "*wa-chim*now-shaft",
+        "*brandwand-now"
+      ],
+      "name": "wa-cream-now",
+      "color": "#e6dfd1",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*wb-wall-s1-now"
+      ],
+      "name": "wb-eg-now",
+      "color": "#c5b59d",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*wb-wall*now",
+        "*wb-dorm*now-body",
+        "*wb-chim*now-shaft"
+      ],
+      "name": "wb-ochre-now",
+      "color": "#dfc096",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*wc-wall*now"
+      ],
+      "name": "wc-grey-now",
+      "color": "#c4c1ba",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*cartouche*shield*"
+      ],
+      "name": "wa-cartouche-crest-now",
+      "color": "#785e3c",
+      "finish": "paint",
+      "metallic": 0.15,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*brandwand*cap*"
+      ],
+      "name": "brandwand-coping",
+      "color": "#e7dece",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wa-*now*sill",
+        "*wa-*now*head",
+        "*wa-*now*jamb*",
+        "*wa-*now*lis*",
+        "*wa-*now*quoin*",
+        "*wa-*now*belt*",
+        "*wa-*now*eaves*",
+        "*wa-*now*cartouche*",
+        "*wa-*now*apron",
+        "*wa-*now*cap",
+        "*wa-*now*stallriser",
+        "*wa-*now*skylight",
+        "*ct-n-now*"
+      ],
+      "name": "wa-sandstone-now",
+      "color": "#d2c9b7",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wb-*now*sill",
+        "*wb-*now*head",
+        "*wb-*now*jamb*",
+        "*wb-*now*lis*",
+        "*wb-*now*belt*",
+        "*wb-*now*eaves*",
+        "*wb-*now*apron",
+        "*wb-*now*cap",
+        "*wb-*now*stallriser",
+        "*wb-*now*portal-hood",
+        "*wb-*now*skylight",
+        "*ct-e-now*"
+      ],
+      "name": "wb-sandstone-now",
+      "color": "#e7dece",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wc-*now*sill",
+        "*wc-*now*head",
+        "*wc-*now*jamb*",
+        "*wc-*now*belt*",
+        "*wc-*now*eaves*",
+        "*wc-*now*skylight",
+        "*ct-s-now*",
+        "*ct-w-now*"
+      ],
+      "name": "wc-trim-now",
+      "color": "#dad6cd",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wa-*then*sill",
+        "*wa-*then*head",
+        "*wa-*then*jamb*",
+        "*wa-*then*lis*",
+        "*wa-*then*quoin*",
+        "*wa-*then*belt*",
+        "*wa-*then*eaves*",
+        "*wa-*then*apron",
+        "*wa-*then*cap",
+        "*wa-*then*stallriser",
+        "*wa-*then*portal-hood",
+        "*wa-*then*skylight",
+        "*wa-*then*spine",
+        "*ct-n-then*"
+      ],
+      "name": "wa-sandstone-then",
+      "color": "#c7bfae",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wb-*then*sill",
+        "*wb-*then*head",
+        "*wb-*then*jamb*",
+        "*wb-*then*lis*",
+        "*wb-*then*belt*",
+        "*wb-*then*eaves*",
+        "*wb-*then*apron",
+        "*wb-*then*cap",
+        "*wb-*then*stallriser",
+        "*wb-*then*portal-hood",
+        "*wb-*then*archivolt",
+        "*wb-*then*skylight",
+        "*wb-*then*spine",
+        "*ct-e-then*"
+      ],
+      "name": "wb-sandstone-then",
+      "color": "#bcb19b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wc-*then*sill",
+        "*wc-*then*head",
+        "*wc-*then*jamb*",
+        "*wc-*then*belt*",
+        "*wc-*then*eaves*",
+        "*wc-*then*skylight",
+        "*ct-s-then*",
+        "*ct-w-then*"
+      ],
+      "name": "wc-sandstone-then",
+      "color": "#a39b8c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wb-roof*then*",
+        "*wb-cap-then*",
+        "*wb-dorm*then-cap"
+      ],
+      "name": "slate-roof-then",
+      "color": "#464a50",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*wa-roof*then*",
+        "*wc-roof*then*",
+        "*wa-cap-then*",
+        "*wc-cap-then*",
+        "*wa-dorm*then-cap",
+        "*wc-dorm*then-cap"
+      ],
+      "name": "weathered-clay-then",
+      "color": "#5e463d",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*wa-roof*now*",
+        "*wb-roof*now*",
+        "*wa-cap-now*",
+        "*wb-cap-now*",
+        "*wa-dorm*now-cap",
+        "*wb-dorm*now-cap"
+      ],
+      "name": "terracotta-roof-now",
+      "color": "#a74937",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*wc-roof*now*",
+        "*wc-cap-now*",
+        "*wc-dorm*now*"
+      ],
+      "name": "zinc-roof-now",
+      "color": "#3e444b",
+      "finish": "paint",
+      "metallic": 0.35,
+      "roughness": 0.48
+    }
+  ]
+}

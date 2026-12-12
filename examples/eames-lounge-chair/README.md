@@ -1,10 +1,10 @@
 # Eames Lounge Chair and Ottoman
 
-[![Eames Lounge Chair and Ottoman, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/eames-lounge-chair/)
+[![Eames Lounge Chair and Ottoman, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/eames-lounge-chair/)
 
-**masterpiece · Claude Opus 5.5, in the Claude app (Cowork), no terminal**
+**masterpiece, Claude Opus 5.5, in the Claude app (Cowork), no terminal**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/eames-lounge-chair/): drag to orbit, R replays the assembly, L shows labels, P shows how each part
+[Open the live construct](https://rtmandreyev.github.io/construct/db/eames-lounge-chair/): drag to orbit, R replays the assembly, L shows labels, P shows how each part
 is known, S shows it as a solid. The scene it was built from: [scene.json](scene.json).
 
 The Eames Lounge Chair (670) and Ottoman (671), Charles and Ray Eames for Herman Miller, made the way anyone with the

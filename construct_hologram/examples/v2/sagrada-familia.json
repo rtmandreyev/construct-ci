@@ -8633,7 +8633,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -8695,7 +8698,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -8907,7 +8913,7 @@
       "at": [
         -11.27659574468085,
         32,
-        35.3
+        34.65
       ],
       "role": "detail",
       "stage": 6,
@@ -8994,7 +9000,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -9056,7 +9065,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -9355,7 +9367,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -9417,7 +9432,10 @@
         "sides": 5,
         "samples": 7,
         "longitudinal": 3,
-        "ring_every": 0
+        "ring_every": 0,
+        "corners": [
+          3
+        ]
       },
       "at": [
         0,
@@ -9629,7 +9647,7 @@
       "at": [
         14.72340425531915,
         32,
-        35.3
+        34.65
       ],
       "role": "detail",
       "stage": 6,

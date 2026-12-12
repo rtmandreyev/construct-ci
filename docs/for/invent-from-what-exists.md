@@ -7,12 +7,12 @@ to borrow from, the sizes, what must be there, and what may be invented. This pa
 its brief to a model in Godot.
 
 <p align="center">
-  <a href="https://rtmandreyev.github.io/construct/examples/kestrel/"><img src="../media/assembly-kestrel.gif" width="49%" alt="KESTREL assembling itself: the cradle and spine, the cab, tanks and engines, the radiator wings, then the four cradle arms opening and the wings folding"></a>
-  <a href="https://rtmandreyev.github.io/construct/examples/kestrel-v2/"><img src="../../examples/kestrel-v2/thumb.jpg" width="49%" alt="KESTREL with added close-up detail, the second version"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/kestrel/"><img src="../media/assembly-kestrel.gif" width="49%" alt="KESTREL assembling itself: the cradle and spine, the cab, tanks and engines, the radiator wings, then the four cradle arms opening and the wings folding"></a>
+  <a href="https://rtmandreyev.github.io/construct/db/kestrel-v2/"><img src="../../examples/kestrel-v2/thumb.jpg" width="49%" alt="KESTREL with added close-up detail, the second version"></a>
 </p>
 <p align="center"><sub>KESTREL, an invented ice tug about 120 m long, made by GPT-6.1 Sol in Codex in masterpiece mode
-(<a href="https://rtmandreyev.github.io/construct/examples/kestrel/">open it</a>), and the same ship made more detailed with
-every part kept (<a href="https://rtmandreyev.github.io/construct/examples/kestrel-v2/">open it</a>). Apache-2.0, like every
+(<a href="https://rtmandreyev.github.io/construct/db/kestrel/">open it</a>), and the same ship made more detailed with
+every part kept (<a href="https://rtmandreyev.github.io/construct/db/kestrel-v2/">open it</a>). Apache-2.0, like every
 example: take them apart, reuse them, build on them.</sub></p>
 
 ## Who it is for
@@ -131,7 +131,7 @@ versions of the scene now say so, captioned ORIGINAL DESIGN (a correction made a
 
 ### 5. The result
 
-[KESTREL](https://rtmandreyev.github.io/construct/examples/kestrel/): 256 named parts, 639 copies with the repeats
+[KESTREL](https://rtmandreyev.github.io/construct/db/kestrel/): 256 named parts, 639 copies with the repeats
 and mirrors, 16,281 lines; checked clean (no errors; the warnings are fasteners and jets too small to see whole at
 the hero framing, kept for the close-ups and the 3D model).
 
@@ -144,7 +144,7 @@ should keep working. So the fourth brief asked for detail on a strict rule:
 > detail as new parts. Masterpiece mode. Put the new version in KESTREL-final-v2/ beside it, with the same
 > deliverables (construct, glTF for Godot, NOTES.md), and say how many parts were kept and how many added.
 
-[KESTREL, more detailed](https://rtmandreyev.github.io/construct/examples/kestrel-v2/): all 256 parts unchanged and in
+[KESTREL, more detailed](https://rtmandreyev.github.io/construct/db/kestrel-v2/): all 256 parts unchanged and in
 their order, 242 added (`v2-…`), 498 in all. The size, origin, docking port and joints are the same; the new
 hardware on the arms and wings rides their hinges. It ran six rounds. The critic asked for the plain aft face of the cab,
 the bare wing roots and the blank engine mounts. Round 3 lost (one close-up cropped to a fragment, the floodlight's open frames almost black) and was
@@ -230,6 +230,40 @@ KESTREL's brief follows a pattern that works for anything invented:
 
 The same pattern works for something grown rather than built: name the living structures to learn from (a
 radiolarian's skeleton, the inside of a bone) and what must look unlike any machine or animal.
+
+## Say what each part rests on
+
+A design built from real things rests on three kinds of ground, and a part can say which, in its `basis` beside the
+fact keys it already lists (`subject.accuracy` `"original"`, or a `fictional` subject):
+
+- **Measured:** a fact from a source, with any scaling recorded. The fact is in the scene with its source (a real
+  ISS radiator panel's width, from the page saved with `construct fetch` and quoted); the part names it and how the
+  design scales it:
+
+  ```json
+  {"kind": "measured", "fact": "iss-radiator-panel-width", "scale": 1.5, "note": "a wing panel half as wide again"}
+  ```
+
+- **Principle:** a design rule from a source, quoted from its saved snapshot, with the rule in your words:
+
+  ```json
+  {"kind": "principle", "source": "iss-radiator", "note": "radiators edge-on to the engines",
+   "quote": "the exact sentence of the saved page that states it"}
+  ```
+
+- **Decision:** the design's own choice, and why:
+
+  ```json
+  {"kind": "decision", "note": "the cab sits above the spine to see over the cargo"}
+  ```
+
+A requirement (a fact with `"requirement": true`) is met by the parts that name it, as a fact key or as a measured
+entry. `check` warns `principle-unquoted` for a principle with no quote, or (in the project's folder) a quote that
+is not in a saved snapshot of its source, and `requirement-unmet` for a requirement no part names; neither is ever
+an error, and a reason in defects.md does not answer `principle-unquoted`: fetch the page and quote it, or call the
+choice a decision. Press **P**: the legend counts the parts designed from each kind, and the evidence board
+(`construct board`) shows each part's entries under *Designed from*. KESTREL, made before these existed, keeps
+what the brief fixed as facts from the request and its reasoning in its notes; it passes `check` unchanged.
 
 ## Change it without breaking it
 

@@ -2,8 +2,9 @@
 
 This repository has two branches to publish:
 
-- `main`: the source, tagged at each release (the latest is `v1.3.2`);
-- `gh-pages`: the examples gallery, a static site served from the branch's root.
+- `main`: the source, tagged at each release (the latest is `v1.4.0`);
+- `gh-pages`: the Construct site (the construct database, with its gallery view, the films, kits and the tour), a
+  static site served from the branch's root.
 
 The public addresses below come from one place: `OWNER` and `REPO` at the top of
 `scripts/build_site.py`. To publish under another name, run
@@ -42,7 +43,7 @@ Making it public later: **Settings → General → Danger Zone → Change visibi
 cd construct    # your checkout
 git remote add origin https://github.com/rtmandreyev/construct.git
 git push -u origin main
-git push origin v1.3.2
+git push origin v1.4.0
 ```
 
 ## 3. Push the gallery
@@ -64,9 +65,9 @@ After a minute or two the gallery is at https://rtmandreyev.github.io/construct/
 Pages shows the address once it is live). Open it, open two or three examples, and check
 that they assemble and that the README's animations link to them.
 
-Optionally, publish a release: **Releases → Draft a new release**, tag `v1.3.2`, and
-its notes: [docs/releases/v1.1.0.md](docs/releases/v1.1.0.md) for 1.1, its CHANGELOG entry for a fix release. Attach the two zips from `dist/`:
-`construct-blender-1.3.2.zip` (`python3 scripts/build_blender_extension.py`) and `construct-1.3.2.zip`,
+Optionally, publish a release: **Releases → Draft a new release**, tag `v1.4.0`, and
+its notes: [docs/releases/v1.4.0.md](docs/releases/v1.4.0.md) for 1.4, its CHANGELOG entry for a fix release. Attach the two zips from `dist/`:
+`construct-blender-1.4.0.zip` (`python3 scripts/build_blender_extension.py`) and `construct-1.4.0.zip`,
 the NetLogo extension (`python3 scripts/build_netlogo_extension.py --netlogo "<NetLogo 7 folder>"`, with a
 JDK 17 or newer: `--javac` names it). Attach the kits too, `construct-kit-<slug>.zip`, one per kit in
 `examples/kits.json` (`python3 scripts/build_kit_zips.py`, about ten minutes): the gallery, the README and the docs
@@ -84,8 +85,9 @@ each version once, so check the entry before publishing it.
 
 ```sh
 cd construct    # your checkout
-python3 scripts/build_site.py --out site --films DIR  # compiles every example and makes the kits (about ten minutes)
-python3 -m http.server 8000 --directory site          # preview at http://localhost:8000/
+python3 scripts/build_site.py --out site --films DIR  # every database entry's page and live construct, the kits (a while)
+python3 scripts/check_links.py --site site            # no dead links in the documents or the site
+python3 -m http.server 8000 --directory site          # preview at http://localhost:8000/ (worlds load in pieces: serve it)
 git worktree add ../construct-pages gh-pages
 rsync -a --delete --exclude .git site/ ../construct-pages/
 git -C ../construct-pages add -A

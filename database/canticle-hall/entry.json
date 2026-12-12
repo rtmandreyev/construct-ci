@@ -1,0 +1,35 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "canticle-hall",
+ "title": "CANTICLE, a vaulted hall converted to compute",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "original",
+ "made_with": {
+  "model": null,
+  "tier": "masterpiece",
+  "rounds": 0
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The artist's request (via the coordinator)",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24",
+ "notes": "An original design; the model that made it is not recorded. Proprietary from 4 December 2026 (database/LICENSE-PROPRIETARY); a copy taken earlier under CC BY 4.0 stays under it for whoever took it."
+}

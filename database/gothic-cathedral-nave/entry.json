@@ -1,0 +1,42 @@
+{
+ "format": "construct-database-entry",
+ "group": "Buildings and places",
+ "version": 1,
+ "id": "gothic-cathedral-nave",
+ "title": "The vaulted nave — Gothic cathedral interior",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "generic",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Public-showcase cathedral hologram request",
+   "url": "The nave of a gothic cathedral seen from inside: two rows of piers with pointed arches, a ribbed vault overhead, clerestory windows and a rose window at the far end.",
+   "kind": "user_request"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/gothic-cathedral-nave",
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "MAYBE",
+  "note": "the only interior; a generic first pass with export gaps"
+ }
+}

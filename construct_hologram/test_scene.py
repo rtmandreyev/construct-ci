@@ -5,9 +5,11 @@ import math
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -375,6 +377,572 @@ class AuditGrid(unittest.TestCase):
             with unittest.mock.patch.object(audit, "_BRUTE", True):
                 self.assertEqual(fast, audit._box_neighbours(boxes, tol))
         self.assertIn(len(boxes) - 1, audit._box_neighbours(boxes, 0.002)[len(boxes) - 2])
+
+
+def loose_rows(held=60, rows=127, per=64):
+    """About 8,200 copies, most of them loose: a slab with ribbed piers on it, all held up, and `rows` rows of tile
+    strokes in the air beside them that touch nothing (an unfinished facade at the instance budget)."""
+    s = base(id="loose", title="Loose rows")
+    s["parts"] = [{"id": "slab", "role": "mass", "certainty": "inferred", "stage": 0,
+                   "shape": {"type": "box", "size": [24, 0.5, 24], "anchor": "base"}, "at": [0, 0, 0]}]
+    for i in range(held):
+        s["parts"].append({"id": "pier-%d" % i, "role": "structure", "certainty": "inferred", "stage": 1,
+                           "shape": {"type": "box", "size": [0.3, 3, 0.3], "anchor": "base", "ribs": 2},
+                           "at": [-10 + (i % 20) * 1.0, 0.5, -10 + (i // 20) * 1.0]})
+    for r in range(rows):
+        s["parts"].append({"id": "row-%d" % r, "role": "detail", "certainty": "inferred", "stage": 2,
+                           "shape": {"type": "paths", "paths": [[[0, 0, 0], [0.1, 0, 0]]]},
+                           "at": [-19 + (r % 4) * 10, 6 + (r // 4) * 0.5, 0],
+                           "repeat": {"count": per, "step": {"at": [0.15, 0, 0]}}})
+    return s
+
+
+class AuditNear(unittest.TestCase):
+    """Whether one part's samples come near another part is asked of that part's own cells (finding 44): a cell
+    crowded with other parts' lines costs nothing, where it used to cost every line in it, for every question."""
+
+    def test_a_crowded_cell_costs_only_the_asked_parts_lines(self):
+        geo = {"target": ([(0.0, 0.0, 0.0)], [((0.0, 0.0, 0.0), (0.01, 0.0, 0.0))]),
+               "crowd": ([], [((0.3 + 0.000002 * i, 0.4, 0.4), (0.3 + 0.000002 * i, 0.6, 0.4)) for i in range(200000)])}
+        grid = audit._contact_grid(geo, 0.001, 1.0)
+        far = [(0.5, 0.5, 0.5)] * 20   # samples in the crowded cell, none near the target
+        t = time.perf_counter()
+        fast = [audit._near(far, "target", geo, grid, 1.0, 1e-6), audit._near([(0.005, 0.0005, 0.0)], "target", geo, grid, 1.0, 1e-6)]
+        fast_s = time.perf_counter() - t
+        with unittest.mock.patch.object(audit, "_BRUTE", True):
+            t = time.perf_counter()
+            slow = [audit._near(far, "target", geo, grid, 1.0, 1e-6), audit._near([(0.005, 0.0005, 0.0)], "target", geo, grid, 1.0, 1e-6)]
+            slow_s = time.perf_counter() - t
+        self.assertEqual(fast, [False, True])
+        self.assertEqual(fast, slow)
+        self.assertLess(fast_s * 20, slow_s)
+
+    def test_eight_thousand_loose_copies_check_in_seconds(self):
+        s = loose_rows()
+        g = scene.compile_scene(s)
+        self.assertGreater(g["counts"]["instances"], 8000)
+        t = time.perf_counter()
+        rep = audit.audit(s, g)
+        took = time.perf_counter() - t
+        codes = {(x["code"], x["part"]) for x in rep["errors"] + rep["warnings"]}
+        self.assertIn(("floating", "row-0"), codes)
+        self.assertNotIn(("floating", "pier-0"), codes)
+        self.assertLess(took, 60)   # about 5 s on an M2 Pro (the old cell walk took minutes for such a scene)
+
+
+def pitched_house(gables=False, **over):
+    """A house of walls with a pitched roof of two sheets; `gables`: the two gable ends closed by extruded triangles."""
+    box = lambda size: {"type": "box", "size": size, "anchor": "base"}
+    pitch = math.degrees(math.atan2(3, 4))
+    sheet = math.hypot(4, 3) + 0.3
+    parts = [{"id": "walls", "role": "mass", "certainty": "inferred", "stage": 0, "shape": box([8, 5, 12]), "at": [0, 0, 0]},
+             {"id": "roof-north", "role": "structure", "certainty": "inferred", "stage": 1,
+              "shape": {"type": "box", "size": [sheet, 0.12, 12.4]}, "at": [-2, 6.5, 0], "rotate": [0, 0, pitch]},
+             {"id": "roof-south", "role": "structure", "certainty": "inferred", "stage": 1,
+              "shape": {"type": "box", "size": [sheet, 0.12, 12.4]}, "at": [2, 6.5, 0], "rotate": [0, 0, -pitch]}]
+    if gables:
+        for i, z in enumerate((-6, 5.8)):
+            parts.append({"id": "gable-%d" % i, "role": "structure", "certainty": "inferred", "stage": 1,
+                          "shape": {"type": "extrude", "axis": "z", "height": 0.2,
+                                    "profile": [[-4, 0], [4, 0], [0, 3]]}, "at": [0, 5, z]})
+    return base(subject={"category": "architecture", "accuracy": "generic", "synthetic": True}, parts=parts, **over)
+
+
+class RidesUnmoved(unittest.TestCase):
+    """Grok's find: the shed's door-open hinge moved the leaf, ledges, brace, strap and latch bar but not the board
+    joint drawn on the leaf, so the joint stayed in the doorway when the door opened. The audit names such a part."""
+
+    def shed(self, joint_moves):
+        doc = json.loads((HERE.parent / "examples" / "garden-shed-planned" / "scene.json").read_text())
+        art = doc["articulations"][0]
+        art["parts"] = [p for p in art["parts"] if p != "door-board-joint"] + (["door-board-joint"] if joint_moves else [])
+        return [w for w in audit.audit(doc, scene.compile_scene(doc))["warnings"] if w["code"] == "rides-unmoved"]
+
+    def test_a_part_drawn_on_a_moving_part_but_left_out_is_named(self):
+        w = self.shed(joint_moves=False)
+        self.assertEqual([(x["part"], x["measured"]["articulation"]) for x in w], [("door-board-joint", "door-open")])
+        self.assertIn('add "door-board-joint" to articulation door-open', w[0]["fix"])
+        self.assertEqual(self.shed(joint_moves=True), [])   # as shipped now: the joint moves with the leaf
+
+    def test_interfaces_and_a_hinges_own_axis_are_not_flagged(self):
+        # the jambs, the latch keep and the threshold sit beside the leaf; a hinge barrel on its own axis (the Serum's)
+        # does not move when the hinge turns: none of them is flagged in the shipped examples
+        for name in ("garden-shed-planned", "serum-2-61", "yamaha-cfx", "toyota-land-cruiser-fj62"):
+            doc = studio.load(str(HERE.parent / "examples" / name / "scene.json"))
+            self.assertEqual([w["part"] for w in audit.audit(doc, scene.compile_scene(doc))["warnings"]
+                              if w["code"] == "rides-unmoved"], [], name)
+
+
+class SolidViewWarnings(unittest.TestCase):
+    """What the solid view shows that the light forgives, named with the part, what was measured and the fix
+    (finding 48): a front drawn see-through by its name, a tube bowed off its points, an open gable, a survey's
+    second skin."""
+
+    def codes(self, s):
+        rep = audit.audit(s, scene.compile_scene(s))
+        return {(x["code"], x["part"]): x["message"] for x in rep["warnings"]}
+
+    def test_an_open_gable_is_named_and_a_closed_one_is_not(self):
+        got = self.codes(pitched_house())
+        self.assertIn(("open-roof", "roof-north"), got)
+        self.assertIn("gable wall", got[("open-roof", "roof-north")])
+        self.assertRegex(got[("open-roof", "roof-north")], r"about \d+ m2")
+        closed = self.codes(pitched_house(gables=True))
+        self.assertNotIn(("open-roof", "roof-north"), closed)
+        self.assertNotIn(("open-roof", "roof-south"), closed)
+        # an object is not asked: a pitched sheet in a lamp is not a roof
+        lamp = pitched_house()
+        lamp["subject"]["category"] = "object"
+        self.assertFalse([k for k in self.codes(lamp) if k[0] == "open-roof"])
+
+    def test_a_wall_named_window_is_named(self):
+        s = pitched_house(gables=True)
+        s["parts"][0]["id"] = "window-wall"
+        got = self.codes(s)
+        self.assertIn(("see-through-by-name", "window-wall"), got)
+        self.assertIn("finish map", got[("see-through-by-name", "window-wall")])
+        s["parts"][0]["look"] = {"fill": "glass"}   # drawn as glass by the author: meant
+        self.assertNotIn(("see-through-by-name", "window-wall"), self.codes(s))
+        s = pitched_house(gables=True)
+        s["parts"].append({"id": "window-pane", "role": "detail", "certainty": "inferred", "stage": 2,
+                           "shape": {"type": "box", "size": [1, 1.4, 0.02]}, "at": [0, 2, 6.01]})
+        self.assertNotIn(("see-through-by-name", "window-pane"), self.codes(s))   # a pane is glass
+
+    def test_a_tube_swung_past_its_points_is_named(self):
+        s = pitched_house(gables=True)
+        s["parts"].append({"id": "downpipe", "role": "detail", "certainty": "inferred", "stage": 2,
+                           "shape": {"type": "tube", "radius": 0.04,
+                                     "path": [[4.1, 0, 6], [4.1, 4.9, 6], [4.1, 5.0, 5.97], [4.1, 5.05, 5.9]]},
+                           "at": [0, 0, 0]})
+        got = self.codes(s)
+        self.assertIn(("curve-bulge", "downpipe"), got)
+        self.assertIn("smooth", got[("curve-bulge", "downpipe")])
+        s["parts"][-1]["shape"]["smooth"] = False
+        self.assertNotIn(("curve-bulge", "downpipe"), self.codes(s))
+        s["parts"][-1]["shape"]["smooth"] = True   # an arc through evenly spaced points is what smoothing is for
+        s["parts"][-1]["shape"]["path"] = [[4.1, 4 + math.sin(a / 8 * math.pi), 6 - math.cos(a / 8 * math.pi)] for a in range(5)]
+        self.assertNotIn(("curve-bulge", "downpipe"), self.codes(s))
+
+    def test_a_surveyed_outline_over_the_model_is_named(self):
+        s = pitched_house(gables=True)
+        s["sources"].append({"id": "gis", "kind": "dataset", "title": "city footprints", "rights": "permitted"})
+        s["parts"].append({"id": "gis-footprint-roof", "role": "mass", "certainty": "verified", "stage": 0,
+                           "source": "gis", "shape": {"type": "box", "size": [8, 5, 0.1], "anchor": "base"},
+                           "at": [0, 0, 7.0]})   # the city's outline of the front wall, a metre in front of it
+        got = self.codes(s)
+        self.assertIn(("source-skin", "gis-footprint-roof"), got)
+        self.assertIn("evidence", got[("source-skin", "gis-footprint-roof")])
+        s["parts"][-1]["context"] = True   # kept as surroundings: not a second skin of the subject
+        self.assertNotIn(("source-skin", "gis-footprint-roof"), self.codes(s))
+
+
+class SolidViewFixes(unittest.TestCase):
+    def test_each_warning_says_what_was_measured_and_the_fix(self):
+        # finding 51: every solid-view and opening warning carries `measured` and `fix`, in the audit and in check --json
+        s = pitched_house()   # an open gable
+        s["parts"][0]["id"] = "window-wall"   # a wall drawn see-through by its name
+        s["parts"].append({"id": "gable-lancets", "role": "detail", "certainty": "inferred", "stage": 2,
+                           "shape": {"type": "box", "size": [0.5, 1.4, 0.1]}, "at": [0, 5.9, 6.05],
+                           "repeat": {"count": 3, "step": {"at": [1.2, 0, 0]}}})
+        s["parts"].append({"id": "gable-1", "role": "structure", "certainty": "inferred", "stage": 1,
+                           "shape": {"type": "extrude", "axis": "z", "height": 0.2, "profile": [[-4, 0], [4, 0], [0, 3]]},
+                           "at": [0, 5, 5.8]})
+        rep = audit.audit(s, scene.compile_scene(s))
+        rows = {x["code"]: x for x in rep["warnings"] if x["code"] in audit.SOLID_VIEW_CODES}
+        self.assertTrue({"see-through-by-name", "open-roof", "repeat-anchor"} <= set(rows), sorted(rows))
+        for code, row in rows.items():
+            self.assertIn("measured", row, code)
+            self.assertIn("fix", row, code)
+        self.assertEqual(rows["repeat-anchor"]["fix"]["at"], [-1.2, 5.9, 6.05])
+        self.assertEqual(rows["repeat-anchor"]["fix"]["or_repeat"], {"anchor": "centre"})
+        d = diagnose.diagnose(s)
+        got = next(x for x in d["diagnostics"] if x["code"] == "repeat-anchor")
+        self.assertEqual(got["fix"]["at"], [-1.2, 5.9, 6.05])
+        self.assertIn("measured", got)
+
+
+class SolidViewGate(unittest.TestCase):
+    """A quality stop and a building's placement in a world wait while a solid-view warning is open without a
+    written reason in defects.md (finding 51)."""
+
+    def test_a_quality_stop_waits_for_the_solid_view(self):
+        from . import rounds
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            house = dict(pitched_house(), subject={"category": "architecture", "accuracy": "approximate", "synthetic": True})
+            sp = d / "house.json"
+            sp.write_text(json.dumps(house))
+            rounds.start(str(sp), "masterpiece", d)
+            _check_in(d, house)
+            e = rounds.record(d, _round_answer(d, 1, scores={k: 3 for k in tiers.CRITERIA}, defects=[]), sp,
+                              critic_model="claude-opus-5-5")
+            self.assertIsNone(e["stop"])
+            self.assertIn("not a quality stop yet", e["gate"])
+            self.assertIn("roof-north (open-roof)", e["gate"])
+            self.assertIn("defects.md", e["gate"])
+            self.assertIn("not a quality stop yet", rounds.status(d))
+            self.assertIn("Held back from a quality stop", rounds.report(d))
+            (d / "defects.md").write_text("- roof-north: an open loggia under the roof, as built\n"
+                                          "- `roof-south`: the same loggia\n")
+            _check_in(d, house)
+            e = rounds.record(d, _round_answer(d, 2, scores={k: 3 for k in tiers.CRITERIA}, defects=[]), sp,
+                              critic_model="claude-opus-5-5")
+            self.assertNotIn("gate", e)   # every warning has its reason: the stop is the critics' again
+
+    def test_a_building_is_placed_in_a_world_only_with_its_solid_view_answered(self):
+        import contextlib
+        import io
+        from construct_hologram.__main__ import main as cli_main
+        with tempfile.TemporaryDirectory() as d:
+            house = Path(d, "house")
+            house.mkdir()
+            (house / "scene.json").write_text(json.dumps(pitched_house()))
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                code = cli_main(["world", "new", str(Path(d, "w")), "--title", "Street", "--construct", str(house)])
+            self.assertNotEqual(code, 0)
+            self.assertIn("is not placed", err.getvalue())
+            self.assertIn("open-roof", err.getvalue())
+            (house / "defects.md").write_text("- roof-north: open loggia\n- roof-south: open loggia\n")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = cli_main(["world", "new", str(Path(d, "w2")), "--title", "Street", "--construct", str(house)])
+            self.assertEqual(code, 0)
+
+    def test_a_line_only_part_clear_of_every_surface_holds_the_gate_like_the_others(self):
+        # owner, 27 Nov: no-surface (a lamp post drawn as lines vanishes from the solid view) waits for a fix or a reason
+        import contextlib
+        import io
+        from construct_hologram.__main__ import main as cli_main
+        self.assertIn("no-surface", audit.SOLID_VIEW_CODES)
+        lamp = json.loads((HERE / "testdata" / "solid-view" / "line-only-lamp.json").read_text())
+        rows = audit.open_solid_view(lamp)
+        self.assertEqual([(w["code"], w["part"]) for w in rows], [("no-surface", "lamp-post")])
+        self.assertIn("measured", rows[0])
+        self.assertIn("fix", rows[0])
+        self.assertIn("lamp-post (no-surface), fix:", audit.gate_text(rows, "defects.md"))
+        self.assertEqual(audit.open_solid_view(lamp, {"lamp-post (no-surface)": "a painted line on the plan"}), [])
+        with tempfile.TemporaryDirectory() as d:
+            house = Path(d, "house")
+            house.mkdir()
+            (house / "scene.json").write_text(json.dumps(lamp))
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                code = cli_main(["world", "new", str(Path(d, "w")), "--title", "Street", "--construct", str(house)])
+            self.assertNotEqual(code, 0)
+            self.assertIn("lamp-post (no-surface)", err.getvalue())
+            (house / "defects.md").write_text("- lamp-post (no-surface): drawn on the plan only, as surveyed\n")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = cli_main(["world", "new", str(Path(d, "w2")), "--title", "Street", "--construct", str(house)])
+            self.assertEqual(code, 0)
+
+
+def _png_rows(data):
+    """A screenshot's pixel rows as RGB bytes (8-bit RGB or RGBA, the five PNG filters): enough for a test to count
+    colours."""
+    import struct
+    import zlib
+    i, idat, w = 8, b"", 0
+    while i < len(data):
+        n = struct.unpack(">I", data[i:i + 4])[0]
+        kind, body = data[i + 4:i + 8], data[i + 8:i + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, ctype = struct.unpack(">IIBB", body[:10])
+            bpp = {2: 3, 6: 4}[ctype]
+        elif kind == b"IDAT":
+            idat += body
+        i += 12 + n
+    raw, stride, rows, prev = zlib.decompress(idat), w * bpp, [], bytearray(w * bpp)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0
+            b, c = prev[x], prev[x - bpp] if x >= bpp else 0
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + b) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        prev = line
+        rows.append(bytes(line) if bpp == 3 else bytes(v for k, v in enumerate(line) if k % 4 != 3))
+    return rows
+
+
+class CriticCloseups(unittest.TestCase):
+    @unittest.skipUnless(render.find_browser(), "no browser")
+    def test_the_critic_sees_each_flagged_part_close_up(self):
+        # finding 51: the packet carries a solid close-up of each part the audit flags, the part coloured
+        with tempfile.TemporaryDirectory() as d:
+            sp = Path(d, "house.json")
+            sp.write_text(json.dumps(pitched_house()))   # its gables open
+            pk = critic.packet(str(sp), str(Path(d, "pk")))
+            close = {c["part"]: c for c in pk.get("closeups", [])}
+            self.assertIn("roof-north", close)
+            self.assertEqual(close["roof-north"]["code"], "open-roof")
+            png_path = Path(d, "pk", close["roof-north"]["render"])
+            self.assertGreater(png_path.stat().st_size, 10000)
+            self.assertIn("sheet-solid.png", {Path(r).name for r in pk["renders"]})   # every side, solid
+            text = Path(d, "pk", "packet.md").read_text()
+            self.assertIn("closeup-", text)
+            self.assertIn("colours the part magenta", text)
+            # the part is drawn in the close-up's colour: magenta pixels where the roof is
+            rows = _png_rows(png_path.read_bytes())
+            hits = sum(1 for row in rows[::3] for i in range(0, len(row) - 2, 3 * 5)
+                       if row[i] > 180 and row[i + 1] < 120 and row[i + 2] > 140)
+            self.assertGreater(hits, 30)
+
+
+class SolidViewRegressions(unittest.TestCase):
+    """One small scene per failure seen in Prague (testdata/solid-view): each check must flag its fixture, each
+    corrected twin (`.fixed`) must be clean, and each engine fix must draw its fixture right (finding 51)."""
+    FIX = HERE / "testdata" / "solid-view"
+    EXPECT = {"see-through-by-name": ("see-through-by-name", "window-wall"), "open-gable": ("open-roof", "roof-north"),
+              "bulging-tube": ("curve-bulge", "downpipe"), "survey-double-skin": ("source-skin", "gis-front-wall"),
+              "repeat-anchor": ("repeat-anchor", "gable-lancet-panes"), "lopsided-gable": ("lopsided-gable", "gable-1"),
+              "line-only-lamp": ("no-surface", "lamp-post")}
+
+    def load(self, name):
+        return json.loads((self.FIX / (name + ".json")).read_text())
+
+    def flagged(self, s):
+        rep = audit.audit(s, scene.compile_scene(s))
+        return {(w["code"], w["part"]) for w in rep["warnings"] if w["code"] in audit.SOLID_VIEW_CODES}
+
+    def test_each_check_flags_its_fixture_and_not_its_fixed_twin(self):
+        self.assertEqual({p.name.split(".")[0] for p in self.FIX.glob("*.json")}, set(self.EXPECT))
+        for name, want in self.EXPECT.items():
+            self.assertIn(want, self.flagged(self.load(name)), name)
+            if (self.FIX / (name + ".fixed.json")).exists():
+                self.assertEqual(self.flagged(self.load(name + ".fixed")), set(), name + ".fixed")
+
+    def test_each_engine_fix_draws_its_fixture_right(self):
+        from . import render
+        s = self.load("see-through-by-name")   # a mullion and a facade are never glass by name (finding 46)
+        g = scene.compile_scene(s)
+        payload = render.solid_payload(s, g)
+        import base64 as b64
+        import struct
+        raw = b64.b64decode(payload["idx"])
+        w = 4 if payload["wide"] else 2
+        verts = struct.unpack("<%d%s" % (len(raw) // w, "I" if w == 4 else "H"), raw)
+        sty = b64.b64decode(payload["sty"])
+        sty = struct.unpack("<%dH" % (len(sty) // 2), sty)
+        clear = {g["parts"][int(g["styles"][sty[verts[i]]][6])]["id"] for i in range(payload["opaque"], len(verts), 3)}
+        self.assertNotIn("window-mullion", clear)
+        self.assertNotIn("window-facade", clear)
+        s = self.load("bulging-tube")   # a tube keeps its corner (finding 47)
+        g = scene.compile_scene(s)
+        pi = next(i for i, p in enumerate(g["parts"]) if p["id"] == "ridge-tube")
+        styles = {i for i, st in enumerate(g["styles"]) if int(st[6]) == pi}
+        L = g["lines"]
+        pts = [tuple(L[i + j:i + j + 3]) for i in range(0, len(L), 9) if int(L[i + 6]) in styles for j in (0, 3)]
+        self.assertLess(audit._off_polyline(pts, [(-4, 5, -6.2), (0, 8.05, -6.2), (4, 5, -6.2)]), 0.05 * 1.5)
+        s = self.load("survey-double-skin.fixed")   # a covered reference leaves the solid (finding 51)
+        g = scene.compile_scene(s, solid=True)
+        pi = next(i for i, p in enumerate(g["parts"]) if p["id"] == "gis-front-wall")
+        styles = {i for i, st in enumerate(g["styles"]) if int(st[6]) == pi}
+        self.assertFalse(any(int(g["fills"][i + 3]) in styles for i in range(0, len(g["fills"]), 15)))
+        s = self.load("repeat-anchor.fixed")   # anchor centre centres the run
+        boxes = next(p for p in scene.compile_scene(s)["parts"] if p["id"] == "gable-lancet-panes")["instances"]
+        self.assertEqual([round((b["min"][0] + b["max"][0]) / 2, 6) for b in boxes], [-1.2, 0.0, 1.2])
+
+
+class ReleaseSweep(unittest.TestCase):
+    """scripts/release_sweep.py: every shipped example's errors and solid-view warnings against the recorded
+    baseline; a new one fails it (finding 51)."""
+
+    def sweep(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("release_sweep_under_test", HERE.parent / "scripts" / "release_sweep.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_the_baseline_covers_every_example_and_a_new_finding_fails(self):
+        import contextlib
+        import io
+        mod = self.sweep()
+        base = json.loads(mod.BASELINE.read_text())
+        self.assertEqual(set(base), {p.relative_to(mod.ROOT).as_posix() for p in mod.examples()})
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(mod.main(["--only", "examples/garden-shed/", "examples/brass-orrery/"]), 0)
+        with tempfile.TemporaryDirectory() as d:
+            stale = dict(base)
+            stale["examples/brass-orrery/scene.json"] = []   # as if the orrery's bowed arms were new
+            Path(d, "b.json").write_text(json.dumps(stale))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(mod.main(["--only", "examples/brass-orrery/", "--baseline", str(Path(d, "b.json"))]), 1)
+            self.assertIn("NEW since the baseline", out.getvalue())
+            self.assertIn("curve-bulge neptune-arm", out.getvalue())
+
+
+class SolidViewGateReasons(unittest.TestCase):
+    """The gate's terms (finding 51): a refusal names each warning, its part and its fix and the reason line; a
+    reason clears that one warning only; the owner's override is explicit and kept in the world."""
+
+    def house(self):
+        s = pitched_house()   # open gables: open-roof on both sheets
+        s["parts"][1]["id"] = "window-roof-north"   # and drawn see-through by its name: two warnings on one part
+        return s
+
+    def test_a_reason_clears_one_warning(self):
+        s = self.house()
+        both = {(w["code"], w["part"]) for w in audit.open_solid_view(s)}
+        self.assertIn(("open-roof", "window-roof-north"), both)
+        self.assertIn(("see-through-by-name", "window-roof-north"), both)
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d, "defects.md")
+            f.write_text("- window-roof-north: an open loggia\n- roof-south: an open loggia\n")
+            left = {(w["code"], w["part"]) for w in audit.open_solid_view(s, audit.read_reasons(f))}
+            self.assertEqual(left, {("open-roof", "window-roof-north"), ("see-through-by-name", "window-roof-north")})
+            f.write_text("- window-roof-north (open-roof): an open loggia\n- `roof-south`: an open loggia\n")
+            left = {(w["code"], w["part"]) for w in audit.open_solid_view(s, audit.read_reasons(f))}
+            self.assertEqual(left, {("see-through-by-name", "window-roof-north")})
+            text = audit.gate_text(audit.open_solid_view(s, audit.read_reasons(f)), "defects.md")
+            self.assertIn("window-roof-north (see-through-by-name), fix:", text)
+            self.assertIn('"rename": true', text)
+            self.assertIn("`- <part id> (<code>): <reason>`", text)
+
+    def test_the_owners_override_is_explicit_and_kept(self):
+        import contextlib
+        import io
+        from construct_hologram.__main__ import main as cli_main
+        with tempfile.TemporaryDirectory() as d:
+            house = Path(d, "house")
+            house.mkdir()
+            (house / "scene.json").write_text(json.dumps(self.house()))
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                code = cli_main(["world", "new", str(Path(d, "w")), "--title", "Street", "--construct", str(house)])
+            self.assertNotEqual(code, 0)
+            self.assertIn("fix:", err.getvalue())
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = cli_main(["world", "new", str(Path(d, "w")), "--title", "Street", "--construct", str(house),
+                                 "--accept-open-warnings", "the owner: shown as drafted for the market preview"])
+            self.assertEqual(code, 0)
+            kept = json.loads(Path(d, "w", "world.json").read_text())["authoring"]["accepted_open_warnings"]
+            self.assertEqual(kept[0]["why"], "the owner: shown as drafted for the market preview")
+            self.assertIn("open-roof roof-south", kept[0]["warnings"])
+
+
+class ReferenceParts(unittest.TestCase):
+    """Survey or GIS geometry kept as evidence (finding 51): `"reference": true` is drawn as a faint line in the
+    hologram, and left out of the solid view and exports once the modelled parts cover it."""
+
+    def house(self, z=7.0, **pres):
+        s = pitched_house(gables=True)
+        if pres:
+            s["presentation"] = pres
+        s["sources"].append({"id": "gis", "kind": "dataset", "title": "city outlines", "rights": "permitted"})
+        s["parts"].append({"id": "gis-front-wall", "role": "mass", "certainty": "verified", "stage": 0, "source": "gis",
+                           "reference": True, "shape": {"type": "box", "size": [8, 5, 0.1], "anchor": "base"},
+                           "at": [0, 0, z]})
+        return s
+
+    def tris_of(self, g, pid):
+        pi = next(i for i, p in enumerate(g["parts"]) if p["id"] == pid)
+        styles = {i for i, st in enumerate(g["styles"]) if int(st[6]) == pi}
+        return sum(1 for i in range(0, len(g["fills"]), 15) if int(g["fills"][i + 3]) in styles)
+
+    def test_a_covered_reference_is_faint_and_left_out_of_the_solid(self):
+        s = self.house()
+        self.assertGreater(audit.reference_cover(s)["gis-front-wall"], scene.REFERENCE_COVER)
+        page = scene.compile_scene(s)
+        part = next(p for p in page["parts"] if p["id"] == "gis-front-wall")
+        self.assertTrue(part["reference"])
+        self.assertEqual(self.tris_of(page, "gis-front-wall"), 0)   # never a surface in the hologram
+        self.assertEqual(self.tris_of(scene.compile_scene(s, solid=True), "gis-front-wall"), 0)
+        self.assertTrue(part["instances"])   # its box stays in the record
+        shown = self.house(references="show")
+        self.assertGreater(self.tris_of(scene.compile_scene(shown, solid=True), "gis-front-wall"), 0)
+        rep = audit.audit(s, page)
+        self.assertNotIn("source-skin", {x["code"] for x in rep["warnings"]})   # declared: not a second skin
+
+    def test_an_uncovered_reference_stays_in_the_solid(self):
+        far = self.house(z=40.0)   # nothing modelled near it: the only record of that wall
+        self.assertLess(audit.reference_cover(far)["gis-front-wall"], scene.REFERENCE_COVER)
+        self.assertGreater(self.tris_of(scene.compile_scene(far, solid=True), "gis-front-wall"), 0)
+        hide = self.house(z=40.0, references="hide")
+        self.assertEqual(self.tris_of(scene.compile_scene(hide, solid=True), "gis-front-wall"), 0)
+        bad = self.house(references="sometimes")
+        self.assertIn("presentation.references", " ".join(e["where"] for e in scene.validate_items(bad)))
+
+
+class OffCentreOpenings(unittest.TestCase):
+    """Openings set off the axis of what holds them (finding 50: the Old Town Hall's gable lancets, the Storch
+    house's lopsided gable)."""
+
+    def house(self, openings, apex=0.0):
+        s = pitched_house(gables=True)
+        s["parts"][-1]["shape"]["profile"] = [[-4, 0], [4, 0], [apex, 3]]   # gable-1, the front one (z 5.8..6.0)
+        s["parts"] += openings
+        return s
+
+    def warnings(self, s):
+        rep = audit.audit(s, scene.compile_scene(s))
+        return {(x["code"], x["part"]): x["message"] for x in rep["warnings"]
+                if x["code"] in ("repeat-anchor", "off-centre-opening", "lopsided-gable")}
+
+    def lancets(self, x):
+        return {"id": "gable-lancet-panes", "role": "detail", "certainty": "inferred", "stage": 2,
+                "shape": {"type": "box", "size": [0.5, 1.4, 0.1]}, "at": [x, 5.9, 6.05],
+                "repeat": {"count": 3, "step": {"at": [1.2, 0, 0]}}}
+
+    def test_a_repeat_set_from_its_middle_is_named_with_the_shift(self):
+        got = self.warnings(self.house([self.lancets(0.0)]))   # `at` meant as the middle of the three
+        self.assertEqual(list(got), [("repeat-anchor", "gable-lancet-panes")])
+        msg = got[("repeat-anchor", "gable-lancet-panes")]
+        self.assertIn("1.20 m off the middle of 'gable-1'", msg)
+        self.assertIn('"at": [-1.2, 5.9, 6.05]', msg)   # the fix, ready to paste
+        self.assertEqual(self.warnings(self.house([self.lancets(-1.2)])), {})   # set from the first copy: centred
+        centred = self.lancets(0.0)
+        centred["repeat"]["anchor"] = "centre"   # or `at` said to be the middle of the run (finding 51)
+        self.assertEqual(self.warnings(self.house([centred])), {})
+        g = scene.compile_scene(self.house([centred]))
+        boxes = next(p for p in g["parts"] if p["id"] == "gable-lancet-panes")["instances"]
+        self.assertEqual([round((b["min"][0] + b["max"][0]) / 2, 6) for b in boxes], [-1.2, 0.0, 1.2])
+
+    def test_a_repeats_anchor_is_first_or_centre(self):
+        s = self.house([self.lancets(0.0)])
+        s["parts"][-1]["repeat"]["anchor"] = "middle"
+        self.assertIn("repeat.anchor", " ".join(e["where"] for e in scene.validate_items(s)))
+        s["parts"][-1]["repeat"] = {"count": 4, "anchor": "centre", "radial": {"axis": "y", "center": [0, 6, 6]}}
+        self.assertIn("anchor is for a step repeat", " ".join(e["message"] for e in scene.validate_items(s)))
+
+    def test_an_opening_off_a_gables_axis_is_named(self):
+        oculus = lambda x: {"id": "gable-oculus", "role": "detail", "certainty": "inferred", "stage": 2,
+                            "shape": {"type": "box", "size": [0.8, 0.8, 0.1]}, "at": [x, 6.6, 6.05]}
+        got = self.warnings(self.house([oculus(2.0)]))
+        self.assertIn(("off-centre-opening", "gable-1"), got)
+        self.assertIn("off its apex", got[("off-centre-opening", "gable-1")])
+        self.assertEqual(self.warnings(self.house([oculus(0.0)])), {})
+        self.assertEqual(self.warnings(self.house([oculus(0.6)], apex=0.6)), {})   # under the apex of its own gable
+
+    def test_a_lopsided_gable_over_centred_openings_is_named(self):
+        oculus = {"id": "gable-oculus", "role": "detail", "certainty": "inferred", "stage": 2,
+                  "shape": {"type": "box", "size": [0.8, 0.8, 0.1]}, "at": [0, 6.6, 6.05]}
+        got = self.warnings(self.house([oculus], apex=0.6))   # the apex 0.6 m (7.5%) off its base's centre
+        self.assertIn(("lopsided-gable", "gable-1"), got)
+        self.assertIn("apex stands 0.60 m off its base", got[("lopsided-gable", "gable-1")])
+        self.assertEqual(self.warnings(self.house([oculus], apex=0.2)), {})   # 2.5%: a traced outline's wobble
+
+
+class BuildFit(unittest.TestCase):
+    def test_a_buildings_build_checks_its_solids(self):
+        # finding 48: run `fit` by default for architecture; any other object only when asked (check --fit)
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "house.json")
+            p.write_text(json.dumps(pitched_house(gables=True)))
+            _, report, text = studio.build(str(p), Path(d, "out"))
+            self.assertIn("fit", report)
+            self.assertIn("fit:", text)
+            self.assertIn("fit", json.loads(Path(d, "out", "audit.json").read_text()))
+            _, report, _ = studio.build(str(EXAMPLES / "cd.json"), Path(d, "cd"))
+            self.assertNotIn("fit", report)
 
 
 class Audit(unittest.TestCase):
@@ -809,7 +1377,9 @@ def schema_errors(inst, sch, root, path="$"):
         if len(ok) != 1:
             errs.append("%s: matches %d of oneOf" % (path, len(ok)))
     if isinstance(inst, (int, float)) and not isinstance(inst, bool):
-        if "minimum" in sch and inst < sch["minimum"] or "maximum" in sch and inst > sch["maximum"]:
+        if "minimum" in sch and inst < sch["minimum"] or "maximum" in sch and inst > sch["maximum"] or \
+                "exclusiveMinimum" in sch and inst <= sch["exclusiveMinimum"] or \
+                "exclusiveMaximum" in sch and inst >= sch["exclusiveMaximum"]:
             errs.append("%s: %r out of range" % (path, inst))
     if isinstance(inst, str):
         if "maxLength" in sch and len(inst) > sch["maxLength"]:
@@ -865,6 +1435,32 @@ class GeometrySchema(unittest.TestCase):
         self.assertEqual(counts["points"]["maximum"], scene.MAX_POINTS)
         self.assertEqual(counts["instances"]["maximum"], scene.MAX_INSTANCES)
 
+    def test_the_budgets_count_lines_and_triangles_not_copies(self):
+        # finding 44: copies cost almost nothing by themselves; 8,192 of them, and 64,000 triangles
+        self.assertEqual((scene.MAX_INSTANCES, scene.MAX_TRIS, scene.MAX_LINES, scene.MAX_PARTS), (8192, 64000, 48000, 1024))
+        self.assertEqual(scene.MAX_SOLID_TRIS, 267000)   # the page's budget times 4.17, as before
+        rows = lambda n: [{"id": "row-%d" % i, "role": "detail", "certainty": "inferred", "stage": 1,
+                           "shape": {"type": "paths", "paths": [[[0, 0, 0], [0.1, 0, 0]]]}, "at": [0, 0.2 * i, 0.6],
+                           "repeat": {"count": 64, "step": {"at": [0.15, 0, 0]}}} for i in range(n)]
+        s = base(parts=base()["parts"] + rows(127) + [{"id": "last", "role": "detail", "certainty": "inferred",
+                 "stage": 1, "shape": {"type": "box", "size": [0.1, 0.1, 0.1]}, "at": [0, 1.2, 0], "repeat": {"count": 63, "step": {"at": [0.1, 0, 0]}}}])
+        self.assertEqual(scene.compile_scene(s)["counts"]["instances"], 8192)
+        self.assertNotIn("instances after repeats", " ".join(e["message"] for e in scene.validate_items(s)))
+        s["parts"][-1]["repeat"]["count"] = 64
+        self.assertIn("8193 instances after repeats and mirrors exceed 8192", " ".join(e["message"] for e in scene.validate_items(s)))
+
+    def test_every_gallery_construct_matches_the_published_schema(self):
+        # the shipped examples, then-and-now ones included (their history and analogy are in the schema: audit 1.4)
+        root = json.loads((HERE / "geometry.schema.json").read_text())
+        found = sorted((HERE.parent / "examples").glob("*/scene.json"))
+        if not found:
+            self.skipTest("the gallery is not beside the package")
+        self.assertIn("parthenon-then-and-now", {f.parent.name for f in found})
+        for path in found:
+            with self.subTest(path.parent.name):
+                g = json.loads(json.dumps(scene.compile_scene(studio.load(str(path)))))
+                self.assertEqual(schema_errors(g, root, root), [])
+
     def test_large_gallery_constructs_match_the_published_schema(self):
         # KESTREL v2 has 498 parts and the R34 nearly 25,000 triangles: over the 1.1 budgets
         root = json.loads((HERE / "geometry.schema.json").read_text())
@@ -919,7 +1515,7 @@ class Diagnostics(unittest.TestCase):
         self.assertGreater(len(emitted), 30)
         self.assertEqual(sorted(emitted - set(diagnose.AUDIT_HINTS)), [])
         fit_codes = set(re.findall(r'"code": "([a-z-]+)"', (HERE / "fit.py").read_text()))
-        self.assertEqual(fit_codes, {"pokes", "buried", "crosses-glass", "open"})
+        self.assertEqual(fit_codes, {"pokes", "buried", "crosses-glass", "glass-gap", "open"})
         self.assertEqual(sorted(fit_codes - set(diagnose.FIT_HINTS)), [])
         s = base()
         s["authoring"] = {"tier": "quick", "research": "not_needed", "review_rounds": 5}
@@ -1133,13 +1729,154 @@ class Evaluation(unittest.TestCase):
 class McpV2(unittest.TestCase):
     """The v2 tools of the MCP server: read-only, JSON in, JSON out."""
 
-    def session(self, calls):
+    def session(self, calls, workdir=None, raw=False):
         msgs = [{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}}]
         msgs += [{"jsonrpc": "2.0", "id": i + 1, "method": "tools/call", "params": {"name": n, "arguments": a}}
                  for i, (n, a) in enumerate(calls)]
-        r = subprocess.run([sys.executable, "-I", str(HERE / "server.py")], input="".join(json.dumps(m) + "\n" for m in msgs),
-                           capture_output=True, text=True, timeout=120)
-        return [json.loads(x) for x in r.stdout.splitlines() if x.strip()][1:]
+        env = {k: v for k, v in os.environ.items() if k != "CONSTRUCT_MCP_WORKDIR"}
+        r = subprocess.run([sys.executable, "-I", str(HERE / "server.py")] + (["--workdir", str(workdir)] if workdir else []),
+                           input="".join(json.dumps(m) + "\n" for m in msgs), capture_output=True, text=True, timeout=300,
+                           env=env)
+        out = [json.loads(x) for x in r.stdout.splitlines() if x.strip()]
+        return (out, r.stdout) if raw else out[1:]
+
+    def test_compile_answers_with_a_summary_and_the_geometry_only_on_request(self):
+        big = studio.load(str(HERE.parent / "examples" / "kestrel-v2" / "scene.json"))   # 4.5 MB of geometry inline
+        (out, stdout) = self.session([("construct_compile", {"document": big}),
+                                      ("construct_compile", {"document": json.loads((EXAMPLES / "cd.json").read_text()),
+                                                             "inline": True})], raw=True)
+        first = out[1]["result"]["structuredContent"]
+        self.assertEqual(first["format"], "construct-geometry-summary")
+        self.assertEqual(first["parts_total"], len(scene.compile_scene(big)["parts"]))
+        self.assertTrue(first["articulations"])
+        self.assertLess(len(stdout.splitlines()[1].encode("utf-8")), 400 * 1024)   # a few hundred KB, not megabytes
+        self.assertEqual(out[2]["result"]["structuredContent"]["format"], "construct-geometry")
+        self.assertIn("output folder", out[0]["result"]["instructions"])
+
+    def test_without_a_folder_nothing_is_written_and_the_folder_tools_say_how(self):
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        out = self.session([("construct_review", {"document": doc}), ("construct_rounds", {"action": "status"}),
+                            ("construct_export", {"document": doc})])
+        for o in out[:2]:
+            self.assertTrue(o["result"]["isError"])
+            self.assertIn("--workdir DIR", o["result"]["structuredContent"]["error"])
+        self.assertIn("glb_base64", out[2]["result"]["structuredContent"])   # inline, as before
+
+    def test_a_missing_folder_compiles_and_exports_here_and_the_writers_say_they_write(self):
+        # audit 1.4 F6: a folder that does not exist no longer fails compile (1.3 compiled); tools that write with a
+        # folder are not labelled read-only
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            gone = Path(d) / "not-there"
+            out = self.session([("construct_compile", {"document": doc}), ("construct_export", {"document": doc})],
+                               workdir=gone)
+            self.assertFalse(gone.exists())
+        for o in out:
+            self.assertFalse(o["result"].get("isError"), o)
+            self.assertIn("does not exist", o["result"]["structuredContent"]["folder"])
+        self.assertEqual(out[0]["result"]["structuredContent"]["format"], "construct-geometry-summary")
+        self.assertIn("glb_base64", out[1]["result"]["structuredContent"])
+        from construct_hologram import mcp_server
+        tools = {x["name"]: x for x in mcp_server.TOOLS}
+        for name in ("construct_compile", "construct_export"):
+            self.assertFalse(tools[name]["annotations"]["readOnlyHint"], name)
+
+    def test_rounds_over_mcp_take_the_command_lines_options(self):
+        # audit 1.4 F10/m3: builder_model, the brief, parts, extend by rounds and critic_session_model
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            out = self.session([("construct_rounds", {"action": "start", "project": "disc", "document": doc,
+                                                      "builder_model": "claude-opus-5-5", "confirm_family": True}),
+                                ("construct_rounds", {"action": "brief", "project": "disc"}),
+                                ("construct_rounds", {"action": "parts", "project": "disc", "index": True}),
+                                ("construct_rounds", {"action": "parts", "project": "disc"}),
+                                ("construct_rounds", {"action": "extend", "project": "disc", "rounds": 2})], workdir=d)
+            res = [o["result"]["structuredContent"] for o in out]
+            self.assertEqual(res[0]["exit"], 0, res[0])
+            self.assertEqual(json.loads(Path(d, "disc", "state.json").read_text())["builder_model"], "claude-opus-5-5")
+            self.assertEqual(res[1]["exit"], 0, res[1])
+            self.assertTrue(Path(d, "disc", "brief.md").is_file())
+            self.assertEqual(res[2]["exit"], 0, res[2])
+            self.assertIn(doc["parts"][0]["id"], res[2]["output"])
+            self.assertIn("parts takes item", res[3]["error"])
+            self.assertEqual(res[4]["exit"], 0, res[4])
+            self.assertIn("2 more rounds", res[4]["output"])
+
+    def test_with_a_folder_files_are_written_there_and_the_rounds_run(self):
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            out = self.session([("construct_compile", {"document": doc, "project": "disc"}),
+                                ("construct_export", {"document": doc, "project": "disc"}),
+                                ("construct_rounds", {"action": "start", "project": "disc", "document": doc,
+                                                      "request": "a compact disc"}),
+                                ("construct_rounds", {"action": "status", "project": "disc"}),
+                                ("construct_rounds", {"action": "start", "project": "other", "document": doc,
+                                                      "references": ["/etc/hosts"]}),
+                                ("construct_rounds", {"action": "record", "project": "disc"}),
+                                ("construct_compile", {"document": doc, "project": "../escape"})], workdir=d)
+            res = [o["result"] for o in out]
+            files = res[0]["structuredContent"]["files"]
+            self.assertTrue(Path(files["geometry"]).is_file() and Path(files["scene"]).is_file())
+            self.assertTrue(Path(res[1]["structuredContent"]["files"]["glb"]).is_file())
+            self.assertNotIn("glb_base64", res[1]["structuredContent"])
+            self.assertEqual(res[2]["structuredContent"]["exit"], 0, res[2])
+            self.assertTrue(Path(d, "disc", "state.json").is_file())
+            self.assertEqual(res[3]["structuredContent"]["exit"], 0)
+            self.assertIn("outside the output folder", res[4]["structuredContent"]["error"])   # it reads nothing outside
+            self.assertIn("critic's answer", res[5]["structuredContent"]["error"])
+            self.assertTrue(Path(res[6]["structuredContent"]["files"]["scene"]).resolve().is_relative_to(Path(d).resolve()))
+
+    def test_a_quality_stop_over_mcp_waits_for_the_solid_view(self):
+        """construct_rounds record runs the command line's `rounds record`: every criterion at 3 is not a quality stop
+        while a solid-view warning is open on the judged version without a reason in defects.md (finding 51), and the
+        result says which, with the fix."""
+        house = pitched_house()
+        with tempfile.TemporaryDirectory() as d:
+            out = self.session([("construct_rounds", {"action": "start", "project": "house", "document": house})], workdir=d)
+            self.assertEqual(out[0]["result"]["structuredContent"]["exit"], 0, out)
+            folder = Path(d, "house")
+            for n, reasons in ((1, None), (2, "- roof-north: an open loggia\n- roof-south: the same loggia\n")):
+                if reasons:
+                    (folder / "defects.md").write_text(reasons)
+                _check_in(folder, house)
+                ans = _round_answer(folder, n, scores={k: 3 for k in tiers.CRITERIA}, defects=[])
+                res = self.session([("construct_rounds", {"action": "record", "project": "house", "answer": ans,
+                                                          "critic_model": "claude-opus-5-5"})],
+                                   workdir=d)[0]["result"]["structuredContent"]
+                self.assertEqual(res["exit"], 0, res)
+                if reasons:
+                    self.assertNotIn("not a quality stop yet", res["output"])
+                else:
+                    self.assertIn("not a quality stop yet", res["output"])
+                    self.assertIn("roof-north (open-roof), fix:", res["output"])
+                    self.assertNotIn("stopped", res)
+
+    def test_portable_work_over_mcp(self):
+        """construct_rounds pack, budget and resume (docs/PORTABLE.md): the pack in packs/, a budget the run pauses at,
+        and a pack resumed into another output folder."""
+        import shutil
+        house = pitched_house(gables=True)
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as e:
+            out = self.session([("construct_rounds", {"action": "start", "project": "house", "document": house}),
+                                ("construct_rounds", {"action": "budget", "project": "house", "budget_rounds": 3}),
+                                ("construct_rounds", {"action": "pack", "project": "house"})], workdir=d)
+            res = [o["result"]["structuredContent"] for o in out]
+            self.assertEqual([r["exit"] for r in res], [0, 0, 0], res)
+            self.assertIn("0 of 3 rounds", res[1]["output"])
+            pack = Path(res[2]["pack"])
+            self.assertTrue(pack.is_file() and pack.parent == Path(d, "packs").resolve())
+            shutil.copyfile(pack, Path(e, pack.name))
+            out = self.session([("construct_rounds", {"action": "resume", "pack": pack.name}),
+                                ("construct_rounds", {"action": "resume", "pack": "/etc/hosts"})], workdir=e)
+            res = [o["result"] for o in out]
+            self.assertEqual(res[0]["structuredContent"]["exit"], 0, res[0])
+            self.assertIn("paused", res[0]["structuredContent"]["output"])
+            self.assertTrue(Path(e, "house", "state.json").is_file() and Path(e, "house", "budget.json").is_file())
+            self.assertIn("outside the output folder", res[1]["structuredContent"]["error"])
+            # a world's member not placed yet comes when named; a name with a path is refused
+            out = self.session([("construct_rounds", {"action": "pack", "project": "house", "with_projects": ["../x"]})],
+                               workdir=d)
+            self.assertIn("names beside the project", out[0]["result"]["structuredContent"]["error"])
 
     def test_limits_for_hosts(self):
         out = self.session([("construct_limits", {}),
@@ -1173,7 +1910,7 @@ class McpV2(unittest.TestCase):
         self.assertEqual(res[2]["variant"], "can")
         self.assertIn("vessel", res[3]["archetypes"])
         self.assertEqual(res[4]["format"], "construct-scene")
-        self.assertEqual((res[5]["format"], res[5]["contract"]), ("construct-geometry", "construct/0.2"))
+        self.assertEqual((res[5]["format"], res[5]["contract"]), ("construct-geometry-summary", "construct/0.2"))
         self.assertTrue(out[6]["result"]["isError"])
         self.assertEqual(out[7]["error"]["code"], -32602)
 
@@ -1417,7 +2154,7 @@ def _round_answer(folder, n, win=True, fixed=(), inexpressible=(), scores=None, 
     rd = Path(folder, "checkpoints", "round-%02d" % n)
     doc = json.loads((rd / "scene.json").read_text())
     sc = scores or dict({k: 3 for k in tiers.CRITERIA}, proportions=2)
-    defects = defects or [{"rank": 1, "severity": "major", "criterion": "proportions", "parts": ["body"],
+    defects = defects if defects is not None else [{"rank": 1, "severity": "major", "criterion": "proportions", "parts": ["body"],
                            "problem": "too tall", "fix": "lower it"},
                           {"rank": 2, "severity": "minor", "criterion": "identity", "parts": ["body"],
                            "problem": "plain", "fix": "add a seam"}]
@@ -1431,7 +2168,10 @@ def _round_answer(folder, n, win=True, fixed=(), inexpressible=(), scores=None, 
         diffs = [{"better": new, "criterion": "proportions", "parts": ["body"], "evidence": "lower"}]
         if regress:
             diffs.append({"better": old, "criterion": "identity", "parts": ["body"], "evidence": "lost the seam"})
-        ans["pairwise"] = {"winner": new if win else old, "criteria": {k: "same" for k in tiers.CRITERIA}, "differences": diffs}
+        crit = {k: "same" for k in tiers.CRITERIA}
+        if not win:   # a lost round's own lines name the version it voted for (else `record` sends it back once)
+            crit["silhouette"] = old
+        ans["pairwise"] = {"winner": new if win else old, "criteria": crit, "differences": diffs}
     led = rounds.ledger(folder)
     items = [i for i in led["items"] if i["status"] != "known-limit"]
     ans["reconcile"] = {"items": [{"id": i["id"], "status": "fixed" if i["id"] in fixed else "inexpressible"
@@ -1455,6 +2195,11 @@ def _check_in(folder, scene_doc, best=None, seed=0):
     rounds.step(folder, st, "packet")
     st = rounds.state(folder)
     st["packet_at"] = st["last_step_at"]
+    pk = Path(folder, "packets", "round-%02d" % st["round"])   # sealed, as `rounds packet` leaves it
+    rounds._remove(pk)   # and rewritten from scratch when the round is packed again, as `rounds packet` does
+    (pk / "step-1").mkdir(parents=True, exist_ok=True)
+    (pk / "step-1" / "packet.json").write_text(json.dumps({"scene": "round %d" % st["round"]}))
+    st["packet"], st["packet_sha256"] = str(pk), rounds._seal(pk)
     rounds._save(folder, "state.json", st)
 
 
@@ -1577,7 +2322,7 @@ class Rounds(unittest.TestCase):
         self.assertEqual(json.loads(self.scene.read_text())["authoring"]["critic"]["scene_sha256"],
                          tiers.critic_hash(json.loads(self.scene.read_text())))
         log = (self.d / "rounds.md").read_text()
-        self.assertIn("## Round 02 · kept (won against round 1)", log)
+        self.assertIn("## Round 02: kept (won against round 1)", log)
         self.assertIn("[D1] lowered the body", log)
         self.assertIn("Worse than the best: lost the seam", log)
 
@@ -1676,6 +2421,58 @@ class Rounds(unittest.TestCase):
         self.assertIn("tied with round 1", r.summary(e))
         self.assertEqual(r.state(self.d)["best_round"], 1)
         self.assertEqual(json.loads(self.scene.read_text())["parts"], self.doc["parts"])
+
+    def test_a_critics_own_keys_at_any_level_are_kept_as_notes(self):
+        # Prague: pairwise.evidence_scope, evidence_notes and inspection were refused ("unknown key") and stalled the
+        # loop; rounds.md says a critic's own notes are kept. They are kept verbatim and never change the verdict.
+        r = self.r
+        _check_in(self.d, self.doc)
+        r.record(self.d, _round_answer(self.d, 1), self.scene)
+        _check_in(self.d, self.edit([2, 2, 1]))
+        ans = _round_answer(self.d, 2)
+        ans["pairwise"]["evidence_scope"] = "hero, side and top stills only"
+        ans["pairwise"]["evidence_notes"] = {"hero": "A's roofline sits lower"}
+        ans["pairwise"]["inspection"] = ["hero.png", "still-side.png"]
+        ans["pairwise"]["differences"][0]["inspection"] = "compared at 2x"
+        ans["critique"]["defects"][0]["evidence"] = "the hero, left half"
+        ans["critique"]["checklist"] = [{"feature": "roof", "present": True, "seen_in": "hero"}]
+        ans["reconcile"]["items"][0]["inspection"] = "side still"
+        ans["reconcile"]["inspection"] = "all items read against the side still"
+        ans["inspection_time"] = "4 min"
+        self.assertIn("valid", r.check(self.d, ans))
+        plain = _round_answer(self.d, 2)
+        e = r.record(self.d, ans, self.scene)
+        self.assertTrue(e["kept"])   # the same result the plain answer gives: notes change nothing
+        self.assertEqual(r.validate(plain, ids=[i["id"] for i in r.ledger(self.d)["items"]
+                                                if i["status"] != "known-limit"]), [])
+        kept = json.loads((self.d / "checkpoints" / "round-02" / "round.json").read_text())
+        self.assertEqual(kept["pairwise"]["evidence_scope"], "hero, side and top stills only")
+        self.assertEqual(kept["pairwise"]["inspection"], ["hero.png", "still-side.png"])
+        self.assertEqual(kept["critique"]["defects"][0]["evidence"], "the hero, left half")
+        self.assertEqual(kept["inspection_time"], "4 min")
+
+    def test_a_malformed_or_second_judgement_is_still_refused(self):
+        r = self.r
+        _check_in(self.d, self.doc)
+        r.record(self.d, _round_answer(self.d, 1), self.scene)
+        _check_in(self.d, self.edit([2, 2, 1]))
+        ids = [i["id"] for i in r.ledger(self.d)["items"] if i["status"] != "known-limit"]
+        for change, where in (
+                (lambda a: a["pairwise"].__setitem__("winner", "C"), "pairwise.winner"),          # a validated field
+                (lambda a: a["pairwise"].update(winer="A"), "winer"),                             # a mistyped field
+                (lambda a: a["pairwise"].update(verdict="B"), "verdict"),                         # a second judgement
+                (lambda a: a["pairwise"]["differences"][0].update(better_overall="A"), None),     # a note: kept
+                (lambda a: a["critique"]["defects"][0].update(severities="critical"), "severities"),
+                (lambda a: a["reconcile"]["items"][0].update(status_note="seen"), None),          # a note: kept
+                (lambda a: a["pairwise"].update(notes_long="x" * 9000), "notes_long"),            # too long
+                (lambda a: a["critique"]["scores"].update(overall=3), None)):                     # a note: kept
+            ans = _round_answer(self.d, 2)
+            change(ans)
+            got = " ".join("%s %s" % (i["where"], i["message"]) for i in r.validate(ans, ids=ids))
+            if where is None:
+                self.assertEqual(got, "")
+            else:
+                self.assertIn(where, got)
 
     def fake_packets(self):
         """critic.packet without a browser: records what each packet was built from (the scene, its artwork as the
@@ -1835,12 +2632,15 @@ class Rounds(unittest.TestCase):
 
     def test_a_round_that_loses_is_reverted_and_two_in_a_row_stop_the_run(self):
         r = self.r
+        # every major axis at 3 and nothing major open: the masterpiece floor does not hold the run
+        fine = dict(scores=dict({k: 3 for k in tiers.CRITERIA}, composition=2), defects=[
+            {"rank": 1, "severity": "minor", "criterion": "composition", "parts": ["body"], "problem": "off centre", "fix": "frame it"}])
         _check_in(self.d, self.doc)
-        r.record(self.d, _round_answer(self.d, 1), self.scene)
+        r.record(self.d, _round_answer(self.d, 1, **fine), self.scene)
         for n in (2, 3):
             doc = self.edit([2, n, 1])
             _check_in(self.d, doc)
-            e = r.record(self.d, _round_answer(self.d, n, win=False), self.scene)
+            e = r.record(self.d, _round_answer(self.d, n, win=False, **fine), self.scene)
             self.assertFalse(e["kept"])
             back = json.loads(self.scene.read_text())
             self.assertEqual(back["parts"], self.doc["parts"])  # the best version is the working scene again
@@ -1900,9 +2700,9 @@ class Rounds(unittest.TestCase):
         r.tick(st, st["last_step_at"] + 5 * 3600)  # a usage limit: five hours that do not count
         self.assertAlmostEqual(st["active_seconds"], 600, delta=1)
         _check_in(self.d, self.doc)
-        ans = _round_answer(self.d, 1, scores={k: 3 for k in tiers.CRITERIA})
-        e = r.record(self.d, ans, self.scene)
-        self.assertEqual(e["stop"], "every criterion at 3")
+        ans = _round_answer(self.d, 1, scores={k: 3 for k in tiers.CRITERIA}, defects=[])
+        e = r.record(self.d, ans, self.scene, critic_model="gemini-4-hydrogen")
+        self.assertEqual(e["stop"], "every criterion at 3 (critic: gemini-4-hydrogen)")   # the 1.3 rule, the critic named
         self.assertEqual(st["limit_seconds"], 7200)  # the 2-hour safety stop on active time
 
     def test_the_medium_is_seeded_and_only_the_critics_word_files_an_ask_there(self):
@@ -1980,6 +2780,25 @@ class Rounds(unittest.TestCase):
         self.assertIn("finish round 4 (finish from round 2): a 4-round finish cap would stop here", log)
         self.assertIn("finish round 5 (finish from round 2): a 4-round finish cap would have stopped at round 5", log)
         self.assertEqual(r.state(self.d)["status"], "running")  # logged only
+
+    def test_the_masterpiece_floor_runs_on_while_a_major_axis_is_below_3(self):
+        r = self.r
+        _check_in(self.d, self.doc)
+        r.record(self.d, _round_answer(self.d, 1, scores=dict({k: 3 for k in tiers.CRITERIA}, proportions=2, identity=2)),
+                 self.scene)   # proportions and identity 2, a major defect open
+        for n in (2, 3, 4):
+            _check_in(self.d, self.edit([2, n, 1]))
+            e = r.record(self.d, _round_answer(self.d, n, win=False), self.scene)
+        self.assertIsNone(e["stop"])
+        self.assertIn("the masterpiece floor: round 1 is below 3 on proportions, identity", e["floor"])
+        self.assertIn("Not stopped after two rounds without a win", (self.d / "rounds.md").read_text())
+        # a losing version that scored clearly higher is said to contradict the pick
+        _check_in(self.d, self.edit([2, 5, 1]))
+        e = r.record(self.d, _round_answer(self.d, 5, win=False, scores={k: 3 for k in tiers.CRITERIA},
+                                           defects=[{"rank": 1, "severity": "minor", "criterion": "identity", "parts": ["body"],
+                                                     "problem": "plain", "fix": "a seam"}]), self.scene)
+        self.assertIn("yet lost the pick", e["contradiction"])
+        self.assertIn("The pick contradicted the scores", r.report(self.d))
 
     def test_masterpiece_stops_at_12_rounds_and_unbounded_only_at_the_stop_rule(self):
         r = self.r
@@ -2400,7 +3219,7 @@ class Shades(unittest.TestCase):
             self.assertTrue(any(says in e for e in scene.validate(t)), (bad, scene.validate(t)))
         js = (HERE / "viewer" / "hologram.js").read_text()
         self.assertIn('original: "ORIGINAL DESIGN"', js)                   # not "APPROXIMATE RECONSTRUCTION"
-        self.assertIn('"DESIGNED · TO A REQUIREMENT"', js)
+        self.assertIn('"DESIGNED TO A REQUIREMENT"', js)
 
     def test_a_passing_comparison_checks_its_reference_on_this_version_only(self):
         s = self.scene()
@@ -2504,6 +3323,14 @@ class Tracing(unittest.TestCase):
                                     "--model", "stub", "--out", "body.json"], cwd=d, capture_output=True, text=True, timeout=60)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 self.assertEqual(json.loads(Path(d, "body.json").read_text())["part"]["certainty"], "inferred")
+                # the photo as the project names it, however it was typed (audit 1.4 F11): no absolute path in a pack
+                Path(d, "traces").mkdir()
+                r = subprocess.run([sys.executable, "-I", str(HERE / "cli.py"), "trace-image", str(Path(d, "photo.png").resolve()),
+                                    "--what", "the guitar body outline, front view", "--features", "nut,bridge",
+                                    "--fit", "nut:bridge=0.648", "--base-url", "http://127.0.0.1:%d/v1" % srv.server_port,
+                                    "--model", "stub", "--out", "traces/body.json"], cwd=d, capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertEqual(json.loads(Path(d, "traces", "body.json").read_text())["trace"]["photo"]["file"], "photo.png")
         finally:
             srv.shutdown()
         parts = seen[0]["messages"][1]["content"]
@@ -2966,8 +3793,115 @@ class RealTerrain(unittest.TestCase):
             self.assertTrue(any(abs((x - want + 180) % 360 - 180) < 25 for x in bearings), (want, bearings))
 
 
+class BrowserProfiles(unittest.TestCase):
+    """The browser's throwaway profile goes with it (64 left behind, 103 MB, were found in a temp folder)."""
+
+    @unittest.skipUnless(render.find_browser() and os.environ.get("HOLOGRAM_SKIP_CAPTURE") != "1",
+                         "needs a Chromium-family browser")
+    def test_the_profile_folder_is_gone_after_close(self):
+        b = render.Browser(320, 240, gpu=False)
+        profile = b.profile
+        self.assertTrue(os.path.isdir(profile))
+        b.close()
+        self.assertFalse(os.path.exists(profile))
+        self.assertNotIn(profile, render._LIVE_PROFILES)
+
+    def test_profiles_left_by_killed_runs_are_swept(self):
+        old = tempfile.mkdtemp(prefix=render.PROFILE_PREFIX)
+        fresh = tempfile.mkdtemp(prefix=render.PROFILE_PREFIX)
+        try:
+            os.utime(old, (time.time() - 2 * 86400,) * 2)
+            gone = render.sweep_profiles()
+            self.assertIn(old, gone)
+            self.assertFalse(os.path.exists(old))
+            self.assertTrue(os.path.isdir(fresh))   # a profile in use by another run is left alone
+        finally:
+            shutil.rmtree(fresh, ignore_errors=True)
+            shutil.rmtree(old, ignore_errors=True)
+
+
+    @unittest.skipIf(sys.platform == "win32" or not shutil.which("ps"), "needs ps")
+    def test_helpers_left_running_on_the_profile_are_ended_at_close(self):
+        """A Chrome killed while its GPU hung left its GPU helper adopted by launchd, holding memory (Dresden, 3 Dec
+        2026): close ends every process still naming the profile, after the browser itself."""
+        profile = tempfile.mkdtemp(prefix=render.PROFILE_PREFIX)
+        sleeper = [sys.executable, "-c", "import time; time.sleep(120)"]
+        main = subprocess.Popen(sleeper + ["--user-data-dir=" + profile])
+        helper = subprocess.Popen(sleeper + ["--type=gpu-process", "--user-data-dir=" + profile], start_new_session=True)
+        other = subprocess.Popen(sleeper + ["--user-data-dir=" + profile + "-other"])
+        try:
+            b = render.Browser.__new__(render.Browser)   # a browser that no longer answers: only its process and profile
+            b.proc, b.profile, b.ws = main, profile, None
+            render._LIVE_PROFILES.add(profile)
+            b.close()
+            self.assertIsNotNone(main.poll())
+            self.assertEqual(helper.wait(timeout=10), -9)   # the orphaned helper, ended
+            self.assertIsNone(other.poll())                 # another browser's process is left alone
+            self.assertFalse(os.path.exists(profile))
+        finally:
+            for p in (main, helper, other):
+                if p.poll() is None:
+                    p.kill()
+            shutil.rmtree(profile, ignore_errors=True)
+
+
+class BlindPackets(unittest.TestCase):
+    """A critic's packet carries none of the run's history: no timeline picture, and a page built without the
+    rounds, verdicts and next steps the scene records, so no still can show them."""
+
+    def test_the_packet_page_holds_no_history_and_asks_for_no_timeline(self):
+        from unittest import mock
+        doc = json.loads((EXAMPLES / "cd.json").read_text())
+        doc.setdefault("authoring", {"tier": "masterpiece", "research": "not_needed"})
+        doc["authoring"]["rounds"] = [{"round": 1, "result": "baseline", "minutes": 3.0, "changes": [],
+                                       "summary": "SECRET-ROUND-ONE"},
+                                      {"round": 2, "result": "kept", "minutes": 4.0, "changes": ["D1"],
+                                       "summary": "SECRET-ROUND-TWO"}]
+        doc["authoring"]["next"] = ["SECRET-NEXT-STEP"]
+        seen = {}
+
+        def review(html, out, *a, **kw):
+            seen["rounds"] = kw.get("rounds", True)
+            seen["page"] = Path(html).read_text(encoding="utf-8")
+            return []
+        with tempfile.TemporaryDirectory() as d:
+            scene_path = Path(d, "cd.json")
+            scene_path.write_text(json.dumps(doc))
+            with mock.patch.object(render, "review", review), mock.patch.object(render, "stills", lambda *a, **k: []):
+                pk = critic.packet(str(scene_path), str(Path(d, "pk")), summary=False)
+            self.assertIs(seen["rounds"], False)                     # the timeline still is never asked for
+            for marker in ("SECRET-ROUND-ONE", "SECRET-ROUND-TWO", "SECRET-NEXT-STEP"):
+                self.assertNotIn(marker, seen["page"])               # nor is the history in the page a still is taken of
+                for f in Path(d, "pk").rglob("*"):
+                    if f.is_file() and f.suffix in (".md", ".json", ".html"):
+                        self.assertNotIn(marker, f.read_text(encoding="utf-8"), f)
+            self.assertEqual(pk["scene_sha256"], tiers.critic_hash(doc))   # the answer still binds the real scene
+            self.assertFalse(Path(d, "pk", "build-scene").exists())
+            self.assertIn("SECRET-ROUND-ONE", scene_path.read_text())     # the scene itself is untouched
+        plain = {"format": "construct-scene", "authoring": {"tier": "fast", "research": "done"}}
+        self.assertIs(critic.blind_scene(plain), plain)               # nothing to hide: built from the file as it is
+        self.assertEqual(set(critic.blind_scene(doc)["authoring"]) & set(critic.HISTORY_KEYS), set())
+
+
 @unittest.skipUnless(render.find_browser() and os.environ.get("HOLOGRAM_SKIP_CAPTURE") != "1",
                      "no Chromium-family browser (or HOLOGRAM_SKIP_CAPTURE=1)")
+class HeadlessBrowserFlags(unittest.TestCase):
+    def test_the_capture_browser_never_asks_the_keychain(self):
+        # audit 1.4: a headless Chrome must never raise a keychain or password-store prompt on the owner's screen
+        seen = []
+
+        def popen(args, **kw):
+            seen.append(args)
+            return unittest.mock.MagicMock()
+        with unittest.mock.patch.object(render.subprocess, "Popen", popen), \
+                unittest.mock.patch.object(render.Browser, "_connect", side_effect=RuntimeError("not launched")):
+            with self.assertRaises(RuntimeError):
+                render.Browser(browser="/nowhere/chrome")
+        self.assertIn("--use-mock-keychain", seen[0])
+        self.assertIn("--password-store=basic", seen[0])
+        self.assertEqual(seen[0][-1], "about:blank")
+
+
 class Capture(unittest.TestCase):
     def test_a_round_packet_is_blind_and_paired_and_the_timeline_renders(self):
         from . import rounds
@@ -3019,7 +3953,15 @@ class Capture(unittest.TestCase):
             self.assertTrue(Path(d, "checkpoints", "round-03", "hero.png").exists())
             studio.build(str(scene_path), str(Path(d, "out")))
             paths = render.review(str(Path(d, "out", "construct.html")), str(Path(d, "out", "review")), 640, 400, sheets=())
-            self.assertIn("rounds.png", {Path(p_).name for p_ in paths})
+            self.assertIn("rounds.png", {Path(p_).name for p_ in paths})   # the author's own review keeps the timeline
+            # a critic never sees it: no packet holds the round timeline, by name or in a pair, from round 2 on, when
+            # the working scene carries it (Sol found rounds.png in its packets, the whole history drawn on it)
+            self.assertTrue(json.loads(scene_path.read_text())["authoring"]["rounds"])
+            for folder in (Path(d, "pk1"), Path(d, "pk2"), Path(d, "packets", "round-03")):
+                names = [p_.name for p_ in folder.rglob("*")]
+                self.assertFalse([n_ for n_ in names if "rounds" in n_ and n_.endswith(".png")], folder)
+                self.assertFalse(any(n_.endswith("timeline.json") and "rounds" in Path(folder, n_).read_text()
+                                     for n_ in names if n_.endswith(".json") and Path(folder, n_).exists()), folder)
 
 
     def test_review_produces_non_empty_images(self):
@@ -3027,6 +3969,7 @@ class Capture(unittest.TestCase):
             studio.build(str(EXAMPLES / "cd.json"), d)
             paths = render.review(str(Path(d, "construct.html")), str(Path(d, "review")), 640, 400, sheets=("views",))
             self.assertIn("solid.png", {Path(p).name for p in paths})            # the solid view, for the critic
+            self.assertIn("sheet-solid.png", {Path(p).name for p in paths})      # and from every side (finding 48)
             for p in paths:
                 data = Path(p).read_bytes()
                 self.assertTrue(data.startswith(b"\x89PNG"), p)

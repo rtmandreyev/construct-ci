@@ -1,0 +1,215 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfooting*",
+        "*plinth*"
+      ],
+      "name": "elbe-sandstone-plinth",
+      "color": "#9a907d",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#243642",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*mass-now",
+        "*bow-gable-wall*"
+      ],
+      "name": "cream-stucco-1988",
+      "color": "#ebe1c8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*oriel-mass-now"
+      ],
+      "name": "ochre-oriel-stucco-1988",
+      "color": "#e3d6b8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*-surround*"
+      ],
+      "name": "terracotta-reveal-1988",
+      "color": "#9a483b",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*then*-surround*",
+        "*then*-sill*",
+        "*then*-hood*",
+        "*then*-ped*",
+        "*then*-apron*",
+        "*then*-belt*",
+        "*then*-cornice*",
+        "*then*-eaves*",
+        "*dorm*then*-body*"
+      ],
+      "name": "historic-sandstone-trim",
+      "color": "#f1ece0",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*roof-now*"
+      ],
+      "name": "terracotta-clay-roof-1988",
+      "color": "#9d4430",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*roof-then4*",
+        "*dorm*then4-cap*"
+      ],
+      "name": "historic-clay-roof-1930",
+      "color": "#7d4b3e",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*roof-then5*",
+        "*dorm*then5-cap*"
+      ],
+      "name": "historic-slate-roof-1930",
+      "color": "#4a4845",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*west-mass-then*"
+      ],
+      "name": "historic-ochre-stucco-1930",
+      "color": "#e6dac2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*east-mass-then*"
+      ],
+      "name": "historic-grey-stucco-1930",
+      "color": "#cfc7b7",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*curb*",
+        "*gutter*",
+        "*downspout*",
+        "*topcap*",
+        "*turret-cap*",
+        "*oriel-cap*",
+        "*dorm*-cap*",
+        "*chimney*-cap*"
+      ],
+      "name": "zinc-flashing",
+      "color": "#464c53",
+      "finish": "brushed",
+      "metallic": 0.35,
+      "roughness": 0.48
+    },
+    {
+      "parts": [
+        "*-gf-*surround*",
+        "*-gf-*sash*",
+        "*canopy*",
+        "*awning-roller*",
+        "*awning-arm*"
+      ],
+      "name": "anthracite-metal",
+      "color": "#26292d",
+      "finish": "brushed",
+      "metallic": 0.5,
+      "roughness": 0.45
+    },
+    {
+      "parts": [
+        "*awning-cloth*"
+      ],
+      "name": "shop-awning-canvas",
+      "color": "#efe9dc",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*chimney*now*"
+      ],
+      "name": "chimney-now",
+      "color": "#dcd5c5",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*chimney*then*"
+      ],
+      "name": "chimney-then",
+      "color": "#9e9689",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*post*",
+        "*band*",
+        "*transom*",
+        "*sash*",
+        "*sill*",
+        "*eaves*",
+        "*belt*",
+        "*dorm*-body*",
+        "*gable-coping*"
+      ],
+      "name": "crisp-white-trim",
+      "color": "#f4f1ea",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.76
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-plaster",
+      "color": "#ebe1c8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    }
+  ]
+}

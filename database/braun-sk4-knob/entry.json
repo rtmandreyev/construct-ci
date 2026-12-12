@@ -1,0 +1,55 @@
+{
+ "format": "construct-database-entry",
+ "group": "Music and sound",
+ "version": 1,
+ "id": "braun-sk4-knob",
+ "title": "Braun SK 4, Sender knob, replacement for printing",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "masterpiece",
+  "rounds": 1
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The owner's request",
+   "url": "A printable replacement for the one missing large control knob of the owner's Braun SK 4; at real size, with body, grip, indicator line and a bored, flat-keyed shaft hole.",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo-1",
+   "title": "Front view, lid closed (Alf van Beem, CC0)",
+   "url": "refs/photo-1.jpg : the large tuning knob at the right of the deck, 3.02 px per mm on the front face.",
+   "kind": "observation"
+  },
+  {
+   "id": "photo-2",
+   "title": "Deck close-up, lid open (With Associates, CC BY-SA 2.0)",
+   "url": "refs/photo-2.jpg : the knob's taper, fluted side, top face and indicator bar.",
+   "kind": "observation"
+  },
+  {
+   "id": "sk4",
+   "title": "Braun SK 4 record",
+   "url": "https://die-neue-sammlung.de/en/objekt/radio-phono-combination-stereo-phonosuper-sk4-1 : a 1956 set whose controls are light grey; the knob is one of them.",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/braun-sk4-knob",
+ "added": "2026-11-24"
+}

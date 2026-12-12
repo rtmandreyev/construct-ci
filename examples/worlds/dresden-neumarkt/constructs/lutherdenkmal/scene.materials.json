@@ -1,0 +1,148 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "platform-step-1-top-*",
+        "platform-step-2-top-*"
+      ],
+      "name": "granite-platform",
+      "color": "#8a8883",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "platform-step-1-riser-*",
+        "platform-step-2-riser-*",
+        "platform-step-*-bevel"
+      ],
+      "name": "granite-platform-edge",
+      "color": "#787671",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.89
+    },
+    {
+      "parts": [
+        "platform-step-1",
+        "platform-step-2"
+      ],
+      "name": "granite-joints",
+      "color": "#3c3d3f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.92
+    },
+    {
+      "parts": [
+        "pedestal-socle-*",
+        "pedestal-plinth-*",
+        "pedestal-base-torus-*",
+        "pedestal-base-cavetto"
+      ],
+      "name": "granite-socle",
+      "color": "#7d7b76",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "pedestal-die",
+        "pedestal-inscription-face",
+        "pedestal-base-molding-upper",
+        "pedestal-base-fillet",
+        "pedestal-cornice-*",
+        "pedestal-attic-pad"
+      ],
+      "name": "granite-die",
+      "color": "#494a4c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.72
+    },
+    {
+      "parts": [
+        "pedestal-wreath-*"
+      ],
+      "name": "bronze-wreath",
+      "color": "#3a362e",
+      "finish": "brushed",
+      "metallic": 0.72,
+      "roughness": 0.44
+    },
+    {
+      "parts": [
+        "statue-bronze-plinth",
+        "statue-cassock-inner",
+        "statue-boot-*",
+        "statue-gown-torso-core",
+        "statue-sleeve-right-pouch",
+        "statue-neck",
+        "statue-hair-temple-*",
+        "statue-hair-nape",
+        "statue-bible-cover-bottom"
+      ],
+      "name": "bronze-patina-dark",
+      "color": "#262420",
+      "finish": "brushed",
+      "metallic": 0.72,
+      "roughness": 0.44
+    },
+    {
+      "parts": [
+        "statue-drape-*",
+        "statue-swag-*",
+        "statue-shoulder-*",
+        "statue-arm-*",
+        "statue-head-cranium",
+        "statue-head-jaw",
+        "statue-hair-curl-*",
+        "statue-cassock-pleat-*",
+        "statue-bible-pages"
+      ],
+      "name": "bronze-patina-mid",
+      "color": "#34312b",
+      "finish": "brushed",
+      "metallic": 0.74,
+      "roughness": 0.4
+    },
+    {
+      "parts": [
+        "statue-chest-lapel-*",
+        "statue-hand-*",
+        "statue-head-brow",
+        "statue-head-nose",
+        "statue-bible-cover-top",
+        "statue-bible-spine"
+      ],
+      "name": "bronze-patina-hilite",
+      "color": "#454038",
+      "finish": "brushed",
+      "metallic": 0.76,
+      "roughness": 0.36
+    },
+    {
+      "parts": [
+        "statue-collar-*",
+        "statue-bible-clasp-*"
+      ],
+      "name": "bronze-collar-detail",
+      "color": "#4a463d",
+      "finish": "brushed",
+      "metallic": 0.75,
+      "roughness": 0.38
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-bronze",
+      "color": "#34312b",
+      "finish": "brushed",
+      "metallic": 0.7,
+      "roughness": 0.45
+    }
+  ]
+}

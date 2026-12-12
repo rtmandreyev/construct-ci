@@ -1,0 +1,50 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "suspension-tower",
+ "title": "Suspension Tower",
+ "author": "the Construct project",
+ "world": "the-complex",
+ "licence": "proprietary",
+ "training": false,
+ "category": "machine",
+ "accuracy": "original",
+ "made_with": {
+  "model": "unknown (recorded as Opus, medium effort)",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 2,
+  "depth": 3,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The commission brief for the suspension tower",
+   "kind": "user_request"
+  },
+  {
+   "id": "world-bible",
+   "title": "The Instrument: World bible",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

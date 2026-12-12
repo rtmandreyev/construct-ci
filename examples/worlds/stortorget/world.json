@@ -18,7 +18,7 @@
    ],
    "yaw": 0.0,
    "note": "Documented identity; inferred metric facade and location; retained individual round8.",
-   "label": "Schantzska huset · Stortorget 20"
+   "label": "Schantzska huset, Stortorget 20"
   },
   {
    "id": "orange-house-18",
@@ -30,7 +30,7 @@
    ],
    "yaw": 0.0,
    "note": "Documented identity; inferred metric facade and location; retained individual round12.",
-   "label": "Seyfridtzska huset · Stortorget 18"
+   "label": "Seyfridtzska huset, Stortorget 18"
   },
   {
    "id": "russet-mansard-house",
@@ -54,7 +54,7 @@
    ],
    "yaw": 90.0,
    "note": "Photo-derived range; rotates to flank square, actual address unresolved; retained round12.",
-   "label": "Long yellow range · photo left"
+   "label": "Long yellow range, photo left"
   },
   {
    "id": "borshuset",
@@ -66,7 +66,7 @@
    ],
    "yaw": -90.0,
    "note": "Documented northern palace identity; full mass and metrics inferred. Retained asset round6; actual plateau STOP after round8. Rounded stone corner faces square on right.",
-   "label": "Börshuset · Nobel Prize Museum"
+   "label": "Börshuset, Nobel Prize Museum"
   },
   {
    "id": "sage-gabled-house",
@@ -90,7 +90,7 @@
    ],
    "yaw": 0.0,
    "note": "Photo-inferred dimensions/address unresolved; retainedbest12. Alley spacing inferred.",
-   "label": "Yellow mansard house · right of No18"
+   "label": "Yellow mansard house, right of No18"
   },
   {
    "id": "narrow-ochre-right",
@@ -102,7 +102,7 @@
    ],
    "yaw": 0.0,
    "note": "Photo-relative identity, metrics inferred; retainedbest11. Base explicitly supported at right-pavement topY0.12 to clear raised kerb.",
-   "label": "Narrow ochre neighbour · photo right",
+   "label": "Narrow ochre neighbour, photo right",
    "on": "square/right-pavement"
   },
   {
@@ -623,7 +623,7 @@
   "views": [
    {
     "id": "a-photo",
-    "label": "Photo approach · market foreground",
+    "label": "Photo approach, market foreground",
     "target": [
      -38.075662,
      27.218516,
@@ -635,7 +635,7 @@
    },
    {
     "id": "b-stall-close",
-    "label": "Nearest stall · Swedish signs and bulbs",
+    "label": "Nearest stall, Swedish signs and bulbs",
     "target": [
      -90.222309,
      -13.001734,
@@ -647,7 +647,7 @@
    },
    {
     "id": "c-gables-low",
-    "label": "Both gables · from below",
+    "label": "Both gables, from below",
     "target": [
      -12.638249,
      115.595393,
@@ -659,7 +659,7 @@
    },
    {
     "id": "d-tree",
-    "label": "Christmas spruce · crown and lights",
+    "label": "Christmas spruce, crown and lights",
     "target": [
      -26.049002,
      21.59243,
@@ -671,7 +671,7 @@
    },
    {
     "id": "e-high-square",
-    "label": "High view · complete square",
+    "label": "High view, complete square",
     "target": [
      -8.93601,
      -25.382434,
@@ -697,7 +697,7 @@
     "cutaway": false,
     "distance_m": 10,
     "id": "post-lamp",
-    "label": "Single lamp · complete lantern inspection",
+    "label": "Single lamp, complete lantern inspection",
     "pitch": 0,
     "target": [
      23.75,

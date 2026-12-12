@@ -45,7 +45,8 @@ you ask  →  the agent looks it up  →  it writes a scene  →  Construct chec
    is which. Only a version the critic prefers is kept; otherwise the best one stays. You get a
    short report after every round: what the critic asked for, what changed, and whether it won.
 
-   The run stops when it stops getting better (two rounds in a row without a win), or after 12
+   The run stops when it stops getting better (two rounds in a row without a win, once every major
+   criterion scores 3 and no major defect is open), or after 12
    rounds, or after two hours of the agent's own working time. Why 12: in the author's own blind
    comparisons of long runs, on two subjects, there was no visible improvement after about round
    12, so more rounds mostly cost time. If you really want to keep going, ask for **unbounded** mode, which keeps the rounds
@@ -60,7 +61,7 @@ cap, at round 1, round 8 and round 15. Round 1 is already recognisable. By round
 15 the window tracery, the buttresses and the pinnacles have filled in and the whole building
 reads as more solid. Every step was kept only because the critic, comparing the two
 versions blind, preferred it. You can open the final version
-[in the gallery](https://rtmandreyev.github.io/construct/examples/sainte-chapelle/).
+[in the gallery](https://rtmandreyev.github.io/construct/db/sainte-chapelle/).
 
 ## What you need
 

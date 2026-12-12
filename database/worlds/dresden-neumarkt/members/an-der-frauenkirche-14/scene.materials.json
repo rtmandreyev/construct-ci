@@ -1,0 +1,161 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*-plinth*",
+        "*-socle*"
+      ],
+      "name": "granite-plinth",
+      "color": "#76726a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*-mullion*",
+        "*-frame*",
+        "*-door*",
+        "*-shutter*",
+        "*-recess*"
+      ],
+      "name": "dark-painted-joinery",
+      "color": "#332f2a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*-bell*"
+      ],
+      "name": "cast-bronze-bell",
+      "color": "#7a6440",
+      "finish": "brushed",
+      "metallic": 0.78,
+      "roughness": 0.36
+    },
+    {
+      "parts": [
+        "*-sign*",
+        "*-fascia*",
+        "*-inscription*"
+      ],
+      "name": "facade-signage-board",
+      "color": "#2f2d29",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.72
+    },
+    {
+      "parts": [
+        "*-surround*",
+        "*-sill*",
+        "*-cornice*",
+        "*-pilaster*",
+        "*-capital*",
+        "*-pediment*",
+        "*-cartouche*",
+        "*-shell*",
+        "*-corbel*",
+        "*-apron*",
+        "*-risalit*",
+        "*-frieze*",
+        "*-lintel*",
+        "*-keystone*",
+        "*-panel*",
+        "*-coping*",
+        "*-portal*",
+        "*-pier*"
+      ],
+      "name": "sandstone-stucco-trim",
+      "color": "#dad2c2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.80
+    },
+    {
+      "parts": [
+        "*-walls-mass-then*"
+      ],
+      "name": "baroque-cream-plaster-then",
+      "color": "#d1c8b6",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*-walls-mass-now*"
+      ],
+      "name": "reconstructed-sandstone-plaster-now",
+      "color": "#c9bfab",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.83
+    },
+    {
+      "parts": [
+        "*-attic-now*"
+      ],
+      "name": "mezzanine-sage-plaster-now",
+      "color": "#7c867e",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*-firewall*",
+        "*-chimney*"
+      ],
+      "name": "party-firewall-plaster",
+      "color": "#bbb3a3",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-dormer-wall*"
+      ],
+      "name": "dormer-plaster-cheeks",
+      "color": "#d0c8b8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*-roof*",
+        "*-dormer-cap*",
+        "*-deck*"
+      ],
+      "name": "dresden-slate-roof",
+      "color": "#3d3e42",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#2f4252",
+      "finish": "glass",
+      "metallic": 0.0,
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-plaster",
+      "color": "#c9bfab",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    }
+  ]
+}

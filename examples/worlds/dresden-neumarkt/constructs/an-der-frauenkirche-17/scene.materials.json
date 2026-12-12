@@ -1,0 +1,143 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "foundation-plinth",
+        "*-hh-*-plinth",
+        "*-sf-*-plinth"
+      ],
+      "name": "Sandstone Plinth",
+      "color": "#7c766d",
+      "finish": "paint",
+      "roughness": 0.9
+    },
+    {
+      "parts": [
+        "*-mullion*",
+        "*-transom*",
+        "*-portal-door*",
+        "*-portal-astragal",
+        "*-portal-fanlight-bar",
+        "*-portal-fanlight-arc",
+        "*-dormer-*-frame",
+        "*-rear-win-*-frame",
+        "*-sf-win-*-frame",
+        "*-hh-win-*-frame",
+        "*-shop-*-frame"
+      ],
+      "name": "Dark Timber Joinery",
+      "color": "#5b3d27",
+      "finish": "wood",
+      "roughness": 0.55
+    },
+    {
+      "parts": [
+        "*-architrave*",
+        "*-sill*",
+        "*-belt-cornice*",
+        "*-eaves-cornice*",
+        "*-hh-*-belt",
+        "*-hh-*-eaves",
+        "*-sf-*-belt",
+        "*-sf-*-eaves",
+        "*-hood-arch*",
+        "*-pediment*",
+        "*-crest*",
+        "*-cartouche*",
+        "*-frieze-cartouche*",
+        "*-frieze-medallion*",
+        "*-console-*",
+        "*-lintel-ears*",
+        "*-portal-jamb*",
+        "*-portal-plinth*",
+        "*-portal-ear*",
+        "*-portal-arch*",
+        "*-portal-archivolt",
+        "*-portal-keystone",
+        "*-portal-garland*",
+        "*-portal-belt-arch",
+        "*-portal-spandrel*",
+        "*-chimney-*-cap",
+        "*-pilaster*"
+      ],
+      "name": "Cream Sandstone Trim",
+      "color": "#d7d2c6",
+      "finish": "paint",
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*-ridge-cap",
+        "*-wing-ridge-cap",
+        "*-mansard-curb"
+      ],
+      "name": "Zinc Flashing",
+      "color": "#5d646c",
+      "finish": "paint",
+      "roughness": 0.42,
+      "metallic": 0.35
+    },
+    {
+      "parts": [
+        "*-roof-*",
+        "*-roof",
+        "*-dormer-*-*-cap"
+      ],
+      "name": "Terracotta Roof Tile",
+      "color": "#99493b",
+      "finish": "paint",
+      "roughness": 0.68
+    },
+    {
+      "parts": [
+        "*-augustiner-sign",
+        "*-shop-*-fascia",
+        "*-portal-sign"
+      ],
+      "name": "Painted Signboard",
+      "color": "#d8d5cc",
+      "finish": "paint",
+      "roughness": 0.55
+    },
+    {
+      "parts": [
+        "*-central-risalit*"
+      ],
+      "name": "Warm Taupe Stucco Risalit",
+      "color": "#bebaa9",
+      "finish": "paint",
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*-spandrel*"
+      ],
+      "name": "Recessed Stucco Framing",
+      "color": "#9e9a8e",
+      "finish": "paint",
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*-glazing*"
+      ],
+      "name": "Architectural Glass",
+      "color": "#141d26",
+      "finish": "glass",
+      "roughness": 0.08
+    },
+    {
+      "parts": [
+        "*-vorderhaus-mass",
+        "*-rear-wing-mass",
+        "*-gable-*",
+        "*-chimney-*",
+        "*-dormer-*"
+      ],
+      "name": "Townhouse Stucco Masonry",
+      "color": "#b4b0a5",
+      "finish": "paint",
+      "roughness": 0.88
+    }
+  ]
+}

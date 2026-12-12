@@ -13,6 +13,7 @@ structure and detail support them.
 """
 
 import hashlib
+import heapq
 import json
 import math
 import re
@@ -27,12 +28,18 @@ GEOMETRY_VERSION = 2
 GENERATOR = "%s %s" % (product.NAME, product.VERSION)
 
 # ---------------------------------------------------------------------------- budgets
-MAX_PARTS = 1024   # as many as the copies allowed: what costs is copies and lines, and they have budgets of their own
-MAX_INSTANCES = 1024
+MAX_PARTS = 1024   # parts written by hand: each is an entry of its own in the scene file (1 MiB) and on the page
+# what costs on a page is lines and triangles; copies (repeats and mirrors) cost almost nothing by themselves, each
+# drawing its own lines and triangles (8,192 copies at a fixed line budget, measured: +2 MB, +0.02 s to the first frame,
+# 60 fps on an Apple-silicon Mac; finding 44)
+MAX_INSTANCES = 8192
 MAX_REPEAT = 64
-MAX_LINES = 48000   # what a page carries, about 110 bytes each: at both budgets a page is about 11 MB (60 fps measured on an Apple-silicon Mac)
-MAX_TRIS = 48000
-MAX_SOLID_TRIS = 200000  # a solid compile, for the 3D export only
+REFERENCE_MODES = ("auto", "show", "hide")   # presentation.references: reference parts in the solid view and exports
+REFERENCE_COVER = 0.6   # a reference part this much of whose surface the modelled parts cover (within 3 m) is left out
+REPEAT_ANCHORS = ("first", "centre")   # a step repeat's `at`: its first copy (the default), or the middle of the run
+MAX_LINES = 48000   # what a page carries, about 115 bytes each, a triangle about 130: at both budgets a page is about 14 MB
+MAX_TRIS = 64000
+MAX_SOLID_TRIS = 267000  # a solid compile, for the 3D export only (the page's budget times 4.17, as it was)
 MAX_SOLID_LINES = 120000  # its finer lofts and tubes carry their lines along the smoothed surface
 MAX_POINTS = 6000
 MAX_MOTIONS = 32
@@ -49,6 +56,16 @@ MAX_PATHS = 4000         # polylines in one `paths` shape
 MAX_PATH_POINTS = 30000  # points in all of them
 MAX_EXTENT = 500.0          # metres from the origin: from a ring to a cathedral
 MIN_SIZE = 1e-4             # 0.1 mm
+# A view's lens: `fov`, its vertical field of view in degrees. Without one a view is drawn with the house lens, 34
+# degrees, as every view was before 1.4. The viewer's projection is 1/tan(fov/2) (viewer/hologram.js perspective,
+# three.js's the same): it exists only strictly between 0 and 180 degrees (infinite at 0, zero at 180, the picture
+# turned over past it), and every value between is drawn, so those two are the bounds, both open.
+VIEW_FOV = 34
+VIEW_FOV_RANGE = (0, 180)
+# A view given as a camera, `eye` and a point `target`, is drawn from there exactly while its eye is at most 88 degrees
+# above or below its target: past that the viewer turns the picture so north is up instead of +Y (hologram.js
+# matrices: `Math.abs(cam.pitch) > 88`), and it would not be the camera given.
+EYE_MAX_PITCH = 88
 
 # ---------------------------------------------------------------------------- vocabularies
 CATEGORIES = ("architecture", "object", "machine", "vehicle", "organism", "fictional",
@@ -57,12 +74,16 @@ ACCURACY = ("generic", "approximate", "documented", "original", "recorded")   # 
 # reconstruct; recorded: a run of a model drawn from its recording, every mark the data
 CERTAINTIES = ("verified", "user_supplied", "inferred", "decorative")
 # a part's certainty: one word for both its size and its shape, or {"size": .., "shape": ..};
-# traced = fitted to an orthographic reference (a drawing, a plan, a patent elevation) that a verified size scales
-PART_CERTAINTIES = ("verified", "user_supplied", "traced", "inferred", "decorative")
-STRENGTH = {"verified": 4, "user_supplied": 3, "traced": 2, "inferred": 1, "decorative": 0}
+# traced = fitted to an orthographic reference (a drawing, a plan, a patent elevation) that a verified size scales;
+# analogy = derived from a surviving comparable the part names in `analogy` (a lost column from a standing one)
+PART_CERTAINTIES = ("verified", "user_supplied", "traced", "analogy", "inferred", "decorative")
+STRENGTH = {"verified": 4, "user_supplied": 3, "traced": 2, "analogy": 1.5, "inferred": 1, "decorative": 0}
 TRACE_SOURCES = ("drawing", "reference_image")
 SOURCE_KINDS = ("user_request", "user_supplied", "document", "measurement", "observation",
-                "dataset", "generated", "drawing", "reference_image")
+                "dataset", "generated", "drawing", "reference_image",
+                # historical evidence (docs/HISTORICAL.md): an archaeological or survey report, a scholar's
+                # reconstruction (an interpretation, never proof), a surviving comparable
+                "report", "reconstruction", "analogy")
 # sources that can verify a shape itself (coordinates, a measured outline, elevation data), not just its dimensions
 SHAPE_EVIDENCE = ("drawing", "measurement", "dataset")
 
@@ -81,7 +102,60 @@ def overall_certainty(part):
 # how firmly a guess is held to the real thing (the provenance view's shade): what it was read from, a
 # verified fact it rests on, a passing silhouette comparison with its reference
 PICTURE_SOURCES = ("reference_image", "drawing", "observation", "measurement", "dataset")
-WORD_SOURCES = ("document", "user_request", "user_supplied")
+WORD_SOURCES = ("document", "user_request", "user_supplied", "report", "reconstruction", "analogy")
+
+
+# a part's basis lists the facts it rests on by key; an entry may instead be an object saying what else it rests
+# on: {"kind": "trace", "file": "traces/body.json"}, the construct-trace its outline was read into; and, for a design
+# built from real things (an original or fictional subject, docs/for/invent-from-what-exists.md), what each choice
+# rests on: "measured" (a fact from a source, with any scaling recorded), "principle" (a sourced design rule, quoted
+# from a saved snapshot) or "decision" (the design's own choice)
+BASIS_KINDS = {"trace": ({"kind", "file", "note"}, {"kind", "file"}),
+               "measured": ({"kind", "fact", "scale", "note"}, {"kind", "fact"}),
+               "principle": ({"kind", "source", "quote", "note"}, {"kind", "source", "note"}),
+               "decision": ({"kind", "note"}, {"kind", "note"})}
+DESIGN_KINDS = ("measured", "principle", "decision")
+
+
+def basis_keys(part):
+    """The fact keys a part's basis names (its string entries, and the fact of a "measured" entry), in order: what
+    every reader of `basis` as fact keys reads, so an object entry never reaches one."""
+    out = []
+    for b in part.get("basis") or []:
+        k = b if isinstance(b, str) else b.get("fact") if isinstance(b, dict) and b.get("kind") == "measured" else None
+        if isinstance(k, str) and k not in out:
+            out.append(k)
+    return out
+
+
+def basis_entries(part, kind=None):
+    """The object entries of a part's basis (of one kind)."""
+    return [b for b in part.get("basis") or [] if isinstance(b, dict) and (kind is None or b.get("kind") == kind)]
+
+
+def _basis_entry(c, b, w, fact_cert, source_ids):
+    kind = b.get("kind")
+    if kind not in BASIS_KINDS:
+        c.err(w + ".kind", "a basis entry is a fact key, or an object whose kind is one of %s" % ", ".join(BASIS_KINDS),
+              "choice", "Write a fact key (\"height\"), or {\"kind\": \"trace\", \"file\": \"traces/body.json\"}.")
+        return
+    allowed, required = BASIS_KINDS[kind]
+    if not c.keys(b, allowed, required, w):
+        return
+    if "note" in b:
+        c.text(b["note"], w + ".note", 600)
+    if kind == "trace":
+        _asset_path(b["file"], w + ".file", c)
+    elif kind == "measured":
+        if b["fact"] not in fact_cert:
+            c.err(w + ".fact", "unknown fact %r" % b["fact"])
+        if "scale" in b:   # the factor the design applies to the measured value (0.5: half its size)
+            c.num(b["scale"], w + ".scale", 1e-6, 1e6)
+    elif kind == "principle":
+        if b["source"] not in source_ids:
+            c.err(w + ".source", "unknown source %r" % b["source"])
+        if "quote" in b:
+            c.text(b["quote"], w + ".quote", 2000)
 
 
 def evidence_level(part, source_kind, fact_cert, checked, wants=()):
@@ -90,7 +164,7 @@ def evidence_level(part, source_kind, fact_cert, checked, wants=()):
     (`wants`: the keys of facts that say what the thing must have or do) describes no shape: a part designed to one
     stays designed."""
     cls, src = provenance_class(part), part.get("source")
-    basis = [b for b in part.get("basis", []) if b not in wants]
+    basis = [b for b in basis_keys(part) if b not in wants]
     held = any(fact_cert.get(b) in ("verified", "user_supplied") for b in basis)
     if cls == "traced":
         return 2 if src in checked else 1
@@ -103,7 +177,7 @@ def evidence_level(part, source_kind, fact_cert, checked, wants=()):
 
 def requirements(part, wants):
     """The requirement facts a part is designed to (its basis), in order."""
-    return [b for b in part.get("basis", []) if b in wants]
+    return [b for b in basis_keys(part) if b in wants]
 
 
 def provenance_class(part):
@@ -167,9 +241,9 @@ ROLE_STYLE = {
     "artwork":   ("hairline", 0.9, 1.0, 0.0, "dark", 0),
 }
 # Certainty: alpha factor and the line it implies (subtle style); explicit style dashes inferred
-V1_CERTAINTY = {"traced": "inferred"}   # the v1 sheet has no traced
+V1_CERTAINTY = {"traced": "inferred", "analogy": "inferred"}   # the v1 sheet has neither
 CERTAINTY_STYLE = {"verified": (1.0, "solid"), "user_supplied": (0.95, "solid"), "traced": (0.82, "solid"),
-                   "inferred": (0.82, "solid"), "decorative": (0.6, "dotted")}
+                   "analogy": (0.82, "solid"), "inferred": (0.82, "solid"), "decorative": (0.6, "dotted")}
 # Edge class: width and alpha factors
 CLASS_STYLE = {shapes.OUTLINE: (1.0, 1.0), shapes.CONTOUR: (0.72, 0.62), shapes.DETAIL: (0.6, 0.46)}
 DASH_CODE = {"solid": 0, "dashed": 1, "dotted": 2}
@@ -177,7 +251,7 @@ SPRITE_CODE = {"disc": 0, "ring": 1, "square": 2, "soft": 3}
 
 SCENE_KEYS = {"format", "version", "id", "title", "subject", "units", "seed", "sources", "facts",
               "parts", "assets", "annotations", "articulations", "labels", "anchors", "presentation",
-              "animation", "authoring", "reading"}
+              "animation", "authoring", "reading", "history"}
 SCENE_REQUIRED = {"format", "version", "id", "title", "subject", "units", "seed", "sources", "facts", "parts"}
 
 
@@ -203,7 +277,8 @@ def _slug(v):
 
 # what to write for a missing key, so a model can repair its draft without reading the docs
 KEY_HELP = {
-    "certainty": 'one of "verified" (cite a source), "user_supplied", "traced", "inferred", "decorative", '
+    "certainty": 'one of "verified" (cite a source), "user_supplied", "traced", "analogy" (name it in "analogy"), "inferred", '
+                 '"decorative", '
                  'or {"size": .., "shape": ..} when they differ',
     "stage": "an integer 0..7, foundation first",
     "role": "one of " + ", ".join(ROLES),
@@ -229,6 +304,14 @@ def is_placeholder(v):
 
 
 # words models reach for, and the option they mean
+# an example for a choice people often get wrong (seen in a Parthenon run: a licence written as the rights)
+CHOICE_EXAMPLES = {
+    ".rights": "A licence is not a rights value: an openly licensed source (CC BY, CC BY-SA, a city's open data) is "
+               "{\"rights\": \"permitted\", \"licence\": \"CC BY-SA 4.0\"}; CC0 or out of copyright is "
+               "\"public_domain\"; a copyrighted publication cited for its numbers is \"reference_only\".",
+    ".kind": "For example {\"kind\": \"drawing\"} for a measured plan or section, \"report\" for an excavation or "
+             "survey report, \"reference_image\" for a photograph.",
+}
 SYNONYMS = {"creature": ("organism", "fictional"), "animal": ("organism",), "monster": ("fictional",),
             "plant": ("organism",), "building": ("architecture",), "house": ("architecture",),
             "device": ("machine", "object"), "instrument": ("object",), "album": ("cd",), "disc": ("cd",),
@@ -336,8 +419,10 @@ class _Check:
             syn = SYNONYMS.get(str(v).lower())
             if syn and all(x in options for x in syn):
                 near = " or ".join(syn)
+            example = next((x for k, x in CHOICE_EXAMPLES.items() if str(where).endswith(k)), None)
             self.err(where, "must be one of %s" % ", ".join(options), "choice",
-                     "Use one of: %s.%s" % (", ".join(options), " Did you mean %r?" % near if near else ""))
+                     "Use one of: %s.%s%s" % (", ".join(options), " Did you mean %r?" % near if near else "",
+                                              " " + example if example else ""))
             return False
         return True
 
@@ -445,6 +530,12 @@ def _shape_check(c, shape, where):
         for k in ("smooth", "caps"):
             if k in shape and not isinstance(shape[k], bool):
                 c.err("%s.%s" % (where, k), "expected true or false")
+        if "corners" in shape:   # the path points it keeps as corners when smoothed (a ridge, an elbow, a pointed arch)
+            cs = shape["corners"]
+            inner = len(path) - 2 if path is not None else MAX_PATH
+            if not isinstance(cs, list) or not all(isinstance(i, int) and not isinstance(i, bool) and 1 <= i <= inner
+                                                   for i in cs) or len(set(cs)) != len(cs):
+                c.err(where + ".corners", "expected distinct indices of the path's inner points (1..%d)" % max(inner, 0))
     elif t == "curve":
         pts = shape.get("points")
         if not isinstance(pts, list) or not 2 <= len(pts) <= MAX_CURVE:
@@ -653,7 +744,7 @@ _SHAPE_KEYS = {
     "torus": {"type", "major", "minor", "segments", "sides", "rings"},
     "lathe": {"type", "profile", "segments", "meridians"},
     "extrude": {"type", "profile", "height", "axis", "ribs"},
-    "tube": {"type", "path", "radius", "sides", "smooth", "samples", "longitudinal", "ring_every", "caps"},
+    "tube": {"type", "path", "radius", "sides", "smooth", "samples", "longitudinal", "ring_every", "caps", "corners"},
     "curve": {"type", "points", "smooth", "closed"},
     "paths": {"type", "paths", "detail"},
     "plane": {"type", "size", "divisions"},
@@ -673,7 +764,10 @@ _SHAPE_KEYS = {
     "marker": {"type", "sprite", "size_px"},
 }
 PART_KEYS = {"id", "label", "role", "shape", "at", "rotate", "scale", "certainty", "basis", "source",
-             "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note"}
+             "look", "stage", "repeat", "mirror", "motion", "floating", "artwork", "note", "history", "analogy", "context",
+             "reference", "data_line", "opening"}
+# what a part with "opening" frames (shell closure: the outside may see in through it, shell.py)
+OPENINGS = ("door", "window", "arcade", "vent", "hatch", "court")   # court: open to the sky (sight lines from above)
 PART_REQUIRED = {"id", "role", "shape", "certainty", "stage"}
 
 
@@ -759,7 +853,8 @@ def _validate_into(c, scene):
         sources = []
     for i, s in enumerate(sources):
         w = "scene.sources[%d]" % i
-        if not c.keys(s, {"id", "kind", "title", "rights", "ref"}, {"id", "kind", "title", "rights"}, w):
+        if not c.keys(s, {"id", "kind", "title", "rights", "ref", "date", "licence", "credit", "note", "cite"},
+                      {"id", "kind", "title", "rights"}, w):
             continue
         if c.ident(s.get("id"), w + ".id"):
             if s["id"] in source_ids:
@@ -771,12 +866,16 @@ def _validate_into(c, scene):
         c.choice(s.get("rights"), SOURCE_RIGHTS, w + ".rights")
         if "ref" in s:
             c.text(s["ref"], w + ".ref", 600)
+        for k, n in (("date", 60), ("licence", 120), ("credit", 300), ("note", 600), ("cite", 80)):
+            if k in s:
+                c.text(s[k], "%s.%s" % (w, k), n)
 
     if "authoring" in scene:
         from . import tiers
         tiers.check(c, scene["authoring"], source_ids, sources)
 
     fact_cert = _Map()
+    fact_grade = {}
     c.known["fact"] = fact_cert
     facts = scene.get("facts")
     if not isinstance(facts, list) or len(facts) > MAX_FACTS:
@@ -784,13 +883,14 @@ def _validate_into(c, scene):
         facts = []
     for i, f in enumerate(facts):
         w = "scene.facts[%d]" % i
-        if not c.keys(f, {"key", "value", "unit", "certainty", "source", "note", "requirement"}, {"key", "value", "certainty"}, w):
+        if not c.keys(f, FACT_KEYS, {"key", "value", "certainty"}, w):
             continue
         key = f.get("key")
         if c.text(key, w + ".key", 120):
             if key in fact_cert:
                 c.err(w + ".key", "duplicate %r" % key)
             fact_cert[key] = f.get("certainty")
+            fact_grade[key] = f.get("grade")
         v = f.get("value")
         if v is None or is_placeholder(v):
             c.err(w + ".value", "an unknown fact is absent: delete this fact rather than writing %s or a guess"
@@ -804,6 +904,16 @@ def _validate_into(c, scene):
             c.text(f["unit"], w + ".unit", 24)
         if "note" in f:
             c.text(f["note"], w + ".note", 600)
+        for k, n in (("label", 120), ("about", 80), ("quote", 2000), ("as_written", 120)):
+            if k in f:
+                c.text(f[k], "%s.%s" % (w, k), n)
+        if "tolerance" in f:   # the error band of a measured value, in its unit: half the spread, or the stated precision
+            c.num(f["tolerance"], w + ".tolerance", 0, 1e9)
+            if not isinstance(v, (int, float)) or isinstance(v, bool):
+                c.err(w + ".tolerance", "only a number has a tolerance")
+        if "date" in f:
+            c.text(f["date"], w + ".date", 60)
+        _dossier_fact_check(c, f, w)
         c.choice(f.get("certainty"), CERTAINTIES, w + ".certainty")
         src = f.get("source")
         if f.get("certainty") == "verified" and src not in source_ids:
@@ -872,6 +982,8 @@ def _validate_into(c, scene):
         if "note" in p:
             c.text(p["note"], w + ".note", 600)
         c.choice(p.get("role"), ROLES, w + ".role")
+        if "opening" in p:
+            c.choice(p["opening"], OPENINGS, w + ".opening")
         _shape_check(c, p.get("shape"), w + ".shape")
         for k in ("at", "rotate"):
             if k in p:
@@ -897,9 +1009,12 @@ def _validate_into(c, scene):
         if not isinstance(basis, list) or len(basis) > 16:
             c.err(w + ".basis", "expected an array of at most 16 fact keys")
         else:
-            for b in basis:
-                if b not in fact_cert:
+            for j, b in enumerate(basis):
+                if isinstance(b, dict):   # what else the part rests on (BASIS_KINDS)
+                    _basis_entry(c, b, "%s.basis[%d]" % (w, j), fact_cert, source_ids)
+                elif b not in fact_cert:
                     c.err(w + ".basis", "unknown fact %r" % b)
+            basis = basis_keys(p)
         if p.get("source") is not None and p.get("source") not in source_ids:
             c.err(w + ".source", "unknown source %r" % p.get("source"))
         size, shape = certainty_axes(p)
@@ -908,9 +1023,17 @@ def _validate_into(c, scene):
             if not backed:
                 c.err(w, "a verified part needs a cited source or a verified basis fact", "certainty",
                       "Cite a source id in \"source\", list a verified fact in \"basis\", or use \"inferred\".")
-        if "traced" in (size, shape) and source_kind.get(p.get("source")) not in TRACE_SOURCES:
-            c.err(w, "a traced part needs the drawing or reference image it was traced on as its \"source\"", "certainty",
-                  "Cite the drawing or orthographic reference image in \"source\", or use \"inferred\".")
+        drawn_src = source_kind.get(p.get("source")) in TRACE_SOURCES
+        # a size read from a dimension the dossier import graded traced or verified (a plan's figure, a rounded
+        # published measurement) is traced without a drawing of its own; a traced shape still needs the drawing
+        graded = any(fact_grade.get(b) in ("traced", "verified") for b in (basis if isinstance(basis, list) else []))
+        if (shape == "traced" and not drawn_src) or (size == "traced" and not (drawn_src or graded)):
+            c.err(w, "a traced part needs the drawing or reference image it was traced on as its \"source\"%s" % (
+                " (a traced shape)" if shape == "traced" and not drawn_src else
+                ", or a basis dimension the dossier import graded traced"),
+                  "certainty", "Cite a source whose kind is %s in \"source\" (for example {\"source\": \"plan-1900\"} "
+                  "with {\"id\": \"plan-1900\", \"kind\": \"drawing\", ...} in sources), list the traced dimension in "
+                  "\"basis\", or use \"inferred\"." % " or ".join(TRACE_SOURCES))
         look = p.get("look", {})
         if c.keys(look, {"tone", "line", "fill", "glow", "weight", "alpha", "color"}, set(), w + ".look"):
             if "tone" in look:
@@ -930,7 +1053,10 @@ def _validate_into(c, scene):
         count = 1
         rep = p.get("repeat")
         if rep is not None:
-            if c.keys(rep, {"count", "step", "radial", "phase_step"}, {"count"}, w + ".repeat"):
+            if c.keys(rep, {"count", "step", "radial", "phase_step", "anchor"}, {"count"}, w + ".repeat"):
+                if "anchor" in rep:   # where `at` stands in the run: its first copy (as ever) or its middle
+                    if c.choice(rep["anchor"], REPEAT_ANCHORS, w + ".repeat.anchor") and "radial" in rep:
+                        c.err(w + ".repeat.anchor", "a radial repeat turns about its center: anchor is for a step repeat")
                 if c.num(rep.get("count"), w + ".repeat.count", 2, MAX_REPEAT, True):
                     count = rep["count"]
                 if ("step" in rep) == ("radial" in rep):
@@ -964,6 +1090,12 @@ def _validate_into(c, scene):
             motions += count
         if "floating" in p and not isinstance(p["floating"], bool):
             c.err(w + ".floating", "expected true or false")
+        if "context" in p and not isinstance(p["context"], bool):
+            c.err(w + ".context", "expected true or false (surroundings, not part of the subject)")
+        if "data_line" in p and not isinstance(p["data_line"], bool):
+            c.err(w + ".data_line", "expected true or false (a line a generator drew from recorded data)")
+        if "reference" in p and not isinstance(p["reference"], bool):
+            c.err(w + ".reference", "expected true or false (survey or GIS geometry kept as evidence: drawn faint)")
         if "artwork" in p:
             _artwork_check(c, p, asset_ids, slots, w + ".artwork")
     if instances > MAX_INSTANCES:
@@ -972,6 +1104,11 @@ def _validate_into(c, scene):
     if motions > MAX_MOTIONS:
         c.err("scene.parts", "%d moving instances exceed %d" % (motions, MAX_MOTIONS), "budget",
               "Animate fewer copies: move the motion to one part, or drop it from repeated parts.")
+
+    if "history" in scene or any(isinstance(p, dict) and ("history" in p or "analogy" in p or "analogy" in certainty_axes(p))
+                                 for p in parts):
+        from . import history
+        history.check(c, scene, source_ids, source_kind)
 
     anns = scene.get("annotations", [])
     if not isinstance(anns, list) or len(anns) > MAX_ANNOTATIONS:
@@ -1002,6 +1139,46 @@ def _validate_into(c, scene):
     if "reading" in scene:
         _reading_check(c, scene["reading"])
     return c
+
+
+FACT_KEYS = {"key", "value", "unit", "certainty", "source", "note", "requirement", "tolerance", "date",
+             # imported from a research dossier (dossier.py): how it was re-graded, and what the dossier said
+             "grade", "grade_reason", "band", "band_basis", "bound", "quantity", "dossier_certainty", "dossier_tolerance",
+             "dossier_key",
+             # the value as each of a source's disagreeing scales reads it (Gurlitt's plan against his section)
+             "readings",
+             # the research step's plain words for the evidence board: what is measured ("Stylobate length"), the
+             # same for every publication of it, and what it is about (a part or group: "platform")
+             "label", "about",
+             # the exact sentence or table row of its source that gives it (a verified fact's evidence, checked
+             # against the snapshot construct fetch saved), and the figure as that text writes it ("25.5 in")
+             "quote", "as_written"}
+
+
+def _dossier_fact_check(c, f, w):
+    if "grade" in f:
+        c.choice(f["grade"], ("verified", "traced", "analogy", "inferred"), w + ".grade")
+        if f["grade"] == "verified" and f.get("certainty") != "verified" or f["grade"] != "verified" and f.get("certainty") == "verified":
+            c.err(w + ".certainty", "a fact is verified exactly when its grade is (a direct survey or excavation measurement)")
+    for k in ("band", "dossier_tolerance"):
+        if k in f:
+            c.num(f[k], w + "." + k, 0, 1e9)
+    if "bound" in f:
+        c.choice(f["bound"], ("upper", "lower"), w + ".bound")
+    for k in ("grade_reason", "band_basis", "quantity"):
+        if k in f:
+            c.text(f[k], w + "." + k, 300)
+    if "dossier_certainty" in f:   # what the dossier said, kept beside the import's grade: a dossier may say traced
+        c.choice(f["dossier_certainty"], PART_CERTAINTIES, w + ".dossier_certainty")
+    if "readings" in f:   # when a source's own drawings disagree on scale, the band covers every reading
+        rd = f["readings"]
+        if not isinstance(rd, list) or not 2 <= len(rd) <= 8 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in rd):
+            c.err(w + ".readings", "expected 2..8 numbers: the value as each disagreeing scale reads it")
+        elif isinstance(f.get("value"), (int, float)):
+            need = max(abs(x - f["value"]) for x in rd)
+            if not isinstance(f.get("band"), (int, float)) or f["band"] + 1e-9 < need:
+                c.err(w + ".band", "the source's scales disagree: the band must cover every reading (at least %g)" % round(need, 4),
+                      "history", "Set \"band\" to at least %g, or say which scale is wrong and why in a note." % round(need, 4))
 
 
 def _reading_check(c, r):
@@ -1071,8 +1248,10 @@ def _motion_check(c, mo, w):
 def _presentation_check(c, pr, part_ids):
     w = "scene.presentation"
     if not c.keys(pr, {"framing", "views", "atmosphere", "occlusion", "certainty_style", "background", "float",
-                       "style_hint", "still_pose", "labels"}, set(), w):
+                       "style_hint", "still_pose", "labels", "references"}, set(), w):
         return
+    if "references" in pr:
+        c.choice(pr["references"], REFERENCE_MODES, w + ".references")
     if "labels" in pr and not isinstance(pr["labels"], bool):
         c.err(w + ".labels", "expected true or false")
     hint = pr.get("style_hint", {})
@@ -1102,19 +1281,29 @@ def _presentation_check(c, pr, part_ids):
         views = []
     for i, v in enumerate(views):
         vw = "%s.views[%d]" % (w, i)
-        if c.keys(v, {"id", "label", "yaw", "pitch", "distance", "target", "cutaway"}, {"id", "yaw", "pitch"}, vw):
+        camera = isinstance(v, dict) and "eye" in v   # a camera: where the eye stands and the point it looks at
+        if c.keys(v, {"id", "label", "yaw", "pitch", "distance", "target", "cutaway", "fit", "fov", "eye"},
+                  {"id", "eye", "target"} if camera else {"id", "yaw", "pitch"}, vw):
             if c.ident(v.get("id"), vw + ".id"):
                 if v["id"] in seen:
                     c.err(vw + ".id", "duplicate %r" % v["id"])
                 seen.add(v["id"])
             if "label" in v:
                 c.text(v["label"], vw + ".label", 40)
-            c.num(v.get("yaw"), vw + ".yaw", -360, 360)
-            c.num(v.get("pitch"), vw + ".pitch", -89, 89)
-            if "distance" in v:
-                c.num(v["distance"], vw + ".distance", 0.1, 5)
-            if "target" in v and v["target"] not in part_ids:
-                c.err(vw + ".target", "unknown part %r" % v["target"])
+            if "fov" in v:
+                fov_check(v["fov"], vw + ".fov", c.err)
+            if camera:
+                eye_check(v, vw, MAX_EXTENT, c.err)
+            else:
+                c.num(v.get("yaw"), vw + ".yaw", -360, 360)
+                c.num(v.get("pitch"), vw + ".pitch", -89, 89)
+                if "distance" in v:
+                    c.num(v["distance"], vw + ".distance", 0.1, 5)
+                if "target" in v and v["target"] not in part_ids:
+                    c.err(vw + ".target", "unknown part %r" % (v["target"],)
+                          + (" (a point target is a camera: give it with eye)" if isinstance(v["target"], list) else ""))
+            if "fit" in v:
+                c.choice(v["fit"], ("current-period",), vw + ".fit")
             if "cutaway" in v and not isinstance(v["cutaway"], bool):
                 c.err(vw + ".cutaway", "expected true or false")
     at = pr.get("atmosphere", {})
@@ -1138,7 +1327,9 @@ def _animation_check(c, an, pr):
     if not c.keys(an, {"assembly", "idle", "camera", "reduced_motion"}, set(), w):
         return
     asm = an.get("assembly", {})
-    if c.keys(asm, {"style", "seconds", "interference"}, set(), w + ".assembly"):
+    if c.keys(asm, {"style", "seconds", "interference", "order"}, set(), w + ".assembly"):
+        if "order" in asm:
+            c.choice(asm["order"], ("structural", "evidence", "build"), w + ".assembly.order")
         if "style" in asm:
             c.choice(asm["style"], ASSEMBLY, w + ".assembly.style")
         if "seconds" in asm:
@@ -1421,9 +1612,10 @@ def _instances(part):
         steps = []
         if "step" in rep:
             st = rep["step"]
+            mid = (n - 1) / 2 if rep.get("anchor") == "centre" else 0   # `at` the run's middle: step out both ways
             for i in range(n):
-                r = _rot([a * i for a in st.get("rotate", [0, 0, 0])])
-                d = [a * i for a in st.get("at", [0, 0, 0])]
+                r = _rot([a * (i - mid) for a in st.get("rotate", [0, 0, 0])])
+                d = [a * (i - mid) for a in st.get("at", [0, 0, 0])]
 
                 def f(p, r=r, d=d):
                     q = _mul(r, (p[0] - at[0], p[1] - at[1], p[2] - at[2]))
@@ -1454,6 +1646,27 @@ def _instances(part):
             return tuple(-p[j] if j == k else p[j] for j in range(3))
         out += [(lambda p, g=g: flip(g(p)), ph + 0.5, True, lambda p, c=c: flip(c(p))) for g, ph, _, c in out]
     return out
+
+
+def _oriented(mesh, xf):
+    """An instance's own box carried through its transform, as a corner and three edge vectors, when the transform
+    turns it off the axes (else None: its axis-aligned box is exact)."""
+    pts = [p for a, b, _ in mesh.lines for p in (a, b)] + [p for t in mesh.tris for p in t] + [p for p, _ in mesh.points]
+    if not pts:
+        return None
+    lo = [min(p[k] for p in pts) for k in range(3)]
+    hi = [max(p[k] for p in pts) for k in range(3)]
+    c0 = xf(tuple(lo))
+    edges = []
+    for k in range(3):
+        q = list(lo)
+        q[k] = hi[k]
+        e = xf(tuple(q))
+        edges.append([e[j] - c0[j] for j in range(3)])
+    tilted = any(sum(1 for x in e if abs(x) > 1e-6 * (abs(sum(abs(y) for y in e)) + 1e-12)) > 1 for e in edges)
+    if not tilted:
+        return None
+    return [_r(x) for x in list(c0) + edges[0] + edges[1] + edges[2]]
 
 
 def _local_mesh(shape, seed, fine=False):
@@ -1490,7 +1703,7 @@ def _local_mesh(shape, seed, fine=False):
         sides = shape.get("sides", 8)
         return shapes.tube([tuple(p) for p in shape["path"]], shape["radius"], sides * 2 if fine and sides >= 8 else sides,
                            shape.get("smooth", True), shape.get("samples", 8), shape.get("ring_every", 2),
-                           shape.get("longitudinal", 4), shape.get("caps", False))
+                           shape.get("longitudinal", 4), shape.get("caps", False), shape.get("corners", ()))
     if t == "curve":
         return shapes.curve([tuple(p) for p in shape["points"]], shape.get("smooth", False), shape.get("closed", False))
     if t == "paths":
@@ -1667,6 +1880,104 @@ def cross_section(p):
     return None
 
 
+def part_bounds(parts):
+    """Bounds of compiled parts, including every transformed repeat/mirror copy; None for an empty scope."""
+    boxes = [b for p in parts for b in p.get("instances", [])]
+    if not boxes:
+        return None
+    lo = [min(b["min"][k] for b in boxes) for k in range(3)]
+    hi = [max(b["max"][k] for b in boxes) for k in range(3)]
+    return {"min": lo, "max": hi, "center": [(lo[k] + hi[k]) / 2 for k in range(3)],
+            "radius": 0.5 * math.sqrt(sum((hi[k] - lo[k]) ** 2 for k in range(3)))}
+
+
+def assembly_order(scene):
+    """Every scene assembles in its authored stages (`build`, 1.3's order) unless it asks otherwise. Only a
+    then-and-now scene (one with a history) defaults to another: a building assembles structurally, any other
+    subject by its evidence. Evidence ranks never change the structural geometry phases."""
+    default = "build" if not isinstance(scene.get("history"), dict) else (
+        "structural" if scene["subject"]["category"] == "architecture" else "evidence")
+    return ((scene.get("animation") or {}).get("assembly") or {}).get("order", default)
+
+
+def _held_levels(part_out, levels):
+    """Structural levels (kind, base height, hops) with every hung part moved to just after its holder, so the
+    structural order never shows a part before what holds it (a fascia under its rafters, a lamp under its beam;
+    by base height alone they would come first). Holders, the ground and the touching tolerance are exactly those
+    of `check`'s support and stage-order checks (audit.py), so what passes here passes there. Parts settle in
+    level order (a shortest-path sweep from what stands on the ground), so two hung parts that touch each other
+    follow their real support instead of ratcheting each other up; a part nothing holds keeps its own level
+    (`check` reports it floating)."""
+    from . import audit   # audit imports this module
+    inst = [(p["id"], b) for p in part_out for b in p["instances"]]
+    if not inst:
+        return levels
+    lo = [min(b["min"][k] for _, b in inst) for k in range(3)]
+    hi = [max(b["max"][k] for _, b in inst) for k in range(3)]
+    tol = max(0.001, 0.004 * max(_r(0.5 * math.sqrt(sum((hi[k] - lo[k]) ** 2 for k in range(3)))), 1e-6))
+    floating = {p["id"] for p in part_out if p.get("floating")}
+    ground = min((b["min"][1] for pid, b in inst if pid not in floating), default=0.0)
+    near = audit._box_neighbours([b for _, b in inst], tol)
+    need, held_by = {}, {}   # part -> [holders of each hung copy]; holder -> [(part, copy index in need)]
+    for n, (pid, b) in enumerate(inst):
+        holders = {inst[m][0] for m in near[n]} - {pid}
+        if pid in floating or b["min"][1] <= ground + tol or not holders:
+            continue
+        need.setdefault(pid, []).append(holders)
+        for h in holders:
+            held_by.setdefault(h, []).append((pid, len(need[pid]) - 1))
+    waiting = {pid: set(range(len(copies))) for pid, copies in need.items()}
+    best = {pid: levels[pid] for pid in need}
+    heap = [(levels[pid], pid) for pid in levels if pid not in need]
+    heapq.heapify(heap)
+    out = {}
+    while heap:
+        level, pid = heapq.heappop(heap)
+        if pid in out:
+            continue
+        out[pid] = level
+        for q, k in held_by.get(pid, ()):
+            if q in out or k not in waiting[q]:
+                continue
+            waiting[q].discard(k)   # this copy's first holder to appear: the earliest it can show
+            if level > levels[q]:
+                best[q] = max(best[q], level[:2] + (level[2] + 1,))
+            if not waiting[q]:
+                heapq.heappush(heap, (best[q], q))
+    return {pid: out.get(pid, levels[pid]) for pid in levels}
+
+
+def _assembly_heights(scene):
+    """Physical Y bounds, independent of hologram fill choices and solid-only surfaces."""
+    heights = {}
+    for part in scene["parts"]:
+        mesh = _local_mesh(part["shape"], _hash_part(scene["seed"], part["id"]), True)
+        vertices = [p for a, b, _ in mesh.lines for p in (a, b)] + [p for t in mesh.tris for p in t] + [p for p, _ in mesh.points]
+        ys = [xf(p)[1] for xf, _, _, _ in _instances(part) for p in (vertices or [(0.0, 0.0, 0.0)])]
+        heights[part["id"]] = (min(ys), max(ys))
+    return heights
+
+
+def migrate_dev_corners(scene):
+    """A scene authored on a 1.4.0.dev engine of 16 Nov to 1 Dec 2026, which kept a smoothed tube's sharp turns
+    (over 45 degrees) as corners by itself: those corners written into each such tube's `corners`, so 1.4 draws it as
+    that engine did, point for point. Only smoothed tubes of three points or more without `corners` of their own
+    are touched. A 1.3 scene needs nothing (1.3 and 1.4 smooth alike): migrating one would change it. Returns
+    [(part id, corners)] it wrote."""
+    if "parts" not in scene:
+        raise SceneError("migrate-corners takes a scene (a parameter document: migrate the scene it expands to)")
+    done = []
+    for p in scene["parts"]:
+        sh = p.get("shape") or {}
+        if sh.get("type") != "tube" or "corners" in sh or not sh.get("smooth", True) or len(sh.get("path") or []) < 3:
+            continue
+        cs = shapes.dev_turn_corners(sh["path"])
+        if cs:
+            sh["corners"] = cs
+            done.append((p["id"], cs))
+    return done
+
+
 def compile_scene(scene, solid=False):
     """Validate and compile; raises SceneError listing every problem.
 
@@ -1678,6 +1989,8 @@ def compile_scene(scene, solid=False):
     pr = _normal_presentation(scene)
     explicit = pr["certainty_style"] == "explicit"
     seed = scene["seed"]
+    from . import history as history_mod
+    historical = history_mod.is_historical(scene)
 
     stages = sorted({p["stage"] for p in scene["parts"]})
     stage_index = {s: i for i, s in enumerate(stages)}
@@ -1715,11 +2028,15 @@ def compile_scene(scene, solid=False):
     part_out = []
     # per stage height range for the build phase (filled in a first pass)
     built = []
+    hidden = reference_hidden(scene) if solid else set()
     for pi, part in enumerate(scene["parts"]):
         mesh = _local_mesh(part["shape"], _hash_part(seed, part["id"]), solid)
         tone, alpha, width, glow, fill, fade = ROLE_STYLE[part["role"]]
         look = part.get("look", {})
         tone = look.get("tone", tone)
+        if part.get("reference"):   # survey or GIS geometry kept as evidence: a faint reference line, never a surface
+            look = dict(look, fill="none", tone="faint", alpha=min(look.get("alpha", alpha), 0.35))
+            tone = "faint"
         cert_alpha, cert_line = CERTAINTY_STYLE[overall_certainty(part)]
         if explicit and overall_certainty(part) == "inferred":
             cert_line = "dashed"
@@ -1731,17 +2048,26 @@ def compile_scene(scene, solid=False):
         if "glow" in look:
             glow = 3.0 * look["glow"]
         pinfo = {"id": part["id"], "label": part.get("label", part["id"]), "role": part["role"],
-                 "certainty": overall_certainty(part), "basis": list(part.get("basis", [])),
+                 "certainty": overall_certainty(part), "basis": basis_keys(part),
+                 **({"rests_on": basis_entries(part)} if any(b.get("kind") in DESIGN_KINDS for b in basis_entries(part)) else {}),
                  "source": part.get("source"), "stage": part["stage"], "floating": part.get("floating", False),
                  "shape": part["shape"]["type"], "instances": [], "motion": None,
                  "joint": joint_of.get(part["id"], -1)}
         if isinstance(part["certainty"], dict):
             pinfo["certainty_axes"] = {"size": part["certainty"]["size"], "shape": part["certainty"]["shape"]}
+        if "context" in part:
+            pinfo["context"] = part["context"]
+        if part.get("reference"):
+            pinfo["reference"] = True
+        if part.get("analogy"):
+            pinfo["analogy"] = {"of": part["analogy"]["of"], "strength": part["analogy"]["strength"]}
+        if historical:
+            pinfo["history"] = history_mod.part_info(scene, part)
         level = evidence_level(part, source_kind, fact_cert, checked, wants)
         if level is not None:
             pinfo["evidence"] = level
         sprite_px = part["shape"].get("size_px", 5 if part["shape"]["type"] == "points" else 9)
-        for inst_i, (xf, phase, mirrored, carry) in enumerate(_instances(part)):
+        for inst_i, (xf, motion_phase, mirrored, carry) in enumerate(_instances(part)):
             slot = -1
             if part.get("motion"):
                 mo = part["motion"]
@@ -1762,7 +2088,7 @@ def compile_scene(scene, solid=False):
                                 "rpm": mo.get("rpm", 0.0), "degrees": mo.get("degrees", 0.0),
                                 "distance": mo.get("distance", 0.0), "period": mo.get("period", 1.0),
                                 "amount": mo.get("amount", 0.0),
-                                "phase": (mo.get("phase", 0.0) + phase) % 1.0, "part": part["id"]})
+                                "phase": (mo.get("phase", 0.0) + motion_phase) % 1.0, "part": part["id"]})
             inst_lines = [(xf(a), xf(b), cls) for a, b, cls in mesh.lines]
             # a mirror turns a surface inside out: its copy's triangles are wound back the other way round
             inst_tris = ([(xf(a), xf(c), xf(b)) if mirrored else (xf(a), xf(b), xf(c)) for a, b, c in mesh.tris]
@@ -1778,6 +2104,9 @@ def compile_scene(scene, solid=False):
                 lo = hi = list(xf((0.0, 0.0, 0.0)))
             joint = joint_of.get(part["id"], -1)
             inst = {"min": [_r(x) for x in lo], "max": [_r(x) for x in hi], "motion_slot": slot, "joint": joint}
+            obb = _oriented(mesh, xf)
+            if obb is not None:   # turned off the axes: its own box, for overlap checks (a diagonal wall)
+                inst["obb"] = obb
             if joint >= 0:
                 # where the copy reaches when fully open (its rest box carried through the chain)
                 corners = [_chain_apply(joints[joint], arts, (lo[0] if i & 1 else hi[0], lo[1] if i & 2 else hi[1],
@@ -1787,23 +2116,47 @@ def compile_scene(scene, solid=False):
                 for ai in joints[joint]:
                     arts[ai]["instances"].append([part["id"], inst_i])
             pinfo["instances"].append(inst)
+            if part["id"] in hidden:   # a covered reference: in the record (its box), out of the solid and exports
+                inst_lines, inst_tris, inst_pts = [], [], []
             built.append((pi, part, inst_lines, inst_tris, inst_pts, slot,
                           (tone, alpha, width, glow, line_kind, fade, fill, sprite_px)))
         if part.get("motion"):
             pinfo["motion"] = dict(part["motion"])
         part_out.append(pinfo)
 
-    # build phase: within its stage, a point's height decides when it appears (bottom-up)
+    # Structural tiers finish lower-based parts before starting higher ones (foundations, shafts, capitals,
+    # entablature, roof), regardless of their certainty or authored stages; a part hung from a higher support
+    # follows its support (_held_levels). This is a deterministic visual construction order, not an engineering
+    # support solver. The default `order: build` keeps authored stages.
+    order = assembly_order(scene)
+    structural = order == "structural" or (order == "evidence" and scene["subject"]["category"] == "architecture")
+    build_stage = {p["id"]: p["stage"] for p in scene["parts"]}
+    heights = _assembly_heights(scene) if structural else {}
+    if structural:
+        levels = _held_levels(part_out, {p["id"]: (0, 0.0, 0) if p.get("context") else
+                                         (1, heights[p["id"]][0], 0) for p in part_out})
+        tier_index = {level: i for i, level in enumerate(sorted(set(levels.values())))}
+        build_stage = {pid: tier_index[level] for pid, level in levels.items()}
+        stages = sorted(set(build_stage.values()))
+        stage_index = {s: i for i, s in enumerate(stages)}
+        for p in part_out:
+            p["stage"] = build_stage[p["id"]]
+
+    # build phase: within its tier/stage, a point's height decides when it appears (bottom-up)
     yr = {}
     for pi, part, ls, ts, ps, slot, st in built:
-        s = part["stage"]
-        ys = [p[1] for a, b, _ in ls for p in (a, b)] + [p[1] for p, _ in ps]
+        s = build_stage[part["id"]]
+        ys = list(heights[part["id"]]) if structural else (
+            [p[1] for a, b, _ in ls for p in (a, b)] + [p[1] for p, _ in ps])
+        if not ys:
+            ys = [p[1] for t in ts for p in t]
         if ys:
             lo, hi = yr.get(s, (math.inf, -math.inf))
             yr[s] = (min(lo, min(ys)), max(hi, max(ys)))
     nst = max(1, len(stages))
 
-    def phase(stage, y):
+    def phase(part_id, y):
+        stage = build_stage[part_id]
         lo, hi = yr.get(stage, (0.0, 1.0))
         f = 0.0 if hi - lo < 1e-9 else (y - lo) / (hi - lo)
         return round((stage_index[stage] + 0.82 * f) / nst, 4)
@@ -1864,14 +2217,14 @@ def compile_scene(scene, solid=False):
             for a, b, cls in ls:
                 si = style_of(pi, cls, slot, st, "line")
                 lines.extend([_r(a[0]), _r(a[1]), _r(a[2]), _r(b[0]), _r(b[1]), _r(b[2]), si,
-                              phase(part["stage"], a[1]), phase(part["stage"], b[1])])
+                              phase(part["id"], a[1]), phase(part["id"], b[1])])
         for tri in ts:
             si = style_of(pi, 0, slot, st, "fill", part)
             for p in tri:
-                fills.extend([_r(p[0]), _r(p[1]), _r(p[2]), si, phase(part["stage"], p[1])])
+                fills.extend([_r(p[0]), _r(p[1]), _r(p[2]), si, phase(part["id"], p[1])])
         for p, shape in ps:
             si = style_of(pi, 0, slot, st, "point")
-            points.extend([_r(p[0]), _r(p[1]), _r(p[2]), st[7], si, shape, phase(part["stage"], p[1])])
+            points.extend([_r(p[0]), _r(p[1]), _r(p[2]), st[7], si, shape, phase(part["id"], p[1])])
         art = part.get("artwork")
         if art and part["id"] not in art_done:
             art_done.add(part["id"])
@@ -1884,7 +2237,7 @@ def compile_scene(scene, solid=False):
                             "inner_ratio": _r(art.get("inner_radius", 0.0) / half) if half else 0.0,
                             "certainty": overall_certainty(part), "motion_slot": slot,
                             "joint": joint_of.get(part["id"], -1),
-                            "phase": phase(part["stage"], min(c[1] for c in corners))})
+                            "phase": phase(part["id"], min(c[1] for c in corners))})
 
     n_lines, n_tris, n_points = len(lines) // 9, len(fills) // 15, len(points) // 7
     max_tris = MAX_SOLID_TRIS if solid else MAX_TRIS
@@ -1903,7 +2256,6 @@ def compile_scene(scene, solid=False):
 
     anns = []
     by_id = {p["id"]: p for p in part_out}
-    stage_of = {p["id"]: p["stage"] for p in scene["parts"]}
     for a in scene.get("annotations", []):
         inst = by_id[a["part"]]["instances"][0]
         anchor = [(inst["min"][k] + inst["max"][k]) / 2 for k in range(3)]
@@ -1913,7 +2265,7 @@ def compile_scene(scene, solid=False):
         anns.append({"id": a["id"], "text": a["text"], "part": a["part"], "anchor": at, "joint": inst["joint"],
                      "certainty": a.get("certainty", overall_certainty(by_id[a["part"]])),
                      # when the build reaches the point it names: the label waits for its part
-                     "phase": round(phase(stage_of[a["part"]], min(at[1], inst["max"][1])), 6)})
+                     "phase": round(phase(a["part"], min(at[1], inst["max"][1])), 6)})
 
     facts = {f["key"]: f for f in scene["facts"]}
     labels = []
@@ -1939,7 +2291,7 @@ def compile_scene(scene, solid=False):
                        "role": lb.get("role", "decorative" if field is None else "meta"),
                        "align": lb.get("align", "center"), "orientation": orient,
                        "motion_slot": inst["motion_slot"], "joint": inst["joint"],
-                       "phase": phase(part["stage"], min(c[1] for c in q))})
+                       "phase": phase(part["id"], min(c[1] for c in q))})
 
     anchors = _anchors(scene, parts_by_id, by_id, lo, hi)
     open_lo, open_hi = list(lo), list(hi)
@@ -1960,7 +2312,7 @@ def compile_scene(scene, solid=False):
             clock.setdefault("scale", "linear")
             clock["phase"] = [round(0.82 / (span * nst), 8), round((stage_index[s] - 0.82 * ylo / span) / nst, 8)]
 
-    return {
+    out = {
         "format": GEOMETRY_FORMAT, "version": GEOMETRY_VERSION, "generator": GENERATOR,
         "contract": product.CONTRACT,
         "frame": {"up": "+y", "forward": "+z", "note": "metres; the front faces +Z; a viewer's yaw 0 looks at the front"},
@@ -1989,6 +2341,12 @@ def compile_scene(scene, solid=False):
                    "articulations": len(arts), "labels": len(labels),
                    "instances": sum(len(p["instances"]) for p in part_out)},
     }
+    if historical:   # its periods, hypotheses, each part's rank and the measure per period (history.py)
+        out["history"] = history_mod.report(scene, out)
+    if any(p.get("context") for p in part_out):
+        out["subject_bounds"] = part_bounds([p for p in part_out if not p.get("context")])
+        out["context_bounds"] = part_bounds([p for p in part_out if p.get("context")])
+    return out
 
 
 def _anchors(scene, parts_by_id, info_by_id, lo, hi):
@@ -2024,6 +2382,84 @@ def _anchors(scene, parts_by_id, info_by_id, lo, hi):
     return out
 
 
+def reference_hidden(scene):
+    """The reference parts (survey or GIS geometry kept as evidence) a solid compile leaves out: with
+    presentation.references "auto" (the default), those the modelled parts cover (REFERENCE_COVER of their surface
+    within 3 m of a modelled surface, along its normal: audit.reference_cover); "hide" every one, "show" none."""
+    refs = [p["id"] for p in scene["parts"] if p.get("reference")]
+    mode = (scene.get("presentation") or {}).get("references", "auto")
+    if not refs or mode == "show":
+        return set()
+    if mode == "hide":
+        return set(refs)
+    from . import audit
+    return {pid for pid, share in audit.reference_cover(scene).items() if share >= REFERENCE_COVER}
+
+
+def fov_check(fov, where, err):
+    """A view's lens: a number of degrees strictly between 0 and 180 (VIEW_FOV_RANGE)."""
+    lo, hi = VIEW_FOV_RANGE
+    if not (isinstance(fov, (int, float)) and not isinstance(fov, bool) and math.isfinite(fov) and lo < fov < hi):
+        err(where, "expected the vertical field of view in degrees, more than %g and less than %g (the viewer's "
+                   "projection exists only between them); without fov a view has the %g-degree lens"
+                   % (lo, hi, VIEW_FOV))
+        return False
+    return True
+
+
+def eye_check(v, where, extent, err):
+    """A view given as a camera: `eye` and a point `target` ([x, y, z] metres), the eye within 88 degrees of the
+    target's horizon (EYE_MAX_PITCH) and as far from it as a saved camera may be (0.01 m to twice the extent). Its
+    direction and distance come from the two points, so yaw, pitch, distance, distance_m and fit do not go with it."""
+    ok = True
+    clash = sorted({"yaw", "pitch", "distance", "distance_m", "fit"} & set(v))
+    if clash:
+        err(where + "." + clash[0], "a view with eye takes its direction and distance from eye and target: leave out "
+                                    + ", ".join(clash))
+        ok = False
+    pts = {}
+    for k, lim in (("target", extent), ("eye", 3 * extent)):
+        p = v.get(k)
+        if not (isinstance(p, list) and len(p) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
+                                                            and math.isfinite(x) and abs(x) <= lim for x in p)):
+            err(where + "." + k, "a view with eye is a camera: eye and target are points [x, y, z] in metres"
+                                 + (" (within %g of the origin)" % lim))
+            ok = False
+        else:
+            pts[k] = p
+    if len(pts) == 2:
+        cam = eye_camera(pts["eye"], pts["target"])
+        if not 0.01 <= cam["distance_m"] <= 2 * extent:
+            err(where + ".eye", "the eye must stand 0.01 to %g m from its target (it is %g m)" % (2 * extent, cam["distance_m"]))
+            ok = False
+        elif abs(cam["pitch"]) > EYE_MAX_PITCH:
+            err(where + ".eye", "the eye is %.1f degrees %s its target: a camera stays within %d degrees of the "
+                                "horizon (past that the viewer turns the picture to north-up); move the eye sideways"
+                                % (abs(cam["pitch"]), "above" if cam["pitch"] > 0 else "below", EYE_MAX_PITCH))
+            ok = False
+    return ok
+
+
+def eye_camera(eye, target):
+    """A camera given as an eye and the point it looks at, in the viewer's own terms: {yaw, pitch, distance_m} (the
+    viewer puts the eye at target + distance_m * (sin yaw cos pitch, sin pitch, cos yaw cos pitch))."""
+    d = [float(eye[k]) - float(target[k]) for k in range(3)]
+    dist = math.sqrt(sum(x * x for x in d))
+    if dist == 0:
+        return {"yaw": 0.0, "pitch": 0.0, "distance_m": 0.0}
+    return {"yaw": math.degrees(math.atan2(d[0], d[2])), "pitch": math.degrees(math.asin(max(-1.0, min(1.0, d[1] / dist)))),
+            "distance_m": dist}
+
+
+def compiled_view(v):
+    """A view as the compiled geometry carries it: one given with eye becomes the camera the viewer already draws
+    (a point target with yaw, pitch and distance_m); every other view is copied as it is."""
+    out = dict(v)
+    if "eye" in out:
+        out.update(eye_camera(out.pop("eye"), out["target"]))
+    return out
+
+
 def _normal_presentation(scene):
     pr = scene.get("presentation", {})
     at = pr.get("atmosphere", {})
@@ -2031,7 +2467,7 @@ def _normal_presentation(scene):
     out = {
         "framing": {"yaw": fr.get("yaw", 35.0), "pitch": fr.get("pitch", 18.0), "fit": fr.get("fit", 1.0),
                     "target": fr.get("target")},
-        "views": [dict(v) for v in pr.get("views", [])],
+        "views": [compiled_view(v) for v in pr.get("views", [])],
         "atmosphere": {"haze": at.get("haze", 0.7), "scanlines": at.get("scanlines", True),
                        "vignette": at.get("vignette", True), "grid": at.get("grid", True),
                        "projector": at.get("projector", False), "motes": at.get("motes", 0.4)},
@@ -2054,7 +2490,7 @@ def _normal_animation(scene):
     asm, idle, cam = an.get("assembly", {}), an.get("idle", {}), an.get("camera", {})
     return {
         "assembly": {"style": asm.get("style", "ceremony"), "seconds": asm.get("seconds", 6.0),
-                     "interference": asm.get("interference", True)},
+                     "interference": asm.get("interference", True), "order": assembly_order(scene)},
         "idle": {"life": idle.get("life", "alive"), "events": list(idle.get("events", ["scan", "sweep", "shimmer"])),
                  "cadence": list(idle.get("cadence", [5, 11])), "strength": idle.get("strength", 0.6)},
         "camera": {"drift": cam.get("drift", 6.0), "breathe": cam.get("breathe", 0.03),
@@ -2194,6 +2630,11 @@ def reframe(geometry, frame="z-up"):
             inst["min"], inst["max"] = box(inst["min"], inst["max"])
             if "open_min" in inst:
                 inst["open_min"], inst["open_max"] = box(inst["open_min"], inst["open_max"])
+    for key in ("subject_bounds", "context_bounds"):
+        if g.get(key):
+            b = g[key]
+            b["min"], b["max"] = box(b["min"], b["max"])
+            b["center"] = p(b["center"])
     lo, hi = box(g["bounds"]["min"], g["bounds"]["max"])
     olo, ohi = box(g["bounds"]["open_min"], g["bounds"]["open_max"])
     g["bounds"] = {"min": lo, "max": hi, "center": p(g["bounds"]["center"]), "radius": g["bounds"]["radius"],

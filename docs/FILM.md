@@ -22,6 +22,16 @@ your scene         ──►  construct video --audio --assembly <track length> 
 Film mode is entirely optional. The scene is the same scene, and a construct made without the
 film options is exactly what Construct made before film mode existed, byte for byte.
 
+## Historical films: then and now
+
+A historical film uses the same [then-and-now checklist](HISTORICAL.md#then-and-now-checklist-all-hosts-including-film)
+as the live construct: plan and agree the budget; research a measured dossier; pre-register and use a separate
+extraction agent to seal held-out values; build THEN and NOW in judged rounds; freeze the map and calibrate;
+explain and deliver. The builder never writes or reads truth values before the check. Audit build sources'
+citations per key, record blindness and lineage, and preserve dated addenda. Report blind and non-blind checks
+separately; a film cannot replace the evidence report. On a rejected critic answer, relay only the validator's
+message to the same critic, once; a second rejection goes to a fresh critic with the unchanged sealed packet.
+
 ## Make a construct assemble across a track
 
 You need a construct (a scene that passes `check`), the track as an audio file, and ffmpeg, which
@@ -200,7 +210,7 @@ what you need to add them in your own engine: `onset` per frame and `sections` w
 
 The three films at the top of this page were made by DeepSeek V4.1 Flash in masterpiece mode,
 each assembling across a piece of music. Each has a page in the
-[gallery's film section](https://rtmandreyev.github.io/construct/#films) with both versions:
+[gallery's film section](https://rtmandreyev.github.io/construct/tour.html#films) with both versions:
 
 | Construct | The film | The live construct |
 | --- | --- | --- |

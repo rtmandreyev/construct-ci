@@ -14,7 +14,8 @@ An operation is an object with `op` and its fields:
                                                                 numbers or [n], keys may hold dashes; or a JSON
                                                                 pointer, /authoring/rounds/5/summary)
     unset        part, field | path                             removes it
-    certainty    part, certainty: "inferred" | {size, shape}, basis?: [fact keys], source?: source id
+    certainty    part, certainty: "inferred" | "analogy" | ... | {size, shape}, basis?: [fact keys], source?: source id,
+                 analogy?: {of, strength} (what an analogy part is modelled on)
     add_part     part: {id, role, shape, certainty, stage, ...}, after?: part id
     remove_part  part                                           and its id from joints and identity features, its
                                                                 annotations and labels
@@ -38,7 +39,7 @@ MAX_OPS = 100
 SEGMENT = re.compile(r"^(?:[A-Za-z_][A-Za-z0-9_-]{0,63}|[0-9]{1,5})$")
 INDEX = re.compile(r"\[([0-9]{1,5})\]")          # views[1] is views.1
 FORBIDDEN = {"__proto__", "constructor", "prototype"}   # what a page's script could take for its own
-PART_CERTAINTIES = ("verified", "user_supplied", "traced", "inferred", "decorative")
+PART_CERTAINTIES = ("verified", "user_supplied", "traced", "analogy", "inferred", "decorative")   # as the engine's
 FACT_FIELDS = ("value", "unit", "certainty", "source", "note")
 
 
@@ -291,9 +292,16 @@ def apply(doc, op):
         basis = op.get("basis")
         if basis is not None and (not isinstance(basis, list) or any(not isinstance(b, str) for b in basis)):
             raise EditError("basis is a list of fact keys")
+        analogy = op.get("analogy")   # what an analogy part is modelled on: {of, strength}
+        if analogy is not None and not (isinstance(analogy, dict) and isinstance(analogy.get("of"), str)):
+            raise EditError("analogy is {\"of\": a surviving part or an analogy source, \"strength\": same_building, "
+                            "same_site or type}")
         for p in _match(doc, op):
             changes.append(_change(p.get("id"), "certainty", p.get("certainty"), cert))
             p["certainty"] = copy.deepcopy(cert)
+            if analogy is not None:
+                changes.append(_change(p.get("id"), "analogy", p.get("analogy"), analogy))
+                p["analogy"] = copy.deepcopy(analogy)
             if basis is not None:
                 changes.append(_change(p.get("id"), "basis", p.get("basis"), basis))
                 p["basis"] = list(basis)

@@ -1,0 +1,60 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "end-mirror-tower",
+ "title": "End-Mirror Tower",
+ "author": "the Construct project",
+ "world": "the-complex",
+ "licence": "proprietary",
+ "training": false,
+ "category": "machine",
+ "accuracy": "original",
+ "made_with": {
+  "model": "unknown (recorded as Opus, medium effort)",
+  "tier": "masterpiece",
+  "rounds": 7
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "brief",
+   "title": "The commission brief for the end-mirror tower",
+   "kind": "user_request"
+  },
+  {
+   "id": "end-station",
+   "title": "The end-station hall's interfaces (its README)",
+   "kind": "document"
+  },
+  {
+   "id": "suspension-tower",
+   "title": "The finished suspension tower construct",
+   "kind": "document"
+  },
+  {
+   "id": "world-bible",
+   "title": "The Instrument: World bible",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

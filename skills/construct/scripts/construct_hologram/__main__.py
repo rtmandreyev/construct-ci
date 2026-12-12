@@ -78,7 +78,13 @@ def build_parser():
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args, extra = parser.parse_known_args(argv)
+    # `rounds change --dir run D3 "what changed"`: the run's folder may come before the action's own words
+    if extra and getattr(args, "command", None) == "rounds" and not any(e.startswith("-") for e in extra):
+        args.args = list(args.args or []) + extra
+    elif extra:
+        parser.error("unrecognized arguments: %s" % " ".join(extra))
     if args.command in studio.COMMANDS:
         try:
             return studio.run(args)

@@ -1035,7 +1035,7 @@ def _landmarks(reading, world, view):
         frame = [[-hw, y, -hd], [hw, y, -hd], [hw, y, hd], [-hw, y, hd], [-hw, y, -hd]]
         key = "landmark_%d" % (i + 1)
         what = ("%d%% of the turtles" % round(100 * v)) if share else "%s %s" % (fmt(v), name)
-        part = _part(key.replace("_", "-"), ("%s: %s · tick %s" % (word, what, fmt(t)))[:80], "data",
+        part = _part(key.replace("_", "-"), ("%s: %s, tick %s" % (word, what, fmt(t)))[:80], "data",
                      {"type": "paths", "paths": [frame]}, certainty="inferred", tone="accent", weight=1.0, alpha=0.9)
         part["floating"] = True
         part["basis"] = [key]
@@ -1352,6 +1352,67 @@ def _canon(v):
     return [_canon(x) for x in v]
 
 
+DATA_LINE = "data_line"   # a part's mark: a line drawn from the recording, not an object (no surface needed)
+LINE_SHAPES = ("paths", "curve")
+
+
+def mark_data_lines(scene):
+    """Mark each line part drawn from the recording (source run) as drawn data. The mark sits under the data lock,
+    so a hand-built part cannot carry it without a recording and an intact lock over it (see drawn_data)."""
+    for p in scene.get("parts", []):
+        if p.get("source") == "run" and (p.get("shape") or {}).get("type") in LINE_SHAPES:
+            p[DATA_LINE] = True
+    return scene
+
+
+def locked_sources(scene):
+    """The sources the scene's data lock covers (empty when it has none)."""
+    if not any(f.get("key") == LOCK for f in scene.get("facts", [])):
+        return set()
+    src = _locked_source(scene)
+    compared = {i for i in (s.get("id") for s in scene.get("sources", [])) if isinstance(i, str) and re.fullmatch(r"run-[a-h]", i)}
+    return (compared if src in compared else {src}) or {src}
+
+
+def drawn_data(scene):
+    """The ids of the parts whose data_line mark holds: lines a generator drew from recorded data. Only with an intact
+    data lock, from a source it covers that is a dataset (the recording); any other mark (a hand-built part, a lock
+    broken since) holds nothing, and the part is checked like any other."""
+    if lock_problem(scene) is not None:
+        return set()
+    srcs = {s.get("id") for s in scene.get("sources", []) if s.get("kind") == "dataset"} & locked_sources(scene)
+    return {p["id"] for p in scene.get("parts", []) if p.get(DATA_LINE) is True and p.get("source") in srcs
+            and (p.get("shape") or {}).get("type") in LINE_SHAPES}
+
+
+def unmarked_lines(scene):
+    """The recording's line parts a scene locked before the data_line mark existed (1.3) leaves unmarked: under an
+    intact data lock, from a dataset source it covers. remark() marks them."""
+    if not any(f.get("key") == LOCK for f in scene.get("facts", [])) or lock_problem(scene) is not None:
+        return set()
+    srcs = {s.get("id") for s in scene.get("sources", []) if s.get("kind") == "dataset"} & locked_sources(scene)
+    return {p["id"] for p in scene.get("parts", []) if p.get("source") in srcs and p.get(DATA_LINE) is not True
+            and (p.get("shape") or {}).get("type") in LINE_SHAPES}
+
+
+def remark(scene):
+    """A NetLogo scene locked before the data_line mark (1.3): its recording's line parts marked as drawn data and the
+    lock recomputed over them, as lock() and compare() do now; every other field of the lock fact kept. Refused when
+    the lock is broken or absent (nothing is blessed). Returns the ids it marked."""
+    problem = lock_problem(scene)
+    if problem:
+        raise NetLogoError(problem)
+    fact = next((f for f in scene.get("facts", []) if f.get("key") == LOCK), None)
+    if fact is None:
+        raise NetLogoError("the scene has no data lock: only a scene `construct netlogo` drew can be re-marked")
+    marked = unmarked_lines(scene)
+    for p in scene["parts"]:
+        if p["id"] in marked:
+            p[DATA_LINE] = True
+    fact["value"] = data_lock(scene)
+    return sorted(marked)
+
+
 def _locked_source(scene):
     """The source the data lock covers: the lock fact's own (`run` for a NetLogo run, `run-a` for two compared)."""
     fact = next((f for f in scene.get("facts", []) if f.get("key") == LOCK), None)
@@ -1613,7 +1674,8 @@ def _id_groups(ids):
 
 
 def lock(scene):
-    """The scene with its data_lock fact."""
+    """The scene with its data_lock fact (its line parts marked as drawn data first, under the lock)."""
+    mark_data_lines(scene)
     run_parts = [p["id"] for p in scene["parts"] if p.get("source") == "run"]
     scene["facts"] = [f for f in scene["facts"] if f["key"] != LOCK] + [
         {"key": LOCK, "value": data_lock(scene), "certainty": "verified", "source": "run",

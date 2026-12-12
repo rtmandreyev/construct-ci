@@ -1,0 +1,85 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "alesis-vi25",
+ "title": "Alesis VI25",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini",
+  "tier": "masterpiece",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 2,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "LYRA Stock Studio brief: Alesis VI25",
+   "kind": "user_request"
+  },
+  {
+   "id": "alesis-official",
+   "title": "Alesis VI25 — Official Product Page",
+   "url": "https://www.alesis.com/products/view2/vi25.html",
+   "kind": "document"
+  },
+  {
+   "id": "alesis-manual",
+   "title": "Alesis VI25 User Manual (Technical Specifications & Rear Panel)",
+   "url": "https://www.manualslib.com/guide/3471844/alesis-vi25-midi-controller-manual.html",
+   "kind": "document"
+  },
+  {
+   "id": "recordcase-specs",
+   "title": "Alesis VI25 Technical Specifications (Recordcase.de)",
+   "url": "https://www.recordcase.de/en/alesis-vi25",
+   "kind": "document"
+  },
+  {
+   "id": "lyra-spec",
+   "title": "LYRA-STOCK-STUDIO.md (sections 1-9, 42-43)",
+   "kind": "user_supplied"
+  },
+  {
+   "id": "ref-photo",
+   "title": "refs/Alesis.jpg — Alesis VI25 three-quarter product photo",
+   "kind": "reference_image"
+  },
+  {
+   "id": "sweetwater-specs",
+   "title": "Alesis VI25 25-key Keyboard Controller — Sweetwater",
+   "url": "https://www.sweetwater.com/store/detail/VI25--alesis-vi25-keyboard-controller",
+   "kind": "document"
+  },
+  {
+   "id": "guitarcenter-photo",
+   "title": "Alesis VI25 25-Key Keyboard Controller — Guitar Center",
+   "url": "https://www.guitarcenter.com/Alesis/VI25-25-Key-Keyboard-Controller-1395672990833.gc",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

@@ -2,6 +2,7 @@
 and the art-direction layer, the `paths` shape, and (with CONSTRUCT_NETLOGO set to NetLogo's folder) a headless run end to end; with CONSTRUCT_JAVAC too, the
 NetLogo extension built, run and checked against the recorder it replaces."""
 
+import contextlib
 import io
 import json
 import os
@@ -14,6 +15,7 @@ import zipfile
 from pathlib import Path
 
 from . import audit, cli, export, netlogo, scene, studio
+from .__main__ import build_parser as main_parser
 
 HERE = Path(__file__).resolve().parent
 NETLOGO = os.environ.get("CONSTRUCT_NETLOGO")
@@ -772,6 +774,84 @@ class ArtDirection(unittest.TestCase):
             moved = json.loads(json.dumps(self.sc))
             change(moved)
             self.assertIsNotNone(netlogo.lock_problem(moved))
+
+    def warned(self, sc):
+        return {w["part"] for w in audit.audit(sc, scene.compile_scene(sc))["warnings"] if w["code"] == "no-surface"}
+
+    def test_data_lines_are_drawn_data_and_owe_no_surface(self):
+        # owner, 27 Nov: the bridge's tracks, fronts and time axes are the recording's drawing, not objects; marked
+        # data_line under the lock, no-surface does not ask them for a solid
+        for view, opts in (("space-time", {}), ("network-time", {"state": "infected?"}), ("phase", {"smooth": 3}),
+                           ("field", {"levels": 4})):
+            with self.subTest(view):
+                sc = netlogo.scene_from_run(self.run, view, **opts)
+                lines = {p["id"] for p in sc["parts"] if p["shape"]["type"] in ("paths", "curve")}
+                self.assertTrue(lines)
+                self.assertEqual({p["id"] for p in sc["parts"] if p.get("data_line")}, lines)
+                self.assertEqual(netlogo.drawn_data(sc), lines)
+                self.assertEqual(self.warned(sc) & lines, set())
+                bare = json.loads(json.dumps(sc))   # the same lines without the mark (and re-locked): they warn
+                for p in bare["parts"]:
+                    p.pop("data_line", None)
+                bare["facts"] = [f for f in bare["facts"] if f["key"] != "data_lock"]
+                bare["facts"].append(dict(next(f for f in sc["facts"] if f["key"] == "data_lock"),
+                                          value=netlogo.data_lock(bare)))
+                self.assertTrue(self.warned(bare) & lines, view)
+        compared = netlogo.compare([self.run, self.run], "space-time")   # runs side by side: one lock over both
+        self.assertEqual(netlogo.drawn_data(compared), {p["id"] for p in compared["parts"] if p.get("data_line")})
+        self.assertTrue(any(i.startswith("b-") for i in netlogo.drawn_data(compared)))
+
+    def test_a_construct_locked_before_the_mark_is_re_marked_by_its_command(self):
+        # audit 1.4: a NetLogo construct made on 1.3 (locked, no data_line marks) warns no-surface on its recorded lines;
+        # the warning names `construct netlogo-remark`, which marks them under the same lock (as the six examples were)
+        for slug in ("netlogo-fire", "netlogo-virus-compare"):
+            with self.subTest(slug):
+                now = json.loads((HERE.parent / "examples" / slug / "scene.json").read_text(encoding="utf-8"))
+                old = json.loads(json.dumps(now))
+                for q in old["parts"]:
+                    q.pop("data_line", None)
+                next(f for f in old["facts"] if f["key"] == netlogo.LOCK)["value"] = netlogo.data_lock(old)
+                lines = netlogo.unmarked_lines(old)
+                self.assertTrue(lines)
+                rows = [w for w in audit.audit(old, scene.compile_scene(old))["warnings"] if w["code"] == "no-surface"]
+                self.assertTrue(any("construct netlogo-remark" in w["message"] for w in rows if w["part"] in lines))
+                with tempfile.TemporaryDirectory() as d:
+                    path = Path(d) / "scene.json"
+                    path.write_text(json.dumps(old), encoding="utf-8")
+                    self.assertEqual(studio.run(main_parser().parse_args(["netlogo-remark", str(path)])), 1)  # --force
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        self.assertEqual(studio.run(main_parser().parse_args(
+                            ["netlogo-remark", str(path), "--force"])), 0)
+                    self.assertIn("%d line parts marked" % len(lines), out.getvalue())
+                    self.assertEqual(json.loads(path.read_text(encoding="utf-8")), now)   # as the example was re-marked
+                broken = json.loads(json.dumps(old))
+                next(q for q in broken["parts"] if q["id"] in lines)["at"] = [9, 9, 9]
+                self.assertIsNotNone(netlogo.lock_problem(broken))
+                with self.assertRaises(netlogo.NetLogoError):
+                    netlogo.remark(broken)   # a broken lock: nothing is blessed
+
+    def test_the_data_line_mark_is_no_escape_hatch(self):
+        sc = netlogo.scene_from_run(self.run, "space-time")
+        tracks = next(p["id"] for p in sc["parts"] if p.get("data_line") and p["id"].startswith("tracks"))
+        post = {"id": "lamp-post", "label": "A lamp post", "role": "detail", "certainty": "inferred", "stage": 0,
+                "data_line": True, "shape": {"type": "curve", "points": [[6.5, 0, 6.5], [6.5, 3.0, 6.5]]}}
+        # an art layer's own part with the mark: not from the recording, so it still warns
+        out = netlogo.apply_art(sc, dict(self.ART, parts=self.ART["parts"] + [dict(post, source="art")]))
+        self.assertIn("lamp-post", self.warned(out))
+        self.assertNotIn(tracks, self.warned(out))
+        # a part claiming the run with the mark breaks the lock: the error, and no mark holds any more
+        claimed = json.loads(json.dumps(sc))
+        claimed["parts"].append(dict(post, source="run"))
+        self.assertIsNotNone(netlogo.lock_problem(claimed))
+        self.assertEqual(netlogo.drawn_data(claimed), set())
+        self.assertIn("lamp-post", self.warned(claimed))
+        # a lock written over a source that is not a recording (no dataset) holds no mark either
+        forged = json.loads(json.dumps(claimed))
+        next(s for s in forged["sources"] if s["id"] == "run")["kind"] = "user_request"
+        next(f for f in forged["facts"] if f["key"] == "data_lock")["value"] = netlogo.data_lock(forged)
+        self.assertIsNone(netlogo.lock_problem(forged))
+        self.assertEqual(netlogo.drawn_data(forged), set())
 
     def test_art_adds_its_own_and_keeps_the_data(self):
         out = netlogo.apply_art(self.sc, self.ART)

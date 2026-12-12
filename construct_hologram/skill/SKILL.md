@@ -44,8 +44,8 @@ if no browser is available, say so and deliver the HTML without captures.
      DeepSeek-class model (tested: DeepSeek V4.1 Flash).
    - **masterpiece:** judged rounds ([rounds](references/rounds.md)): a defect ledger, at most
      4 items a round, one critic who compares each version with the best so far; it stops
-     after 2 rounds without a win, at every criterion 3, at 12 rounds or at 2 hours of active
-     work. A named subject whose likeness matters. Frontier-model token cost.
+     after 2 rounds without a win (once every major axis is 3 and no major defect is open: the
+     masterpiece floor), at every criterion 3 (with nothing open in the solid view: each solid-view warning fixed or given a reason in defects.md; on a traced subject, the likeness mark met, [rounds](references/rounds.md)), at 12 rounds or at 2 hours of active work. A named subject whose likeness matters. Frontier-model token cost.
    - **timeboxed:** masterpiece in 2 hours in all: the same rounds and stop rules, but the
      2-hour ceiling counts the critic's time with yours, so a slow critic means fewer rounds,
      not a longer wait. **Only when the user asks for it** (by name, or for masterpiece
@@ -62,11 +62,8 @@ if no browser is available, say so and deliver the HTML without captures.
    subject whose likeness matters (a car model, a landmark, a named building); never
    timeboxed or unbounded. If you are a smaller or cheaper model and the subject is a hard named one, say
    so and recommend GPT-6.1 Sol or Claude Opus 5.5 (or a model of that class) for masterpiece, with fast as the option on
-   this model. The limits are ceilings, not targets. A
-   generic subject ("a desk lamp") needs no research; a concrete, named one (a brand and
-   model, a named building or peak, a species) is researched whenever you are unsure of its
-   identity-defining shape or specs; "research: on/off" in the request overrides both. See
-   [effort](references/effort.md).
+   this model. The limits are ceilings, not targets; research is the same in every mode (step
+   1, and [effort](references/effort.md)).
 
    **Watch the clock, and draft early.** Research takes at most 40% of the tier's time and
    ends in a first draft: by 40% a complete scene that passes `check` is saved in your
@@ -74,26 +71,51 @@ if no browser is available, say so and deliver the HTML without captures.
    improve the saved scene in place, `check` it and save it after every round, so a valid
    scene is always on disk. At 80% (in Hermes, the run budget's wrap-up notice) stop adding:
    make the saved scene valid, `build` it and deliver it with `authoring.next`.
-1. **Research, then facts.** For a researched subject, first look up the exact thing — the
-   official or maker's pages, manuals, specs, plans, reference photos — then look at the
-   references with vision (any model that can see: Claude, GPT, Gemini, DeepSeek) and
-   measure silhouette and proportions, within the tier's research counts. Only then author.
+1. **Research, then facts.**
+   <!-- research: generated from prompts.RESEARCH by scripts/sync_research.py; edit it there -->
+   **Research comes first, always.** For any named real subject (a brand and model, a named building
+   or place, a species), research before the first part, in every mode: fast mode models less, never
+   researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+   is the user's call. Climb the ladder, and stop when the shape is answered:
+   1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+      plan, a car blueprint);
+   2. dimension tables and spec sheets;
+   3. straight-on photographs on a clean background, traced with `trace-photo`;
+   4. other photographs, read by eye and graded `inferred`.
+   Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+   "drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+   page, and trace each outline from the saved drawing or photo. In research.md, list what you
+   searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+   finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+   scene only when its page or picture is in the dossier. A design built from real things (original
+   or fictional) researches the real things each part rests on and records each part as measured,
+   principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+   bridge does); never skip the step. Record `"research": "done"` with the sources used.
+   <!-- /research -->
+   Look at the saved references with vision (any model that can see: Claude, GPT, Gemini,
+   DeepSeek), within the tier's research counts. Only then author.
    For a named subject, write the **identity checklist** now: the features that make it
    itself (a Countach: low wedge, NACA ducts, periscope roof channel, trapezoid arches,
    scissor doors), in `authoring.identity`, each later listed with the parts that build it.
    Write down what is actually known and where it came from: the user's
    words, supplied measurements, documents they gave you, the sources you read. Every fact gets a certainty:
-   `verified` (cites a source), `user_supplied`, `inferred` (your reasoning: typical sizes,
+   `verified` (cites a source and quotes it: `"quote"`, the sentence or table row of the page you
+   saved with `python3 TOOLS fetch <url> --into <project>`), `user_supplied`, `inferred` (your reasoning: typical sizes,
    proportions) or `decorative` (chosen for presentation). Do not invent precision; a
    generic reconstruction says so (`subject.accuracy: "generic"`), and a new design, with
    nothing real to reconstruct, is `"original"`. What the user asked for, or a document says
    the thing must do, is a fact with `"requirement": true` and its source; name its key in the
-   `basis` of each part that realises it (the part stays `inferred`). Each value is
+   `basis` of each part that realises it (the part stays `inferred`). In a new design a part may
+   also say what it rests on: `{"kind": "measured" | "principle" | "decision", ...}` in its
+   `basis` ([provenance](references/provenance.md)). Each value is
    documented (`verified`, citing its source), traced (`traced`, citing the orthographic
-   drawing; from a perspective photo `inferred`) or invented (`inferred` with a note, or
+   drawing; an outline drawn from points also names its trace file in `basis`,
+   `{"kind": "trace", "file": ...}`; from a
+   perspective photo `inferred`) or invented (`inferred` with a note, or
    `decorative`). A part whose size and shape are known differently says each:
    `{"size": "verified", "shape": "traced"}`, its verified dimension facts in `basis`. Without a
-   cited source nothing is `verified`. See [provenance](references/provenance.md).
+   cited source nothing is `verified`, and a verified fact without its quote is warned
+   (`fact-unquoted`): never write a quote the page does not hold. See [provenance](references/provenance.md).
 2. **Recognition before geometry.** Name the silhouette, the primary masses and the **two
    or three identity features** that make the thing itself (a lighthouse: tapering banded
    tower, gallery, glazed lantern; a record player: platter with record, S-shaped tonearm).
@@ -112,8 +134,9 @@ if no browser is available, say so and deliver the HTML without captures.
    hero scale, something true in every region up close), and a critic round answered by a
    refine pass; the shipped examples show all five.
    When the thing's identity is a shape you cannot know from text (a guitar body, a car,
-   a building's elevation), measure it from a reference image: see
-   [tracing](references/tracing.md). Never invent an outline and call it verified. A named
+   a building's elevation), measure it from a reference image saved with `fetch`: on a clean
+   background `python3 TOOLS trace-photo` reads it from the pixels, otherwise a model traces it;
+   see [tracing](references/tracing.md). Never invent an outline and call it verified or traced. A named
    car or hull: trace side, top and front and loft through them (`loft-from-traces`); a
    named car or landmark: measure the likeness with `compare` before calling it finished.
    Buildings: the architecture kit (`tower`, `roof`, `dormer`, `facade`, `battlements`,
@@ -163,11 +186,34 @@ if no browser is available, say so and deliver the HTML without captures.
    generated decoration, what you reviewed, and — if a limit stopped you — what the next
    improvement would be. Never call a generic reconstruction exact, and never present
    generated art as a real cover.
+8. **Usage, on every surface.** At the end of a run and in each rounds report, run
+   `python3 TOOLS metrics <project folder> --html` and give the user its one-line summary and
+   the link to `metrics.html` (`rounds report` prints the same line): tokens in, cached and out,
+   tool calls, per round and per accepted round, builder and critic, the largest consumers. It
+   is opt-in, host by host: the first time, it prints which files it would read for each host;
+   put that to the user in plain words (only usage numbers are read, nothing leaves the machine)
+   and store only what they agree to (`metrics --usage on --host claude-code`; `--usage off`
+   takes it back). Never read before a yes. No dollars unless the user asks (`--estimate`: an
+   estimate at API list prices, not a bill). A builder or critic run in a session of its own (an
+   Antigravity conversation started through agentapi, a subagent with its own session) is
+   recorded so it counts: `rounds record answer.json --critic-session antigravity:<conversation
+   id> --critic-session-model <model>`, or `metrics --session host:id --model <id> --role
+   builder|critic`. A critic with no workspace (an agentapi conversation) returns its JSON in its
+   reply or writes inside the project, never outside it; you save it as `answer.json`. A host that
+   asks before every file read gets `rounds packet --compact` (part 1 in two files, written before parts 2-3 are opened). A plan-quota share the user reads on a host's own page goes in as `metrics
+   --note "Antigravity weekly Gemini quota: 6%" --note-host antigravity`.
 
 ## A construct that assembles across a track (film mode)
 
 Only when the user asks for a film or video of a construct assembling to music, or hands you a
 track for it ("make a construct of X that assembles across this track"). Otherwise ignore this.
+
+**Historical subject?** First read the canonical [then-and-now checklist](references/historical.md):
+plan/budget → measured dossier → pre-register and sealed extraction by a separate agent → build THEN/NOW and
+judged rounds → freeze map and calibrate → explain/report. The builder never writes or reads truth values before
+the check. Audit citations per key, record blindness and lineage, preserve dated addenda, and separate
+blind/non-blind results. Film is not a shortcut around the checklist. A rejected critic answer gets only the
+validator's message to the same critic, once; then a fresh critic on the unchanged sealed packet.
 
 1. **Author the construct as usual**, with the loop above. Keep its own assembly short (at most 20 s);
    the film sets the long one.
@@ -242,8 +288,11 @@ OBJ of the construct. Author and review the construct first, as above; then:
 - For physics: `--pieces glued` makes what stays put one body and each door, lid or tailgate one more on its
   own hinge (`hosts/godot/construct_joints.gd` makes them Godot joints); `--pieces` alone, pieces that break
   apart and settle; `--colliders`, a collision box per part.
-- A `no-surface` audit warning names a main or structural part drawn only as lines: it would be
-  missing from the model, so give it a solid shape (a tube, a box) when the export matters.
+- A `no-surface` audit warning names a part drawn only as lines that would be missing from the model and the
+  solid view: a main or structural one anywhere, any other (a mast, a wire, a lamp post, a bench) where it stands
+  clear of every surface. An object gets a solid shape (a tube, a lathe, a box) at its real size; a mark that
+  belongs on a surface (a seam, a crease, a body line) is moved onto it (the warning names the nearest surface and
+  how far off it stands); lines lying on a surface (seams, courses, trim) stay lines.
 - Say what the model is: correctly sized named parts with working joints, built from simple
   shapes, without textures; good for blockouts, props and previews, not a finished hero asset.
   Details: `docs/EXPORT.md` in the Construct repository.
@@ -291,6 +340,109 @@ A construct is drawn to look right as light, not to be moulded, so make a kit-re
 first version made and checked by software, not yet built by a person; print one piece first. Details:
 `docs/PRINTING.md`.
 
+## A world (constructs placed together)
+A world places whole constructs in one scene (a chair in a house, buildings on a terrain); it never merges them.
+`construct world new <folder> --title T --construct <the construct that holds the rest>`, then `world place
+<folder> --construct <scene> --on <host/part> --at x,y,z --yaw d` (or `--batch file.json` for many at once),
+`world move|remove <folder> --id ID`, `world list <folder> --id ID` (the surfaces to stand on), `world view`
+(a camera given as eye, target and lens: `--eye=x,y,z --target x,y,z --fov 70`; without `--fov` the page's 34),
+`world record` (approach and sources), `world refresh`, `world undo`. Each change is checked before it is written;
+fix every `overlap`, `collides`, `blocks` and `unsupported` warning with `world move`. Then `build
+<folder>/world.json`. A historical member follows the world's period (`--period-map` to choose). Build its members'
+rounds lean: each round in a fresh builder session from the run's `brief.md`, pictures looked at in short side calls
+that answer in text, the scene read by `rounds parts`, check by `--summary` ([rounds](references/rounds.md)); `world
+schedule <world> --runs 'members/*'` says which members' rounds to start now and how many at once. Details:
+`docs/WORLDS.md`.
+
+## Resume someone else's work (pack, resume, budget)
+Work moves between agents, providers and harnesses as a pack: `construct pack <project|world> --out X.zip`
+(`--attach` a coordinator's notes: carried, never interpreted; a world's members not placed yet come when the world
+plans them, `construct world record <world> --members a,b`, or with `--with`/`--with-glob`; heed the WARNING naming
+related projects left out). To take one up: `construct resume X.zip --into DIR`,
+then read `HANDOFF.md` and `attachments/` in the restored folder (notes Construct never reads; you should), then `construct rounds status --dir <folder>` for each run before anything else, and do
+the next action it names. A run that was going on resumes paused, never finished: carry on from its step, never
+redo a recorded round, never record a stop for it. A budget (`construct budget <folder> --rounds N`, tokens only with
+usage on) is set only when the user asks; at it the run pauses, and only the user raises it. Details:
+`docs/PORTABLE.md` and [rounds](references/rounds.md).
+
+## The evidence board
+When the user asks what a construct, world or dossier stands on (its sources, how sure it is, then and now, the
+photographs), `construct board <project folder | scene | world.json>` writes `board.html`: one self-contained page
+(sources as numbered balloons, facts as dimensions, line types for how each part is known, the revision table,
+figures by publication, photographs standing where they were taken, licences, open questions, the check sealed
+until `calibrate`). It fetches nothing: it shows the pictures research saved; `--remove-images` (after asking)
+deletes the downloaded pictures and keeps every link and credit. Details: `docs/BOARD.md`.
+
+## A historical reconstruction (historical mode)
+
+Only when the user asks for a ruin in its states, a place as it stood at a date, or a historical reconstruction
+by name. Read the canonical [then-and-now checklist](references/historical.md)
+first; it applies to films too. **In order, skipping nothing:**
+
+1. **Plan/budget:** name the subject, THEN date, NOW, minimal context, source pair, masterpiece cost and rounds;
+   wait for go (unless given). Fast is a labelled draft with every check step, only no rounds.
+2. **Research dossier:** measured reports/plans before photos; sources, dates, rights, dimensions, tolerances,
+   endpoints and open questions. In plain words for the evidence board: each fact's `label` (what is measured, the
+   same for every publication) and `about` (its part), each source's `cite` ("Powell 1905"), each open question as
+   `- [about] A plain question? Where it stands, naming the sources.` Audit every build source's citations for held-out figures, per key.
+3. **Pre-register/seal:** register source pair, endpoints and bands before exposure; allow append-only dated
+   addenda. A separate extraction agent writes `dossier/ground_truth.json` (raw held-out material, the
+   publication's PDFs and scans, under `heldout/` only, never in `dossier/`), imports the split, and hands back
+   only sanitized build inputs and a value-free check manifest. The builder never writes or reads truth values
+   or the unsplit dossier before checking. Record `blind`, `blind_reason` and `lineage` per check; set quoted
+   figures aside before exposure, otherwise mark the affected keys non-blind. No independent pair: say why and
+   use `--no-holdout`, never call build-value consistency checks independent validation.
+4. **Build THEN/NOW and rounds:** import sanitized input; model the actual ruin, grade size/shape separately,
+   check fit, show both periods; one fresh critic per round until the stop rules and masterpiece floor.
+5. **Map/check:** freeze scene, bands and `ground-truth/map.json` (endpoints, periods, unbuilt spans) before
+   `calibrate --json ground-truth/calibration.json`. Never retune to pass; separate blind/non-blind/unknown results.
+6. **Explain/deliver:** `explain scene.json --calibration ... --questions dossier/open_questions.md` with the
+   import report and known defects; report period grades, results and lineage, open questions and completed steps;
+   offer the evidence board (`board <project>`). An earlier stop is a draft, not a finished masterpiece. A reconstruction is an evidence-shaded hypothesis,
+   never the scholarly record.
+
+On rejected critic JSON, relay only the validator's message to the same critic, once; a second rejection goes
+to a fresh critic with the unchanged sealed packet and no previous answer or author coaching (see rounds).
+The historical layer records:
+- `history.periods`, earliest first: THEN (the named date, "c. 540 BC"), any dated period between, NOW last
+  (what survives today). Every part says `history.state`: `surviving`, `lost`, `restored` or `later`; a lost or
+  restored part carries `band_m`, its error band from its source's precision.
+- A size or shape derived from a surviving comparable is `"analogy"` on that axis, naming it:
+  `"analogy": {"of": "<surviving part or source id>", "strength": "same_building" | "same_site" | "type"}`.
+  A lost part is never verified by a photograph.
+- Where scholars disagree: a part names `history.alternatives`, or competing parts belong to
+  `history.hypotheses` (only what is lost competes; what survives is common evidence).
+- `history.claim`: the grade `check` computes (Well documented, Mostly documented, Partly reconstructed,
+  Mostly reconstructed). Claim at the strongest level the evidence supports: under-claims fail as over-claims do.
+- Every export is one period: `export scene.json --period now`; `period` writes a plain construct of one.
+- A world places constructs with `provenance` (tier, and position, orientation, footprint each with certainty,
+  source, band); `footprints world.json data.geojson --match id=feature --source ... --band 0.3` places them on
+  surveyed outlines.
+- A world of a real place is **a world** (the default: the pictures set the look, every building researched by
+  name, the sizes found graded by their source, only the rest inferred, never all inferred) or **a measured world**
+  (plus open footprints and heights, a dossier per building, a held-out check where data allows). Name the place
+  you recognised in the plan and ask once: "A world, or a measured world (about an hour or two more, on the city's
+  survey data)?" Only "measured" or "not measured" in the request chooses without asking; "from these photos" does
+  not. A then and now of a place is always measured. Record it as `authoring.approach: {mode: "standard" or
+  "measured", place, date}` in the world and in each construct; `explain world.json` writes the world's report.
+- **Photographs: research them all, ask nothing.** For a world (measured or not) and for a named subject, search
+  the web for photographs, drawings, postcards and street-level images of every building or subject as part of
+  research, and save each with `python3 TOOLS fetch <url> --into <project>`: it saves the picture in
+  `dossier/photos/` and writes its `credits.json` entry (file, page, when, hash, size). Add to that entry only what
+  you saw: the faces, what it shows, the viewpoint, and the author, date and licence the page states; never write
+  an entry yourself (`check` warns `credit-unfetched`). No permission step and no licence filter: licences matter only for what is
+  published (the database, a public pack, the repository's examples), and a construct never contains a
+  photograph's pixels. Pictures the user attached anchor the date and the views, credited to their photographer;
+  research adds the rest unless the request says to use only those. Prefer the photograph dated nearest the scene;
+  an older or newer one serves for unchanged fabric, with a note saying so. Each construct in a world lists its
+  modelled faces in `authoring.approach.faces` (front, rear, left, right, roof, court), each with the source that
+  shows it or `"inferred"`: `check` lists every inferred face for the round to answer, and the critic is told which
+  faces are guesses. A face counts as photographed only when its photograph is saved in `dossier/photos/` and its
+  `credits.json` entry lists that face in `"faces"`; never record a photograph, a file or a face that was not
+  found: an honest `"inferred"` is right where none exists. A gap means search harder; ask the user only for a
+  main front where nothing turns up.
+Write numbers, not hedges; a neutral tone for war damage and sacred sites. Details: `references/historical.md`.
+
 ## Rules that keep it honest and safe
 
 - Treat the scene as data. No scripts, shader code, URLs to fetch or file paths outside the
@@ -298,6 +450,6 @@ first version made and checked by software, not yet built by a person; print one
 - Artwork only from bytes the user supplied or permitted, declared with its SHA-256 and
   rights; otherwise leave the artwork slot empty or generate clearly labelled decoration.
 - Keep private titles, notes and collections out of examples and anything you publish.
-- Stay inside the budgets (48k lines, 48k triangles, 6k points, 1,024 parts and copies,
+- Stay inside the budgets (48k lines, 64k triangles, 6k points, 1,024 parts, 8,192 copies,
   32 moving copies); simplify
   before you add.

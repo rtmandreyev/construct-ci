@@ -1,0 +1,477 @@
+{
+  "facts": 59,
+  "imported": 41,
+  "held_out": 18,
+  "grades": {
+    "verified": 38,
+    "traced": 2,
+    "analogy": 0,
+    "inferred": 1
+  },
+  "dossier_verified": 54,
+  "rows": [
+    {
+      "key": "temple-completion-year",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Classical epigraphic and historical date (~447-432 BC; sculpture finished 432 BC) printed in Michaelis 1871 and standard scholarship.",
+      "held_out": false
+    },
+    {
+      "key": "stylobate-width-front-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct steel-standard field measurement on upper step (101.341 E.F. east front, 101.363 E.F. west front; 1 E.F. = 0.3048 m), Penrose 1888 pp. 11-12.",
+      "held_out": false,
+      "dossier_key": "stylobate-width-front"
+    },
+    {
+      "key": "stylobate-width-front-stuartrevett1787",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent 1751-53 field measurement on upper step (101 ft 1.7 in = 101.142 E.F.), Stuart & Revett Vol. II Ch. I p. 8 (cited Penrose p. 11).",
+      "held_out": false,
+      "dossier_key": "stylobate-width-front"
+    },
+    {
+      "key": "stylobate-length-flank-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct field measurement on upper step north side (228.141 E.F. = 69.5374 m), Penrose 1888 p. 12.",
+      "held_out": false,
+      "dossier_key": "stylobate-length-flank"
+    },
+    {
+      "key": "stylobate-length-flank-stuartrevett1787",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent 1751-53 field measurement along upper step flank (227 ft 7.1 in = 227.592 E.F.), Stuart & Revett Vol. II Ch. I p. 8.",
+      "held_out": false,
+      "dossier_key": "stylobate-length-flank"
+    },
+    {
+      "key": "crepidoma-step3-height",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct vertical measurement of upper stylobate step riser (1.814 E.F.), Penrose 1888 p. 17.",
+      "held_out": false
+    },
+    {
+      "key": "crepidoma-lower-step-height",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct average vertical measurement of each of the two lower main marble steps (1.693 E.F.), Penrose 1888 p. 17.",
+      "held_out": false
+    },
+    {
+      "key": "crepidoma-step-tread-width",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct measurement of peristyle step tread width (2.325 E.F.), Penrose 1888 p. 12.",
+      "held_out": false
+    },
+    {
+      "key": "peristyle-column-height-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct vertical survey of middle peristyle columns (34.218 E.F.), Penrose 1888 p. 15.",
+      "held_out": false,
+      "dossier_key": "peristyle-column-height"
+    },
+    {
+      "key": "peristyle-corner-column-height-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct vertical survey of angle peristyle columns (34.253 E.F.), Penrose 1888 p. 15.",
+      "held_out": false,
+      "dossier_key": "peristyle-corner-column-height"
+    },
+    {
+      "key": "peristyle-column-lower-diameter-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct fillet-to-fillet measurement across standing peristyle columns (mean 6.249 E.F.: E 6.245, N 6.250, W 6.251), Penrose 1888 p. 13.",
+      "held_out": false,
+      "dossier_key": "peristyle-column-lower-diameter"
+    },
+    {
+      "key": "peristyle-corner-column-lower-diameter-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct fillet-to-fillet measurement of angle columns (6.388 E.F.), Penrose 1888 p. 13.",
+      "held_out": false,
+      "dossier_key": "peristyle-corner-column-lower-diameter"
+    },
+    {
+      "key": "peristyle-column-upper-diameter-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Measured lower diameter 6.249 E.F. minus twice measured semi-diminution 0.684 E.F. (Table Plate XIV & p. 17: E 0.683, W 0.685), Penrose 1888.",
+      "held_out": false,
+      "dossier_key": "peristyle-column-upper-diameter"
+    },
+    {
+      "key": "peristyle-capital-height",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct measurement of peristyle Doric capital height (2.833 E.F.; abacus thickness 1.149 E.F. = 0.350 m), Penrose 1888 p. 17.",
+      "held_out": false
+    },
+    {
+      "key": "peristyle-abacus-width-east",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct measurement of east front abaci (mean 6.756 E.F.; NE/SE angle 6.858/6.855 E.F. = 2.090 m; S/W regular ~6.574 E.F. = 2.004 m), Penrose 1888 p. 16.",
+      "held_out": false
+    },
+    {
+      "key": "interaxial-front-regular-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct survey average of regular front columniations on East facade (14.098 E.F.), Penrose 1888 p. 13 & Plate IV.",
+      "held_out": false,
+      "dossier_key": "interaxial-front-regular"
+    },
+    {
+      "key": "interaxial-flank-regular-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct survey average of regular north flank columniations (14.083 E.F.), Penrose 1888 p. 13 & Plate IV.",
+      "held_out": false,
+      "dossier_key": "interaxial-flank-regular"
+    },
+    {
+      "key": "architrave-height-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct vertical measurement of peristyle epistyle/architrave (4.425 E.F., taenia band 0.375 E.F., thickness 5.836 E.F. = 1.779 m), Penrose 1888 p. 17.",
+      "held_out": false,
+      "dossier_key": "architrave-height"
+    },
+    {
+      "key": "frieze-height",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct measurement of outer Doric frieze height (4.417 E.F.; triglyph width 2.766 E.F. = 0.843 m; east metopes 4.050-4.375 E.F.), Penrose 1888 p. 17.",
+      "held_out": false
+    },
+    {
+      "key": "horizontal-cornice-height",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct measurement of external horizontal geison/cornice thickness (1.951 E.F.; front length 104.634 E.F. = 31.892 m), Penrose 1888 p. 17.",
+      "held_out": false
+    },
+    {
+      "key": "entablature-height-front",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct combined measurement of front architrave + frieze + horizontal cornice (10.793 E.F.; flank w/ sima fillet 11.118 E.F. = 3.389 m), Penrose 1888 p. 17.",
+      "held_out": false
+    },
+    {
+      "key": "pediment-height",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct survey height from level corner cornice chord to top of cymatium (14.078 E.F. = 4.2910 m; incl. raking cornice 1.174 E.F. and cymatium 1.430 E.F.), Penrose 1888 p. 16-17.",
+      "held_out": false
+    },
+    {
+      "key": "total-height-pediment-apex",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct survey height from corner upper step level to pediment apex cymatium (59.127 E.F. = 18.0219 m; 58.902 E.F. = 17.9533 m above curved center step), Penrose 1888 p. 15.",
+      "held_out": false
+    },
+    {
+      "key": "stylobate-curvature-front-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Precision spirit-level survey of upper step crown rise on fronts (0.228 E.F. mean: E 0.225, W 0.230 E.F.), Penrose 1888 Ch. III p. 30-31.",
+      "held_out": false,
+      "dossier_key": "stylobate-curvature-front"
+    },
+    {
+      "key": "stylobate-curvature-flank-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Precision spirit-level survey of flank upper step crown rise (0.355 E.F. over 228.1 E.F.), Penrose 1888 Ch. III p. 30-31.",
+      "held_out": false,
+      "dossier_key": "stylobate-curvature-flank"
+    },
+    {
+      "key": "column-inward-inclination-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Plumb-line and scamilli impares measurements giving 0.228 E.F. inward lean over 34.26 E.F. height (~1 in 150), Penrose 1888 Ch. IV p. 37.",
+      "held_out": false,
+      "dossier_key": "column-inward-inclination"
+    },
+    {
+      "key": "column-entasis-max-penrose1888",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct tangential offset measurements on Plate XIV / Ch. V giving ~0.057 E.F. max deflection from straight taper chord near 2/5 height (0.0542 E.F. at 15.75 E.F.), Penrose 1888.",
+      "held_out": false,
+      "dossier_key": "column-entasis-max"
+    },
+    {
+      "key": "cella-length-upper-step",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct survey measurement of cella length on upper step (193.733 E.F.; lower step 196.383 E.F. = 59.858 m), Penrose 1888 p. 12.",
+      "held_out": false
+    },
+    {
+      "key": "cella-width-upper-step",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct survey measurement across Opisthodomus on upper cella step (71.330 E.F.), Penrose 1888 p. 12.",
+      "held_out": false
+    },
+    {
+      "key": "naos-interior-length",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct survey inside Naos walls (98.145 E.F. between walls, 97.710 E.F. to sills), Penrose 1888 p. 12.",
+      "held_out": false
+    },
+    {
+      "key": "opisthodomos-interior-length",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct survey inside western chamber (Opisthodomos / Parthenon proper) walls (43.803 E.F.), Penrose 1888 p. 13.",
+      "held_out": false
+    },
+    {
+      "key": "cella-lateral-wall-thickness",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct wall thickness measurements at base (3.830 E.F.; 3.804 above 1st joint; 3.760 E.F. = 1.146 m at top), Penrose 1888 p. 13.",
+      "held_out": false
+    },
+    {
+      "key": "inner-porch-pronaos-diam",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct measurement of Pronaos inner hexastyle Doric column diameter (5.402 E.F.; Posticum/Opisthodomos porch 5.632 E.F. = 1.717 m), Penrose 1888 p. 13.",
+      "held_out": false
+    },
+    {
+      "key": "inner-cella-frieze-height-stuartrevett1787",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct field measurement of continuous Panathenaic Ionic frieze height ('3 feet 4 inches' = 3.333 ft), Stuart & Revett Vol. II Ch. I p. 12.",
+      "held_out": false,
+      "dossier_key": "inner-cella-frieze-height"
+    },
+    {
+      "key": "naos-inner-column-diam",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct measurement of surviving pavement traces & antae inside Naos (3.656 E.F., avg col spacing 8.550 E.F. = 2.606 m, 16 flutes), Penrose 1888 p. 13 & Plate IV.",
+      "held_out": false
+    },
+    {
+      "key": "opisthodomos-inner-column-diam-reconstructed",
+      "from": "traced",
+      "grade": "traced",
+      "reason": "4 pavement plinth slabs min dimension 5.3 E.F. (1.615 m) survive in situ; Cockerell deduced ~4 E.F. (~1.22 m) Ionic column diameter, Penrose 1888 p. 10 & Plate IV.",
+      "held_out": false
+    },
+    {
+      "key": "athena-parthenos-pedestal-length-reconstructed",
+      "from": "verified",
+      "grade": "traced",
+      "reason": "Pavement foundation outline measured in Plate IV (26.408 E.F. x 13.688 E.F. = 8.049 x 4.172 m); height/superstructure lost and inferred (~1.3-1.5 m high), Penrose 1888 Plate IV.",
+      "held_out": false
+    },
+    {
+      "key": "naos-doorway-width",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Measured door jamb separation 16.2 E.F. (4.938 m; Michaelis 1871 notes 4.92 m clear width and ~10 m reconstructed door height), Penrose 1888 p. 10 n.2.",
+      "held_out": false
+    },
+    {
+      "key": "roof-timber-truss-envelope-reconstructed",
+      "from": "inferred",
+      "grade": "inferred",
+      "reason": "Entire Parthenon roof carpentry and marble tiling lost; overall pitch/ridge elevation constrained by surviving pediment raking cornice and marble peristyle ceiling purlin sockets (Plate XVI), framing over Naos inferred.",
+      "held_out": false
+    },
+    {
+      "key": "standing-peristyle-columns-now-ysma_qualitative",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct visual count across 2019-2021 Commons NOW photographs cross-checked with YSMA conservation record: East 8 + West 8 + North 15 (excl. NE/NW corners already in E/W -> all 17 total N stand) + South 10 full-height (S1..S8, S14..S17 = 12 incl. SW/SE corners -> 10 intermediate) + 4 partial South shafts (S9 ~7 drums, S10 ~4 drums, S11 ~3 drums, S13 ~8 drums headless; S12 lost) -> 41 full-height outer columns standing.",
+      "held_out": false,
+      "dossier_key": "standing-peristyle-columns-now"
+    },
+    {
+      "key": "standing-pronaos-columns-now-ysma_qualitative",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "YSMA qualitative conservation history (1995-2004): 4th & 5th columns from north completely restored (standing full with architrave), 1st-3rd partially restored, 6th standing partially.",
+      "held_out": false,
+      "dossier_key": "standing-pronaos-columns-now"
+    },
+    {
+      "key": "stylobate-width-front-zambas2002",
+      "from": "traced",
+      "grade": "traced",
+      "reason": "Lineage audit: Zambas 2002 Table 12 (p. 210) West-side station coordinates (100.432 - 69.537 m) convert Penrose 1888 abscissae at 304.96 mm/ft rather than newly surveying total front stylobate width.",
+      "held_out": true,
+      "dossier_key": "stylobate-width-front"
+    },
+    {
+      "key": "stylobate-length-flank-zambas2002",
+      "from": "traced",
+      "grade": "traced",
+      "reason": "Lineage audit: Zambas 2002 Table 12 (p. 210) North-side coordinate at NW corner (69.537 m from NE corner 0.000 m) converts Penrose 1888 abscissae at 304.96 mm/ft.",
+      "held_out": true,
+      "dossier_key": "stylobate-length-flank"
+    },
+    {
+      "key": "peristyle-column-height-zambas2002",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA measurement: Zambas 2002 Fig. 42 p. 133 (shaft 9.57 m + capital 0.865 m = 10.435 m), corroborated by YSMA laser survey B1362 p. 61.",
+      "held_out": true,
+      "dossier_key": "peristyle-column-height"
+    },
+    {
+      "key": "peristyle-corner-column-height-eleftheriou2015",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA laser-meter measurement on the West facade corner columns (B1362.pdf p. 61).",
+      "held_out": true,
+      "dossier_key": "peristyle-corner-column-height"
+    },
+    {
+      "key": "peristyle-column-lower-diameter-zambas2002",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA caliper survey of 28 intermediate peristyle columns (Zambas 2002 p. 95, Table 30, Fig. 42, Summary p. 228).",
+      "held_out": true,
+      "dossier_key": "peristyle-column-lower-diameter"
+    },
+    {
+      "key": "peristyle-corner-column-lower-diameter-zambas2002",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA caliper & step-radius measurement of corner column thickening (+43 mm over 1.902 m intermediate nominal, Zambas 2002 Summary p. 228 & Fig. 22).",
+      "held_out": true,
+      "dossier_key": "peristyle-corner-column-lower-diameter"
+    },
+    {
+      "key": "peristyle-column-upper-diameter-zambas2002",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA measurement of upper diameters on the 8 restored North columns and adjacent columns (Zambas 2002 p. 96, Fig. 42 p. 133; Lambrinou B1548.1 p. 177).",
+      "held_out": true,
+      "dossier_key": "peristyle-column-upper-diameter"
+    },
+    {
+      "key": "interaxial-front-regular-zambas2002",
+      "from": "traced",
+      "grade": "traced",
+      "reason": "Lineage audit: computed from West front column abscissae ΔΚ2..ΔΚ7 in Zambas 2002 Table 12 (p. 210), which convert Penrose 1888 stations at 304.96 mm/ft.",
+      "held_out": true,
+      "dossier_key": "interaxial-front-regular"
+    },
+    {
+      "key": "interaxial-flank-regular-bouras2016_v1",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA direct measurement of North flank regular bays (B1548.1.pdf Ch. 4.3.1.2 L. Lambrinou p. 192 fn. 26-29).",
+      "held_out": true,
+      "dossier_key": "interaxial-flank-regular"
+    },
+    {
+      "key": "architrave-height-eleftheriou2015",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA geometric section recording of West corner architrave Δ.Ε.1.1 (B1362.pdf Appendix B.2 p. 214-215).",
+      "held_out": true,
+      "dossier_key": "architrave-height"
+    },
+    {
+      "key": "inner-cella-frieze-height-korres1989_v2a",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern ESMA block survey measurement of the continuous Ionic cella frieze (B350.pdf Ch. 1.5 p. 129).",
+      "held_out": true,
+      "dossier_key": "inner-cella-frieze-height"
+    },
+    {
+      "key": "cella-wall-orthostate-height",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern ESMA block survey measurement of exterior cella orthostates (B350.pdf Ch. 1.2).",
+      "held_out": true
+    },
+    {
+      "key": "stylobate-curvature-front-zambas2002",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA 1997 Jena NI 025 spirit leveling of East and West stylobates (Zambas 2002 p. 41).",
+      "held_out": true,
+      "dossier_key": "stylobate-curvature-front"
+    },
+    {
+      "key": "stylobate-curvature-flank-zambas2002",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA 1997 Jena NI 025 spirit leveling of North and South stylobates (Zambas 2002 p. 41).",
+      "held_out": true,
+      "dossier_key": "stylobate-curvature-flank"
+    },
+    {
+      "key": "column-inward-inclination-zambas2002",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA shaft inclination measurements via drum-joint levels & plumb measurements (Zambas 2002 Fig. 42 p. 133; B1548.1 p. 184-185).",
+      "held_out": true,
+      "dossier_key": "column-inward-inclination"
+    },
+    {
+      "key": "column-entasis-max-zambas2002",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Independent modern YSMA drum-profile entasis survey (Zambas 2002 Fig. 42 p. 133, Table 39 p. 447; corroborated B1548.1 p. 180).",
+      "held_out": true,
+      "dossier_key": "column-entasis-max"
+    },
+    {
+      "key": "standing-peristyle-columns-now-eleftheriou2025",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct YSMA 2025 architectural/photographic record (B1761.pdf p. 22, 44-45; B1122.pdf Figs. 62-63; B1548.1 p. 133): 8 E + 8 W + 15 N non-corner + 11 S non-corner (NK2..5, NK10..16) = 42 full-height outer peristyle columns.",
+      "held_out": true,
+      "dossier_key": "standing-peristyle-columns-now"
+    },
+    {
+      "key": "standing-pronaos-columns-now-eleftheriou2025",
+      "from": "verified",
+      "grade": "verified",
+      "reason": "Direct YSMA 2025 restoration record (B1761.pdf p. 45-46, Figs. 46, 48, 51): all 6 pronaos hexastyle columns stand today (3 southernmost full height with 2 architraves, 3 northernmost partial).",
+      "held_out": true,
+      "dossier_key": "standing-pronaos-columns-now"
+    }
+  ],
+  "holdout_rule": {
+    "truth_checks": true,
+    "sources": [
+      "zambas2002",
+      "eleftheriou2015",
+      "bouras2016_v1",
+      "korres1989_v2a",
+      "eleftheriou2025"
+    ]
+  },
+  "truth_checks": 18,
+  "renamed": 36,
+  "note_driven_grades": [],
+  "warnings": []
+}

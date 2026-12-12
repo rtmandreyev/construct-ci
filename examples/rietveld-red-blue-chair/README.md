@@ -2,7 +2,7 @@
 
 ![Rietveld Red-Blue Chair, a holographic construct](hero.jpg)
 
-**masterpiece · DeepSeek V4.1 Flash**
+**masterpiece, DeepSeek V4.1 Flash**
 
 Gerrit Rietveld's Red-Blue Chair (designed 1918, painted about 1923): thirty-millimetre beech battens carrying the
 plywood seat and back and two board arms, sized to the example in the Museum of Modern Art (867 × 660 × 838 mm,

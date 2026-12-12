@@ -1,0 +1,137 @@
+{
+ "format": "construct-database-world",
+ "version": 1,
+ "id": "the-complex",
+ "title": "The Complex",
+ "author": "the Construct project",
+ "licence": "proprietary",
+ "training": false,
+ "made_with": {
+  "model": "unknown",
+  "tier": null,
+  "rounds": null
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "added": "2026-12-04",
+ "notes": "A fictional interferometer complex built from construct line models (first made as The Instrument for a website). Its constructs are exact copies; the layout is reconstructed for Construct from the website's plan: every placement at its planned position and heading, with the far arm segments as whole arm bays (the website kept only their outlines), the ring crane with its own rail, and without the two stretched arm ends and the drawn beam paths, which a Construct world cannot express. The builder was recorded only as 'Opus, medium effort' (the exact model is unknown). Its stills show its junction drum: the whole complex, two arms of several kilometres, reads as two lines from afar. Solid-view and shell fixes (6 Dec) made by Claude Opus 5.5.",
+ "members": [
+  {
+   "id": "junction-drum",
+   "title": "Junction Drum of The Instrument",
+   "entry": "members/junction-drum",
+   "placements": 1
+  },
+  {
+   "id": "ring-crane",
+   "title": "Ring crane (The Instrument)",
+   "entry": "members/ring-crane",
+   "placements": 1
+  },
+  {
+   "id": "control-gallery",
+   "title": "Control Gallery of The Instrument",
+   "entry": "members/control-gallery",
+   "placements": 1
+  },
+  {
+   "id": "suspension-tower",
+   "title": "Suspension Tower",
+   "entry": "members/suspension-tower",
+   "placements": 3
+  },
+  {
+   "id": "vacuum-chamber",
+   "title": "Vacuum Chamber",
+   "entry": "members/vacuum-chamber",
+   "placements": 6
+  },
+  {
+   "id": "utility-rack",
+   "title": "Utility rack: a retrofit equipment cabinet",
+   "entry": "members/utility-rack",
+   "placements": 24
+  },
+  {
+   "id": "scaffold",
+   "title": "Maintenance scaffold (The Instrument)",
+   "entry": "members/scaffold",
+   "placements": 5
+  },
+  {
+   "id": "arm-bay",
+   "title": "Arm bay: the 16 m module of The Instrument's arms",
+   "entry": "members/arm-bay",
+   "placements": 274
+  },
+  {
+   "id": "retrofit-bay",
+   "title": "Retrofit bay: the arm bay after years of use",
+   "entry": "members/retrofit-bay",
+   "placements": 10
+  },
+  {
+   "id": "alcove-bay",
+   "title": "Alcove bay: the arm bay with an alcove and a sealed port",
+   "entry": "members/alcove-bay",
+   "placements": 6
+  },
+  {
+   "id": "pump-bay",
+   "title": "Pump and valve bay: the gate-valve module of The Instrument's arms",
+   "entry": "members/pump-bay",
+   "placements": 8
+  },
+  {
+   "id": "end-station",
+   "title": "End station hall: the hall that closes each arm of The Instrument",
+   "entry": "members/end-station",
+   "placements": 2
+  },
+  {
+   "id": "end-mirror-tower",
+   "title": "End-Mirror Tower",
+   "entry": "members/end-mirror-tower",
+   "placements": 2
+  },
+  {
+   "id": "branch-bay",
+   "title": "Branch bay: the 16 m module of The Instrument's branches",
+   "entry": "members/branch-bay",
+   "placements": 4
+  },
+  {
+   "id": "tension-hall",
+   "title": "Tension Hall of The Instrument",
+   "entry": "members/tension-hall",
+   "placements": 1
+  },
+  {
+   "id": "armillary",
+   "title": "Celestial reference armillary - equatorial frame, latitude 45",
+   "entry": "members/armillary",
+   "placements": 1
+  },
+  {
+   "id": "monochord",
+   "title": "Tension monochord",
+   "entry": "members/monochord",
+   "placements": 3
+  },
+  {
+   "id": "pendulum-wave",
+   "title": "Pendulum wave",
+   "entry": "members/pendulum-wave",
+   "placements": 1
+  }
+ ]
+}

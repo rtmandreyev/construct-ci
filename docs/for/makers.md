@@ -10,7 +10,7 @@ you can open today.
 
 ## One construct, three ways out: Tompion's clock
 
-[Tompion's year-going longcase clock](https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/)
+[Tompion's year-going longcase clock](https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/)
 was built by DeepSeek V4.1 Flash in masterpiece mode from the Royal Collection's record and two photographs: 207
 named parts, 2.23 m tall. The steps below are from its [end-to-end run](../END-TO-END.md); the scene, its finish
 map and its kit plan are in [examples/tompion-year-going-clock](../../examples/tompion-year-going-clock/).
@@ -75,7 +75,7 @@ steps in 3D, to turn and rewatch. The Villa Savoye's kit was asked for in one se
 ## Something you'll build: a shed into CAD
 
 A construct of what you plan to make goes into CAD the same way. The [garden shed with its planned log store and
-deck](https://rtmandreyev.github.io/construct/examples/garden-shed-planned/) was made from one photo of the shed,
+deck](https://rtmandreyev.github.io/construct/db/garden-shed-planned/) was made from one photo of the shed,
 then extended with what its owner meant to add, every new part marked as designed. Asked for "a STEP file of the
 planned version", it opens in FreeCAD as named solids by stage, ready to dimension and change:
 
@@ -98,7 +98,7 @@ your room, each at the scale your printer takes. `construct kit` turns a constru
 
 ## A part that fits
 
-The same tools make a single part. The [Braun SK 4's replacement knob](https://rtmandreyev.github.io/construct/examples/braun-sk4-knob/)
+The same tools make a single part. The [Braun SK 4's replacement knob](https://rtmandreyev.github.io/construct/db/braun-sk4-knob/)
 was drawn as its own construct at real size beside the radio it belongs to: a 35 mm skirt, a fluted body, the
 indicator bar and the bore for the shaft with its flat, the bore marked as designed to fit, to be measured before
 printing. PrusaSlicer reads it as one part: about 34 minutes and 9 g of PLA. [Make the part →](replace-a-part.md)

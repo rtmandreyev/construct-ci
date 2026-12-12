@@ -29,6 +29,17 @@
    "maxItems": 4,
    "description": "top-left, top-right, bottom-right, bottom-left as seen from outside; for a label the first edge is the direction the text runs"
   },
+  "scopeBounds": {
+   "type": ["object", "null"],
+   "additionalProperties": false,
+   "required": ["min", "max", "center", "radius"],
+   "properties": {
+    "min": {"$ref": "#/$defs/vec3"},
+    "max": {"$ref": "#/$defs/vec3"},
+    "center": {"$ref": "#/$defs/vec3"},
+    "radius": {"type": "number", "minimum": 0}
+   }
+  },
   "phase": {
    "type": "number",
    "minimum": 0,
@@ -656,16 +667,18 @@
    ],
    "additionalProperties": false
   },
+  "subject_bounds": {"$ref": "#/$defs/scopeBounds"},
+  "context_bounds": {"$ref": "#/$defs/scopeBounds"},
   "stages": {
    "type": "array",
-   "maxItems": 8,
+   "maxItems": 1024,
    "items": {
     "type": "object",
     "properties": {
      "stage": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 1023
      },
      "index": {
       "type": "integer",
@@ -709,6 +722,7 @@
        "verified",
        "user_supplied",
        "traced",
+       "analogy",
        "inferred",
        "decorative"
       ]
@@ -717,6 +731,13 @@
       "type": "array",
       "items": {
        "type": "string"
+      }
+     },
+     "rests_on": {
+      "type": "array",
+      "description": "a design's parts: what each rests on beside its basis facts (the scene's basis objects: measured, principle, decision, trace)",
+      "items": {
+       "type": "object"
       }
      },
      "source": {
@@ -728,9 +749,12 @@
      "stage": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 1023
      },
      "floating": {
+      "type": "boolean"
+     },
+     "context": {
       "type": "boolean"
      },
      "shape": {
@@ -781,6 +805,10 @@
         },
         "open_max": {
          "$ref": "#/$defs/vec3"
+        },
+        "obb": {
+         "type": "array", "minItems": 12, "maxItems": 12, "items": {"type": "number"},
+         "description": "an instance turned off the axes: its own box as a corner and three edge vectors (x, y, z), for overlap checks"
         }
        }
       }
@@ -799,6 +827,7 @@
          "verified",
          "user_supplied",
          "traced",
+         "analogy",
          "inferred",
          "decorative"
         ]
@@ -808,10 +837,43 @@
          "verified",
          "user_supplied",
          "traced",
+         "analogy",
          "inferred",
          "decorative"
         ]
        }
+      }
+     },
+     "world_state": {
+      "type": "object",
+      "description": "A descendant's state after world flattening: at its own default (present, ghost) and in each period (periods: keyed by the containing world's period ids, the member's own period mapped from each by id, kind or date; by the member's own ids when the containing world has none). Absent inner placements and unselected hypotheses cannot ghost.",
+      "additionalProperties": false,
+      "required": ["present", "ghost"],
+      "properties": {
+       "present": {"type": "boolean"},
+       "ghost": {"type": "boolean"},
+       "periods": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false,
+                   "required": ["present", "ghost"], "properties": {"present": {"type": "boolean"}, "ghost": {"type": "boolean"}}}}
+      }
+     },
+     "analogy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["of", "strength"],
+      "description": "a then-and-now part modelled on another (certainty `analogy` on an axis): the part it is modelled on and how close that is, strongest first",
+      "properties": {"of": {"type": "string"}, "strength": {"enum": ["same_building", "same_site", "type"]}}
+     },
+     "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "periods"],
+      "description": "a then-and-now part's state, the periods it is present in, its hypothesis (when it belongs to one), its error band in metres and its alternatives (docs/HISTORICAL.md)",
+      "properties": {
+       "state": {"enum": ["surviving", "lost", "restored", "later"]},
+       "periods": {"type": "array", "items": {"type": "string"}},
+       "hypothesis": {"type": "string"},
+       "band_m": {"type": "number", "minimum": 0, "maximum": 100},
+       "alternatives": {"type": "array", "items": {"type": "object"}}
       }
      },
      "evidence": {
@@ -909,7 +971,7 @@
    "items": {
     "type": "number"
    },
-   "maxItems": 720000
+   "maxItems": 960000
   },
   "fill_stride": {
    "const": 5
@@ -1151,6 +1213,7 @@
        "verified",
        "user_supplied",
        "traced",
+       "analogy",
        "inferred",
        "decorative"
       ]
@@ -1302,6 +1365,7 @@
        "verified",
        "user_supplied",
        "traced",
+       "analogy",
        "inferred",
        "decorative"
       ]
@@ -1344,6 +1408,16 @@
        "cutaway": {
         "type": "boolean",
         "description": "Optional: whether the solid view cuts away what stands between the eye and the view's target. Without it a construct's view cuts (when its target is small beside the whole), and a world's view only when it looks into something (its target or its camera stands under another placement's part)."
+       },
+       "fov": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "exclusiveMaximum": 180,
+        "description": "Optional: the view's lens, its vertical field of view in degrees. Without it the view is drawn with the house lens of 34 degrees. The projection 1/tan(fov/2) exists only strictly between 0 and 180. A view authored as a camera (eye and a point target) is compiled to a point target with yaw, pitch and distance_m (metres from the target to the eye), which a renderer draws from exactly there."
+       },
+       "fit": {
+        "enum": ["current-period"],
+        "description": "Optional explicit framing: fit only parts present in the selected period and hypothesis, excluding ghosts. In worlds, placement periods and each child's default period/hypothesis apply. A string target restricts the fit; saved point cameras cannot use fit. Period changes keep the camera unchanged until another explicit framing action."
        }
       }
      }
@@ -1403,7 +1477,7 @@
     },
     "triangles": {
      "type": "integer",
-     "maximum": 48000
+     "maximum": 64000
     },
     "points": {
      "type": "integer",
@@ -1415,8 +1489,22 @@
     },
     "instances": {
      "type": "integer",
-     "maximum": 1024
+     "maximum": 8192
     }
+   }
+  },
+  "history": {
+   "type": "object",
+   "required": ["periods", "default", "parts", "measure"],
+   "description": "a then-and-now construct's history (docs/HISTORICAL.md): its periods and default period, its hypotheses, each part's state, periods, evidence rank and sources (parts), and the evidence measure per period (measure; context_measure when it has context parts)",
+   "properties": {
+    "periods": {"type": "array", "items": {"type": "object"}},
+    "default": {"type": ["string", "null"]},
+    "hypotheses": {"type": "array", "items": {"type": "object"}},
+    "default_hypothesis": {"type": ["string", "null"]},
+    "parts": {"type": "object"},
+    "measure": {"type": "object"},
+    "context_measure": {"type": "object"}
    }
   },
   "reading": {

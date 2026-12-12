@@ -158,10 +158,23 @@ GLASS_WORDS = ("glass", "glazing", "window", "windscreen", "windshield", "visor"
 NOT_GLASS_WORDS = ("frame", "surround", "seal", "rim", "trim", "bezel", "pillar", "post", "wiper", "rubber", "gasket",
                    "divider", "rail", "channel", "washer", "crank", "winder", "regulator", "sill", "lever", "hinge",
                    "catch", "latch", "handle", "bracket", "mount", "stay", "strut", "louvre", "shade", "blind", "sticker",
-                   "button", "release", "annulus", "ring", "cell", "barrel")
+                   "button", "release", "annulus", "ring", "cell", "barrel",
+                   # a building's openings: their stone and joinery, their depth and shade (Prague's Old Town Hall)
+                   "mullion", "transom", "lintel", "reveal", "jamb", "stone", "tracery", "moulding", "molding", "arch",
+                   "soffit", "recess", "shadow", "shutter", "jack", "stud")
 
 
 MAP_NAMES = ("{stem}.materials.json", "scene.materials.json", "maps/finish.json", "materials.json")
+
+
+def authored_stages(scene, g):
+    """The stage groups follow the stages the author wrote, as in 1.3: a then-and-now building's page assembles in
+    structural tiers (its vertices' build phase still does), but its `stage-N` groups are the authored stages."""
+    authored = {p["id"]: p["stage"] for p in scene["parts"]}
+    for p in g["parts"]:
+        p["stage"] = authored.get(p["id"], p["stage"])
+    g["stages"] = [{"stage": s, "index": i} for i, s in enumerate(sorted({p["stage"] for p in g["parts"]}))]
+    return g
 
 
 def map_beside(scene_path):
@@ -194,9 +207,13 @@ def name_finish(pid):
 
 
 def is_glass_name(pid):
-    """Whether a part's id names glass (a windscreen, a side window), not what holds it (a windscreen frame)."""
-    low = pid.lower()
-    return any(w in low for w in GLASS_WORDS) and not any(w in low for w in NOT_GLASS_WORDS)
+    """Whether a part's id names glass (a windscreen, a side window), not what holds it (a windscreen frame, a window
+    lintel): the last of its words that says either decides (a transom's glazing is glass, a glazing's transoms are
+    not)."""
+    words = [w for w in re.split(r"[^a-z]+", pid.lower()) if w]
+    glass = [i for i, w in enumerate(words) if any(g in w for g in GLASS_WORDS)]
+    holds = [i for i, w in enumerate(words) if any(n in w for n in NOT_GLASS_WORDS)]
+    return bool(glass) and (not holds or glass[-1] > holds[-1])
 
 
 def _tube(a, b, r):
@@ -288,18 +305,22 @@ def page_colours(g, materials):
     finish map's (the first rule that matches its id, as an export reads it) or, unmapped, its name's finish (a
     tyre's rubber, chrome trim). The light view keeps the house palette: these colours are never drawn there
     (style_light stays false). Returns (the geometry for the page, the indices of the parts the map finishes as
-    glass, notes); `g` itself is left as it is, so geometry.json keeps only the scene's own colours. A map that
-    cannot be read is a note, and the page is built without it."""
+    glass, notes, the indices of the parts a rule names, not a catch-all `*`): what the map says of such a part
+    wins over its name in the solid view. `g` itself is left as it is, so geometry.json keeps only the scene's own
+    colours. A map that cannot be read is a note, and the page is built without it."""
     try:
         rules = _load_materials(materials)
     except (OSError, ValueError, TypeError, KeyError) as exc:   # a broken map: the exports name it; the page goes on
         where = Path(materials).name if isinstance(materials, (str, Path)) else "the finish map"
-        return g, set(), ["%s was not read (%s): the solid view draws without it" % (where, exc)]
+        return g, set(), ["%s was not read (%s): the solid view draws without it" % (where, exc)], set()
     own = _own_colours(g)
-    colour, glass, finishes, named_as = {}, set(), {}, {}
+    colour, glass, finishes, named_as, mapped = {}, set(), {}, {}, set()
     for pi, part in enumerate(g["parts"]):
         pid = part["id"]
         rule = next((r for r in rules if any(fnmatch.fnmatchcase(pid, p) for p in r["patterns"])), None)
+        # a rule that names the part (not a catch-all `*`, a default for whatever is left) says what it is
+        if rule is not None and any(fnmatch.fnmatchcase(pid, q) and q.strip("*?") for q in rule["patterns"]):
+            mapped.add(pi)
         if rule is not None and rule["finish"] == "glass":
             glass.add(pi)
         if rule is not None and rule.get("name") and not re.match(r"^(.+: )?map:\d+$", rule["name"]):
@@ -315,14 +336,14 @@ def page_colours(g, materials):
         elif not is_glass_name(pid) and name_finish(pid):
             colour[pi] = {"rubber": "#1c1c1e", "chrome": "#d6d9de"}[name_finish(pid)]
     if not colour:
-        return (dict(g, part_finishes=finishes, part_materials=named_as) if finishes or named_as else g), glass, []
+        return (dict(g, part_finishes=finishes, part_materials=named_as) if finishes or named_as else g), glass, [], mapped
     cols = list(g.get("style_colors") or [None] * len(g["styles"]))
     light = list(g.get("style_light") or [bool(c) for c in cols])
     for i, st in enumerate(g["styles"]):
         pi = int(st[6])
         if not cols[i] and pi in colour:
             cols[i], light[i] = colour[pi], False
-    return dict(g, style_colors=cols, style_light=light, part_finishes=finishes, part_materials=named_as), glass, []
+    return dict(g, style_colors=cols, style_light=light, part_finishes=finishes, part_materials=named_as), glass, [], mapped
 
 
 def _groups(g):
@@ -829,7 +850,8 @@ def to_gltf(g, wire="edges", pose="closed", materials=None, wire_radius=None, me
                                                      r["emissive"], False), r)
         if rules:
             unmapped.append(part["id"])
-        if is_glass_name(part["id"]):
+        shape = part.get("shape")
+        if is_glass_name(part["id"]) and (shape.get("type") if isinstance(shape, dict) else shape) != "facade":
             f = FINISHES["glass"]
             return material(("glass", None), ("construct:glass", _hex("#cfd8de", "glass"), f["metallic"],
                                               f["roughness"], None, False), dict(f, finish="glass"))
@@ -1065,7 +1087,8 @@ def to_gltf(g, wire="edges", pose="closed", materials=None, wire_radius=None, me
         if merge and keys and not moving:
             merged_parts.append(part["id"])
         extras = {"construct": {k: part[k] for k in ("id", "label", "role", "certainty", "certainty_axes", "basis",
-                                                     "source", "stage", "shape", "floating") if k in part}}
+                                                     "rests_on", "source", "stage", "shape", "floating",
+                                                     "analogy", "history") if k in part}}   # history: historical constructs only
         extras["construct"]["instances"] = len(part["instances"])
         pnode = None
         if not (merge and keys and not moving):
@@ -1253,6 +1276,15 @@ def to_gltf(g, wire="edges", pose="closed", materials=None, wire_radius=None, me
                           for a in arts],
         "motions": [{k: m[k] for k in ("part", "type", "period", "rpm", "degrees", "distance", "amount", "phase")}
                     for m in motions]}}
+    rounds = (g.get("provenance", {}).get("authoring") or {}).get("rounds")
+    if rounds:
+        nodes[root]["extras"]["construct"]["rounds"] = rounds
+    if g.get("history"):   # a historical construct: the period and hypothesis this file is, its measure, each part's rank
+        h = g["history"]
+        nodes[root]["extras"]["construct"]["history"] = {
+            "period": h["default"], "periods": h["periods"], "hypothesis": h.get("default_hypothesis"),
+            "built": h.get("built"), "claim": h.get("claim"), "measure": h["measure"].get(h["default"]),
+            "ranks": {pid: x["rank"] for pid, x in h["parts"].items()}}
     summary = {"parts": len(parts), "nodes": len(nodes), "meshes": len(meshes), "materials": len(mats),
                "animations": [a["name"] for a in animations], "images": len(images), **counts}
     if unmapped:   # a finish map that leaves surfaces on their role's default: say which
@@ -1558,7 +1590,7 @@ def render(scene, fmt="glb", wire="edges", pose="closed", materials=None, frame=
         raise ExportError("frame: one of %s" % ", ".join(FRAMES))
     if fmt == "glb" and frame != "y-up":
         raise ExportError("glTF is Y up by definition; --frame z-up is for OBJ")
-    g = scene_mod.compile_scene(scene, solid=True)
+    g = authored_stages(scene, scene_mod.compile_scene(scene, solid=True))
     art = scene_artwork(scene, g, asset_root)
     if fmt == "glb":
         doc, binary, summary = to_gltf(g, wire, pose, materials, wire_radius, merge, colliders, pieces, quality, art)

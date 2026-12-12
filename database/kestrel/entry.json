@@ -1,0 +1,69 @@
+{
+ "format": "construct-database-entry",
+ "group": "Characters and fiction",
+ "version": 1,
+ "id": "kestrel",
+ "title": "KESTREL, Original fictional ring-ice pusher",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "fictional",
+ "accuracy": "original",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "unbounded",
+  "rounds": 13
+ },
+ "verdict": "outstanding",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 3,
+  "identity": 3,
+  "depth": 3,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 3,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "KESTREL game ice-tug brief",
+   "kind": "user_request"
+  },
+  {
+   "id": "nasa-tug",
+   "title": "NASA-CR-114938: Reusable Space Tug, spacecraft concepts and systems design, 1971",
+   "url": "https://ntrs.nasa.gov/citations/19710011980",
+   "kind": "document"
+  },
+  {
+   "id": "iss-truss",
+   "title": "NASA Integrated Truss Structure Diagram, 2018",
+   "url": "https://www.nasa.gov/image-article/integrated-truss-structure-diagram/",
+   "kind": "document"
+  },
+  {
+   "id": "iss-radiator",
+   "title": "NASA NTRS 20000032541: Thermal Radiator Pointing for International Space Station (1999)",
+   "url": "https://ntrs.nasa.gov/citations/20000032541",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/kestrel",
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "NO",
+  "note": "kept out of the shipped examples (a decision); KESTREL v2 ships"
+ }
+}

@@ -595,7 +595,7 @@
    {
     "distance_m": 143.84475138148073,
     "id": "reference-street",
-    "label": "01 · Low street / reference shot",
+    "label": "01, Low street / reference shot",
     "pitch": -6.486494815007331,
     "target": [
      11.399999999999999,
@@ -607,7 +607,7 @@
    {
     "distance": 0.9,
     "id": "hero-car-close",
-    "label": "02 · AURIC / hero car",
+    "label": "02, AURIC / hero car",
     "pitch": 9,
     "target": "hero-car",
     "yaw": 148
@@ -615,7 +615,7 @@
    {
     "distance_m": 154.49595463959565,
     "id": "skyline",
-    "label": "04 · Layered Harbour skyline",
+    "label": "04, Layered Harbour skyline",
     "pitch": 13.856351501698548,
     "target": [
      0,
@@ -627,7 +627,7 @@
    {
     "distance": 1.5,
     "id": "under-signs",
-    "label": "03 · Under the signs",
+    "label": "03, Under the signs",
     "pitch": -16,
     "target": "sign-rain-harbour",
     "yaw": 293
@@ -635,7 +635,7 @@
    {
     "distance_m": 143.84475138148073,
     "id": "hero",
-    "label": "Rain Harbour · street approach",
+    "label": "Rain Harbour, street approach",
     "pitch": -6.486494815007331,
     "target": [
      11.399999999999999,
@@ -647,7 +647,7 @@
    {
     "distance": 1.4,
     "id": "sign-rain-harbour",
-    "label": "Sign face · rain harbour",
+    "label": "Sign face, rain harbour",
     "pitch": 5,
     "target": "sign-rain-harbour",
     "yaw": 270
@@ -655,7 +655,7 @@
    {
     "distance": 1.4,
     "id": "sign-noodles",
-    "label": "Sign face · noodles",
+    "label": "Sign face, noodles",
     "pitch": 5,
     "target": "sign-noodles",
     "yaw": 270
@@ -663,7 +663,7 @@
    {
     "distance": 1.4,
     "id": "sign-hotel",
-    "label": "Sign face · hotel",
+    "label": "Sign face, hotel",
     "pitch": 5,
     "target": "sign-hotel",
     "yaw": 180
@@ -671,7 +671,7 @@
    {
     "distance": 1.4,
     "id": "sign-electronics",
-    "label": "Sign face · electronics",
+    "label": "Sign face, electronics",
     "pitch": 5,
     "target": "sign-electronics",
     "yaw": 270
@@ -679,7 +679,7 @@
    {
     "distance": 1.4,
     "id": "sign-pharmacy",
-    "label": "Sign face · pharmacy",
+    "label": "Sign face, pharmacy",
     "pitch": 5,
     "target": "sign-pharmacy",
     "yaw": 270
@@ -687,7 +687,7 @@
    {
     "distance": 1.4,
     "id": "sign-night-market",
-    "label": "Sign face · night market",
+    "label": "Sign face, night market",
     "pitch": 5,
     "target": "sign-night-market",
     "yaw": 90
@@ -695,7 +695,7 @@
    {
     "distance": 1.4,
     "id": "sign-convenience",
-    "label": "Sign face · convenience",
+    "label": "Sign face, convenience",
     "pitch": 5,
     "target": "sign-convenience",
     "yaw": 90
@@ -703,7 +703,7 @@
    {
     "distance": 1.4,
     "id": "sign-road-08",
-    "label": "Sign face · road 08",
+    "label": "Sign face, road 08",
     "pitch": 5,
     "target": "sign-road-08",
     "yaw": 270
@@ -711,7 +711,7 @@
    {
     "distance": 1.4,
     "id": "sign-night-market-upper-left",
-    "label": "Sign face · night market upper left",
+    "label": "Sign face, night market upper left",
     "pitch": 5,
     "target": "sign-night-market-upper-left",
     "yaw": 270
@@ -719,7 +719,7 @@
    {
     "distance": 1.4,
     "id": "sign-hotel-upper-left",
-    "label": "Sign face · hotel upper left",
+    "label": "Sign face, hotel upper left",
     "pitch": 5,
     "target": "sign-hotel-upper-left",
     "yaw": 180
@@ -727,7 +727,7 @@
    {
     "distance": 1.4,
     "id": "sign-electronics-right-front",
-    "label": "Sign face · electronics right front",
+    "label": "Sign face, electronics right front",
     "pitch": 5,
     "target": "sign-electronics-right-front",
     "yaw": 90
@@ -735,7 +735,7 @@
    {
     "distance": 1.4,
     "id": "sign-noodles-middle",
-    "label": "Sign face · noodles middle",
+    "label": "Sign face, noodles middle",
     "pitch": 5,
     "target": "sign-noodles-middle",
     "yaw": 270
@@ -743,7 +743,7 @@
    {
     "distance": 1.4,
     "id": "sign-pharmacy-right-front",
-    "label": "Sign face · pharmacy right front",
+    "label": "Sign face, pharmacy right front",
     "pitch": 5,
     "target": "sign-pharmacy-right-front",
     "yaw": 90
@@ -751,7 +751,7 @@
    {
     "distance": 1.4,
     "id": "sign-convenience-left-front",
-    "label": "Sign face · convenience left front",
+    "label": "Sign face, convenience left front",
     "pitch": 5,
     "target": "sign-convenience-left-front",
     "yaw": 270
@@ -759,7 +759,7 @@
    {
     "distance": 1.4,
     "id": "sign-rain-harbour-right-middle",
-    "label": "Sign face · rain harbour right middle",
+    "label": "Sign face, rain harbour right middle",
     "pitch": 5,
     "target": "sign-rain-harbour-right-middle",
     "yaw": 90
@@ -767,7 +767,7 @@
    {
     "distance": 1.4,
     "id": "sign-hotel-left-back",
-    "label": "Sign face · hotel left back",
+    "label": "Sign face, hotel left back",
     "pitch": 5,
     "target": "sign-hotel-left-back",
     "yaw": 180
@@ -775,7 +775,7 @@
    {
     "distance": 1.4,
     "id": "sign-night-market-right-back",
-    "label": "Sign face · night market right back",
+    "label": "Sign face, night market right back",
     "pitch": 5,
     "target": "sign-night-market-right-back",
     "yaw": 90
@@ -783,7 +783,7 @@
    {
     "distance": 1.4,
     "id": "sign-electronics-left-back",
-    "label": "Sign face · electronics left back",
+    "label": "Sign face, electronics left back",
     "pitch": 5,
     "target": "sign-electronics-left-back",
     "yaw": 270
@@ -791,7 +791,7 @@
    {
     "distance": 1.4,
     "id": "sign-pharmacy-right-middle",
-    "label": "Sign face · pharmacy right middle",
+    "label": "Sign face, pharmacy right middle",
     "pitch": 5,
     "target": "sign-pharmacy-right-middle",
     "yaw": 90
@@ -799,7 +799,7 @@
    {
     "distance": 1.1,
     "id": "bin-left-front",
-    "label": "Bin · foreground street face",
+    "label": "Bin, foreground street face",
     "pitch": 12,
     "target": "bin-left-front",
     "yaw": 290
@@ -807,14 +807,14 @@
    {
     "distance": 1.1,
     "id": "bin-right-middle",
-    "label": "Bin · middle street face",
+    "label": "Bin, middle street face",
     "pitch": 12,
     "target": "bin-right-middle",
     "yaw": 110
    },
    {
     "id": "left-service-front",
-    "label": "Service frontage · occupied lower shops",
+    "label": "Service frontage, occupied lower shops",
     "target": "left-service-front/r12-counter-worktop",
     "yaw": 290,
     "pitch": 8,

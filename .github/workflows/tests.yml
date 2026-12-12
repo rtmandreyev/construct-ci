@@ -44,6 +44,10 @@ jobs:
       - name: Build the examples gallery
         run: python scripts/build_site.py --out "$RUNNER_TEMP/site" --no-films   # the films live on gh-pages, not in main
 
+      - name: Release sweep (every shipped example against its recorded audit)
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.x'
+        run: python scripts/release_sweep.py
+
   netlogo:
     name: NetLogo 7.0.4 on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

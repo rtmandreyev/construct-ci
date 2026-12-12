@@ -1,8 +1,25 @@
 # Examples
 
 Constructs made by AI agents with Construct, in fast or masterpiece mode, each with its scene
-and a hero image. See them live, assembling, in the [examples gallery](https://rtmandreyev.github.io/construct/). Some were
-made with earlier versions of Construct; all of them build with this release.
+and a hero image. See them live, assembling, in the [gallery](https://rtmandreyev.github.io/construct/), the
+construct database's site, where each has its page and its record. Some were made with earlier versions of
+Construct; all of them build with this release.
+
+**Then and now, first.** A real place and two temples, each as it was and as it stands, with every part saying
+how it is known and the result set beside the photographs ([what's new in 1.4](../docs/NEW-IN-1.4.md)):
+
+| | example | what it is | model |
+|---|---|---|---|
+| [![Dresden's Neumarkt](worlds/dresden-neumarkt/thumb.jpg)](worlds/dresden-neumarkt/) | [Dresden's Neumarkt with the Frauenkirche](worlds/dresden-neumarkt/) | a measured world of 33 constructs, around 1930 and in 2026 | Gemini 4 Hydrogen |
+| [![The Parthenon](parthenon-then-and-now/thumb.jpg)](parthenon-then-and-now/) | [The Parthenon, then and now](parthenon-then-and-now/) | 432 BC and the ruin today; 10 of 12 held-out figures within band | Gemini 4 Hydrogen, then GPT-6.1 Sol |
+| [![The Temple of Apollo at Corinth](apollo-at-corinth-then-and-now/thumb.jpg)](apollo-at-corinth-then-and-now/) | [The Temple of Apollo at Corinth, then and now](apollo-at-corinth-then-and-now/) | as built and the seven columns standing; two readings of its cella | GPT-6.1 Sol |
+
+Dresden's folder holds the world and its constructs, the same bytes as its database entry, and four of its
+photographs beside renders from the same places. The two temples each carry what their evidence board reads: the
+build input, the open questions, the reported check, the reasons for known defects and the openly licensed
+photographs with their credits.
+
+**Constructs.**
 
 | | example | mode | model |
 |---|---|---|---|
@@ -47,12 +64,12 @@ made with earlier versions of Construct; all of them build with this release.
 
 **Films.** [films/](films/) holds the scenes of three constructs that assemble across a piece of
 music ([film mode](../docs/FILM.md)), listed in [films.json](films.json). Their videos are in the
-[gallery's film section](https://rtmandreyev.github.io/construct/#films) only.
+[gallery's film section](https://rtmandreyev.github.io/construct/tour.html#films) only.
 
 **Model kits.** Four of the constructs are also kits to print and paint, listed in [kits.json](kits.json): the
 Yamaha CFX, Tompion's clock and the Vespa at 1:12, the T1 Samba at 1:16 (from its `kit-scene.json`). Each kit's plan
 and finish map are in its folder; the booklets and the steps in 3D are in the
-[gallery's kit section](https://rtmandreyev.github.io/construct/#kits), and the plates to print are attached to the
+[gallery's kit section](https://rtmandreyev.github.io/construct/tour.html#kits), and the plates to print are attached to the
 latest release ([a kit of your own](../docs/for/a-kit-of-your-own.md), [printing](../docs/PRINTING.md)).
 
 **Beyond objects.** [beyond.json](beyond.json) lists the gallery's other pages:
@@ -63,8 +80,10 @@ folder's LICENSE says.
 
 Product and place names belong to their owners. Each construct of a real thing is an independent
 reconstruction from public references, not an official model (KESTREL is invented, and SERUM 2 / 61 an
-unaffiliated concept designed from a public manual, not endorsed by Xfer Records); the scenes cite their sources,
-and no reference photograph is included here.
+unaffiliated concept designed from a public manual, not endorsed by Xfer Records); the scenes cite their sources.
+The reference pictures included here are credited where they are shown: the photographs of Stortorget, Dresden and the
+two temples are openly licensed or in the public domain, and Rain Harbour's concept picture is published with the
+world by the person who made it.
 
 Build the gallery yourself: `python3 scripts/build_site.py --out site --no-films` (or `--films DIR` with the
 films' videos), then serve `site/` with

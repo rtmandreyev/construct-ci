@@ -10,7 +10,7 @@ and made two changes by hand, shown where they happen: one renamed part, and a k
 repeat it is in [examples/tompion-year-going-clock](../examples/tompion-year-going-clock/). Below, `construct` is
 short for `python3 construct_hologram/cli.py` in a checkout of Construct.
 
-**Open it as you read:** [the live construct](https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/) · [its scene](../examples/tompion-year-going-clock/scene.json) ·
+**Open it as you read:** [the live construct](https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/) · [its scene](../examples/tompion-year-going-clock/scene.json) ·
 [the finish map](../examples/tompion-year-going-clock/maps/finish.json) · [the kit plan](../examples/tompion-year-going-clock/kit-plan.json)
 
 - [1. Ask](#1-ask)
@@ -25,7 +25,7 @@ short for `python3 construct_hologram/cli.py` in a checkout of Construct.
 - [10. A print](#10-a-print)
 - [11. A model kit](#11-a-model-kit)
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/"><img src="../examples/tompion-year-going-clock/hero.jpg" width="80%" alt="Tompion's year-going longcase clock as a construct in lines of light, labelled: the arched pediment, the glazed hood door, the blued steel hands, the chapter ring, the trunk door and the pendulum bob"></a></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/"><img src="../examples/tompion-year-going-clock/hero.jpg" width="80%" alt="Tompion's year-going longcase clock as a construct in lines of light, labelled: the arched pediment, the glazed hood door, the blued steel hands, the chapter ring, the trunk door and the pendulum bob"></a></p>
 
 ## 1. Ask
 
@@ -103,8 +103,8 @@ here 3 parts of verified size (the plinth and the hood's cornice, which set the 
 Collection's dimensions) and 204 inferred, in
 shades from designed to seen in a photograph and checked against a fact.
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/construct.html?mode=provenance"><img src="media/tompion-provenance.jpg" width="60%" alt="The clock in the provenance view: the case's outline in cyan, size verified; the rest in shades of amber; the legend counts 3 size verified and 204 inferred, and the caption names what is known and from where"></a></p>
-<p align="center"><sub><a href="https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/construct.html?mode=provenance">Open it in the provenance view</a></sub></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/construct.html?mode=provenance"><img src="media/tompion-provenance.jpg" width="60%" alt="The clock in the provenance view: the case's outline in cyan, size verified; the rest in shades of amber; the legend counts 3 size verified and 204 inferred, and the caption names what is known and from where"></a></p>
+<p align="center"><sub><a href="https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/construct.html?mode=provenance">Open it in the provenance view</a></sub></p>
 
 It is an honest picture of what two photographs and a museum record can give. The overall size and the
 materials are documented, and the shape of each moulding was read from a photograph. What hides behind the dial
@@ -114,8 +114,8 @@ materials are documented, and the shape of each moulding was read from a photogr
 
 Press **S**: the same construct as a modelling program shows it, the glass clear.
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/construct.html?mode=solid"><img src="media/tompion-solid.jpg" width="70%" alt="The clock with its hood door open, in lines of light and as a solid in its walnut and gilt, side by side"></a></p>
-<p align="center"><sub><a href="https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/construct.html?mode=solid">Open it as a solid</a> · <a href="https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/construct.html?open=1">with its doors open</a></sub></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/construct.html?mode=solid"><img src="media/tompion-solid.jpg" width="70%" alt="The clock with its hood door open, in lines of light and as a solid in its walnut and gilt, side by side"></a></p>
+<p align="center"><sub><a href="https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/construct.html?mode=solid">Open it as a solid</a> · <a href="https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/construct.html?open=1">with its doors open</a></sub></p>
 
 ## 6. In Blender
 

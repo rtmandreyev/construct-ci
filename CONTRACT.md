@@ -44,10 +44,14 @@ to every position, axis, pivot, quad, anchor and box, for apps with a Z-up world
 
 `provenance.sources[]`: `{id, kind, title, rights, ref?}`; kinds `user_request | user_supplied |
 document | drawing | measurement | observation | dataset | reference_image | generated`; rights `synthetic | user_private |
-permitted | public_domain | reference_only`. `ref` is citation text, never fetched.
+permitted | public_domain | reference_only`. `ref` is citation text; the compiler never fetches it (`construct
+fetch`, a separate command, saves a snapshot of the page it names for the check below).
 
 `provenance.facts[]`: `{key, value, unit?, certainty, source?, note?}` with certainty
-**`verified | user_supplied | inferred | decorative`**. `verified` must cite a source id.
+**`verified | user_supplied | inferred | decorative`**. `verified` must cite a source id. A fact may carry
+`quote` (a minor addition: the exact sentence or table row of its source that states it) and `as_written` (the
+figure as that text writes it); `check` warns, never errs, when a verified fact has no quote, when the quote is not
+in the source's saved snapshot, or when the value is not in the quote.
 **An unknown fact is absent**: `value` is a string, number or boolean, never null; the compiler
 refuses null, and an author deletes the fact instead of guessing. (An app's "unknown" facts simply do not reach the construct.) `subject.accuracy` is `generic |
 approximate | documented | original | recorded` (`original`, a minor addition: a new design, which a host captions
@@ -58,15 +62,21 @@ recording, which a host captions RECORDED RUN); `subject.synthetic` marks exampl
 or do, from the user (a `user_request` or `user_supplied` source) or from its documentation (a
 `document`); it cites its source. A part that realises it names it in `basis`. A requirement describes
 no shape: it does not raise a part's evidence shade, so a designed part made to one stays designed
-(see Shades).
+(see Shades). A part of a design may also say what it rests on (a minor addition), as `basis` objects:
+`{"kind": "measured", "fact", "scale"?, "note"?}` (whose fact counts as a basis fact, so it may meet a
+requirement), `{"kind": "principle", "source", "note", "quote"?}` and `{"kind": "decision", "note"}`; the
+geometry part carries them as `rests_on`. `check` warns `principle-unquoted` for a principle without a quote found
+in its source's saved snapshot.
 
 ## 2. Parts
 
 `parts[]` (index = the part number in styles):
-`{id, label, role, certainty, certainty_axes?, basis[], source, stage, floating, shape, motion, joint, instances[]}`.
-A part's `certainty` is one of `verified | user_supplied | traced | inferred | decorative`; when its size
+`{id, label, role, certainty, certainty_axes?, basis[], source, stage, floating, shape, motion, joint, instances[],
+analogy?, history?}`.
+A part's `certainty` is one of `verified | user_supplied | traced | analogy | inferred | decorative`; when its size
 and its shape are known differently, `certainty_axes` says each and `certainty` is the weaker (see
-[Two-axis certainty](#two-axis-certainty-an-addition-within-02)).
+[Two-axis certainty](#two-axis-certainty-an-addition-within-02)). `analogy` and `history` belong to a then-and-now
+construct (see [Then and now](#then-and-now-an-addition-within-02)).
 `instances` are the copies after repeat/mirror: `{min, max, motion_slot, joint, open_min?,
 open_max?}` — the rest-pose box, the periodic-motion slot (or −1), the articulation joint (or
 −1), and for articulated copies the box they reach fully open.
@@ -91,7 +101,7 @@ Packed, renderer-ready arrays (numbers rounded to 10 µm), all in the rest (clos
 - `points` stride 7: `x y z size_px style sprite phase`; sprite `0 disc, 1 ring, 2 square, 3 soft`.
 - `bounds {min, max, center, radius, open_min, open_max}`; `counts`.
 
-Budgets: ≤ 48,000 lines, ≤ 48,000 triangles, ≤ 6,000 points, ≤ 1,024 parts, ≤ 1,024 instances,
+Budgets: ≤ 48,000 lines, ≤ 64,000 triangles, ≤ 6,000 points, ≤ 1,024 parts, ≤ 8,192 instances,
 ≤ 32 moving instances, ≤ 16 articulations, ≤ 16 joints, ≤ 48 labels.
 
 ## 4. Material roles (the renderer owns colour)
@@ -211,8 +221,17 @@ camera movement.
 
 `bounds` (and `open_min/open_max`); `presentation.framing {yaw, pitch, fit, target}`;
 `presentation.views[] {id, label, yaw, pitch, distance (× the distance fitted to the view's
-target, or to the whole object), target}`; built-in views `hero, front, side, back, top,
+target, or to the whole object), target, fov}`; built-in views `hero, front, side, back, top,
 three-quarter`; yaw 0 looks at the front, pitch is elevation.
+
+**A view's lens** (minor addition to 0.2, Construct 1.4): `fov` is the view's vertical field of
+view in degrees, more than 0 and less than 180 (the projection 1/tan(fov/2) exists only between
+them). A view without it, and every built-in view, is drawn with 34 degrees, as before. A view
+whose `target` is a point `[x, y, z]` carries `distance_m` (metres) and is a camera: the eye
+stands at target + distance_m × (sin yaw cos pitch, sin pitch, cos yaw cos pitch), with no fitting.
+A scene or world may author such a camera as `eye` and a point `target`; the compiler writes it in
+this form, so a renderer never sees `eye`. A host honours `fov` for the view it shows and flies
+from one lens to the next with the camera.
 
 **The `open` view** (minor addition to 0.2): `views[id="open"]` is the view that best shows
 the opened pose (the title page, the lifted disc beside its booklet). A host arrives at the
@@ -303,6 +322,14 @@ part may answer for its size and its shape apart:
 - `traced`: fitted to an orthographic reference (a drawing, a plan, a patent elevation) that a verified
   size scales. It cites that reference as the part's `source`, of kind `drawing` or `reference_image`; a
   part read off a perspective photograph is `inferred`.
+- `basis` entries are fact keys; an entry may also be an object (a minor addition): `{"kind": "trace", "file":
+  "traces/body.json"}`, the `construct-trace` the part's outline was read into, a relative path in the project.
+  The geometry part's `basis` keeps the fact keys only. A trace may record `photo` (`{file, sha256}`, the saved
+  photo) and `tracer` (the tool and its parameters), both minor additions. `check` warns, never errs, when a traced
+  outline (a shape drawn from points: a profile, a path, a curve, a loft; not a box or cylinder sized from the
+  drawing) names no trace in the project (`traced-no-trace`), when a trace's photo matches no saved photo
+  (`trace-unbacked`), and with `--verify-traces` when a `trace-photo` trace no longer reads the same
+  (`trace-edited`).
 - A verified size cites a source or a verified basis fact; the audit's `overclaim` checks the size
   axis against the basis facts, and `shape-overclaim` the shape axis against shape evidence.
 - The geometry part keeps `certainty` as one word, the weaker axis (traced below user_supplied), so
@@ -323,6 +350,22 @@ part may answer for its size and its shape apart:
 - **Designed to a requirement:** a designed part (inferred, shade 1) whose `basis` names a requirement
   fact is designed to that requirement; the legend counts these apart from free design ("designed · to a
   requirement" and "designed") and names the requirements' sources, as it names the verified ones'.
+
+## Then and now (an addition within 0.2)
+
+A historical construct (docs/HISTORICAL.md) says how each part stands in time and how it is known. The scene carries
+`history` (periods, a default period, named hypotheses, the claimed grade) and each part its own `history`; the
+geometry carries both, and `geometry.schema.json` describes them:
+
+- `certainty` gains `analogy` (between traced and inferred): a part modelled on a surviving or comparable one, on
+  either axis. Such a part carries `analogy: {of, strength}`, the part it is modelled on and how close that is
+  (`same_building | same_site | type`, strongest first).
+- A geometry part's `history`: `{state, periods[], hypothesis?, band_m?, alternatives?}`, its state
+  (`surviving | lost | restored | later`), the periods it is present in, the hypothesis it belongs to, its error band
+  in metres, and its alternatives.
+- The geometry's `history`: `{periods[], default, hypotheses[], default_hypothesis, built, claim, ranks, parts{},
+  measure{}, context_measure?}`: each part's state, periods, evidence rank and sources, and the evidence measure per
+  period. Both are additions: a reader that does not know them may ignore them.
 
 ## Film mode (0.3.0, optional)
 

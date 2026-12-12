@@ -159,12 +159,22 @@ class Tools(Base):
             self.skipTest("NetLogo and its Models Library are not installed")
         gate = self.ctx.hooks["pre_tool_call"]
         library = sorted(Path(self.found["models"]).rglob("*.nlogox"))[0]
-        self.assertIsNone(gate(tool_name="construct_netlogo_run", args={"model": str(library)}))
+        # confirm_runs is on by default (1.3.2): even a library model asks once, keyed by the programs it runs
+        lib_ask = gate(tool_name="construct_netlogo_run", args={"model": str(library)})
+        self.assertEqual(lib_ask["action"], "approve")
+        self.assertEqual(lib_ask["rule_key"], "construct:netlogo+browser")
+        self.assertNotIn("outside the installed Models Library", lib_ask["message"])
         outside = Path(self.tmp.name) / "mine.nlogox"
         outside.write_text(library.read_text(encoding="utf-8"), encoding="utf-8")
         ask = gate(tool_name="construct_netlogo_run", args={"model": str(outside)})
         self.assertEqual(ask["action"], "approve")
         self.assertIn("outside the installed Models Library", ask["message"])
+        # with 'Ask before running programs' off, a library model runs unasked; a model from outside is still asked
+        self.ctx.config["confirm_runs"] = False
+        self.addCleanup(self.ctx.config.pop, "confirm_runs", None)
+        self.assertIsNone(gate(tool_name="construct_netlogo_run", args={"model": str(library)}))
+        self.assertIn("outside the installed Models Library",
+                      gate(tool_name="construct_netlogo_run", args={"model": str(outside)})["message"])
 
     def test_refusals_never_raise(self):
         bad = [("construct_netlogo_run", {}), ("construct_netlogo_run", {"nonsense": 1}),

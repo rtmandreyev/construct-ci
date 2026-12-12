@@ -15,9 +15,10 @@ from pathlib import Path
 from . import runtime, tools
 from .runtime import ConstructError
 
-OPS = ("new", "place", "move", "remove", "list", "view", "tidy", "refresh")
+OPS = ("new", "place", "move", "remove", "list", "view", "tidy", "refresh", "record")
 MAX_BATCH = 64
-VIEW_KEYS = ("label", "target", "yaw", "pitch", "distance")
+VIEW_KEYS = ("label", "target", "yaw", "pitch", "distance", "eye", "fov")
+HOUSE_LENS = 34   # a view's lens without fov (construct_hologram.scene.VIEW_FOV: this process never imports the engine)
 NAME = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
 
 
@@ -105,9 +106,10 @@ def _copy_in(dest, scene, maps):
         shutil.copyfile(maps, dest / "scene.materials.json")
 
 
-def _bring(folder, name, shipped=False):
-    """Copy a construct into the world (constructs/<key>/), once per source; the placement's `construct` path. The
-    key is the source's project id or the scene's own id; a different construct under a taken key gets key-2."""
+def _slot(folder, name, shipped=False):
+    """Where a construct goes in the world: (the placement's `construct` path, whether that copy is here already, the
+    copy's folder, the source's scene, its material map, its origin). The key is the source's project id or the
+    scene's own id; a different construct under a taken key gets key-2."""
     key, scene, maps, _ = _source(name, shipped)
     origin, base, n = "shipped:" + name if shipped else _origin(name), key, 2
     kind = "world.json" if scene.name == "world.json" else "scene.json"
@@ -115,14 +117,60 @@ def _bring(folder, name, shipped=False):
         dest = folder / "constructs" / key
         rel = "constructs/%s/%s" % (key, kind)
         if not dest.exists():
-            break
+            return rel, False, dest, scene, maps, origin
         rec = _read_source(dest)
         if (folder / rel).is_file() and (rec.get("origin") == origin if rec else key == base):
-            return rel   # this construct is here already (a copy from before records were kept: by its name)
+            return rel, True, dest, scene, maps, origin   # here already (a copy from before records: by its name)
         key, n = "%s-%d" % (base, n), n + 1
-    _copy_in(dest, scene, maps)
-    runtime.write_json(dest / SOURCE, {"construct": name.strip(), "origin": origin, "copied": runtime.stamp_iso()})
+
+
+def _bring(folder, name, shipped=False):
+    """Copy a construct into the world (constructs/<key>/), once per source; the placement's `construct` path."""
+    rel, here, dest, scene, maps, origin = _slot(folder, name, shipped)
+    if not here:
+        _copy_in(dest, scene, maps)
+        runtime.write_json(dest / SOURCE, {"construct": name.strip(), "origin": origin, "copied": runtime.stamp_iso()})
     return rel
+
+
+GATE_OWNER = ("Only the owner can bring a building in with these open, from the command line (`construct world "
+              "place|refresh ... --accept-open-warnings \"<why>\"`, kept in the world's record); this tool never does")
+
+
+def _gate_scenes(folder, scenes):
+    """Finding 51, as on the command line: a building comes into a world only with its solid view answered, each
+    solid-view or opening warning fixed or given a reason in defects.md beside its scene. `scenes`: [(name, scene
+    path)]. Refuses, naming every open warning, its part and its fix; never overridden here."""
+    todo = [{"name": str(n).strip(), "scene": str(sc)} for n, sc in scenes]
+    if not todo:
+        return
+    spec = _temp_json(folder, ".world-gate-")
+    try:
+        runtime.write_json(spec, {"scenes": todo})
+        code, out, err = runtime.run_child("gate", str(spec), timeout=600, cwd=folder)
+    finally:
+        spec.unlink(missing_ok=True)
+    try:
+        got = json.loads(out) if code == 0 else None
+    except ValueError:
+        got = None
+    if not isinstance(got, dict):
+        raise ConstructError("Construct could not check the solid view of what is placed: %s" % (
+            (err.strip().splitlines() or ["no answer"])[-1]))
+    if got.get("open"):
+        raise ConstructError(" ".join(o["text"] for o in got["open"]) + " " + GATE_OWNER + ".")
+
+
+def _gate(folder, names):
+    """The gate for constructs about to be copied into the world by name (one already copied is not looked at
+    again: refresh brings a changed one in, through the same gate)."""
+    scenes, seen = [], set()
+    for name in names:
+        _, here, _, scene, _, _ = _slot(folder, name)
+        if not here and str(scene) not in seen:
+            seen.add(str(scene))
+            scenes.append((name, scene))
+    _gate_scenes(folder, scenes)
 
 
 def _read_source(dest):
@@ -147,22 +195,27 @@ def _refresh(slug, folder, doc, pid=None):
         parts = p["construct"].split("/")
         if len(parts) == 3 and parts[0] == "constructs":
             keys.setdefault(parts[1], []).append(p["id"])
-    refreshed, skipped, backups, res = [], [], {}, None
+    refreshed, skipped, backups, res, todo = [], [], {}, None, []
+    for key, ids in sorted(keys.items()):
+        dest = folder / "constructs" / key
+        rec = _read_source(dest)
+        name = rec["construct"] if rec else key
+        if rec is None and not (runtime.SLUG.match(key) and (runtime.projects_root() / key).is_dir()):
+            skipped.append({"construct": key, "placements": ids, "why": "no source recorded (it came with the world)"})
+            continue
+        shipped = bool(rec and str(rec.get("origin", "")).startswith("shipped:"))
+        try:
+            _, scene, maps, _ = _source(name, shipped)
+        except ConstructError as exc:
+            skipped.append({"construct": key, "placements": ids, "why": str(exc)})
+            continue
+        todo.append((key, ids, name, shipped, scene, maps))
+    # a shipped world's own constructs came in with it, accepted at release; the user's own come through the gate
+    _gate_scenes(folder, [(name, scene) for _, _, name, shipped, scene, _ in todo if not shipped])
     stash = Path(tempfile.mkdtemp(prefix=".refresh-", dir=str(folder)))
     try:
-        for key, ids in sorted(keys.items()):
+        for key, ids, name, shipped, scene, maps in todo:
             dest = folder / "constructs" / key
-            rec = _read_source(dest)
-            name = rec["construct"] if rec else key
-            if rec is None and not (runtime.SLUG.match(key) and (runtime.projects_root() / key).is_dir()):
-                skipped.append({"construct": key, "placements": ids, "why": "no source recorded (it came with the world)"})
-                continue
-            shipped = bool(rec and str(rec.get("origin", "")).startswith("shipped:"))
-            try:
-                _, scene, maps, _ = _source(name, shipped)
-            except ConstructError as exc:
-                skipped.append({"construct": key, "placements": ids, "why": str(exc)})
-                continue
             kind = "world.json" if scene.name == "world.json" else "scene.json"
             before = (dest / kind).read_bytes() if (dest / kind).is_file() else None
             shutil.move(str(dest), str(stash / key))
@@ -300,7 +353,12 @@ def _from_example(args, later=False):
                 p["construct"] = _bring(folder, p["construct"], shipped=True)
         doc["id"], doc["title"] = slug.replace("_", "-")[:64], title.strip()
         path = folder / "world.json"
-        checked = _save_checked(path, doc, folder, surfaces_of=doc["placements"][0]["id"])
+        if later:   # the page's Open: the world as it ships, written at once; its build checks it (Construct's
+            # check of a large world, Dresden's 33 constructs, took 90 s on a busy Mac, past the host's 30 s for a
+            # command) and fails with the check's own error, which the page shows on the world's card
+            runtime.write_json(path, doc)
+        else:
+            checked = _save_checked(path, doc, folder, surfaces_of=doc["placements"][0]["id"])
         runtime.write_json(folder / "project.json", {"slug": slug, "title": title.strip(), "scene": "world.json",
                                                      "origin": "world", "from": "example:%s" % name,
                                                      "created": runtime.stamp_iso()})
@@ -335,11 +393,13 @@ def world(args):
                    "placements": []}
             if args.get("summary"):
                 doc["summary"] = str(args["summary"])[:400]
+            _record(doc, args)
             host = args.get("construct")
             if host is None:
                 raise ConstructError("a new world starts from a construct to hold the rest (construct: your project, a "
                                      "shipped construct, or a path): a house, a street, a plinth")
             pid = args.get("id") or runtime.slugify(_source(host)[0])[:40]
+            _gate(folder, [host])
             p = _placement_fields(args, {"id": pid, "construct": _bring(folder, host)})
             doc["placements"].append(p)
             path = folder / "world.json"
@@ -377,11 +437,29 @@ def world(args):
         if isinstance(res, dict):
             res.update(world=_summary(checked), refreshed=refreshed, skipped=skipped)
         return res
+    if op == "record":   # how the world is made (a world, or a measured world) and its sources: no rebuild
+        if args.get("approach") is None and args.get("sources") is None and args.get("members") is None:
+            raise ConstructError("record takes approach {mode, place?, date?, fast?, data?}, sources [{id, kind, "
+                                 "title, rights, ref?, date?, licence?, credit?}] and/or members [project ids]")
+        before = json.loads(path.read_text(encoding="utf-8"))
+        _record(doc, args)
+        checked = _save_checked(path, doc, folder)
+        _log(folder, before, {"op": "record", "by": "agent", "placement": "",
+                              "args": {k: v for k, v in args.items() if k in ("approach", "sources", "members")}})
+        return {"world": slug, "approach": _approach((doc.get("authoring") or {}).get("approach")),
+                "sources": [x["id"] for x in doc.get("sources", [])], **_summary(checked),
+                "next": "kept in the world's record: later changes read it (op list) and keep its mode"}
     if op == "list":
         got = check(doc, folder, args.get("id"))
         if got.get("errors"):
             return {"world": slug, "title": doc["title"], "errors": got["errors"]}
         res = {"world": slug, "title": doc["title"], **_summary(got)}
+        if got.get("budget"):   # what its members have spent against the world's budget
+            res["budget"] = got["budget"]["lines"]
+        if (doc.get("authoring") or {}).get("approach"):   # the way it was made, chosen once: keep it
+            res["approach"] = _approach(doc["authoring"]["approach"])
+        if doc.get("sources"):
+            res["sources"] = [{k: x.get(k) for k in ("id", "kind", "title", "credit", "licence") if x.get(k)} for x in doc["sources"]]
         if args.get("id"):
             res["surfaces"] = got.get("surfaces", [])
         return res
@@ -409,6 +487,7 @@ def world(args):
         else:
             many = [args]
         added = []
+        _gate(folder, [one.get("construct") for one in many])   # all of them before any is copied in
         for one in many:
             name = one.get("construct")
             rel = _bring(folder, name)
@@ -432,6 +511,9 @@ def world(args):
             for k in VIEW_KEYS:
                 if args.get(k) is not None:
                     v[k] = args[k]
+            t = v.get("target")
+            if isinstance(t, str) and re.fullmatch(r"\s*-?[\d.]+\s*,\s*-?[\d.]+\s*,\s*-?[\d.]+\s*", t):
+                v["target"] = [float(x) for x in t.split(",")]   # a point, written "x,y,z" as the command line does
             views.append(v)
         pr["views"] = views
         if not views:
@@ -460,6 +542,48 @@ def world(args):
         res["world"] = _summary(checked)
         res["undo"] = "edits/%s-before.json" % stamp
     return res
+
+
+APPROACH_OLD = {"picture": "standard", "researched": "measured"}   # the names before 1.4, read as the same
+
+
+def _approach(a):
+    """An approach block with an old mode name ("picture", "researched") read as the new one."""
+    if isinstance(a, dict) and a.get("mode") in APPROACH_OLD:
+        return dict(a, mode=APPROACH_OLD[a["mode"]])
+    return a
+
+
+def _record(doc, args):
+    """approach into authoring.approach (merged), sources into sources (replaced by id, else added), members into
+    authoring.members (the world's planned member projects, not placed yet: replaced; [] clears it)."""
+    mem = args.get("members")
+    if mem is not None:
+        if not isinstance(mem, list) or len(mem) > 500 or not all(isinstance(x, str) and x.strip() for x in mem):
+            raise ConstructError("members is a list of project ids: what is built for the world and not placed yet")
+        auth = doc.setdefault("authoring", {})
+        if mem:
+            auth["members"] = list(dict.fromkeys(x.strip() for x in mem))
+        else:
+            auth.pop("members", None)
+    a = args.get("approach")
+    if a is not None:
+        if not isinstance(a, dict):
+            raise ConstructError("approach is {mode: \"standard\" (a world) or \"measured\" (a measured world), place?, "
+                                 "date?, fast?, data?, note?}")
+        auth = doc.setdefault("authoring", {})
+        auth["approach"] = _approach(dict(auth.get("approach") or {}, **a))
+    srcs = args.get("sources")
+    if srcs is not None:
+        if not isinstance(srcs, list) or not all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in srcs):
+            raise ConstructError("sources is a list of {id, kind, title, rights, ref?, date?, licence?, credit?, note?}")
+        have = doc.setdefault("sources", [])
+        for x in srcs:
+            i = next((k for k, y in enumerate(have) if y.get("id") == x["id"]), None)
+            if i is None:
+                have.append(dict(x))
+            else:
+                have[i] = dict(x)
 
 
 def _edits(folder):
@@ -507,11 +631,144 @@ def arrange_by_hand(slug, changes):
     return dict(_summary(res), world=slug, moved=moved, build=build, job_id=job_id, undo="edits/%s-before.json" % stamp)
 
 
-def open_example(name):
-    """A shipped world as the user's own project, opened from the Worlds page with no model turn; rebuilt later."""
+def copies_of_example(name):
+    """The user's own copies of a shipped world (project.json says from example:<name>), newest first."""
+    out = []
+    root = runtime.projects_root()
+    for folder in root.iterdir() if root.is_dir() else []:
+        info = runtime.read_project(folder) if (folder / "project.json").is_file() else {}
+        if info.get("from") == "example:%s" % name and (folder / "world.json").is_file():
+            out.append((str(info.get("created") or ""), folder.name, folder))
+    return [(slug, folder) for _, slug, folder in sorted(out, reverse=True)]
+
+
+def _shown(slug):
+    """Whether a project has a build on the Constructs and Worlds pages (a construct or world page, not a board)."""
+    folder = runtime.shown_root() / slug
+    for b in folder.iterdir() if folder.is_dir() else []:
+        try:
+            if b.is_dir() and runtime.BUILD.match(b.name) and \
+                    json.loads((b / "card.json").read_text(encoding="utf-8")).get("kind") != "board":
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+# what each kind of job the pages start must say to be published: what it made, and where
+SETTLE = {"build": ("slug", "build", "out", "scene"), "board": ("slug", "build", "scene", "page"),
+          "explain": ("slug", "scene", "out")}
+
+
+def settle(projects=None, limit=60):
+    """Publish what ended while no page was following it (a page closed, a second click started another, a board
+    made with Open): each ended build, board or report job's finisher runs once. Returns the projects published or
+    checked."""
+    from . import jobs
+    done = []
+    for j in jobs.recent(limit):
+        need = SETTLE.get(j["kind"])
+        if not need or j["state"] == "running" or (projects is not None and j.get("project") not in projects):
+            continue
+        try:   # only what the page can publish: a job that says what it made and where (older or foreign records
+            f = jobs.record(j["job_id"]).get("finish") or {}   # may not); one bad record never stops the rest
+            if not all(isinstance(f.get(k), str) and f[k] for k in need):
+                continue
+            jobs.status(j["job_id"])
+            done.append(j.get("project"))
+        except Exception:
+            continue
+    return done
+
+
+def copies_of_construct(name):
+    """The user's own copies of a shipped construct (project.json: origin example, from <name>), newest first."""
+    out = []
+    root = runtime.projects_root()
+    for folder in root.iterdir() if root.is_dir() else []:
+        info = runtime.read_project(folder) if (folder / "project.json").is_file() else {}
+        if info.get("origin") == "example" and info.get("from") == name:
+            out.append((str(info.get("created") or ""), folder.name, folder))
+    return [(slug, folder) for _, slug, folder in sorted(out, reverse=True)]
+
+
+def _has_board(slug):
+    folder = runtime.shown_root() / slug
+    for b in folder.iterdir() if folder.is_dir() else []:
+        try:
+            if b.is_dir() and runtime.BUILD.match(b.name) and \
+                    json.loads((b / "card.json").read_text(encoding="utf-8")).get("kind") == "board":
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def _board_running(slug):
+    from . import jobs
+    return next((j["job_id"] for j in jobs.recent(60) if j["kind"] == "board" and j["state"] == "running"
+                 and j.get("project") == slug), None)
+
+
+def open_shipped_construct(name, new=False):
+    """A shipped construct opened from the Constructs page with no model turn. The user's own copy when there is one
+    (the newest: shown, still building, or built again); a new copy only when there is none, or with `new`. A
+    construct that brings what an evidence board reads (a then-and-now) gets its board made as part of Open, so
+    every copy has its board when its view opens."""
+    from . import jobs, tools
+    if name not in runtime.examples():
+        raise ConstructError("no shipped construct %r" % name)
+    out = {"yours": False, "build": None, "job_id": None, "board_job": None}
+    mine = [] if new else copies_of_construct(name)
+    if mine:
+        settle({slug for slug, _ in mine})
+        slug, folder = mine[0]
+        out.update(project=slug, yours=True)
+        if not _shown(slug):
+            running = next((j for j in jobs.recent(60) if j["kind"] == "build" and j["state"] == "running"
+                            and j.get("project") == slug), None)
+            if running:
+                out.update(build=jobs.record(running["job_id"])["finish"].get("build"), job_id=running["job_id"])
+            else:
+                info = runtime.read_project(folder)
+                out["build"], out["job_id"] = _rebuild_later(slug, folder, folder / (info.get("scene") or "scene.json"))
+    else:
+        r = json.loads(tools.start({"example": name}))
+        if r.get("error"):
+            raise ConstructError(r["error"])
+        slug, folder = r["project"], runtime.project_dir(r["project"])
+        out["project"] = slug
+        out["build"], out["job_id"] = _rebuild_later(slug, folder, Path(r["scene"]))
+    if runtime.examples()[name].get("evidence") and not _has_board(slug):   # a then-and-now: its board too
+        out["board_job"] = _board_running(slug) or tools.board_later(slug)[1]
+    return out
+
+
+def open_example(name, new=False):
+    """A shipped world opened from the Worlds page with no model turn. The user's own copy when there is one (the
+    newest: shown, still building, or built again if its build was lost); a new copy only when there is none, or
+    with `new`. Every build started here is published when it ends, whoever follows it (settle)."""
     if not isinstance(name, str) or not NAME.match(name):
         raise ConstructError("which world? /construct open-world <example>")
-    return _from_example({"example": name}, later=True)
+    if name not in runtime.example_worlds():
+        raise ConstructError("no example world %r" % name)
+    mine = [] if new else copies_of_example(name)
+    if mine:   # the copy made last: shown, or still building; else an older one that is shown; else built again
+        from . import jobs
+        settle({slug for slug, _ in mine})
+        slug, folder = mine[0]
+        if _shown(slug):
+            return {"project": slug, "yours": True, "build": None, "job_id": None}
+        for j in jobs.recent(60):
+            if j["kind"] == "build" and j["state"] == "running" and j.get("project") == slug:
+                return {"project": slug, "yours": True, "build": jobs.record(j["job_id"])["finish"].get("build"),
+                        "job_id": j["job_id"]}
+        older = next((s for s, _ in mine[1:] if _shown(s)), None)
+        if older:
+            return {"project": older, "yours": True, "build": None, "job_id": None}
+        build, job_id = _rebuild_later(slug, folder, folder / "world.json")
+        return {"project": slug, "yours": True, "build": build, "job_id": job_id}
+    return dict(_from_example({"example": name}, later=True), yours=False)
 
 
 def place_by_hand(slug, name):
@@ -523,6 +780,7 @@ def place_by_hand(slug, name):
         raise ConstructError("which construct? your project, a shipped construct or a gallery name")
     folder = runtime.project_dir(slug)
     path, doc = _load(folder)
+    _gate(folder, [name])   # the user's own hand, the same rule: the override is the owner's, on the command line
     rel = _bring(folder, name)
     base = runtime.slugify(_source(name)[0])[:40] or "construct"
     pid, n = base, 2
@@ -599,6 +857,11 @@ def duplicate_by_hand(slug, pid):
     return dict(_summary(checked), world=slug, placed=new_id, build=build, job_id=job_id, undo="edits/%s-before.json" % stamp)
 
 
+def _lens(fov):
+    """A vertical field of view the page can draw: degrees strictly between 0 and 180 (scene.VIEW_FOV_RANGE)."""
+    return isinstance(fov, (int, float)) and not isinstance(fov, bool) and 0 < fov < 180
+
+
 def still(slug, build, camera):
     """A picture of a project's build from the given camera: <project>/stills/<id>.png, listed with its files."""
     if not re.match(r"^\d{8}-\d{6}-[0-9a-f]{4}$", str(build)):
@@ -607,9 +870,11 @@ def still(slug, build, camera):
     page = runtime.shown_root() / slug / build / "construct.html"
     if not page.is_file():
         raise ConstructError("no build %s of %s" % (build, slug))
-    cam = {k: camera.get(k) for k in ("target", "yaw", "pitch", "dist", "focus") if isinstance(camera, dict) and k in camera}
+    cam = {k: camera.get(k) for k in ("target", "yaw", "pitch", "dist", "fov", "focus") if isinstance(camera, dict) and k in camera}
     if cam and not (isinstance(cam.get("target"), list) and len(cam["target"]) == 3 and all(isinstance(v, (int, float)) for v in cam["target"])):
         raise ConstructError("the camera is {target: [x, y, z], yaw, pitch, dist}")
+    if "fov" in cam and not _lens(cam["fov"]):
+        raise ConstructError("the camera's fov is its vertical field of view in degrees, more than 0 and less than 180")
     out = folder / "stills" / ("%s.png" % runtime.new_id())
     out.parent.mkdir(parents=True, exist_ok=True)
     spec = _temp_json(folder, ".still-")
@@ -640,6 +905,9 @@ def save_view(slug, name, camera):
     views.append({"id": vid, "label": label.capitalize(), "target": [round(float(x), 3) for x in camera["target"]],
                   "yaw": round(float(camera.get("yaw", 0)) % 360, 2), "pitch": max(-89, min(89, round(float(camera.get("pitch", 15)), 2))),
                   "distance_m": max(0.05, round(float(camera.get("dist", 10)), 3))})
+    fov = camera.get("fov")
+    if _lens(fov) and fov != HOUSE_LENS:
+        views[-1]["fov"] = round(float(fov), 2)   # a view's own lens goes with it; the house lens is the default
     pr["views"] = views
     before = json.loads(path.read_text(encoding="utf-8"))
     _save_checked(path, doc, folder)

@@ -73,6 +73,45 @@ def catmull_rom(points, samples_per_span):
     return out
 
 
+def corner_smooth(points, samples_per_span, corners=()):
+    """A smooth curve through the points (Catmull-Rom, as 1.3 drew every tube) that keeps the corners it is given:
+    `corners` are the indices of interior points where the path turns sharply (a ridge, a downpipe's elbow, a pointed
+    arch). Each run between them is smoothed on its own, so it bends there and never bulges off its points (a 3-point
+    ridge swept through its corner bowed 0.75 m). Which points are corners is the author's to say (a tube's
+    `corners`): no turn angle can decide it, for a curve sampled coarsely turns as sharply at its points as some
+    corners do (measured: Saturn's plume jets 54 degrees, a power loom 70, both meant smooth)."""
+    pts = [tuple(p) for p in points]
+    if len(pts) < 3:
+        return pts
+    cut = [0] + sorted({int(i) for i in corners if 0 < int(i) < len(pts) - 1}) + [len(pts) - 1]
+    if len(cut) == 2:
+        return catmull_rom(pts, samples_per_span)
+    out = []
+    for s, e in zip(cut, cut[1:]):
+        run = pts[s:e + 1]
+        seg = catmull_rom(run, samples_per_span) if len(run) >= 3 else run
+        out.extend(seg if not out else seg[1:])
+    return out
+
+
+def dev_turn_corners(points, corner_deg=45.0):
+    """The corners a 1.4.0.dev engine (4377ef5, 16 Nov 2026, to 468ba96, 1 Dec) kept by itself: every inner point where
+    the path turns by more than 45 degrees (a zero-length span never does). Not a rule of 1.4 (no angle decides a
+    corner, see corner_smooth): only what reproduces the scenes authored on those engines (`construct
+    migrate-corners`). 45 is that engine's number, kept to reproduce it exactly, not a design choice."""
+    pts = [tuple(p) for p in points]
+    out = []
+    for i in range(1, len(pts) - 1):
+        a, b = _sub(pts[i], pts[i - 1]), _sub(pts[i + 1], pts[i])
+        la, lb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(x * x for x in b))
+        if la < 1e-12 or lb < 1e-12:
+            continue
+        cos = max(-1.0, min(1.0, sum(a[k] * b[k] for k in range(3)) / (la * lb)))
+        if math.degrees(math.acos(cos)) > corner_deg:
+            out.append(i)
+    return out
+
+
 def _sub(a, b):
     return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
@@ -458,10 +497,11 @@ def _frames(path):
     return frames
 
 
-def tube(path, radii, sides=8, smooth=True, samples=8, ring_every=2, longitudinal=4, caps=False):
+def tube(path, radii, sides=8, smooth=True, samples=8, ring_every=2, longitudinal=4, caps=False, corners=()):
     """Sweep a circle along a 3-D path: limbs, tentacles, cables, branches, pipes.
-    `radii` is one radius or one per path point (tapered between them)."""
-    pts = catmull_rom(path, samples) if smooth and len(path) >= 3 else [tuple(p) for p in path]
+    `radii` is one radius or one per path point (tapered between them). Smoothed, it bends round its points and
+    keeps the corners it is given (`corners`, indices of path points): see corner_smooth."""
+    pts = corner_smooth(path, samples, corners) if smooth and len(path) >= 3 else [tuple(p) for p in path]
     n = len(pts)
     if isinstance(radii, (int, float)):
         rad = [float(radii)] * n

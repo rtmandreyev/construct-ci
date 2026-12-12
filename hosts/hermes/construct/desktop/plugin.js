@@ -14,7 +14,8 @@ import * as sdk from '@hermes/plugin-sdk'
 import * as React from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
-// three.js, bundled in here by scripts/hermes_plugin.py (it defines THREE_BUNDLE; see hosts/hermes/three/)
+// three.js, bundled in here by scripts/hermes_plugin.py (it defines THREE_BUNDLE; the repository's one copy is
+// construct_hologram/viewer/three-bundle.min.js)
 /*__THREE_BUNDLE__*/
 
 const { useCallback, useEffect, useRef, useState } = React
@@ -23,9 +24,14 @@ const ID = 'construct'
 const HUB = '/constructs'
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/
 const BUILD = /^\d{8}-\d{6}-[0-9a-f]{4}$/
+const BUILD_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
 const SHOWN = /[\\/]shown[\\/]([a-z0-9][a-z0-9-]{0,62})[\\/](\d{8}-\d{6}-[0-9a-f]{4})[\\/](loader|construct)\.html$/
 const SHOWN_KIT = /[\\/]shown[\\/]([a-z0-9][a-z0-9-]{0,62})[\\/]kits[\\/](\d{8}-\d{6}-[0-9a-f]{4})[\\/]loader\.html$/
 const PAGE_MAX = 192 * 1024 * 1024
+// a world too large to travel whole opens in pieces: the page asks for each (the loader relays), this half fetches
+// that one file from the backend (/piece) and sends its bytes back; the page asks nearest the camera first
+const PIECE_FILE = /^(?:p\d{4}(?:-\d{1,4})?\.bin|geometry\.json\.gz|solid\.json\.gz)$/
+const PIECE_MAX = 25 * 1024 * 1024
 const LOADER_MAX = 256 * 1024
 const MODEL_MAX = 48 * 1024 * 1024
 const KEYS = new Set(['p', 's', 'r', 'm', 'l', 't', 'h', ' ', '1', '2', '3', '4', '5', '6', 'ArrowLeft', 'ArrowRight'])
@@ -99,7 +105,10 @@ function BusyBar() {
       animation: 'construct-busy 1.3s ease-in-out infinite' } }) })
 }
 
-const FULL_TOP = 34   // Hermes's title bar: its window controls sit over the top of the page
+// Hermes's title bar: its window controls sit over the top of the page. The classic shell's bar is 34px; the redesigned
+// shell (data-shell="portal", Hermes Desktop after 0.23.6) drags the window from the top down to 79px, so a full-screen
+// view starts below that or its own header would move the window instead of taking clicks.
+const fullTop = () => (document.documentElement.getAttribute('data-shell') === 'portal' ? 79 : 34)
 
 function errorText(err) {
   const text = String((err && (err.message || err.detail)) || err || 'unknown error')
@@ -179,7 +188,7 @@ async function startChat(text) {
   const host = sdk.host
   const composer = host && host.composer
   try {
-    if (host && typeof host.newChat === 'function') host.newChat()
+    if (host && typeof host.newChat === 'function') await host.newChat()
     else if (CTX && typeof CTX.runAction === 'function') await CTX.runAction('session.new')
   } catch {
     /* the composer below still answers, or the clipboard does */
@@ -257,9 +266,15 @@ function Button({ label, icon, title, active, disabled, onClick }) {
   })
 }
 
+// a few facts in a row, held apart by space (a date has commas of its own, so they are never joined by one)
+function Spaced({ items }) {
+  return jsx('span', { style: { display: 'inline-flex', flexWrap: 'wrap', columnGap: 14, rowGap: 2 },
+    children: (items || []).filter(Boolean).map((t, i) => jsx('span', { children: t }, i)) })
+}
+
 function Head({ icon, title, meta, children }) {
   return jsxs('div', {
-    style: S.head,
+    style: Object.assign({}, S.head, { flexWrap: 'wrap', rowGap: 6 }),
     children: [
       jsx(Icon, { name: icon || 'symbol-structure' }),
       jsx('div', { style: S.title, title, children: title }),
@@ -270,12 +285,256 @@ function Head({ icon, title, meta, children }) {
   })
 }
 
+// ---------------------------------------------------------------------------- how it was made (behind the info button)
+
+// Construct's own record of how a project was made, always; what each host recorded of it (tokens, model calls,
+// tools, cost) only for the hosts the user agreed may be read. What was not recorded says so: nothing is guessed.
+const NOT_RECORDED = 'not recorded'
+const LABEL = { fontSize: 10.5, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ui-text-tertiary)', fontWeight: 600 }
+
+function minutesText(s) {
+  if (typeof s !== 'number') return null
+  const m = Math.round(s / 60)
+  return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + ' min'
+}
+
+function count(n) {
+  return typeof n === 'number' ? Math.round(n).toLocaleString() : null
+}
+
+function usd(n) {
+  return typeof n === 'number' ? '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2)) : null
+}
+
+function ROLE(r) {
+  return r === 'critic' ? 'Critic' : 'Builder'
+}
+
+function Missing() {
+  return jsx('span', { style: { color: 'var(--ui-text-tertiary)', fontStyle: 'italic' }, children: NOT_RECORDED })
+}
+
+// key and value pairs, the key small and quiet, the value in the text's own colour
+function Pairs({ rows }) {
+  return jsx('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(110px, max-content) 1fr', gap: '6px 16px', fontSize: 12.5 },
+    children: rows.filter(Boolean).flatMap(([k, v], i) => [
+      jsx('div', { style: { color: 'var(--ui-text-tertiary)', whiteSpace: 'nowrap' }, children: k }, 'k' + i),
+      jsx('div', { style: { color: 'var(--ui-text-primary)', minWidth: 0, overflowWrap: 'anywhere' }, children: v === null || v === undefined || v === '' ? jsx(Missing, {}) : v }, 'v' + i)]) })
+}
+
+function Section({ title, aside, children, first }) {
+  return jsxs('div', { style: { padding: '14px 16px', borderTop: first ? 0 : '1px solid var(--ui-stroke-secondary)' }, children: [
+    jsxs('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }, children: [
+      jsx('div', { style: LABEL, children: title }), jsx('div', { style: S.grow }),
+      aside ? jsx('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' }, children: aside }) : null] }),
+    children] })
+}
+
+function Stat({ label, value, title }) {
+  return jsxs('div', { title, style: { minWidth: 0 }, children: [
+    jsx('div', { style: Object.assign({}, LABEL, { fontWeight: 500, letterSpacing: '.06em', marginBottom: 2 }), children: label }),
+    jsx('div', { style: { fontSize: 13, color: value === null ? 'var(--ui-text-tertiary)' : 'var(--ui-text-primary)', fontStyle: value === null ? 'italic' : 'normal',
+      fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, children: value === null ? NOT_RECORDED : value })] })
+}
+
+function ownRows(o) {
+  const scores = o.best_scores ? Object.keys(o.best_scores).map(k => k.replace(/_/g, ' ') + ' ' + o.best_scores[k]).join(', ') : null
+  const byRole = role => o.models.filter(m => m.role === role).map(m => m.model + (m.host ? ' (' + m.host + ')' : '')).join(', ') || null
+  return [
+    ['Mode', o.mode ? o.mode.charAt(0).toUpperCase() + o.mode.slice(1) : null],
+    ['Rounds', typeof o.rounds === 'number' ? plural(o.rounds, 'round') + ' run' + (o.best_round ? ', the best is round ' + o.best_round : '') : null],
+    ['Best round scores', scores],
+    ['Stopped', o.stop],
+    ['Active time', minutesText(o.active_seconds)],
+    ['Critic time', minutesText(o.critic_seconds)],
+    ['First activity', o.first_activity ? when(o.first_activity) : null],
+    ['Last activity', o.last_activity ? when(o.last_activity) : null],
+    ['Engine', o.engine ? 'Construct ' + o.engine + (o.engine_first ? ', started on ' + o.engine_first : '') : null],
+    ['Builder model', byRole('builder')],
+    ['Critic model', byRole('critic')]]
+}
+
+function ModelUse({ host, row }) {
+  const cost = (row.cost || []).map((c, i) => jsxs('div', { children: [c.usd !== null ? jsx('span', { style: { color: 'var(--ui-text-primary)', fontVariantNumeric: 'tabular-nums', marginRight: 6 }, children: usd(c.usd) }) : null,
+    jsx('span', { style: { color: 'var(--ui-text-secondary)' }, children: c.label })] }, i))
+  const tools = (row.tools || []).map(([name, n]) => jsxs('span', { style: S.chip, children: [name, jsx('span', { style: { marginLeft: 6, color: 'var(--ui-text-tertiary)' }, children: n })] }, name))
+  if (row.tools_other) tools.push(jsx('span', { style: S.chip, children: 'other tools ' + row.tools_other }, '_other'))
+  if (row.tools_unnamed) tools.push(jsx('span', { style: S.chip, title: 'Tool calls whose tool the host did not record', children: 'name not recorded ' + row.tools_unnamed }, '_unnamed'))
+  return jsxs('div', { style: { padding: '10px 0', borderTop: '1px solid var(--ui-stroke-secondary)' }, children: [
+    jsxs('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8, flexWrap: 'wrap' }, children: [
+      jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: row.model || 'Model not recorded' }),
+      jsx('div', { style: { fontSize: 12, color: 'var(--ui-text-secondary)' }, children: ROLE(row.role) }),
+      jsx('div', { style: S.grow }),
+      jsx('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' }, children: plural(row.sessions, 'session') })] }),
+    jsx('div', { style: Object.assign({}, LABEL, { fontSize: 10, margin: '2px 0 6px' }), children: 'Tokens' }),
+    jsx('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '10px 14px' }, children: [
+      jsx(Stat, { label: 'New input', value: count(row.new), title: 'Input tokens not read from the cache' }, 'n'),
+      jsx(Stat, { label: 'Cached input', value: count(row.cached), title: 'Input tokens read from the cache' }, 'c'),
+      jsx(Stat, { label: 'Output', value: count(row.output), title: 'Output tokens' }, 'o'),
+      jsx(Stat, { label: 'Reasoning', value: count(row.reasoning), title: 'Reasoning tokens' }, 'r'),
+      jsx(Stat, { label: 'Cache writes', value: count(row.cache_write), title: 'Input tokens written to the cache' }, 'w'),
+      jsx(Stat, { label: 'Cache hits', value: typeof row.cache_hit === 'number' ? Math.round(row.cache_hit * 100) + '%' : null,
+        title: 'Cached input tokens as a share of all input tokens' }, 'h')] }),
+    jsx('div', { style: Object.assign({}, LABEL, { fontSize: 10, margin: '12px 0 6px' }), children: 'Calls' }),
+    jsx('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '10px 14px' }, children: [
+      jsx(Stat, { label: 'API calls', value: count(row.api_calls), title: row.api_calls_missing ? row.api_calls_missing + ' session(s) without a count' : 'Model calls the host counted' }, 'a'),
+      jsx(Stat, { label: 'Tool calls', value: count(row.tool_calls) }, 't'),
+      host === 'hermes' ? jsx(Stat, { label: 'Subagents', value: count(row.subagents), title: 'Sessions this one started (Hermes records the parent)' }, 's') : null] }),
+    tools.length ? jsx('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }, children: tools }) : null,
+    jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(110px, max-content) 1fr', gap: '4px 16px', marginTop: 10, fontSize: 12.5 }, children: [
+      jsx('div', { style: { color: 'var(--ui-text-tertiary)' }, children: 'Cost' }), jsx('div', { children: cost })] })] })
+}
+
+function HostUse({ block }) {
+  const aside = [block.share !== null && block.share !== undefined ? Math.round(block.share * 100) + '% of the tokens' : null, plural(block.sessions, 'session')].filter(Boolean)
+  return jsx(Section, { title: block.name, aside: aside.join(', '), children: jsxs('div', { children: [
+    block.rows.length ? null : jsx('div', { style: S.text, children: 'No sessions of this project in ' + block.name + '\'s records (a build from before they were kept, or one run elsewhere).' }),
+    ...block.rows.map((r, i) => jsx(ModelUse, { host: block.host, row: r }, i)),
+    block.host === 'hermes' && block.rows.length ? jsx('div', { style: Object.assign({}, S.text, { marginTop: 8 }), children:
+      'Subagent sessions: ' + (block.subagents || 0) + '. Recorded as critic: ' + (block.critic_subagents || 0) + '.' }) : null,
+    ...(block.cost_lines || []).map((l, i) => jsx('div', { style: Object.assign({}, S.text, { marginTop: 6 }), children: l }, 'c' + i))] }) })
+}
+
+// usage reading is off for a host: what it would read, and the user's own yes behind a plain question
+function TurnOn({ off, onDone }) {
+  const [asking, setAsking] = useState(null)
+  const [busy, setBusy] = useState('')       // what is happening now, shown at once: turning on, then reading
+  const [error, setError] = useState('')
+  const once = useRef(false)                 // one turn-on, however many clicks arrive
+  const ask = useRef(null)
+  useEffect(() => {   // the question opens below the fold of a long panel: brought into view
+    if (asking && ask.current && typeof ask.current.scrollIntoView === 'function') ask.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [asking])
+  const allow = async (host, name) => {
+    if (once.current) return
+    once.current = true
+    setError('')
+    setBusy('Turning on usage reading for ' + name + '…')
+    try {
+      const out = await runCommand(null, 'construct usage on ' + host)
+      if (!/may now read/.test(out)) throw new Error(out.slice(0, 200))
+      setBusy('Reading ' + name + '\'s records for this project: a large history takes a few seconds…')
+      onDone()   // the panel reads again; this stays until the numbers replace it
+    } catch (err) { setError(errorText(err)); setBusy(''); once.current = false }
+  }
+  return jsxs('div', { children: [
+    ...off.map(o => jsxs('div', { style: { padding: '8px 0', borderTop: '1px solid var(--ui-stroke-secondary)' }, children: [
+      jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }, children: [
+        jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: o.name }),
+        jsx('div', { style: { fontSize: 12, color: 'var(--ui-text-secondary)' }, children: 'Usage reading is off' }),
+        jsx('div', { style: S.grow }),
+        asking === o.host ? null : jsx(Button, { label: 'Turn on for ' + o.name, icon: 'unlock', disabled: !!busy, onClick: () => setAsking(o.host) })] }),
+      jsx('div', { style: Object.assign({}, S.text, { marginTop: 6 }), children: 'With your yes, Construct reads ' + o.would_read + '.' }),
+      asking === o.host ? jsxs('div', { ref: ask, role: 'alertdialog', 'aria-label': 'Allow Construct to read ' + o.name + '\'s usage records',
+        style: { marginTop: 10, padding: 12, borderRadius: 8, border: '1px solid var(--ui-accent, var(--ui-stroke-secondary))' }, children: [
+          jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)', marginBottom: 6 }, children: 'Allow Construct to read ' + o.name + '\'s usage records?' }),
+          jsx('div', { style: Object.assign({}, S.text, { whiteSpace: 'pre-wrap' }), children: o.ask.replace(/\s*Say yes for any of them[\s\S]*$/, '') }),
+          jsx('div', { style: Object.assign({}, S.text, { marginTop: 6 }), children: 'This applies to every project, and you can turn it off again with /construct usage off ' + o.host + '.' }),
+          busy ? jsxs('div', { role: 'status', 'aria-live': 'polite', style: { display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }, children: [
+              jsx('div', { style: { fontSize: 12.5, color: 'var(--ui-text-primary)' }, children: busy }), jsx(BusyBar, {})] })
+            : jsxs('div', { style: { display: 'flex', gap: 8, marginTop: 10 }, children: [
+              jsx(Button, { label: 'Allow', icon: 'check', active: true, onClick: () => allow(o.host, o.name) }),
+              jsx(Button, { label: 'Not now', icon: 'close', onClick: () => setAsking(null) })] }),
+          error ? jsx('div', { style: Object.assign({}, S.meta, { marginTop: 6, whiteSpace: 'normal' }), children: error }) : null] }) : null] }, o.host))] })
+}
+
+function MadeView({ m, onReload, onBoard }) {
+  const u = m.usage || { hosts: [], off: [] }
+  // what was recorded, row by row; what was not, named once in a line of its own, with why when it is known
+  const rows = ownRows(m.own).concat(m.budget ? [['Budget', m.budget.replace(/^Budget: /, '').replace(/\.$/, '')]] : [])
+  const kept = rows.filter(r => r[1] !== null && r[1] !== undefined && r[1] !== '')
+  const missing = rows.filter(r => !kept.includes(r)).map(r => r[0] === 'Stopped' ? 'why it stopped' : r[0].toLowerCase())
+  const gaps = (m.own && m.own.gaps) || []
+  return jsxs('div', { children: [
+    jsx(Section, { first: true, title: m.world ? 'How this world was made' : 'How it was made', aside: 'Construct\'s own record',
+      children: jsxs('div', { children: [
+        kept.length ? jsx(Pairs, { rows: kept.concat(missing.length ? [['Not recorded', missing.join(', ')]] : []) }) : null,
+        gaps.length ? jsxs('div', { style: { marginTop: kept.length ? 12 : 0, paddingTop: kept.length ? 10 : 0, borderTop: kept.length ? '1px solid var(--ui-stroke-secondary)' : 0 }, children: [
+          kept.length ? null : jsx('div', { style: { fontSize: 13, color: 'var(--ui-text-primary)', marginBottom: 6 }, children: 'Construct kept almost no record of how this was made.' }),
+          ...gaps.map((g, i) => jsx('div', { style: Object.assign({}, S.text, { marginTop: 4 }), children: g }, i))] }) : null,
+        onBoard ? jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }, children: [
+          jsx('div', { style: S.text, children: 'What it stands on, source by source:' }),
+          jsx(Button, { label: 'Evidence board', icon: 'checklist', onClick: onBoard })] }) : null] }) }),
+    m.world && m.members.length ? jsx(Section, { title: 'Its constructs', aside: plural(m.members.length, 'construct'), children: jsx('table', {
+      style: { borderCollapse: 'collapse', fontSize: 12.5, width: '100%' }, children: [
+        jsx('thead', { children: jsx('tr', { children: ['Construct', 'Mode', 'Rounds', 'Active', 'Engine'].map((h, i) => jsx('th', { style: Object.assign({}, LABEL, { textAlign: i ? 'right' : 'left', padding: '0 0 6px 12px', paddingLeft: i ? 12 : 0 }), children: h }, h)) }) }, 'h'),
+        jsx('tbody', { children: m.members.map(x => jsx('tr', { children: [x.title, x.mode, x.rounds, minutesText(x.active_seconds), x.engine].map((v, i) => jsx('td', {
+          style: { padding: '5px 0 5px 12px', paddingLeft: i ? 12 : 0, textAlign: i ? 'right' : 'left', borderTop: '1px solid var(--ui-stroke-secondary)', fontVariantNumeric: 'tabular-nums',
+            color: v === null || v === undefined ? 'var(--ui-text-tertiary)' : 'var(--ui-text-primary)', fontStyle: v === null || v === undefined ? 'italic' : 'normal' },
+          children: v === null || v === undefined ? NOT_RECORDED : String(v) }, i)) }, x.project)) }, 'b')] }) }) : null,
+    ...u.hosts.map(b => jsx(HostUse, { block: b }, b.host)),
+    u.off.length ? jsx(Section, { title: u.hosts.length ? 'Not read' : 'Usage', aside: 'only with your yes, host by host', children: jsxs('div', { children: [
+      jsx('div', { style: Object.assign({}, S.text, { marginBottom: 8 }), children: u.reads }),
+      jsx(TurnOn, { off: u.off, onDone: onReload })] }) }) : null] })
+}
+
+function MetricsPanel({ project, onBoard }) {
+  const [m, setM] = useState(null)
+  const [error, setError] = useState('')
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let live = true
+    rest('/made?' + query({ project })).then(r => live && setM(r), err => live && setError(errorText(err)))
+    return () => { live = false }
+  }, [project, tick])
+  return jsx('div', { style: { borderBottom: '1px solid var(--ui-stroke-secondary)' }, children:
+    error ? jsx('div', { style: Object.assign({}, S.meta, { padding: '10px 16px' }), children: error })
+      : !m ? jsx('div', { style: Object.assign({}, S.meta, { padding: '10px 16px' }), children: 'Reading the records…' })
+      : jsx(MadeView, { m, onBoard, onReload: () => setTick(t => t + 1) }) })
+}
+
+const METRIC_COLS = [['title', 'Construct'], ['rounds', 'Rounds'], ['active_seconds', 'Active'], ['critic_seconds', 'Critic'],
+  ['new', 'New input tokens'], ['cached', 'Cached input tokens'], ['output', 'Output tokens'], ['tool_calls', 'Tool calls']]
+
+function tokens(n) {
+  n = Number(n) || 0
+  return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n)
+}
+
+// Every project's numbers, sortable by any column (a world's row adds its constructs'); opened from the Constructs
+// page's folded Metrics button only.
+function MetricsTable({ onOpen }) {
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState('')
+  const [sort, setSort] = useState({ key: 'active_seconds', down: true })
+  useEffect(() => {
+    let live = true
+    rest('/metrics-table').then(r => live && setRows(Array.isArray(r && r.rows) ? r.rows.filter(x => SLUG.test(String(x.project))) : []),
+      err => live && setError(errorText(err)))
+    return () => { live = false }
+  }, [])
+  if (error) return jsx('div', { style: S.meta, children: error })
+  if (!rows) return jsx('div', { style: S.meta, children: 'Reading the numbers…' })
+  const val = (r, k) => k === 'title' ? String(r.title || '').toLowerCase() : Number(r[k]) || 0
+  const sorted = rows.slice().sort((a, b) => { const x = val(a, sort.key), y = val(b, sort.key); return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1) })
+  const cell = (text, right, title) => jsx('td', { title, style: { padding: '4px 10px 4px 0', borderTop: '1px solid var(--ui-stroke-secondary)', textAlign: right ? 'right' : 'left',
+    whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }, children: text })
+  const mins = s => { const m = Math.round((Number(s) || 0) / 60); return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm' }
+  return jsxs('div', { style: { overflowX: 'auto' }, children: [
+    jsx('table', { style: { borderCollapse: 'collapse', fontSize: 12, color: 'var(--ui-text-secondary)', width: '100%' }, children: [
+      jsx('thead', { children: jsx('tr', { children: METRIC_COLS.map(([k, label]) => jsx('th', {
+        onClick: () => setSort(s => ({ key: k, down: s.key === k ? !s.down : k !== 'title' })),
+        style: { textAlign: k === 'title' ? 'left' : 'right', padding: '0 10px 4px 0', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+          color: sort.key === k ? 'var(--ui-text-primary)' : 'var(--ui-text-tertiary)' },
+        children: label + (sort.key === k ? (sort.down ? ' ↓' : ' ↑') : '') }, k)) }) }, 'h'),
+      jsx('tbody', { children: sorted.map(r => jsx('tr', { children: [
+        jsx('td', { style: { padding: '4px 10px 4px 0', borderTop: '1px solid var(--ui-stroke-secondary)' }, children: jsx('span', {
+          style: { cursor: 'pointer', color: 'var(--ui-text-primary)' }, onClick: () => onOpen && onOpen(r.project),
+          children: r.title + (r.world && r.constructs ? ' (with ' + plural(r.constructs, 'construct') + ')' : '') }) }),
+        cell(r.rounds || '—', true), cell(mins(r.active_seconds), true), cell(mins(r.critic_seconds), true),
+        cell(r.sessions ? tokens(r.new) : '—', true), cell(r.sessions ? tokens(r.cached) : '—', true), cell(r.sessions ? tokens(r.output) : '—', true),
+        cell(r.sessions ? String(r.tool_calls || 0) : '—', true)] }, r.project)) }, 'b')] }),
+    jsx('div', { style: Object.assign({}, S.meta, { marginTop: 6, whiteSpace: 'normal' }),
+      children: 'Tokens and tool calls come from this machine\'s own host records, usage numbers only, for the hosts you agreed to (construct metrics --usage on|off --host <host>).' })] })
+}
+
 // ---------------------------------------------------------------------------- a page in a frame (constructs, kits)
 
 // Shows one page: the loader in a sandboxed frame, the page posted to it once both are there. `route` is the backend
 // route that answers {html, loader, card}; `kind` is what the loader checks it as (construct, assembly, booklet).
 // a world's page reports what was moved by hand: only well-formed changes pass, to be saved by /construct arrange
 const PLACE_ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/
+const MEMBER = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/   // a world overview's member page: members/<its folder>/
 const FINISH_PART = /^[A-Za-z0-9_.*?\[\]-]{1,120}$/   // a part's id or a pattern of ids, as a material map names them
 const HEXCOL = /^#[0-9a-fA-F]{6}$/
 const FINISH_NAMES = ['paint', 'brushed', 'chrome', 'wood', 'rubber', 'plastic', 'glass', 'light']
@@ -376,17 +635,13 @@ function WorldChooser({ onPick }) {
   })
 }
 
-// runs one of the plugin's own /construct commands in the gateway (no model turn): the chat's session, else the one in front
+// runs one of the plugin's own /construct commands in the gateway (no model turn). `sessionId`: the chat a card was
+// shown in, for an action started inside that chat. Without one (every action on the Constructs and Worlds pages) the
+// command runs in the page's own quiet session, never in a chat that happens to be in front: a page action must not
+// wake a chat the user stopped or left.
 async function runCommand(sessionId, command) {
   const host = sdk.host
-  let sid = sessionId
-  if (!sid && host && host.state && host.state.focusedSessionId && typeof host.state.focusedSessionId.get === 'function') {
-    try {
-      sid = host.state.focusedSessionId.get()
-    } catch {
-      sid = null
-    }
-  }
+  const sid = typeof sessionId === 'string' && sessionId ? sessionId : null
   if (!host || typeof host.request !== 'function') throw new Error('the Hermes host is not available')
   if (sid) {
     const res = await host.request('slash.exec', { session_id: sid, command })
@@ -418,17 +673,152 @@ async function pageSession(host, fresh) {
   return id
 }
 
-async function gunzipText(b64) {
+// ---------------------------------------------------------------------------- Open, for what ships with the plugin
+
+// Open (Open yours, Another copy) on the Constructs and Worlds pages, with no chat and no model: the gateway makes the
+// shipped construct or world the user's own and starts its build in the background (/construct open-example,
+// /construct open-world), which answers in a second or two; the page then follows that build until its page is there.
+// The host gives up on a command after 30 s (a busy computer, or a command queued behind another), while the gateway
+// goes on with it; so a long build never rides on one command: its state is read from the backend (/job, a file read),
+// and a command that ran out of time is asked again, without `new`, which returns the copy the first one made.
+const OPEN_VERB = { world: 'open-world', construct: 'open-example' }
+const OPEN_ASKS = 6               // a command that keeps running out of time is asked this often, then it is an error
+const OPEN_AGAIN_MS = 5000
+const OPEN_POLL_MS = 2000
+const OPEN_LONG_S = 2 * 3600      // a build still running after this is left to finish on its own (it appears when done)
+const OPEN_PUBLISH_S = 120        // an ended build whose page is not there after this, with the gateway asked, is an error
+const TIMED_OUT = /timed out|timeout/i
+const clock = { now: () => Date.now() }
+
+// an Open's own error, in the gateway's or the build's words: shown as it is (errorText would read a build's "not found"
+// as the backend missing)
+function said(text) {
+  const err = new Error(text)
+  err.said = true
+  return err
+}
+
+function openError(err) {
+  return err && err.said ? String(err.message).slice(0, 600) : errorText(err)
+}
+
+function duration(s) {
+  s = Math.max(0, Math.round(s || 0))
+  return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '')
+}
+
+// The gateway's answer to an Open: yours already (shown), or a project and the build it follows. Any other answer is
+// the gateway's own error, said as it is.
+function openAnswer(out) {
+  const yours = /^Yours already: (\S+)/.exec(out)
+  if (yours) return { project: yours[1] }
+  const m = /^(?:Building yours: (\S+)|Opened \S+ as (\S+)\. Building) \(build (\d{8}-\d{6}-[0-9a-f]{4}), job ([0-9a-f]{12})\)/.exec(out)
+  if (!m) throw said(String(out || '').trim().slice(0, 300) || 'it could not be opened (the gateway gave no answer)')
+  return { project: m[1] || m[2], build: m[3], job: m[4], copied: !m[1] }
+}
+
+async function askOpen(kind, name, again, onNote) {
+  let command = 'construct ' + OPEN_VERB[kind] + ' ' + name + (again ? ' new' : '')
+  let last = null
+  for (let ask = 1; ask <= OPEN_ASKS; ask++) {
+    try {
+      return openAnswer(await runCommand(null, command))
+    } catch (err) {
+      if (err && err.said || !TIMED_OUT.test(String((err && err.message) || err))) throw err   // the gateway's own answer stands
+      last = err
+      if (ask === OPEN_ASKS) break
+      // the gateway may still be making it: asked again, Open finds the copy it made rather than making another
+      command = 'construct ' + OPEN_VERB[kind] + ' ' + name
+      onNote('Hermes did not answer in time (' + errorText(err) + '); it may still be making it: asking again (' + (ask + 1) + ' of ' + OPEN_ASKS + ')…')
+      await sleep(OPEN_AGAIN_MS)
+    }
+  }
+  throw said('Hermes did not answer, ' + OPEN_ASKS + ' times (' + errorText(last) + '). Try Open again when the computer is less busy: a copy it made meanwhile opens then.')
+}
+
+// A build's error as the user can act on it: the last lines its log or its result wrote, not the whole log.
+function buildError(text) {
+  const lines = String(text || '').replace(/^Job [0-9a-f]+ failed:?\s*/, '').split('\n').map(l => l.trim()).filter(Boolean)
+  const tail = lines.filter(l => !/^the build failed:?$/i.test(l)).slice(-4).join(' ')
+  return 'Its build failed: ' + (tail.slice(-500) || 'the build stopped without saying why')
+}
+
+// Follow an Open's build until its page is there. `o`: {project, build, job}; `size`: what the note says it takes.
+// Returns true when the page is there, false when the build is still running after OPEN_LONG_S (it appears on its
+// page when done); throws the build's own error.
+async function followOpen(o, onNote, size) {
+  const t0 = clock.now()
+  let misses = 0            // /job answers missed in a row: after three the gateway is asked instead (an older backend)
+  let ended = 0             // when the build was first seen ended
+  let asked = 0             // when the gateway was last asked about the job (its answer publishes an ended build)
+  let answer = ''
+  const ask = async () => {   // the gateway's word; a slow answer (a publish past the host's 30 s) is waited out
+    asked = clock.now()
+    try { answer = await runCommand(null, 'construct job ' + o.job) } catch { answer = '' }
+    return answer
+  }
+  for (;;) {
+    try {
+      if (await rest('/card?' + query({ project: o.project, build: o.build }))) return true
+    } catch { /* not there yet */ }
+    let job = null
+    if (misses < 3) {
+      try { job = await rest('/job?' + query({ id: o.job })); misses = 0 } catch { misses++ }
+    }
+    if (!job && misses < 3) { await sleep(OPEN_POLL_MS); continue }
+    const now = clock.now()
+    const took = job && typeof job.elapsed_s === 'number' ? job.elapsed_s : (now - t0) / 1000
+    let state = job ? job.state : ''
+    if (!job) {   // no /job: the gateway says, every poll
+      await ask()
+      state = / failed/.test(answer) ? 'failed' : / is running/.test(answer) || !answer ? 'running' : 'ended'
+    } else if (state === 'running' && now - asked > 60000) {   // now and then: a child that died fails there
+      if (/ failed/.test(await ask())) state = 'failed'
+    }
+    if (state === 'failed' || state === 'stopped') throw said(buildError((job && job.error) || answer))
+    if (state === 'running') {
+      onNote('Building it: ' + duration(took) + ' so far. ' + size + ' It opens here when it is built.')
+      if (took > OPEN_LONG_S) return false
+    } else {   // ended: published by the gateway's answer, then its card is looked for
+      ended = ended || now
+      onNote('Built' + (took ? ' in ' + duration(took) : '') + ': putting it on the page…')
+      if (job && now - asked > 15000 && / failed/.test(await ask())) throw said(buildError(job.error || answer))
+      if (clock.now() - ended > OPEN_PUBLISH_S * 1000) {
+        throw said('Its build ended but its page did not appear' + (answer ? ' (' + answer.slice(0, 200) + ')' : '') + '. Try Open again.')
+      }
+    }
+    await sleep(OPEN_POLL_MS)
+  }
+}
+
+// One Open of a shipped construct or world, start to end: {project, ready} (ready false: still building after hours,
+// it appears on its page when done). Throws what went wrong, in the gateway's or the build's own words.
+async function openShippedThing(kind, item, again, onNote) {
+  const o = await askOpen(kind, item.name, again, onNote)
+  if (!o.job) return { project: o.project, ready: true }
+  const size = kind === 'world'
+    ? 'A world of ' + plural(item.placements || 0, 'construct') + ' takes ' + ((item.placements || 0) > 12 ? 'several minutes, longer on a busy computer.' : 'a minute or two.')
+    : 'A construct takes a minute or so, longer on a busy computer.'
+  onNote((o.copied ? 'Made "' + item.title + '" yours' : 'Your copy of "' + item.title + '" had no page yet') + ': building it…')
+  return { project: o.project, ready: await followOpen(o, onNote, size), build: o.build, job: o.job }
+}
+
+function bytesOf(b64) {
   const bin = atob(b64)
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return bytes
+}
+
+async function gunzipText(b64) {
+  const bytes = bytesOf(b64)
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   const text = await new Response(stream).text()
   if (text.length > PAGE_MAX) throw new Error('too large')
   return text
 }
 
-function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, onOpenSteps, onArrange, onFinish }) {
+function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, onOpenSteps, onArrange, onFinish, onOpenMember }) {
   const frameRef = useRef(null)
   const htmlRef = useRef(null)
   const readyRef = useRef(false)
@@ -438,6 +828,8 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
   const [failed, setFailed] = useState('')
   const [shown, setShown] = useState(false)
   const cameraWait = useRef(null)
+  const kindRef = useRef(kind)   // what the backend says the page is (a board shown from a chat's build) wins
+  const piecesRef = useRef(null)   // {project, build}: the page is a world in pieces, fetched one file at a time
 
   const post = useCallback(message => {
     const frame = frameRef.current
@@ -446,13 +838,14 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
 
   const deliver = useCallback(() => {
     if (!readyRef.current || !htmlRef.current) return
-    post({ type: 'construct:page', html: htmlRef.current, kind })
+    post({ type: 'construct:page', html: htmlRef.current, kind: kindRef.current, pieces: !!piecesRef.current })
     setShown(true)
-  }, [post, kind])
+  }, [post])
 
   useEffect(() => {
     let live = true
     htmlRef.current = null
+    piecesRef.current = null
     readyRef.current = false
     setFailed('')
     setShown(false)
@@ -475,7 +868,11 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
           return
         }
         htmlRef.current = html
-        if (view.card && onCard) onCard(view.card)
+        kindRef.current = view.kind === 'board' ? 'board' : kind
+        const pc = view.pieces
+        piecesRef.current = pc && typeof pc === 'object' && SLUG.test(String(pc.project)) && BUILD.test(String(pc.build))
+          ? { project: pc.project, build: pc.build } : null
+        if (view.card && onCard) onCard(view.kind === 'board' ? Object.assign({}, view.card, { kind: 'board', stale: view.stale === true }) : view.card)
         // the plugin's current loader, also for a card shown before an update (its message keeps the old one)
         const loader = view.loader
         if (typeof loader === 'string' && loader.length <= LOADER_MAX) {
@@ -500,7 +897,7 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
     return () => {
       live = false
     }
-  }, [route, loaderUrl, deliver, post, onCard])
+  }, [route, loaderUrl, deliver, post, onCard, kind])
 
   useEffect(() => {
     if (loaderUrl && !htmlRef.current) setSrc(loaderUrl)
@@ -516,6 +913,28 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
       if (d.type === 'construct:loader-ready') {
         readyRef.current = true
         deliver()
+      } else if (d.type === 'construct:piece') {
+        // one file of a world in pieces, by its name only; the backend checks it again and finds it in the build
+        const pc = piecesRef.current
+        const id = d.id
+        if (typeof id !== 'number' || !Number.isInteger(id) || id < 1 || id > 1e6) return
+        if (!pc || typeof d.file !== 'string' || !PIECE_FILE.test(d.file)) {
+          post({ type: 'construct:piece', id, status: 404 })
+          return
+        }
+        rest('/piece?' + query({ project: pc.project, build: pc.build, file: d.file }), { timeoutMs: 120000 }).then(got => {
+          if (piecesRef.current !== pc) return   // the card moved on to another page
+          const b64 = got && got.file === d.file ? got.data : null
+          if (typeof b64 !== 'string' || b64.length > PIECE_MAX * 4 / 3 + 4) {
+            post({ type: 'construct:piece', id, status: 502 })
+            return
+          }
+          const bytes = bytesOf(b64)
+          const now = frameRef.current
+          if (now && now.contentWindow) now.contentWindow.postMessage({ type: 'construct:piece', id, bytes: bytes.buffer }, '*', [bytes.buffer])
+        }, err => {
+          if (piecesRef.current === pc) post({ type: 'construct:piece', id, status: /413|too large/i.test(String((err && err.message) || err)) ? 413 : 404 })
+        })
       } else if (d.type === 'construct:state' && onState) {
         onState({ ready: d.ready === true, mode: d.mode === 'provenance' ? 'provenance' : 'light', solid: d.solid === true,
           hasSolid: d.hasSolid === true, step: typeof d.step === 'number' && d.step >= 0 && d.step < 1000 ? d.step : 0,
@@ -523,7 +942,10 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
           canFinish: d.canFinish === true, finishing: d.finishing === true,
           hasReading: d.hasReading === true,
           views: Array.isArray(d.views) ? d.views.filter(v => v && typeof v.id === 'string' && v.id.length < 80).slice(0, 300)
-            .map(v => ({ id: v.id, label: String(v.label || v.id).slice(0, 80) })) : null })
+            .map(v => ({ id: v.id, label: String(v.label || v.id).slice(0, 80) })) : null,
+          periods: Array.isArray(d.periods) ? d.periods.filter(p => p && MEMBER.test(String(p.id))).slice(0, 12)
+            .map(p => ({ id: p.id, label: String(p.label || p.id).slice(0, 60), date: typeof p.date === 'string' ? p.date.slice(0, 40) : '' })) : null,
+          period: typeof d.period === 'string' && MEMBER.test(d.period) ? d.period : null })
       } else if (d.type === 'construct:arranged' && onArrange) {
         onArrange({ on: d.on === true, selected: typeof d.selected === 'string' ? d.selected.slice(0, 64) : null,
           changes: arrangeChanges(d.changes), hits: Array.isArray(d.hits) ? d.hits.slice(0, 4).map(h => String(h).slice(0, 80)) : [],
@@ -547,9 +969,14 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
         cameraWait.current = null
       } else if (d.type === 'construct:open-steps' && onOpenSteps) {
         onOpenSteps(typeof d.step === 'number' && d.step >= 1 && d.step < 1000 ? Math.floor(d.step) : 1)
+      } else if (d.type === 'construct:open-member' && onOpenMember && typeof d.member === 'string' && MEMBER.test(d.member)) {
+        onOpenMember({ name: d.member, label: String(d.label || d.member).slice(0, 120) })
+      } else if (d.type === 'construct:link' && typeof d.url === 'string' && /^https?:\/\/[^\s"<>]+$/i.test(d.url) && d.url.length < 2000) {
+        // a source cited on an evidence board: in the browser, never in the frame
+        if (CTX && CTX.os && typeof CTX.os.openExternal === 'function') CTX.os.openExternal(d.url)
       }
     })
-  }, [deliver, onState, onOpenSteps, onArrange, onFinish])
+  }, [deliver, onState, onOpenSteps, onArrange, onFinish, onOpenMember])
 
   useEffect(() => {
     if (control) {
@@ -567,7 +994,8 @@ function PageFrame({ route, kind, loaderUrl, height, onCard, onState, control, o
           : action === 'preview' && Array.isArray(parts) && parts.every(x => FINISH_PART.test(x)) && HEXCOL.test(color) &&
             post({ type: 'construct:finish', action, parts, color, material: typeof material === 'string' ? material.slice(0, 120) : null }),
         action: name => ['solid', 'provenance', 'replay', 'skip', 'home', 'keys'].includes(name) && post({ type: 'construct:action', name }),
-        view: id => typeof id === 'string' && id.length < 80 && post({ type: 'construct:view', id })
+        view: id => typeof id === 'string' && id.length < 80 && post({ type: 'construct:view', id }),
+        period: id => typeof id === 'string' && MEMBER.test(id) && post({ type: 'construct:period', id })
       }
     }
   }, [control, post])
@@ -600,7 +1028,7 @@ function useRunPreview(project, jobId) {
 }
 
 // The toolbar and title around a live construct; `sessionId` enables the actions that ask the agent.
-function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, height, extra, jobId, drop }) {
+function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, height, extra, jobId, drop, period, onPeriod }) {
   const control = useRef(null)
   const [card, setCard] = useState(null)
   const [view, setView] = useState({ ready: false, mode: 'light', solid: false, hasSolid: false })
@@ -617,6 +1045,7 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
   const [picking, setPicking] = useState(false)
   const [selectNext, setSelectNext] = useState(drop && drop.select ? drop.select : null)   // a construct just placed: chosen once its build is shown
   const [full, setFull] = useState(false)               // the card over the whole window, inside Hermes
+  const [metricsOpen, setMetricsOpen] = useState(false)   // How it was made, under the title (closed by default)
   const [choosing, setChoosing] = useState(false)       // a construct's card: choosing the world to drop it into
   // Finish: colours chosen by hand in the solid view; the part clicked, the colour and finish chosen, this part or its kind
   const [fin, setFin] = useState({ on: false, pick: null, color: '#888888', finish: 'paint', scope: 'one' })
@@ -624,7 +1053,19 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
     if (!full || !CTX) return undefined
     return CTX.addEventListener(window, 'keydown', e => { if (e.key === 'Escape') setFull(false) })
   }, [full])
-  const shownBuild = follow && follow.ready ? follow.build : run ? run.build : build
+  // the round menu: the card opens the project's newest build; earlier rounds' builds are one choice away
+  const [builds, setBuilds] = useState(null)   // the project's builds, newest first
+  const [chosen, setChosen] = useState(null)   // a build picked from the menu
+  const [member, setMember] = useState(null)   // a world drawn as an overview: one construct shown whole ({name, label})
+  useEffect(() => {
+    let live = true
+    rest('/project?' + query({ project })).then(p => {
+      if (live && p && Array.isArray(p.builds)) setBuilds(p.builds.filter(b => b && typeof b.build === 'string' && BUILD_ID.test(b.build)))
+    }, () => {})
+    return () => { live = false }
+  }, [project, follow && follow.ready])
+  const latest = builds && builds.length ? builds[0].build : null
+  const shownBuild = follow && follow.ready ? follow.build : run ? run.build : (chosen || latest || build)
   useEffect(() => {
     if (!follow || follow.ready) return undefined
     let live = true
@@ -683,6 +1124,14 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
       setSaving(false)
     }
   }
+  const periodAsked = useRef(null)
+  useEffect(() => {   // a period asked for by the project view (Then, Now, a dated one): shown once the page is ready
+    if (period && view.ready && control.current && periodAsked.current !== period) {
+      periodAsked.current = period
+      control.current.period(period)
+    }
+  }, [period, view.ready])
+  useEffect(() => { if (onPeriod && view.period) onPeriod(view.period) }, [view.period])   // chosen on the page itself too
   useEffect(() => {   // the construct just placed is chosen, ready to drag, once its new build is on the page
     if (selectNext && follow && follow.ready && view.ready && view.canArrange && control.current) {
       control.current.select(selectNext)
@@ -802,35 +1251,50 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
   const views = view.views || null
   const working = saving || (follow && !follow.ready) || /…$/.test(note)
   // full screen: the picture gives room to what is open under it (the library, the chosen construct's bar)
+  if (card && card.kind === 'board') return jsx(BoardCard, { project, build: shownBuild, title: name, sessionId, height })
   const below = (isWorld ? 140 : 110) + (picking ? 360 : 0) + (arr.selected ? 50 : 0) + (choosing ? 200 : 0) + (fin.on ? 50 : 0)
-  const frameHeight = full ? 'calc(100vh - ' + (FULL_TOP + below) + 'px)' : height || 420
+  const frameHeight = full ? 'calc(100vh - ' + (fullTop() + below) + 'px)' : height || 420
   return jsxs('div', {
     // full screen: over the whole window below Hermes's title bar (its own controls stay clickable), on an opaque
     // ground (Hermes's page colours are see-through tints over its window)
-    style: full ? Object.assign({}, S.card, { position: 'fixed', top: FULL_TOP, left: 0, right: 0, bottom: 0, zIndex: 900, borderRadius: 0, margin: 0,
+    style: full ? Object.assign({}, S.card, { position: 'fixed', top: fullTop(), left: 0, right: 0, bottom: 0, zIndex: 900, borderRadius: 0, margin: 0,
       maxWidth: 'none', background: 'var(--ui-bg-chrome, var(--ui-bg-sidebar, #0b0b10))', display: 'flex', flexDirection: 'column',
       overflowY: 'auto' }) : S.card,
     children: [
       jsx(Head, {
         title: name,
-        meta: [count !== null ? plural(count, 'part') : null, card && card.audit_ok === false ? '· audit has errors' : null,
+        meta: [count !== null ? plural(count, 'part') : null, card && card.audit_ok === false ? 'audit has errors' : null,
           card && Array.isArray(card.warnings) && card.warnings.length ? jsx('span', { title: card.warnings.join('\n'), style: { color: 'var(--ui-text-warning, #e0a040)' },
-            children: '· ' + plural(card.warnings.length, 'warning') }, 'w') : null,
-          card && card.changed_since ? '· scene changed since' : null, growing ? '· ' + growing : null],
+            children: plural(card.warnings.length, 'warning') }, 'w') : null,
+          card && card.changed_since ? 'scene changed since' : null, growing || null],
         children: [extra ? jsx(React.Fragment, { children: extra }, 'extra') : null,
+          builds && builds.length > 1 && !run ? jsx('select', {
+            value: shownBuild, title: 'Step back through the rounds\' builds (the newest opens first)',
+            style: { fontSize: 12, background: 'transparent', color: 'var(--ui-text-primary)', border: '1px solid var(--ui-stroke-secondary)', borderRadius: 4, padding: '2px 4px' },
+            onChange: e => setChosen(BUILD_ID.test(e.target.value) ? e.target.value : null),
+            children: builds.map((b, i) => jsx('option', { value: b.build,
+              children: 'Round ' + (builds.length - i) + ' of ' + builds.length + (b.build === build ? ' (this message)' : '') }, b.build)) }, 'rounds') : null,
+          latest && latest !== build && !chosen ? jsx('span', { style: S.chip, title: 'This message showed an earlier build; the card opens the newest',
+            children: 'a newer build exists: showing it' }, 'newer') : null,
+          member ? jsx(Button, { label: 'Back to the world', icon: 'arrow-left', title: member.label + ' is shown whole; the world draws an overview',
+            onClick: () => setMember(null) }, 'member') : null,
+          jsx(Button, { icon: 'info', active: metricsOpen, title: 'How it was made: mode, rounds, time, models; tokens and cost with your yes',
+            onClick: () => setMetricsOpen(!metricsOpen) }, 'metrics'),
           jsx(Button, { label: full ? 'Exit full screen' : 'Full screen', icon: full ? 'screen-normal' : 'screen-full', active: full,
             title: full ? 'Back to the card (Esc)' : 'The whole window, inside Hermes', onClick: () => setFull(!full) }, 'full'),
           jsx(Button, { label: 'Open in browser', icon: 'link-external', disabled: !(card && card.page), onClick: () => openPath(card.page),
             title: 'Open the page in your browser' }, 'open')]
       }),
+      metricsOpen ? jsx(MetricsPanel, { project }, 'metrics') : null,
       // opened right after a drop-in: the world without it would load first, then again with it; wait for the new one
       follow && !follow.ready && drop && drop.job && follow.job === drop.job
         ? jsx('div', { style: { height: frameHeight, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center',
             color: 'var(--ui-text-secondary)', fontSize: 13, flexDirection: 'column', gap: 12 },
             children: [jsx('div', { children: note || 'Placing it and rebuilding the world (half a minute or so for a big one)…' }, 't'),
               jsx('div', { style: { width: 240 }, children: jsx(BusyBar, {}) }, 'b')] })
-        : jsx(PageFrame, { route: '/view?' + query({ project, build: shownBuild }), kind: 'construct',
-          loaderUrl: shownBuild === build ? loaderUrl : null, height: frameHeight, onCard: setCard, onState: setView, control,
+        : jsx(PageFrame, { route: '/view?' + query({ project, build: shownBuild, member: member ? member.name : null }), kind: 'construct',
+          loaderUrl: shownBuild === build && !member ? loaderUrl : null, height: frameHeight, onCard: setCard, onState: setView, control,
+          onOpenMember: setMember,
           onArrange: setArr, onFinish: pick => setFin(f => Object.assign({}, f, { pick,
             scope: pick && pick.material ? 'material' : pick && pick.pattern ? 'kind' : 'one',
             color: (pick && pick.color) || f.color, finish: (pick && pick.finish) || 'paint' })) }),
@@ -883,7 +1347,7 @@ function ConstructCard({ project, build, loaderUrl, title, parts, sessionId, hei
       }) : null,
       fin.on ? jsxs('div', { style: S.bar, children: fin.pick ? [
           jsx('div', { style: Object.assign({}, S.title, { fontSize: 12, maxWidth: 240 }), title: fin.pick.part,
-            children: (fin.pick.placement ? fin.pick.placement + ' · ' : '') + fin.pick.label }),
+            children: fin.pick.label + (fin.pick.placement ? ' in ' + fin.pick.placement : '') }),
           jsx('input', { type: 'color', value: fin.color, title: 'Its colour',
             onChange: e => { const c = e.target.value; setFin(f => Object.assign({}, f, { color: c })); finPreview(c) },
             style: { width: 34, height: 24, padding: 0, border: '1px solid var(--ui-stroke-secondary)', borderRadius: 6, background: 'transparent', cursor: 'pointer' } }),
@@ -997,7 +1461,7 @@ function KitCard({ project, kit, loaderUrl, sessionId, height }) {
     style: S.card,
     children: [
       jsx(Head, {
-        icon: 'extensions', title: title + ' · model kit',
+        icon: 'extensions', title: title + ', model kit',
         meta: [card ? plural(card.pieces || 0, 'piece') : null, card ? plural(card.plates || 0, 'plate') : null,
           steps ? plural(steps, 'step') : null],
         children: [
@@ -1049,7 +1513,7 @@ function partName(id, records) {
   if (!id) return ''
   const c = (records && records.get(id)) || {}
   const label = typeof c.label === 'string' && c.label !== id ? c.label + ' (' + id + ')' : str(id, 120)
-  return [label, typeof c.certainty === 'string' ? c.certainty.replace('_', ' ') : '', typeof c.role === 'string' ? c.role : ''].filter(Boolean).join(' · ')
+  return [label, typeof c.certainty === 'string' ? c.certainty.replace('_', ' ') : '', typeof c.role === 'string' ? c.role : ''].filter(Boolean).join(', ')
 }
 
 function ModelViewer({ load, height, onInfo }) {
@@ -1346,7 +1810,7 @@ function ExportFacts({ verified, format }) {
   const made = v.construct || {}
   const surfaces = v.surfaces && typeof v.surfaces === 'object' ? Object.keys(v.surfaces).map(k => k + ' ' + v.surfaces[k]).join(', ') : ''
   const rows = [
-    ['file', [str(v.file, 120), str(v.size, 20)].filter(Boolean).join(' · ')],
+    ['file', [str(v.file, 120), str(v.size, 20) ? '(' + str(v.size, 20) + ')' : ''].filter(Boolean).join(' ')],
     ['size', boundsText(v.bounds)],
     format === 'step' ? ['products', num(v.products) !== null ? v.products + ' (solids ' + (v.solids || 0) + ', faces ' + (v.faces || 0) + ')' : ''] : null,
     format === 'step' && surfaces ? ['surfaces', surfaces] : null,
@@ -1387,7 +1851,7 @@ function ExportCard({ name, path, format, verified, load, project, height }) {
       }),
       glb && load ? jsx(ModelViewer, { load, height, onInfo: setInfo }) : null,
       verified ? jsxs('div', {
-        children: [jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px 0' }), children: 'Verified from the written file' + (project ? ' · ' + project : '') }, 'h'),
+        children: [jsx('div', { style: Object.assign({}, S.meta, { padding: '8px 12px 0' }), children: 'Verified from the written file' + (project ? ' of ' + project : '') }, 'h'),
           jsx(ExportFacts, { verified, format }, 'f')] }) : null
     ]
   })
@@ -1439,6 +1903,9 @@ function ToolMedia({ file, result, sessionId, fallback }) {
     if (!ids) return fallback || null
     if (url === null) return jsx('div', { style: Object.assign({}, S.card, { height: 120 }) }) // the loader's address is on its way
     // without the host's address for the loader (''), the card reads the loader from the plugin's backend instead
+    if (r && r.shown_as === 'board' && r.project === ids.project && r.build === ids.build) {
+      return jsx(BoardCard, { project: ids.project, build: ids.build, title: str(r.title, 160), sessionId, loaderUrl: url || null })
+    }
     return jsx(ConstructCard, { project: ids.project, build: ids.build, title: ids.title, parts: ids.parts, sessionId,
       loaderUrl: url || null, jobId: ids.jobId })
   }
@@ -1507,7 +1974,17 @@ function Img({ load, deps, icon }) {
   })
 }
 
-function Tile({ title, lines, badge, image, onOpen, actions }) {
+// a historical construct's marks: Then & Now, and the grade its audit computed (never its claim)
+function historyBadges(row) {
+  if (!row || !row.historical || !row.history) return []
+  const grade = row.history.grade
+  return [jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-primary)', borderColor: 'var(--ui-text-tertiary)' }),
+      title: row.history.periods.map(p => p.label + (p.date ? ' (' + p.date + ')' : '')).join(', '), children: 'Then & Now' }, 'tn'),
+    grade ? jsx('span', { style: S.chip, title: 'The evidence grade the audit computed for ' + (row.history.periods.find(p => p.id === row.history.default) || {}).label,
+      children: grade.charAt(0) + grade.slice(1).toLowerCase() }, 'g') : null].filter(Boolean)
+}
+
+function Tile({ title, lines, badge, badges, image, onOpen, actions }) {
   return jsxs('div', {
     style: { display: 'flex', flexDirection: 'column', borderRadius: 10, overflow: 'hidden', border: '1px solid var(--ui-stroke-secondary)', minWidth: 0 },
     children: [
@@ -1522,12 +1999,13 @@ function Tile({ title, lines, badge, image, onOpen, actions }) {
             children: [
               jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 },
                 children: [jsx('div', { style: S.title, children: title }), badge ? jsx('span', { style: S.chip, children: badge }) : null] }),
+              badges && badges.length ? jsx('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', margin: '2px 0 1px' }, children: badges }) : null,
               ...(lines || []).filter(Boolean).map((l, i) => jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal' }), children: l }, i))
             ]
           })
         ]
       }),
-      actions ? jsx('div', { style: { display: 'flex', gap: 6, padding: '0 10px 10px', flexWrap: 'wrap' }, children: actions }) : null
+      actions ? jsx('div', { style: { display: 'flex', gap: 6, padding: '0 10px 10px', flexWrap: 'wrap', alignItems: 'center' }, children: actions }) : null
     ]
   })
 }
@@ -1548,7 +2026,7 @@ function ItemRow({ project, item, onShow }) {
       jsxs('div', { style: { display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto' },
         children: [jsx('div', { style: S.title, children: str(item.title, 80) || item.name }),
           jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal' }),
-            children: [item.name, sizeText(item.bytes), when(item.created), item.exists ? '' : 'no longer there'].filter(Boolean).join(' · ') }),
+            children: jsx(Spaced, { items: [item.name, sizeText(item.bytes), when(item.created), item.exists ? '' : 'no longer there'] }) }),
           item.summary ? jsx('div', { style: Object.assign({}, S.text, { fontSize: 11 }), children: str(item.summary, 400) }) : null] }),
       viewable ? jsx(Button, { label: format === 'mp4' ? 'Play' : format === 'glb' ? 'Turn it' : 'Details', icon: format === 'mp4' ? 'play' : 'eye',
         onClick: () => onShow(item) }) : null,
@@ -1584,8 +2062,243 @@ function ItemView({ project, item }) {
   return jsx(ExportCard, { name: item.name, path: item.path, format, verified, load: format === 'glb' ? load : null, project, height: 480 })
 }
 
-function ProjectView({ row, onBack, backLabel, drop }) {
-  const [open, setOpen] = useState({ kind: 'build', id: row.newest ? row.newest.build : null })
+// ---------------------------------------------------------------------------- then and now, the evidence board
+
+// a historical construct's periods as one segmented control: THEN, NOW and every dated period between
+function Periods({ periods, current, disabled, onPick }) {
+  return jsx('div', { role: 'group', 'aria-label': 'Period', style: { display: 'inline-flex', border: '1px solid var(--ui-stroke-secondary)', borderRadius: 6, overflow: 'hidden' },
+    children: periods.map((p, i) => jsx('button', { type: 'button', disabled: !!disabled, 'aria-pressed': p.id === current, title: p.date ? p.label + ', ' + p.date : p.label,
+      onClick: () => onPick(p.id),
+      style: { height: 24, padding: '0 10px', fontSize: 12, border: 0, borderLeft: i ? '1px solid var(--ui-stroke-secondary)' : 0, cursor: disabled ? 'default' : 'pointer',
+        background: p.id === current ? 'var(--ui-stroke-secondary)' : 'transparent', color: p.id === current ? 'var(--ui-text-primary)' : 'var(--ui-text-secondary)',
+        whiteSpace: 'nowrap', opacity: disabled ? 0.45 : 1 }, children: p.label }, p.id)) })
+}
+
+// a background job the page started (/construct board, /construct explain), followed until it ends
+async function followJob(sessionId, out, onNote) {
+  const job = /job ([0-9a-f]{12})/.exec(out)
+  if (!job) throw new Error(out.slice(0, 300) || 'no answer')
+  for (let i = 0; i < 400; i++) {
+    await sleep(2000)
+    let st = ''
+    try { st = await runCommand(sessionId, 'construct job ' + job[1]) } catch { continue }
+    if (/ is running/.test(st)) { if (onNote && i % 5 === 4) onNote(); continue }
+    if (/ failed/.test(st)) throw new Error(st.replace(/^Job [0-9a-f]+ failed:?\s*/, '').slice(0, 300) || 'it failed')
+    return st
+  }
+  throw new Error('It is taking long: it appears here when it is done.')
+}
+
+// The evidence board in the large frame construct pages use: made on request, kept as a board build, its sources'
+// links open in the browser. `build`: one board; none: the project's newest (or the offer to make one).
+function BoardCard({ project, build, title, sessionId, height, loaderUrl, wide }) {
+  const [card, setCard] = useState(null)
+  const [shown, setShown] = useState(build || null)
+  const [none, setNone] = useState(false)
+  const [making, setMaking] = useState('')
+  const [error, setError] = useState('')
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    if (!full || !CTX) return undefined
+    return CTX.addEventListener(window, 'keydown', e => { if (e.key === 'Escape') setFull(false) })
+  }, [full])
+  useEffect(() => {
+    let live = true
+    if (shown) return undefined
+    const look = async () => {   // a board being made (with Open, or by an earlier Make) is waited for, never made twice
+      let waited = false
+      for (let i = 0; i < 400 && live; i++) {
+        let h = null
+        try { h = await rest('/history?' + query({ project })) } catch (err) { if (live) setError(errorText(err)); return }
+        if (!live) return
+        if (h && h.board && BUILD_ID.test(String(h.board.build))) { setMaking(''); setShown(h.board.build); return }
+        if (!(h && h.board_making)) {
+          if (i === 0 || waited) {   // one that ended unfollowed is published first (settle), then looked for again
+            await runCommand(sessionId, 'construct settle').catch(() => '')
+            const again = await rest('/history?' + query({ project })).catch(() => null)
+            if (live && again && again.board && BUILD_ID.test(String(again.board.build))) { setMaking(''); setShown(again.board.build); return }
+          }
+          setMaking(''); setNone(true); return
+        }
+        setNone(true)
+        waited = true
+        setMaking('Making its evidence board from the files it brought: a minute or two with photographs…')
+        await sleep(3000)
+      }
+    }
+    look()
+    return () => { live = false }
+  }, [project, shown])
+  const make = async () => {
+    setError('')
+    setMaking('Reading the dossier and drawing the board…')
+    try {
+      const out = await runCommand(sessionId, 'construct board ' + project)
+      const b = /\(build (\d{8}-\d{6}-[0-9a-f]{4}), job/.exec(out)
+      await followJob(sessionId, out, () => setMaking('Still drawing: a large dossier with photographs takes a minute or two…'))
+      setNone(false)
+      setCard(null)
+      setShown(b ? b[1] : null)
+    } catch (err) { setError(errorText(err)) } finally { setMaking('') }
+  }
+  const stale = !!(card && card.stale)
+  const frameHeight = full ? 'calc(100vh - ' + (fullTop() + 52) + 'px)' : height || 640
+  // in a project view the trail above names the construct: the head keeps to the board and its buttons
+  const head = jsx(Head, { icon: 'checklist', title: 'Evidence board',
+    meta: [wide ? null : title || (card && card.title) || project, card && card.created ? 'made ' + when(card.created) : null],
+    children: [stale ? jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-warning, #e0a040)', borderColor: 'currentColor' }),
+        title: 'The construct or its dossier changed after this board was made', children: 'older than the construct' }, 'stale') : null,
+      shown || stale ? jsx(Button, { label: making ? 'Making…' : stale ? 'Make it again' : 'Make again', icon: 'refresh', disabled: !!making,
+        title: 'Draw the board again from the construct and its dossier as they are now', onClick: make }, 'again') : null,
+      jsx(Button, { label: full ? 'Exit full screen' : 'Full screen', icon: full ? 'screen-normal' : 'screen-full', active: full, disabled: !shown,
+        title: full ? 'Back (Esc)' : 'The whole window, inside Hermes', onClick: () => setFull(!full) }, 'full'),
+      jsx(Button, { label: 'Open in browser', icon: 'link-external', disabled: !(card && card.page), onClick: () => openPath(card.page),
+        title: 'Open the board in your browser' }, 'open')] })
+  const empty = jsxs('div', { style: { height: typeof frameHeight === 'number' ? Math.min(frameHeight, 360) : 360, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+    gap: 12, padding: 24, textAlign: 'center' }, children: [
+      jsx('div', { style: { fontSize: 15, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: 'No evidence board yet' }),
+      jsx('div', { style: Object.assign({}, S.text, { maxWidth: 440 }), children: 'The board draws what this construct stands on: its sources as numbered balloons, its facts as dimensions, how each part is known as its line type' +
+        ', and for a then and now its periods, photographs and the held-out check. It is made from the files already here; nothing is fetched.' }),
+      making ? jsx('div', { style: { width: 260 }, children: jsx(BusyBar, {}) }) : jsx(Button, { label: 'Make the evidence board', icon: 'checklist', onClick: make }),
+      making ? jsx('div', { style: S.meta, children: making }) : null,
+      error ? jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal' }), children: error }) : null] })
+  return jsxs('div', {
+    style: full ? Object.assign({}, S.card, { position: 'fixed', top: fullTop(), left: 0, right: 0, bottom: 0, zIndex: 900, borderRadius: 0, margin: 0, maxWidth: 'none',
+      background: 'var(--ui-bg-chrome, var(--ui-bg-sidebar, #0b0b10))' }) : Object.assign({}, S.card, wide ? { maxWidth: 'none' } : {}),
+    children: [head,
+      making && shown ? jsxs('div', { style: Object.assign({}, S.bar, { borderTop: 0, borderBottom: '1px solid var(--ui-stroke-secondary)' }), children: [
+        jsx('div', { style: Object.assign({}, S.meta, { flex: '1 1 auto' }), children: making }), jsx('div', { style: { width: 160 }, children: jsx(BusyBar, {}) })] }) : null,
+      error && shown ? jsx('div', { style: Object.assign({}, S.meta, { padding: '6px 12px', whiteSpace: 'normal' }), children: error }) : null,
+      shown ? jsx(PageFrame, { route: '/board?' + query({ project, build: shown }), kind: 'board', loaderUrl: shown === build ? loaderUrl : null,
+        height: frameHeight, onCard: setCard }, shown)
+        : none ? empty : jsx('div', { style: Object.assign({}, S.wait, { position: 'relative', height: 160, background: 'transparent' }), children: error || 'Opening…' })]
+  })
+}
+
+// the report's own Markdown as type: its headings, lists and bold, nothing else (text only, never HTML)
+function inline(text, key) {
+  return String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map((t, i) =>
+    /^\*\*[^*]+\*\*$/.test(t) ? jsx('strong', { style: { fontWeight: 600, color: 'var(--ui-text-primary)' }, children: t.slice(2, -2) }, key + i)
+      : /^`[^`]+`$/.test(t) ? jsx('code', { style: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 11.5 }, children: t.slice(1, -1) }, key + i)
+      : t)
+}
+
+function ReportText({ text }) {
+  const out = []
+  let list = null
+  const flush = () => { if (list) { out.push(jsx('ul', { style: { margin: '4px 0 10px', paddingLeft: 18 }, children: list }, 'u' + out.length)); list = null } }
+  String(text).split('\n').forEach((line, i) => {
+    const h = /^(#{1,3})\s+(.*)$/.exec(line)
+    const li = /^\s*[-*]\s+(.*)$/.exec(line)
+    if (h) {
+      flush()
+      out.push(h[1].length === 1
+        ? jsx('div', { style: { fontSize: 16, fontWeight: 600, color: 'var(--ui-text-primary)', margin: '0 0 10px' }, children: inline(h[2], 'h' + i) }, i)
+        : jsx('div', { style: Object.assign({}, LABEL, { margin: '16px 0 6px' }), children: h[2] }, i))
+    } else if (li) {
+      (list = list || []).push(jsx('li', { style: { margin: '3px 0' }, children: inline(li[1], 'l' + i) }, i))
+    } else if (/^\s+\S/.test(line) && list) {
+      list.push(jsx('div', { style: { color: 'var(--ui-text-tertiary)', margin: '0 0 3px' }, children: inline(line.trim(), 'c' + i) }, i))
+    } else if (line.trim()) {
+      flush()
+      out.push(jsx('p', { style: { margin: '0 0 6px' }, children: inline(line, 'p' + i) }, i))
+    } else flush()
+  })
+  flush()
+  return jsx('div', { style: { fontSize: 13, lineHeight: 1.55, color: 'var(--ui-text-secondary)', maxWidth: 720 }, children: out })
+}
+
+// a historical construct's report (`construct explain`), written on request and kept
+function ReportPanel({ project, report, onDone }) {
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const write = async () => {
+    setError('')
+    setBusy('Writing the report: each period\'s grade, the check, what survives, the open questions…')
+    try {
+      const out = await runCommand(null, 'construct explain ' + project)
+      await followJob(null, out)
+      onDone()
+    } catch (err) { setError(errorText(err)) } finally { setBusy('') }
+  }
+  return jsxs('div', { style: { padding: '14px 16px' }, children: [
+    jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }, children: [
+      jsx('div', { style: LABEL, children: 'Report' }),
+      report ? jsx('div', { style: S.meta, children: 'written ' + when(report.created) }) : null,
+      report && report.stale ? jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-warning, #e0a040)', borderColor: 'currentColor' }), children: 'older than the construct' }) : null,
+      jsx('div', { style: S.grow }),
+      jsx(Button, { label: busy ? 'Writing…' : report ? 'Write it again' : 'Write the report', icon: 'output', disabled: !!busy, onClick: write })] }),
+    busy ? jsxs('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }, children: [jsx('div', { style: S.meta, children: busy }), jsx(BusyBar, {})] }) : null,
+    error ? jsx('div', { style: Object.assign({}, S.meta, { whiteSpace: 'normal', marginBottom: 8 }), children: error }) : null,
+    report ? jsx('div', { style: { maxHeight: 520, overflow: 'auto', paddingRight: 8 }, children: jsx(ReportText, { text: report.text }) })
+      : busy ? null : jsx('div', { style: S.text, children: 'Not written yet. The report says how sure each period is, what survives, the check\'s result and the open questions, in plain words.' })] })
+}
+
+function CheckPanel({ check }) {
+  const rows = [['Result', check.line], check.hypothesis ? ['Hypothesis', check.hypothesis] : null,
+    typeof check.unmapped === 'number' && check.unmapped ? ['Not mapped', plural(check.unmapped, 'figure')] : null,
+    check.why ? ['Why none', check.why] : null, check.file ? ['From', check.file] : null]
+    .concat((check.others || []).map(o => [o.hypothesis ? 'Also, ' + o.hypothesis : 'Also', o.line]))
+  return jsxs('div', { style: { padding: '14px 16px' }, children: [
+    jsx('div', { style: Object.assign({}, LABEL, { marginBottom: 10 }), children: 'Independent check' }),
+    jsx(Pairs, { rows }),
+    jsx('div', { style: Object.assign({}, S.text, { marginTop: 10 }), children: check.state === 'reported'
+      ? 'Figures held out of the build, compared with the construct after it was frozen, each within its band or not.'
+      : check.state === 'sealed' ? 'The held-out figures stay sealed until the construct is frozen and calibrate is run.'
+      : 'Nothing was held out of the build to check it against. Comparisons with the build\'s own figures are consistency checks, not validation.' })] })
+}
+
+// the project view's actions for a historical construct (and the board for a researched one)
+function HistoryBar({ row, h, open, showing, onPick }) {
+  const hist = row.history
+  const pick = (kind, extra) => onPick(Object.assign({ kind }, extra || {}))
+  const on = kind => open.kind === kind
+  return jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '0 0 12px' }, children: [
+    hist ? jsx(Periods, { periods: hist.periods, current: open.kind === 'build' ? showing || open.period || hist.default : null,
+      onPick: id => pick('build', { id: row.newest ? row.newest.build : null, period: id }) }) : null,
+    hist ? jsx('div', { style: S.sep }) : null,
+    jsx(Button, { label: 'Evidence board', icon: 'checklist', active: on('board'), onClick: () => pick('board'),
+      title: row.board ? 'Its sources, facts and how each part is known' + (row.board.stale ? ' (older than the construct)' : '') : 'Make the evidence board' }),
+    hist ? jsx(Button, { label: 'Check', icon: 'pass', active: on('check'), onClick: () => pick('check'),
+      title: h && h.check ? h.check.line : 'The held-out check' }) : null,
+    hist ? jsx(Button, { label: 'Report', icon: 'output', active: on('report'), onClick: () => pick('report'), title: 'The report in plain words' }) : null,
+    hist && h && h.check ? jsx('div', { style: Object.assign({}, S.meta, { marginLeft: 4 }), children: h.check.line }) : null] })
+}
+
+// Where you are, and the way back: Constructs, then the project, then what is open in it. Every earlier step is a
+// link; the arrow goes up one step. The same trail on every nested view of the Constructs and Worlds pages.
+function Crumbs({ items }) {
+  const up = items.length > 1 ? items[items.length - 2] : null
+  return jsxs('nav', { 'aria-label': 'Where you are', style: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }, children: [
+    up ? jsx(Button, { icon: 'arrow-left', title: 'Back to ' + up.label, onClick: up.onClick }, 'up') : null,
+    ...items.flatMap((c, i) => {
+      const last = i === items.length - 1
+      return [i ? jsx('span', { 'aria-hidden': true, style: { color: 'var(--ui-text-tertiary)', display: 'inline-flex' }, children: jsx(Icon, { name: 'chevron-right' }) }, 's' + i) : null,
+        last ? jsx('span', { 'aria-current': 'page', style: { fontSize: i ? 16 : 13, fontWeight: 600, color: 'var(--ui-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 420 },
+            children: c.label }, 'c' + i)
+          : jsx('button', { type: 'button', onClick: c.onClick, title: 'Back to ' + c.label,
+            style: { background: 'transparent', border: 0, padding: '2px 2px', cursor: 'pointer', fontSize: 13, color: 'var(--ui-text-secondary)',
+              textDecoration: 'underline', textDecorationColor: 'var(--ui-stroke-secondary)', textUnderlineOffset: 3, whiteSpace: 'nowrap',
+              maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis' }, children: c.label }, 'c' + i)]
+    })] })
+}
+
+const VIEW_NAMES = { board: 'Evidence board', check: 'Check', report: 'Report', made: 'How it was made', kit: 'Model kit' }
+
+// One project: what is open (its newest build first; or the board, the check, the report, how it was made, a kit,
+// a file) under a trail back to the page. `start`: the view to open first (a tile's info control: made; its Board).
+function ProjectView({ row, onBack, backLabel, drop, start }) {
+  const home = { kind: 'build', id: row.newest ? row.newest.build : null }
+  const [open, setOpen] = useState(start ? { kind: start } : home)
+  const [h, setH] = useState(null)   // a historical or researched construct's periods, check, report and board
+  const [showing, setShowing] = useState(null)   // the period the construct's page shows now
+  const [hTick, setHTick] = useState(0)
+  useEffect(() => {
+    let live = true
+    if (!row.historical && !row.researched) return undefined
+    rest('/history?' + query({ project: row.project })).then(r => live && setH(r), () => {})
+    return () => { live = false }
+  }, [row.project, row.historical, row.researched, hTick])
   const [onlyNewest, setOnlyNewest] = useState(false)   // older builds just removed (Keep only the newest)
   const [pruning, setPruning] = useState(false)
   const builds = onlyNewest && row.newest ? row.builds.filter(b => b.build === row.newest.build) : row.builds
@@ -1595,31 +2308,48 @@ function ProjectView({ row, onBack, backLabel, drop }) {
       const out = await runCommand(null, 'construct prune ' + row.project)
       notify('info', out.slice(0, 160))
       setOnlyNewest(true)
-      if (row.newest) setOpen({ kind: 'build', id: row.newest.build })
+      if (row.newest) setOpen(home)
     } catch (err) { notify('info', errorText(err)) } finally { setPruning(false) }
   }
   const pick = (kind, id) => setOpen({ kind, id })
   let body = null
+  let here = null   // the trail's last step, when something other than the newest build is open
   if (open.kind === 'build' && open.id) {
     const b = row.builds.find(x => x.build === open.id) || row.newest
+    if (row.newest && b.build !== row.newest.build) here = 'Build of ' + when(b.created)
     body = jsx(ConstructCard, { project: row.project, build: b.build, title: b.title, parts: b.parts, sessionId: null, height: 560, drop,
-      extra: jsx('div', { style: S.meta, children: when(b.created) }) }, b.build)
+      period: open.period || null, onPeriod: setShowing, extra: jsx('div', { style: S.meta, children: when(b.created) }) }, b.build)
+  } else if (open.kind === 'board') {
+    body = jsx(BoardCard, { project: row.project, title: row.title, height: 640, wide: true }, 'board')
+  } else if (open.kind === 'check') {
+    body = jsx('div', { style: S.card, children: h && h.check ? jsx(CheckPanel, { check: h.check }) : jsx('div', { style: Object.assign({}, S.meta, { padding: 16 }), children: 'Reading the check…' }) })
+  } else if (open.kind === 'report') {
+    body = jsx('div', { style: S.card, children: jsx(ReportPanel, { project: row.project, report: h && h.report, onDone: () => setHTick(t => t + 1) }) })
+  } else if (open.kind === 'made') {
+    body = jsx('div', { style: S.card, children: jsx(MetricsPanel, { project: row.project, onBoard: row.historical || row.researched ? () => pick('board') : null }) })
   } else if (open.kind === 'kit') {
     body = jsx(KitCard, { project: row.project, kit: open.id, height: 560 }, open.id)
   } else if (open.kind === 'item') {
     const item = row.items.find(x => x.id === open.id)
-    if (item) body = jsx(ItemView, { project: row.project, item }, item.id)
+    if (item) { body = jsx(ItemView, { project: row.project, item }, item.id); here = str(item.title, 60) || item.name }
   }
+  here = here || VIEW_NAMES[open.kind] || null
+  const crumbs = [{ label: backLabel || 'Constructs', onClick: onBack }, { label: row.title, onClick: () => setOpen(home) }]
+    .concat(here ? [{ label: here }] : [])
   const list = (label, children) => children.length ? jsxs('div', { style: { marginTop: 18 },
     children: [jsx('div', { style: Object.assign({}, S.meta, { textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 6 }), children: label }), ...children] }) : null
   return jsxs('div', {
     children: [
-      jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' },
-        children: [jsx(Button, { label: backLabel || 'All constructs', icon: 'arrow-left', onClick: onBack }),
-          jsx('div', { style: { fontSize: 16, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: row.title }),
-          jsx('span', { style: S.chip, children: row.project }),
-          jsx('div', { style: S.meta, children: 'started ' + when(row.created) + ' · last ' + when(row.updated) }),
+      jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, flexWrap: 'wrap' },
+        children: [jsx(Crumbs, { items: crumbs }), jsx('div', { style: S.grow }),
+          jsx(Button, { label: 'How it was made', icon: 'info', active: open.kind === 'made', title: 'Mode, rounds, time, models; tokens and cost with your yes',
+            onClick: () => setOpen(open.kind === 'made' ? home : { kind: 'made' }) })] }),
+      jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
+        children: [jsx('span', { style: S.chip, children: row.project }),
+          ...historyBadges(row),
+          jsx('div', { style: S.meta, children: jsx(Spaced, { items: ['started ' + when(row.created), 'last changed ' + when(row.updated)] }) }),
           row.changed_since ? jsx('span', { style: S.chip, title: 'The scene was changed after its newest build: build it again to see the change', children: 'scene changed since the last build' }) : null] }),
+      row.historical || row.researched ? jsx(HistoryBar, { row, h, open, showing, onPick: setOpen }) : null,
       body,
       builds.length > 1 ? jsx('div', { style: { marginTop: 18, marginBottom: -12, display: 'flex', justifyContent: 'flex-end' },
         children: jsx(Button, { label: 'Keep only the newest', icon: 'trash', disabled: pruning,
@@ -1627,12 +2357,12 @@ function ProjectView({ row, onBack, backLabel, drop }) {
           onClick: prune }) }) : null,
       list('Builds', builds.map(b => jsx('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid var(--ui-stroke-secondary)' },
         children: [jsx(Icon, { name: 'symbol-structure' }),
-          jsx('div', { style: Object.assign({}, S.text, { flex: '1 1 auto' }), children: [when(b.created), b.parts ? plural(b.parts, 'part') : '', b.preview ? 'a run still growing' : '',
-            b.audit_ok === false ? 'audit has errors' : ''].filter(Boolean).join(' · ') }),
+          jsx('div', { style: Object.assign({}, S.text, { flex: '1 1 auto' }), children: jsx(Spaced, { items: [when(b.created), b.parts ? plural(b.parts, 'part') : '', b.preview ? 'a run still growing' : '',
+            b.audit_ok === false ? 'audit has errors' : ''] }) }),
           jsx(Button, { label: 'Show', icon: 'eye', active: open.kind === 'build' && open.id === b.build, onClick: () => pick('build', b.build) })] }, b.build))),
       list('Model kits', row.kits.map(k => jsx('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid var(--ui-stroke-secondary)' },
         children: [jsx(Icon, { name: 'extensions' }),
-          jsx('div', { style: Object.assign({}, S.text, { flex: '1 1 auto' }), children: [when(k.created), plural(k.pieces || 0, 'piece'), plural(k.plates || 0, 'plate'), plural(k.steps || 0, 'step')].join(' · ') }),
+          jsx('div', { style: Object.assign({}, S.text, { flex: '1 1 auto' }), children: jsx(Spaced, { items: [when(k.created), plural(k.pieces || 0, 'piece'), plural(k.plates || 0, 'plate'), plural(k.steps || 0, 'step')] }) }),
           jsx(Button, { label: 'Step through', icon: 'eye', active: open.kind === 'kit' && open.id === k.kit, onClick: () => pick('kit', k.kit) })] }, k.kit))),
       list('Files', row.items.filter(i => i.kind !== 'kit').map(i => jsx(ItemRow, { project: row.project, item: i, onShow: x => pick('item', x.id) }, i.id)))
     ]
@@ -1676,7 +2406,7 @@ function MoreMenu({ row, groups, onRename, onNewGroup, onDelete, tidy, outLabel,
   return jsx('select', {
     value: '', onChange: choose, title: 'Rename, move to a ' + (groupWord || 'group') + ', archive or delete',
     style: { font: 'inherit', fontSize: 12, padding: '3px 6px', borderRadius: 6, border: '1px solid var(--ui-stroke-secondary)',
-      background: 'transparent', color: 'var(--ui-text-secondary)', cursor: 'pointer', maxWidth: 120 },
+      background: 'transparent', color: 'var(--ui-text-secondary)', cursor: 'pointer', maxWidth: 120, minWidth: 64, flex: '0 1 auto' },
     children: [opt('', 'More…'), opt('rename', 'Rename'),
       opt('archive', row.archived ? 'Restore from the archive' : 'Archive (nothing is deleted)'),
       row.archived ? opt('delete', 'Delete for good…') : null,
@@ -1696,6 +2426,8 @@ function Projects({ focus }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(focus || null)
+  const [startView, setStartView] = useState(null)   // what a project opens on: its build, or (a tile's info, Board) made, board
+  const [filter, setFilter] = useState('All')
   const thumbsAsked = useRef(false)
   const [renaming, setRenaming] = useState(null)
   const [deleting, setDeleting] = useState(null)   // the archived construct whose tile asks before deleting it
@@ -1745,7 +2477,7 @@ function Projects({ focus }) {
   if (error) return jsx('div', { style: S.text, children: error })
   if (!rows) return jsx('div', { style: S.meta, children: 'Loading…' })
   const row = open && rows.find(r => r.project === open)
-  if (row) return jsx(ProjectView, { row, onBack: () => setOpen(null) }, row.project)
+  if (row) return jsx(ProjectView, { row, start: startView, onBack: () => { setOpen(null); setStartView(null) } }, row.project + (startView || ''))
   if (!rows.length) {
     return jsxs('div', { style: { padding: '40px 0', textAlign: 'center', color: 'var(--ui-text-tertiary)', fontSize: 13 },
       children: [jsx('div', { style: { fontSize: 15, color: 'var(--ui-text-secondary)', marginBottom: 6 }, children: 'No constructs yet' }),
@@ -1761,22 +2493,30 @@ function Projects({ focus }) {
     const n = r.newest
     const counts = [n && n.parts ? plural(n.parts, 'part') : null, r.builds.length ? plural(r.builds.length, 'build') : null,
       r.kits.length ? plural(r.kits.length, 'kit') : null,
-      r.items.length ? plural(r.items.length, 'file') : null].filter(Boolean).join(' · ')
+      r.items.length ? plural(r.items.length, 'file') : null].filter(Boolean).join(', ')
     const typing = renaming && renaming.project === r.project ? renaming : null   // a new name or a new group being typed
     return jsx(Tile, {
-      title: (r.favourite ? '★ ' : '') + r.title, badge: titles[r.title] > 1 ? r.project : r.world ? 'world' : null, onOpen: () => setOpen(r.project),
+      title: (r.favourite ? '★ ' : '') + r.title, badge: titles[r.title] > 1 ? r.project : r.world ? 'world' : null,
+      // with the Historical filter on, a tile opens on its evidence board
+      onOpen: () => { setStartView(filter === 'Historical' && (r.historical || r.researched) ? 'board' : null); setOpen(r.project) },
+      badges: historyBadges(r),
       actions: deleting === r.project ? DeleteAsk({ row: r, onDelete: () => tidy(r.project, 'delete'), onCancel: () => setDeleting(null) })
         : typing ? [jsx('input', { key: 'n', autoFocus: true, defaultValue: typing.verb === 'rename' ? r.title : '',
           placeholder: typing.verb === 'group' ? 'A new group: Props, Client work…' : null, maxLength: typing.verb === 'group' ? 40 : 120,
           onKeyDown: e => { if (e.key === 'Enter') tidy(r.project, typing.verb, e.target.value); if (e.key === 'Escape') setRenaming(null) },
           style: { font: 'inherit', fontSize: 12, padding: '3px 6px', borderRadius: 6, border: '1px solid var(--ui-stroke-secondary)', background: 'transparent',
             color: 'var(--ui-text-primary)', width: '100%' } })]
-        : [jsx(Button, { label: r.favourite ? 'Unstar' : 'Star', icon: r.favourite ? 'star-full' : 'star-empty', title: 'Favourites come first',
+        : [jsx(Button, { icon: r.favourite ? 'star-full' : 'star-empty', active: r.favourite, title: r.favourite ? 'Unstar' : 'Star: favourites come first',
             onClick: () => tidy(r.project, r.favourite ? 'unfavourite' : 'favourite') }, 'f'),
+          jsx(Button, { icon: 'info', title: 'How it was made', onClick: () => { setStartView('made'); setOpen(r.project) } }, 'i'),
+          r.historical || r.researched ? jsx(Button, { label: r.board ? 'Board' : 'Make board', icon: 'checklist',
+            title: r.board ? 'Its evidence board: the sources, figures and how each part is known' + (r.board.stale ? ' (older than the construct)' : '')
+              : 'No evidence board yet: open it to make one from the files the construct has',
+            onClick: () => { setStartView('board'); setOpen(r.project) } }, 'b') : null,
           jsx(MoreMenu, { key: 'm', row: r, groups: allGroups, onRename: () => setRenaming({ project: r.project, verb: 'rename' }),
             onNewGroup: () => setRenaming({ project: r.project, verb: 'group' }), onDelete: () => setDeleting(r.project), tidy })],
       image: jsx(Img, { load: n && n.has_thumb ? () => rest('/thumb?' + query({ project: r.project, build: n.build })) : null, deps: [r.project, n && n.build, n && n.has_thumb] }),
-      lines: [counts, 'last ' + when(r.updated) + (titles[r.title] > 1 ? '' : ' · ' + r.project), r.changed_since ? 'scene changed since the last build' : null]
+      lines: [counts, 'last changed ' + when(r.updated), titles[r.title] > 1 ? null : r.project, r.changed_since ? 'scene changed since the last build' : null]
     }, r.project)
   }
   // sorted by kind: vehicles, buildings…, the user's own groups first; what was made for a world sits under that
@@ -1791,13 +2531,26 @@ function Projects({ focus }) {
   rows.filter(r => r.in_world && !r.archived).forEach(r => (parts[r.in_world] = parts[r.in_world] || []).push(r))
   const head = (text, extra) => jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '18px 0 8px' }, children: [
     jsx('div', { style: Object.assign({}, S.meta, { textTransform: 'uppercase', letterSpacing: '.08em' }), children: text }), extra || null] })
+  // the filter: every group, and Historical (constructs with periods, wherever they sit: in a world too)
+  const historical = rows.filter(r => r.historical && !r.archived)
+  const choices = ['All'].concat(groups.map(([g]) => g), historical.length ? ['Historical'] : [])
+  const chosen = choices.includes(filter) ? filter : 'All'
+  const shownGroups = chosen === 'All' ? groups : chosen === 'Historical' ? [['Historical', historical]] : groups.filter(([g]) => g === chosen)
+  const filterBar = choices.length > 2 ? jsx('div', { role: 'tablist', 'aria-label': 'Show', style: { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '4px 0 2px' },
+    children: choices.map(c => jsx(Button, { label: c, active: c === chosen, title: c === 'Historical' ? 'Then and now: constructs with periods; each opens on its evidence board' : 'Show ' + c.toLowerCase(),
+      onClick: () => setFilter(c) }, c)) }) : null
+  const historicalNote = chosen === 'Historical' ? jsx('div', { style: Object.assign({}, S.text, { margin: '10px 0 0' }), children:
+    'Each opens on its evidence board: what it stands on, source by source. Its periods, check and report are one click away there.' }) : null
   return jsxs('div', {
     children: [
-      ...groups.map(([g, list]) => jsxs('div', { children: [head(g + ' (' + list.length + ')'), jsx('div', { style: GRID, children: list.map(tile) })] }, g)),
-      ...Object.keys(parts).sort().map(w => jsx(Folded, { title: 'Made for ' + w + ' (' + parts[w].length + ')', children: jsx('div', { style: GRID, children: parts[w].map(tile) }) }, 'w' + w)),
-      archived.length ? jsx(Folded, { title: 'Archived (' + archived.length + ')', children: jsx('div', { style: GRID, children: archived.map(tile) }) }, 'archived') : null,
-      head('Shipped constructs to start from'),
-      jsx(Examples, { onOpen: project => { load(); setOpen(project) }, groups: allGroups })
+      filterBar,
+      historicalNote,
+      ...shownGroups.map(([g, list]) => jsxs('div', { children: [head(g + ' (' + list.length + ')'), jsx('div', { style: GRID, children: list.map(tile) })] }, g)),
+      ...(chosen !== 'All' ? [] : Object.keys(parts).sort().map(w => jsx(Folded, { title: 'Made for ' + w + ' (' + parts[w].length + ')', children: jsx('div', { style: GRID, children: parts[w].map(tile) }) }, 'w' + w))),
+      chosen === 'All' && archived.length ? jsx(Folded, { title: 'Archived (' + archived.length + ')', children: jsx('div', { style: GRID, children: archived.map(tile) }) }, 'archived') : null,
+      chosen === 'All' ? jsx(Folded, { title: 'Metrics', children: jsx(MetricsTable, { onOpen: setOpen }) }, 'metrics') : null,
+      chosen === 'All' ? head('Shipped constructs to start from') : null,
+      chosen === 'All' ? jsx(Examples, { onOpen: project => { load(); setOpen(project) }, groups: allGroups }) : null
     ]
   })
 }
@@ -1831,6 +2584,7 @@ function ExampleMenu({ e, groups, busy, onAdd }) {
 
 function Examples({ onOpen, groups }) {
   const [opening, setOpening] = useState(null)   // {name, note}
+  const busyRef = useRef(false)   // one open at a time, from the first click (not only once the page re-renders)
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -1838,45 +2592,40 @@ function Examples({ onOpen, groups }) {
   }, [])
   if (error) return jsx('div', { style: S.text, children: error })
   if (!rows) return jsx('div', { style: S.meta, children: 'Loading…' })
-  const openShipped = async e => {
-    setOpening({ name: e.name, note: 'Making it yours and building it…' })
+  // one Open at a time; its progress, then its outcome or its error, on its own card (an error frees the page)
+  const busy = !!(opening && !opening.failed)
+  const openShipped = async (e, again) => {
+    if (busyRef.current) return
+    busyRef.current = true
+    const board = Array.isArray(e.periods) && e.periods.length > 1
+    const note = text => setOpening({ name: e.name, note: text })
+    note((again ? 'Making another copy' : 'Opening it') + (board ? ', its evidence board with it…' : '…'))
     try {
-      const out = await runCommand(null, 'construct open-example ' + e.name)
-      const m = /^Opened \S+ as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)/.exec(out)
-      if (!m) throw new Error(out.slice(0, 200) || 'it could not be opened')
-      for (let i = 0; i < 120; i++) {   // its first build, then its page
-        try {
-          await rest('/card?' + query({ project: m[1], build: m[2] }))
-          setOpening(null)
-          if (onOpen) onOpen(m[1])
-          return
-        } catch {
-          await runCommand(null, 'construct job ' + m[3]).catch(() => '')
-        }
-        await sleep(1500)
-      }
-      setOpening({ name: e.name, note: 'Still building: it appears under Constructs when it is done.' })
+      const r = await openShippedThing('construct', e, again, note)
+      if (r.ready) { setOpening(null); if (onOpen) onOpen(r.project); return }
+      setOpening({ name: e.name, failed: true, note: 'Still building after ' + duration(OPEN_LONG_S) + ': it appears under Constructs when it is done.' })
     } catch (err) {
-      setOpening({ name: e.name, note: errorText(err) })
+      setOpening({ name: e.name, failed: true, note: openError(err) })
+    } finally {
+      busyRef.current = false
     }
   }
   const addTo = async (e, group) => {   // made yours with no chat, then put in the group
-    setOpening({ name: e.name, note: 'Making it yours, in ' + group + '…' })
+    if (busyRef.current) return
+    busyRef.current = true
+    const note = text => setOpening({ name: e.name, note: text })
+    note('Making it yours, in ' + group + '…')
     try {
-      const out = await runCommand(null, 'construct open-example ' + e.name)
-      const m = /^Opened \S+ as (\S+)\. Building \(build (\S+), job ([0-9a-f]{12})\)/.exec(out)
-      if (!m) throw new Error(out.slice(0, 200) || 'it could not be opened')
-      await runCommand(null, 'construct group ' + m[1] + ' ' + group)
-      for (let i = 0; i < 120; i++) {   // its first build, so its tile has a page
-        const st = await runCommand(null, 'construct job ' + m[3]).catch(() => '')
-        if (/\(build /.test(st) || / failed/.test(st)) break
-        await sleep(1500)
-      }
+      const o = await askOpen('construct', e.name, true, note)   // a copy of its own, in the group
+      await runCommand(null, 'construct group ' + o.project + ' ' + group)
+      if (o.job) await followOpen(o, note, 'A construct takes a minute or so, longer on a busy computer.')   // its first build, so its tile has a page
       setOpening(null)
       notify('info', e.title + ' is yours, in ' + group + '.')
       if (onOpen) onOpen(null)
     } catch (err) {
-      setOpening({ name: e.name, note: errorText(err) })
+      setOpening({ name: e.name, failed: true, note: openError(err) })
+    } finally {
+      busyRef.current = false
     }
   }
   const start = (e, how) => startChat(how === 'show'
@@ -1887,25 +2636,70 @@ function Examples({ onOpen, groups }) {
       ...KINDS.map(k => [k, rows.filter(e => (KINDS.includes(e.group) ? e.group : CATEGORY_KIND[e.category] || 'Objects') === k)]).filter(([, l]) => l.length).map(([k, list]) => jsxs('div', { children: [
         jsx('div', { style: Object.assign({}, S.meta, { textTransform: 'uppercase', letterSpacing: '.08em', margin: '14px 0 8px' }), children: k }),
         jsx('div', { style: GRID, children: list.map(e => jsx(Tile, {
-        title: e.title, onOpen: () => openShipped(e),
+        title: e.title, onOpen: busy ? null : () => openShipped(e),
+        badge: opening && opening.name === e.name ? (opening.failed ? 'not opened' : 'opening') : null,
+        // a shipped then and now: marked as the gallery marks yours; opened, its evidence board is one click away
+        badges: Array.isArray(e.periods) && e.periods.length > 1 ? [jsx('span', { style: Object.assign({}, S.chip, { color: 'var(--ui-text-primary)', borderColor: 'var(--ui-text-tertiary)' }),
+          title: e.periods.join(', '), children: 'Then & Now' }, 'tn')] : null,
         image: jsx(Img, { load: e.has_thumb ? () => rest('/example-thumb?' + query({ name: e.name })) : null, deps: [e.name] }),
-        lines: [plural(e.parts || 0, 'part') + (e.original ? ' · original design' : '') + (e.made ? ' · ' + str(e.made, 60) : ''),
+        lines: [plural(e.parts || 0, 'part') + (e.original ? ', original design' : '') + (e.made ? ', ' + str(e.made, 60) : ''),
           opening && opening.name === e.name ? opening.note : str(e.use, 120) || str(e.line, 170)],
-        actions: [jsx(Button, { label: 'Open', icon: 'eye', disabled: !!opening, title: 'Make it yours and look at it here: no chat, no model',
+        actions: [jsx(Button, { label: e.yours && e.yours.length ? 'Open yours' : 'Open', icon: 'eye', disabled: busy,
+          title: e.yours && e.yours.length ? 'Your copy of it, here: no chat, no model' : 'Make it yours and look at it here: no chat, no model',
           onClick: () => openShipped(e) }, 'o'),
-          groups ? jsx(ExampleMenu, { key: 'g', e, groups, busy: !!opening, onAdd: addTo }) : null,
+          e.yours && e.yours.length ? jsx(Button, { label: 'Another copy', icon: 'copy', disabled: busy, title: 'A new copy of the shipped construct, beside yours',
+            onClick: () => openShipped(e, true) }, 'n') : null,
+          groups ? jsx(ExampleMenu, { key: 'g', e, groups, busy, onAdd: addTo }) : null,
           jsx(Button, { label: 'Explain', icon: 'comment', title: 'Explain it in a chat', onClick: () => start(e, 'show') }, 's')]
       }, e.name)) })] }, k))]
   })
 }
 
 // Worlds: your worlds (each live, to arrange by hand) and the worlds the plugin ships, to start from
+// A shipped world being opened from the Worlds page, by its name: one at a time per world, followed until its build
+// is on the page even when the user leaves the page meanwhile (the next visit finds it built and opens it).
+const OPENS = {}
+const openListeners = new Set()
+function setWorldOpen(name, value) {
+  if (value) OPENS[name] = value
+  else delete OPENS[name]
+  openListeners.forEach(fn => fn())
+}
+
+async function openShippedWorld(w, again) {
+  const was = OPENS[w.name]
+  if (was && was.state !== 'failed') return   // already on its way: a second click changes nothing
+  const base = { name: w.name, title: w.title }
+  const note = (state, text) => setWorldOpen(w.name, Object.assign({}, base, { state, note: text }))
+  note('starting', again ? 'Making another copy of "' + w.title + '"…' : 'Opening "' + w.title + '"…')
+  try {
+    // its progress on the way, honestly: asking, building (how long so far), putting it on the page
+    const r = await openShippedThing('world', w, again, text => note(/^Building|^Built/.test(text) ? 'building' : 'starting', text))
+    if (r.ready) { setWorldOpen(w.name, Object.assign({}, base, { state: 'ready', project: r.project })); return }
+    throw said('Still building after ' + duration(OPEN_LONG_S) + ': it appears in Your worlds when it is done.')
+  } catch (err) {
+    setWorldOpen(w.name, Object.assign({}, base, { state: 'failed', note: openError(err) }))
+  }
+}
+
+function useOpens() {
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const fn = () => setTick(t => t + 1)
+    openListeners.add(fn)
+    return () => openListeners.delete(fn)
+  }, [])
+  return OPENS
+}
+
+let settled = false   // builds that ended with no page following them are published once per page load
+
 function Worlds({ focus, drop }) {
   const [mine, setMine] = useState(null)
   const [shipped, setShipped] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(focus || null)
-  const [opening, setOpening] = useState(null)   // a shipped world being made yours: {name, project, build, job, note}
+  const opens = useOpens()
   const [renaming, setRenaming] = useState(null)   // {project, verb: rename | group}
   const [deleting, setDeleting] = useState(null)
   const load = useCallback(() => {
@@ -1928,52 +2722,29 @@ function Worlds({ focus, drop }) {
     const off = CTX.onEvent('plugin.construct.job.progress', ev => ev && ev.payload && ev.payload.state === 'done' && load())
     return () => typeof off === 'function' && off()
   }, [load])
-  useEffect(() => {   // a world opened with no model turn: follow its first build, then show it
-    if (!opening || !opening.job) return undefined
-    let live = true
-    const go = async () => {
-      for (let i = 0; i < 240 && live; i++) {
-        try {
-          const c = await rest('/card?' + query({ project: opening.project, build: opening.build }))
-          if (c && live) {
-            setOpening(null)
-            rest('/projects').then(r => {
-              if (!live) return
-              setMine((Array.isArray(r && r.projects) ? r.projects : []).filter(p => p.world && SLUG.test(String(p.project))))
-              setOpen(opening.project)
-            })
-            return
-          }
-        } catch {
-          try {
-            await runCommand(null, 'construct job ' + opening.job)
-          } catch {
-            /* asked again next turn */
-          }
-        }
-        await sleep(2000)
-      }
-    }
-    go()
-    return () => {
-      live = false
-    }
-  }, [opening])
-  const openShipped = async w => {
-    setOpening({ name: w.name, note: 'Making "' + w.title + '" yours and building it…' })
-    try {
-      const out = await runCommand(null, 'construct open-world ' + w.name)
-      const m = /^Opened \S+ as (\S+)\. Building \(build (\d{8}-\d{6}-[0-9a-f]{4}), job ([0-9a-f]{12})\)/.exec(out)
-      if (!m) throw new Error(out.slice(0, 200) || 'it could not be opened')
-      setOpening({ name: w.name, project: m[1], build: m[2], job: m[3], note: 'Building "' + w.title + '" (half a minute or so)…' })
-    } catch (err) {
-      setOpening({ name: w.name, note: errorText(err) })
-    }
-  }
+  useEffect(() => {   // the first look: builds that ended unfollowed are published, then the lists are read again
+    if (settled) return
+    settled = true
+    runCommand(null, 'construct settle').then(out => { if (!/^Settled 0 /.test(out)) load() }, () => {})
+  }, [load])
+  useEffect(() => {   // a world now built: shown in Your worlds and opened in its project view
+    const done = Object.values(opens).find(o => o.state === 'ready')
+    if (!done) return
+    setWorldOpen(done.name, null)
+    // never a silent nothing: a world the list does not show (yet) says so on its card
+    const missed = text => setWorldOpen(done.name, { name: done.name, title: done.title, state: 'failed', note: text })
+    rest('/projects').then(r => {
+      const list = (Array.isArray(r && r.projects) ? r.projects : []).filter(p => p.world && SLUG.test(String(p.project)))
+      setMine(list)
+      if (list.some(p => p.project === done.project)) setOpen(done.project)
+      else missed('It was built as "' + done.project + '", but the list of your worlds does not show it: open it from Constructs.')
+      rest('/example-worlds').then(x => setShipped(Array.isArray(x && x.worlds) ? x.worlds : []), () => {})
+    }, err => missed(listError(err)))
+  })
   if (error) return jsx('div', { style: S.text, children: error })
   if (!mine || !shipped) return jsx('div', { style: S.meta, children: 'Loading…' })
   const row = open && mine.find(r => r.project === open)
-  if (row) return jsx(ProjectView, { row, onBack: () => { setOpen(null); load() }, backLabel: 'All worlds', drop: open === focus ? drop : null }, row.project)
+  if (row) return jsx(ProjectView, { row, onBack: () => { setOpen(null); load() }, backLabel: 'Worlds', drop: open === focus ? drop : null }, row.project)
   const start = (w, how) => startChat(how === 'show'
     ? 'Show me the example world "' + w.title + '": make it with construct_world (op new, example ' + w.name + '), put it in your reply, then tell me in a few lines what it holds and how each construct is known.'
     : 'Start a world of my own from the example world ' + w.name + ' ("' + w.title + '") with construct_world (op new, example ' + w.name + '), show it, then ask me what to place, move or remove.')
@@ -1991,8 +2762,8 @@ function Worlds({ focus, drop }) {
     return jsx(Tile, {
       title: (r.favourite ? '★ ' : '') + r.title, onOpen: () => setOpen(r.project),
       image: jsx(Img, { load: n && n.has_thumb ? () => rest('/thumb?' + query({ project: r.project, build: n.build })) : null, deps: [r.project, n && n.build] }),
-      lines: [[n && n.placements ? plural(n.placements, 'construct') : null, n && n.parts ? plural(n.parts, 'part') : null].filter(Boolean).join(' · '),
-        'last ' + when(r.updated) + ' · ' + r.project],
+      lines: [[n && n.placements ? plural(n.placements, 'construct') : null, n && n.parts ? plural(n.parts, 'part') : null].filter(Boolean).join(', '),
+        'last changed ' + when(r.updated), r.project],
       actions: deleting === r.project ? DeleteAsk({ row: r, onDelete: () => tidy(r.project, 'delete'), onCancel: () => setDeleting(null) })
         : typing ? [jsx('input', { key: 'n', autoFocus: true, defaultValue: typing.verb === 'rename' ? r.title : '',
           placeholder: typing.verb === 'group' ? 'A new folder: My game, Client work…' : null, maxLength: typing.verb === 'group' ? 40 : 120,
@@ -2012,6 +2783,17 @@ function Worlds({ focus, drop }) {
       jsxs('div', { style: { display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }, children: [
         jsx(Button, { label: 'Make a world', icon: 'add', onClick: () => startChat('I want to make a world with Construct. Ask me what it should hold (my own constructs, the ones the plugin ships, the gallery) and where; then make it with construct_world, check it and show it.') }),
         jsx(Button, { label: 'A world from a picture', icon: 'file-media', onClick: () => startChat('I will attach a picture of a place. Make a Construct world from it: say what is in the picture, use the constructs that exist (mine, the shipped ones, the gallery), make the ones that are missing, place them at real sizes with construct_world and show the world.') })] }),
+      ...Object.values(opens).filter(o => o.state !== 'ready').map(o => jsxs('div', { role: 'status', 'aria-live': 'polite',
+        style: Object.assign({}, S.card, { maxWidth: 'none', boxSizing: 'border-box', padding: '12px 14px', marginBottom: 16, gap: 8,
+          borderColor: o.state === 'failed' ? 'var(--ui-text-warning, #e0a040)' : 'var(--ui-accent, var(--ui-stroke-secondary))' }), children: [
+          jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10 }, children: [
+            jsx(Icon, { name: o.state === 'failed' ? 'warning' : 'globe' }),
+            jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)' },
+              children: o.state === 'failed' ? 'Could not open "' + o.title + '"' : o.state === 'starting' ? 'Opening "' + o.title + '"' : 'Building "' + o.title + '"' }),
+            jsx('div', { style: S.grow }),
+            o.state === 'failed' ? jsx(Button, { label: 'Dismiss', icon: 'close', onClick: () => setWorldOpen(o.name, null) }) : null] }),
+          jsx('div', { style: S.text, children: o.note }),
+          o.state === 'failed' ? null : jsx(BusyBar, {})] }, 'open-' + o.name)),
       head('Your worlds'),
       ...folders.map(f => {
         const list = kept.filter(r => r.own_group && r.group === f)
@@ -2026,14 +2808,24 @@ function Worlds({ focus, drop }) {
       put.length ? jsx(Folded, { title: 'Archived (' + put.length + ')', children: jsx('div', { style: GRID, children: put.map(worldTile) }) }, 'archived') : null,
       jsx('div', { style: { height: 18 } }),
       head('Worlds to start from'),
-      jsx('div', { style: GRID, children: shipped.map(w => jsx(Tile, {
-        title: w.title, onOpen: () => openShipped(w),
-        image: jsx(Img, { load: w.has_thumb ? () => rest('/example-world-thumb?' + query({ name: w.name })) : null, deps: [w.name] }),
-        lines: [plural(w.placements || 0, 'construct'), opening && opening.name === w.name ? opening.note : str(w.summary, 170)],
-        actions: [jsx(Button, { label: 'Open', icon: 'eye', disabled: !!(opening && opening.job), title: 'Make it yours and show it here (no chat, no model)',
-          onClick: () => openShipped(w) }, 'o'),
-          jsx(Button, { label: 'Explain in a chat', icon: 'comment', onClick: () => start(w, 'show') }, 's')]
-      }, w.name)) })
+      jsx('div', { style: GRID, children: shipped.map(w => {
+        const o = opens[w.name]
+        const busy = !!(o && o.state !== 'failed')
+        const yours = Array.isArray(w.yours) ? w.yours : []
+        return jsx(Tile, {
+          title: w.title, onOpen: busy ? null : () => openShippedWorld(w),
+          badge: busy ? (o.state === 'building' ? 'building' : 'opening') : o ? 'not opened' : null,
+          image: jsx(Img, { load: w.has_thumb ? () => rest('/example-world-thumb?' + query({ name: w.name })) : null, deps: [w.name] }),
+          // its Open's progress, then its error, on its own card (the status above may be scrolled out of sight)
+          lines: [plural(w.placements || 0, 'construct') + (yours.length ? ', yours: ' + plural(yours.length, 'copy').replace('copys', 'copies') : ''),
+            o && o.state !== 'ready' ? o.note : str(w.summary, 170)],
+          actions: [jsx(Button, { label: busy ? 'Opening…' : yours.length ? 'Open yours' : 'Open', icon: 'eye', disabled: busy,
+              title: yours.length ? 'Your copy of it, here (no chat, no model)' : 'Make it yours and show it here (no chat, no model)', onClick: () => openShippedWorld(w) }, 'o'),
+            yours.length ? jsx(Button, { label: 'Another copy', icon: 'copy', disabled: busy, title: 'A new copy of the shipped world, beside yours',
+              onClick: () => openShippedWorld(w, true) }, 'n') : null,
+            jsx(Button, { label: 'Explain in a chat', icon: 'comment', onClick: () => start(w, 'show') }, 's')]
+        }, w.name)
+      }) })
     ]
   })
 }
@@ -2058,7 +2850,7 @@ function Learn() {
         jsx('div', { style: Object.assign({}, S.meta, { textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 8 }), children: g.name }),
         jsx('div', { style: GRID, children: g.items.map(t => jsx(Tile, {
           title: t.title, badge: t.status === 'placeholder' ? 'soon' : null,
-          image: null, lines: [str(t.summary, 200), [t.time, t.needs.length ? 'needs ' + t.needs.join(', ') : ''].filter(Boolean).join(' · ')],
+          image: null, lines: [str(t.summary, 200), [t.time, t.needs.length ? 'needs ' + t.needs.join(', ') : ''].filter(Boolean).join(', ')],
           actions: [jsx(Button, { label: 'Start', icon: 'play', disabled: t.status === 'placeholder', onClick: () => startChat(t.prompt) }, 's')]
         }, t.id)) })] }, g.name))]
   })
@@ -2080,14 +2872,18 @@ function Hub() {
     return () => hubListeners.delete(fn)
   }, [])
   const tabs = [['constructs', 'Constructs', 'symbol-structure'], ['worlds', 'Worlds', 'globe'], ['learn', 'Learn', 'mortar-board']]
+  const [visit, setVisit] = useState(0)   // a tab clicked again goes back to its page from whatever was open in it
   return jsxs('div', {
-    style: { height: '100%', overflow: 'auto', padding: '20px 24px', boxSizing: 'border-box' },
+    style: { height: '100%', overflow: 'auto', padding: '0 24px 20px', boxSizing: 'border-box' },
     children: [
-      jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, flexWrap: 'wrap' },
+      // the tabs stay in view, above whatever is open
+      jsxs('div', { style: { position: 'sticky', top: 0, zIndex: 50, display: 'flex', alignItems: 'center', gap: 8, padding: '20px 0 12px', marginBottom: 4, flexWrap: 'wrap',
+        background: 'var(--ui-bg-chrome, var(--ui-bg-sidebar, #0b0b10))', borderBottom: '1px solid var(--ui-stroke-secondary)' },
         children: [jsx('div', { style: { fontSize: 18, fontWeight: 600, color: 'var(--ui-text-primary)', marginRight: 10 }, children: 'Construct' }),
-          ...tabs.map(t => jsx(Button, { label: t[1], icon: t[2], active: tab === t[0], onClick: () => { setTab(t[0]); setFocus(null); setDrop(null) } }, t[0]))] }),
-      tab === 'learn' ? jsx(Learn, {})
-        : tab === 'worlds' ? jsx(Worlds, { focus, drop }, (focus || '') + (drop ? drop.job : '')) : jsx(Projects, { focus })
+          ...tabs.map(t => jsx(Button, { label: t[1], icon: t[2], active: tab === t[0], onClick: () => { setTab(t[0]); setFocus(null); setDrop(null); setVisit(v => v + 1) } }, t[0]))] }),
+      jsx('div', { style: { height: 12 } }),
+      tab === 'learn' ? jsx(Learn, {}, 'l' + visit)
+        : tab === 'worlds' ? jsx(Worlds, { focus, drop }, (focus || '') + (drop ? drop.job : '') + 'w' + visit) : jsx(Projects, { focus }, 'p' + visit)
     ]
   })
 }
@@ -2140,7 +2936,7 @@ function JobsChip() {
 // ---------------------------------------------------------------------------- registration
 
 const MEDIA_TOOLS = ['construct_build', 'construct_job', 'construct_export', 'construct_command', 'construct_world',
-  'construct_netlogo_run', 'construct_netlogo_draw']
+  'construct_netlogo_run', 'construct_netlogo_draw', 'construct_inspect']
 
 export default {
   id: ID,

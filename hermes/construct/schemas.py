@@ -9,7 +9,7 @@ PALETTES = ["violet", "cyan", "amber", "green", "ice", "rose"]
 IDENTITIES = ["none", "warm-wood", "stone", "steel", "brass", "bio", "ember", "ice", "paper"]
 SHEETS = ["assembly", "views", "life", "motion", "provenance"]
 REVIEW_IMAGES = ["hero", "sheet-views", "sheet-assembly", "sheet-life", "sheet-motion", "sheet-provenance", "view-open",
-                 "solid", "still-reduced-motion"]
+                 "solid", "sheet-solid", "still-reduced-motion"]
 
 _TARGET = {
     "project": {"type": "string", "description": "The project id construct_start returned (its scene is used)."},
@@ -39,7 +39,10 @@ START = _tool(
     "existing scene the user named (copied with its artwork). Then change the scene with construct_edit (or your file "
     "tools for a large rewrite) and run construct_check. Called with no source, it lists the shipped constructs (name, "
     "title, parts, one line each), the archetypes and their variants, the categories, and which outside programs "
-    "(browser, ffmpeg, FreeCAD, Blender) are available.",
+    "(browser, ffmpeg, FreeCAD, Blender) are available. For then and now, follow references/historical.md's checklist: "
+    "plan/budget, measured dossier, preregistration and sealed extraction by a separate agent, THEN/NOW and critic rounds, "
+    "frozen map/calibration, explain/report. The builder never writes or reads truth values before checking; audit "
+    "citations per key, record blindness/lineage and dated addenda, and separate blind/non-blind results.",
     {
         "title": {"type": "string", "maxLength": 120, "description": "The construct's title; also names the project."},
         "for_world": {"type": "string", "maxLength": 120, "description": "Building a piece of a world: the world's name or "
@@ -69,8 +72,8 @@ EDIT = _tool(
     "move {part, by|to: [x,y,z] m}; rotate {part, by|to: [rx,ry,rz] degrees}; resize {part, size: [w,h,d] | factor: "
     "k or [kx,ky,kz] | shape: {radius: ..}}; set {part, field: \"look.weight\", value} or {path: \"subject.accuracy\", "
     "value} (a path is dotted keys with list indexes as .1 or [1], e.g. presentation.views[1].distance, or a JSON "
-    "pointer, /authoring/rounds/5/summary); unset {part, field} or {path}; certainty {part, certainty: word or {size, shape}, basis?: [fact keys], "
-    "source?}; add_part {part: {...}, after?}; remove_part {part} (also leaves its joints and identity features; its annotations and labels go with it); "
+    "pointer, /authoring/rounds/5/summary); unset {part, field} or {path}; certainty {part, certainty: word (verified, traced, analogy, inferred, ...) or {size, shape}, "
+    "basis?: [fact keys], source?, analogy?: {of, strength}}; add_part {part: {...}, after?}; remove_part {part} (also leaves its joints and identity features; its annotations and labels go with it); "
     "add_fact {fact: {key, value, unit, certainty, source}}; set_fact {key, value?, unit?, certainty?, source?, note?}; "
     "remove_fact {key}; add_source {source: {id, kind, title, ref}}. part may be a pattern (door-*) or parts a list. "
     "Paths that leave the project, URLs and scripts are refused.",
@@ -103,8 +106,13 @@ INSPECT = _tool(
     "designed, decorative) with counts and key part names; the dimensions that are verified, supplied or inferred; "
     "every fact with its value, unit, certainty and source id; the sources (kind, title, reference); the articulations "
     "(type and travel); and the authoring record (mode, outcome, critic verdict, rounds, silhouette comparisons, what "
-    "comes next). Use it to answer 'what is actually known about this?'.",
-    dict(_TARGET))
+    "comes next). Use it to answer 'what is actually known about this?'. board=true instead makes the evidence board "
+    "and shows it in the chat (put its MEDIA line in your reply): one page with the sources as numbered balloons, the "
+    "facts drawn as dimensions, each part's line type for how it is known, the revision table, then and now for a "
+    "historical construct or world, and a dossier's figures by publication, photographs where they were taken, plans "
+    "and open data with what each licence allows, the open questions and the held-out check (sealed until calibrate). "
+    "It fetches nothing: it shows the pictures research saved.",
+    dict(_TARGET, board={"type": "boolean", "description": "Make and show the evidence board instead of the record."}))
 
 BUILD = _tool(
     "construct_build",
@@ -143,6 +151,10 @@ EXPORT = _tool(
                  "description": "glb/obj physics: glued = what stays put is one body, each door or lid one more on its "
                                 "hinge; loose = pieces that break apart and settle."},
          colliders={"type": "boolean", "description": "glb/obj: a box collider per part."},
+         period={"type": "string", "description": "A historical construct (then and now): the period to export, by id "
+                                                  "(e.g. now). Default: its default period, usually then."},
+         hypothesis={"type": "string", "description": "A historical construct with competing reconstructions: the "
+                                                      "hypothesis to export, by id. Default: its default one."},
          wire={"type": "string", "enum": ["edges", "tubes", "seams", "none"],
                "description": "glb/obj line art: edges (default), tubes (thin geometry), seams (design lines as dark "
                               "seams; with merge for a game prop) or none."},
@@ -170,7 +182,10 @@ FILM = _tool(
     "construct_film",
     "Render a film (MP4) of the construct assembling, in the background: it returns a job_id at once; follow it with "
     "construct_job (a film takes minutes; about an hour for four minutes of music, so say so first). With a music "
-    "track, the build spans the track and moves with it (film mode). Needs a Chromium-family browser and ffmpeg.",
+    "track, the build spans the track and moves with it (film mode). Historical films first follow the then-and-now "
+    "checklist in references/historical.md: plan/budget, measured dossier, preregistration and sealed extraction by "
+    "a separate agent, THEN/NOW and rounds, frozen map/calibration, explain/report; the builder never writes or reads "
+    "truth values before checking. Needs a Chromium-family browser and ffmpeg.",
     dict(_TARGET,
          track={"type": "string", "description": "A music file (any format ffmpeg reads): measured, and laid under the film."},
          voice={"type": "string", "description": "With track: a vocal stem whose level drives the voice shimmer."},
@@ -205,11 +220,25 @@ COMMAND = _tool(
     "construct_command",
     "Run one of Construct's other subcommands, for the long tail the other tools do not cover: loft-from-traces, "
     "compare, trace, terrain, globe, critique, rounds, kit, audio, params --list, expand, print --printers, netlogo, "
-    "netlogo-instrument, netlogo-compare, netlogo-plates, netlogo-film, prompts. argv is the command line after "
+    "netlogo-instrument, netlogo-compare, netlogo-plates, netlogo-film, prompts; and the historical and world "
+    "commands: dossier (import, check), period, calibrate, footprints, explain (the final report of a then-and-now "
+    "construct or a world); and portable work: pack (a construct or world packed whole, with HANDOFF.md, for another "
+    "agent or harness to resume; written to the plugin's data folder), resume <pack> (restored as projects; a run that "
+    "was going on resumes paused) and budget --rounds N / --tokens N (set by the user only: the run pauses at it). "
+    "A world member's round runs lean: a fresh delegated builder from the run's brief.md (rounds brief), the scene "
+    "read by rounds parts --item ID, check --summary, renders looked at by a delegated side call that answers in text. "
+    "A world run's next jobs: world schedule <world> --runs 'members/*' (how many at once from memory, swap and disk; "
+    "builds, critics, light acceptance, checkpoint verification, extensions for members still improving at the cap). "
+    "argv is the command line after "
     "`construct` (a list, no shell), run in the project folder, so relative paths are the project's; it may write only "
     "inside the project or the plugin's data folder. Commands that call a model over the network (author, trace-image, "
     "--base-url, rounds run) are not run here: delegate the critic to a fresh subagent instead. Returns the exit code, "
-    "the output and the files written; a command that outlasts wait_seconds returns a job_id for construct_job.",
+    "the output and the files written; a command that outlasts wait_seconds returns a job_id for construct_job. "
+    "Then and now follows references/historical.md: plan/budget, measured dossier, preregister/sealed extraction by "
+    "a separate agent, THEN/NOW and rounds, frozen map/calibration, explain/report. The builder never writes or reads "
+    "truth values before checking; audit citations per key, record blindness/lineage and dated addenda, separate "
+    "blind/non-blind results. If rounds record rejects an answer, relay only the validator's message to the same "
+    "critic, once; a second rejection goes to a fresh critic with the unchanged packet and no earlier answer or coaching.",
     {"argv": {"type": "array", "items": {"type": "string", "maxLength": 4000}, "minItems": 1, "maxItems": 64,
               "description": "e.g. [\"compare\", \"scene.json\", \"--trace\", \"side.json\", \"--view\", \"side\", \"--record\"]"},
      "project": {"type": "string", "description": "The project to run in (its folder is the working folder)."},
@@ -232,13 +261,36 @@ WORLD = _tool(
     "change is checked, rebuilt and shown (a MEDIA line, as construct_build), with the placements' sizes, what each "
     "stands on and warnings (overlaps, a thing running into the house it is in, things standing on nothing). place "
     "several at once with placements: [{construct, id?, on?, at?, yaw?, ...}, ...] (one check, one rebuild). view {world, "
-    "id or label, target?, yaw?, pitch?, distance?, remove?}: a named view of the world (a room: target a floor part; "
-    "one placement: its id), shown as a button on the page beside one for each placement. tidy {world, projects}: archive the "
+    "id or label, target?, yaw?, pitch?, distance?, fov?, remove?}: a named view of the world (a room: target a floor part; "
+    "one placement: its id), shown as a button on the page beside one for each placement; a camera given as eye, "
+    "target and lens is {eye: [x, y, z], target: \"x,y,z\", fov} (fov: vertical degrees, default 34). tidy {world, projects}: archive the "
     "scratch projects made on the way (nothing is deleted). refresh {world, id?}: copy the placed constructs (one "
     "placement's, or all) in again from their own projects as they are now, after improving them, and rebuild; each "
-    "placed construct is a copy, so a change to its project shows only after refresh. construct_check checks a "
+    "placed construct is a copy, so a change to its project shows only after refresh. record {world, approach?, "
+    "sources?}: keep in the world how it is made (approach: {mode: standard or measured, place, date, fast?, data?}) "
+    "and its sources (the attached photos with their credit, the open datasets with their licence); new takes them "
+    "too, and list shows them. A building (category architecture) comes in (new, place, refresh) only with its solid "
+    "view answered: each solid-view warning construct_check lists fixed, or given a reason in defects.md beside its "
+    "scene (- <part id> (<code>): <reason>); otherwise it is refused, naming each. construct_check checks a "
     "world; construct_export exports it whole (one glTF for Blender or a game engine, joints working).",
-    {"op": {"type": "string", "enum": ["new", "place", "move", "remove", "list", "view", "tidy", "refresh"]},
+    {"op": {"type": "string", "enum": ["new", "place", "move", "remove", "list", "view", "tidy", "refresh", "record"]},
+     "approach": {"type": "object", "description": "new or record: how a world of a real place is made, chosen once in "
+                                                   "the plan: {mode: \"standard\" (a world: every building researched by "
+                                                   "name, found sizes graded by their source) or \"measured\" (a measured "
+                                                   "world: open footprints, heights and a dossier per building as well), "
+                                                   "place: the place you recognised, date: when the pictures were taken, "
+                                                   "fast?: true for a draft, data?: \"none\" when a measured world found no "
+                                                   "usable open data}; old records' \"picture\" and \"researched\" read as "
+                                                   "standard and measured."},
+     "sources": {"type": "array", "items": {"type": "object"},
+                 "description": "new or record: the world's sources, replaced by id, else added: {id, kind "
+                                "(reference_image for a photo, dataset for open data), title, rights (user_private for "
+                                "the user's own photos, permitted for an open licence), ref (a path in the project or a "
+                                "link), date?, licence?, credit (the photographer, the data's attribution)}."},
+     "members": {"type": "array", "items": {"type": "string"},
+                 "description": "new or record: the world's planned member projects (project ids), built for it and "
+                                "not placed yet (a placeholder stands in): a pack of the world (construct_command "
+                                "[\"pack\"]) carries them with it; [] clears the list."},
      "projects": {"type": "array", "items": {"type": "string"},
                   "description": "tidy: project ids of scratch work for this world (trial copies, superseded builds) to "
                                  "archive: kept, out of the Constructs page's way."},
@@ -267,7 +319,13 @@ WORLD = _tool(
                     "description": "place: several placements at once, each {construct, id?, on?, at?, yaw?, rotate?, "
                                    "scale?, floating?, sky?, note?, label?}."},
      "label": {"type": "string", "description": "A display name for the placement, or view: the view's button."},
-     "target": {"type": "string", "description": "view: what it frames, a placement id or placement/part-id."},
+     "target": {"type": "string", "description": "view: what it frames, a placement id or placement/part-id; with eye, "
+                                                 "the point the camera looks at, \"x,y,z\" in metres."},
+     "eye": {"type": "array", "items": {"type": "number"},
+             "description": "view: a camera, where the eye stands, [x, y, z] metres, looking at target (yaw, pitch and "
+                            "distance then come from the two points)."},
+     "fov": {"type": "number", "description": "view: its lens, the vertical field of view in degrees (more than 0, "
+                                              "less than 180); without it the page's 34."},
      "pitch": {"type": "number", "description": "view: degrees above the horizon."},
      "distance": {"type": "number", "description": "view: 1 frames the target; less is closer."},
      "remove": {"type": "boolean", "description": "view: remove the named view."},

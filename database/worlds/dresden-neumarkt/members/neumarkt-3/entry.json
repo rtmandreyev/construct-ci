@@ -1,0 +1,75 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "neumarkt-3",
+ "title": "Neumarkt 3 — Goldener Ring / Kirchenhaus (Dresden)",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 3,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": {
+  "label": "Goldener Ring (c. 1930-1933) / Goldener Ring / Quartier I (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS Saxony surveyed building footprint DESNALK0q800463ABL-SE (Neumarkt 3)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN DGM1 bare-earth elevation model under DESNALK0q800463ABL-SE (-0.801..-0.598 m local)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-01-1930",
+   "title": "Bundesarchiv B 145 Bild-P019711, Dresden Neumarkt west block showing Neumarkt 3 (1930, 01-west-square-1930.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-07-2019",
+   "title": "Quartier I block view from Neumarkt showing Goldener Ring (2019, 07-west-block-2019.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-08-2015",
+   "title": "Dresden Neumarkt corner view of Goldener Ring and Frauenkirche (2015, 08-sw-square-2015.jpg)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ghnd-neumarkt-3",
+   "title": "Gesellschaft Historischer Neumarkt Dresden (GHND), Quartier I / Neumarkt 3 Goldener Ring architectural documentation",
+   "url": "https://www.neumarkt-dresden.de",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

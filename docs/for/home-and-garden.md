@@ -4,9 +4,9 @@ Make your shed, room, garage or garden into a model, then add the change you hav
 extension, a new layout). You can see it, turn it, measure it and send it to whoever will build it, before anything
 is built. You need no terminal: the Claude app or the ChatGPT app does the work ([how to set it up](in-the-apps.md)).
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/garden-shed-planned/"><img src="../media/everyday-shed.jpg" width="90%" alt="A garden shed made from one photo, and the same shed with a planned log store and deck"></a></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/garden-shed-planned/"><img src="../media/everyday-shed.jpg" width="90%" alt="A garden shed made from one photo, and the same shed with a planned log store and deck"></a></p>
 <p align="center"><sub>A garden shed from one photo and no measurements (left), and the same shed with a planned log store and deck
-(right). <a href="https://rtmandreyev.github.io/construct/examples/garden-shed/">Open the shed</a> · <a href="https://rtmandreyev.github.io/construct/examples/garden-shed-planned/">open the plan</a>.</sub></p>
+(right). <a href="https://rtmandreyev.github.io/construct/db/garden-shed/">Open the shed</a> · <a href="https://rtmandreyev.github.io/construct/db/garden-shed-planned/">open the plan</a>.</sub></p>
 
 ## Our example, start to finish
 
@@ -35,7 +35,7 @@ Then the plan: a lean-to log store and a deck with a step, sized to fit the shed
 *Planned* and marked as designed, not built. Press **P** on the plan and the new parts show apart from the shed
 that is there:
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/garden-shed-planned/"><img src="../media/everyday-shed-plan.jpg" width="90%" alt="The planned shed as a solid, and in the provenance view where the planned parts show as designed"></a></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/garden-shed-planned/"><img src="../media/everyday-shed-plan.jpg" width="90%" alt="The planned shed as a solid, and in the provenance view where the planned parts show as designed"></a></p>
 
 ## Take it further: CAD for whoever builds it
 

@@ -19,7 +19,54 @@ SKILL = HERE / "skills" / "construct" / "SKILL.md"
 SKILL_DESCRIPTION = ("Construct: research a thing and write one exact, checked description of it (named parts at real "
                      "sizes, how they fit, open and move, how each is known), then build from it with the construct_* "
                      "tools: a live hologram, glTF with joints, print, kit, CAD/STEP, films; edit by part id; NetLogo runs; "
-                     "tutorials.")
+                     "tutorials. Say 'make me a construct of …', 'make me a world of …', 'make me a measured world of …' "
+                     "or 'then and now: …'.")
+
+# The tools, schemas and commands live in the gateway's own process: an update on disk takes effect only when the
+# gateway restarts (closing the Desktop app does not restart it). Seen in a Sol run: files of one version on disk,
+# tools of an older one loaded. Each answer then says so.
+_INPROCESS = ("__init__.py", "tools.py", "schemas.py", "commands.py", "world_tools.py", "scene_edit.py", "runtime.py",
+              "usage.py")
+
+
+def _stamp():
+    out = {}
+    for name in _INPROCESS:
+        try:
+            out[name] = (HERE / name).stat().st_mtime_ns
+        except OSError:
+            out[name] = None
+    return out
+
+
+_LOADED = _stamp()
+STALE = ("the Construct plugin on disk is newer than the one this Hermes gateway loaded: restart the Hermes gateway "
+         "for the update to take effect (closing and reopening the Desktop app does not restart it)")
+
+
+def stale():
+    """Whether the plugin's files changed on disk since the gateway loaded them."""
+    return _stamp() != _LOADED
+
+
+def _flagged(handler):
+    """The tool's answer, with a note when the loaded plugin is older than the files on disk."""
+    def run(args=None, **kw):
+        out = handler(args, **kw)
+        if not stale():
+            return out
+        try:
+            doc = json.loads(out)
+        except (TypeError, ValueError):
+            return out
+        if isinstance(doc, dict):
+            doc["plugin_stale"] = STALE
+            if "error" in doc:
+                doc["error"] = "%s. (%s.)" % (str(doc["error"]).rstrip("."), STALE)
+            return json.dumps(doc)
+        return out
+    return run
+
 
 # what each call runs outside Python, for the approval gate
 BROWSER, FFMPEG, FREECAD, BLENDER, NETLOGO = "a headless browser", "ffmpeg", "FreeCAD", "Blender", "NetLogo (Java)"
@@ -108,23 +155,40 @@ def _event(name, payload):
 def register(ctx):
     runtime.configure(config=ctx.get_config)
     jobs.set_reporters(post=ctx.post_message, event=_event)
+    _CTX[:] = [ctx]
     tools.set_surface(ctx.session_surface)
     handlers = dict(tools.HANDLERS, **netlogo_tools.HANDLERS, **world_tools.HANDLERS)
     for schema in schemas.TOOLS:
-        ctx.register_tool(name=schema["name"], toolset="construct", schema=schema, handler=handlers[schema["name"]],
+        ctx.register_tool(name=schema["name"], toolset="construct", schema=schema, handler=_flagged(handlers[schema["name"]]),
                           check_fn=_runtime_present,
                           description=schema["description"].split(". ")[0])
     ctx.register_hook("pre_tool_call", make_gate(ctx))
     ctx.register_skill("construct", SKILL, description=SKILL_DESCRIPTION,
                        frontmatter={"metadata": {"hermes": {"requires_tools": ["construct_start", "construct_build"]}}})
-    ctx.register_command("construct", _slash, description="Your constructs, the examples to start from, the tutorials, "
-                         "background jobs; open one on the Constructs page",
-                         args_hint="[open <project> | examples | learn [n] | jobs | worlds | undo <world>]")
+    ctx.register_command("construct", _slash, description="Start a construct or a world in a few words; your constructs, "
+                         "the examples to start from, the tutorials, background jobs",
+                         args_hint="[make|world|measured|then-and-now <it> | open <project> | examples | learn [n] | jobs | "
+                                   "worlds | undo <world>]")
     ctx.on_unload(jobs.stop_all)
 
 
 def _slash(raw_args="", **kwargs):
-    return commands.handle(raw_args, event=_event)
+    return commands.handle(raw_args, event=_event, inject=lambda text: _inject(text, kwargs.get("session_key")))
+
+
+_CTX = []
+
+
+def _inject(text, session_key=None):
+    """Send a short command's phrase as the user's message, which starts the turn; False when the host refuses (in
+    the gateway, unless plugins.entries.construct.allow_gateway_injection is set) or cannot."""
+    fn = getattr(_CTX[0], "inject_message", None) if _CTX else None
+    if fn is None:
+        return False
+    try:
+        return bool(fn(text, session_key=session_key) if session_key else fn(text))
+    except Exception:
+        return False
 
 
 def _runtime_present():

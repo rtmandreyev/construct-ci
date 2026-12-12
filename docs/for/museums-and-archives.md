@@ -6,9 +6,9 @@ size and its shape are judged apart. The sources are cited by URL, the labels co
 critic's verdict and what it still found stay in the record. Press **P** and a visitor sees the evidence and the
 guesses in different colours.
 
-<p align="center"><a href="https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/construct.html?mode=provenance"><img src="../media/tompion-provenance.jpg" width="60%" alt="Tompion's clock in the provenance view: the case's outline in cyan, size verified; the rest in shades of amber; the legend counts each kind and the caption names what is known and from where"></a></p>
+<p align="center"><a href="https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/construct.html?mode=provenance"><img src="../media/tompion-provenance.jpg" width="60%" alt="Tompion's clock in the provenance view: the case's outline in cyan, size verified; the rest in shades of amber; the legend counts each kind and the caption names what is known and from where"></a></p>
 <p align="center"><sub>Tompion's year-going clock in the provenance view: the case carries the Royal Collection's dimensions
-(cyan); the rest is read from photographs or designed, in shades of amber. <a href="https://rtmandreyev.github.io/construct/examples/tompion-year-going-clock/construct.html?mode=provenance">Open it</a>.</sub></p>
+(cyan); the rest is read from photographs or designed, in shades of amber. <a href="https://rtmandreyev.github.io/construct/db/tompion-year-going-clock/construct.html?mode=provenance">Open it</a>.</sub></p>
 
 ## A collection object: Tompion's year-going clock
 
@@ -81,7 +81,7 @@ Every mark and shade, in plain words with examples: [How each part is known](../
 The legend counts the parts of each kind, names the sources behind the verified ones, and counts designed parts made
 *to a requirement* (a function a document gives, a feature the request asked for) apart from free design. The
 caption says what kind of thing it is: DOCUMENTED RECONSTRUCTION, APPROXIMATE RECONSTRUCTION, GENERIC
-RECONSTRUCTION, ORIGINAL DESIGN, or RECORDED RUN for a NetLogo model's run. [Saturn](https://rtmandreyev.github.io/construct/examples/saturn/construct.html?mode=provenance)
+RECONSTRUCTION, ORIGINAL DESIGN, or RECORDED RUN for a NetLogo model's run. [Saturn](https://rtmandreyev.github.io/construct/db/saturn/construct.html?mode=provenance)
 is a short lesson: 54 of its 127 parts, the globe and the rings among them, come from published measurements and show
 white; its cloud belts are designed and show amber.
 

@@ -1,0 +1,62 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "post-lamp",
+ "title": "Gas-style post lamp",
+ "author": "the Construct project",
+ "world": "stortorget-at-christmas",
+ "licence": "CC BY-SA 4.0",
+ "training": false,
+ "category": "object",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 3,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Single gas-style lamp reconstruction request",
+   "kind": "user_request"
+  },
+  {
+   "id": "photo",
+   "title": "Ximonic (Simo Räsänen), Stortorget Christmas Market, December 2022; CC BY-SA 4.0. Derived visual reconstruction.",
+   "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "kind": "reference_image"
+  },
+  {
+   "id": "model-estimate",
+   "title": "Agent-authored production estimates and unseen continuations, not human measurements",
+   "url": "Provenance audit D; existing geometry retained, no measured or orthographic fit.",
+   "kind": "generated"
+  },
+  {
+   "id": "lighting-context",
+   "title": "Gatubelysning i Stockholm; context only, not identification of this lamp",
+   "url": "https://sv.wikipedia.org/wiki/Gatubelysning_i_Stockholm",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-11-24"
+}

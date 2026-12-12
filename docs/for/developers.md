@@ -40,7 +40,7 @@ adapter reads each thing, with a tested template that writes a parts sheet and a
 | | What it is |
 | --- | --- |
 | **Command line** | `python3 construct_hologram/cli.py <command>`: `new`, `params`, `check`, `build`, `review`, `export`, `print`, `kit`, `freecad`, `video`, `audio`, `critique`, `rounds`, `trace`, `compare`, `terrain`, `globe`, the `netlogo` commands and more ([the list](../DEVELOPMENT.md#the-command-line)) |
-| **MCP server** | `construct_hologram/server.py`, over stdio: `construct_diagnose`, `construct_params_template`, `construct_expand_params`, `construct_compile`, `construct_limits`, `construct_export`, `construct_print`, `construct_netlogo_instrument`, `construct_netlogo_draw`. They read the JSON they are given; no file access, no network |
+| **MCP server** | `construct_hologram/server.py`, over stdio: `construct_diagnose`, `construct_params_template`, `construct_expand_params`, `construct_compile`, `construct_limits`, `construct_export`, `construct_print`, `construct_review`, `construct_rounds`, `construct_netlogo_instrument`, `construct_netlogo_draw`. Read-only unless you give it a folder (`--workdir DIR`): then exports are written there, and the review renders and the masterpiece rounds run inside it; no network |
 | **Agent skills** | the Claude Code skill and the Hermes skill (`python3 construct_hologram/package.py --out dist`), and the same rules as prompts for other models (`construct_hologram/prompts/`) |
 | **Any OpenAI-compatible model** | `construct author "request" --base-url … --model … --key-env …` runs the whole loop: write, check, repair, build |
 | **Hermes plugin** | thirteen tools, a `/construct` command and a skill with tutorials ([what it does and touches](../../hosts/hermes/construct/README.md)) |
@@ -60,7 +60,8 @@ The Hermes plugin's tools, for building an agent workflow on:
 
 The plugin gives every program it starts a minimal environment (provider keys never reach them), refuses options
 that would call a model over the network, writes only inside its data and projects folders, and fetches nothing but a
-gallery construct a world names, from this release's tag, after the user approves it.
+gallery construct a world names, from this release's tag, after the user approves it, and the pictures and pages
+research gives `fetch`, into the project's dossier.
 
 ## Try it
 
@@ -91,10 +92,12 @@ PrusaSlicer (`CONSTRUCT_PRUSASLICER`) and NetLogo (`CONSTRUCT_NETLOGO`).
 
 ## Good to know
 
-- **Budgets** are part of the contract: a construct up to 1,024 parts, 48,000 lines and 48,000 triangles on its page,
-  200,000 solid triangles for exports, 16 joints; a world up to 4,096 placements, 400,000 lines and triangles, 2,000,000
-  solid triangles. `construct_limits` gives a mode's limits for a host to enforce.
-- **Construct never downloads or installs anything.** A browser (stills, films), ffmpeg, Blender, FreeCAD and NetLogo
+- **Budgets** are part of the contract: a construct up to 1,024 parts and 8,192 copies, 48,000 lines and 64,000
+  triangles on its page, 267,000 solid triangles for exports, 16 joints; a world up to 4,096 placements and 2,000,000 solid
+  triangles (its page has no line or triangle cap: it draws what is on screen; written in pieces, `build --pieces`,
+  every file stays under 25 MiB for a static host). `construct_limits` gives a mode's limits for a host to enforce.
+- **Construct never installs anything,** and downloads only what `construct fetch` is given, into a project's
+  dossier. A browser (stills, films), ffmpeg, Blender, FreeCAD and NetLogo
   are used when present.
 - **The contract grows by additions** within `construct/0.2`; what is planned and not yet in it is listed at the end
   of [CONTRACT.md](../../CONTRACT.md#planned-not-yet-in-the-contract).

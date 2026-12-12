@@ -23,7 +23,7 @@ from construct_hologram import product  # noqa: E402
 
 ADDON = ROOT / "hosts" / "blender" / "construct"
 RUNTIME = ["product.py", "shapes.py", "scene.py", "archkit.py", "params.py", "tiers.py", "export.py", "runfilm.py",
-           "world.py"]
+           "world.py", "history.py"]
 MANIFEST = """schema_version = "1.0.0"
 
 id = "construct"
@@ -49,7 +49,7 @@ def stage(into):
     into.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ADDON / "__init__.py", into / "__init__.py")
     shutil.copyfile(ADDON.parent / "LICENSE", into / "LICENSE")   # the extension: GPL-3.0-or-later
-    (into / "blender_manifest.toml").write_text(MANIFEST.format(version=product.VERSION, repo=product.REPO),
+    (into / "blender_manifest.toml").write_text(MANIFEST.format(version=product.SEMVER, repo=product.REPO),
                                                 encoding="utf-8")
     rt = into / "construct_hologram"
     rt.mkdir(exist_ok=True)

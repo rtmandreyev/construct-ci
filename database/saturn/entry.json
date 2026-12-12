@@ -1,0 +1,96 @@
+{
+ "format": "construct-database-entry",
+ "group": "Space",
+ "version": 1,
+ "id": "saturn",
+ "title": "Saturn",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "object",
+ "accuracy": "documented",
+ "made_with": {
+  "model": "DeepSeek V4.1 Flash",
+  "tier": "masterpiece",
+  "rounds": 4
+ },
+ "verdict": null,
+ "scores": null,
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "The user's request: Saturn in masterpiece mode",
+   "kind": "user_request"
+  },
+  {
+   "id": "nssdc-saturn",
+   "title": "NASA NSSDC Saturn Fact Sheet (radii, oblateness, obliquity, rotation)",
+   "kind": "dataset"
+  },
+  {
+   "id": "nssdc-rings",
+   "title": "NASA NSSDC Saturnian Rings Fact Sheet (every ring boundary, gap, optical depth)",
+   "kind": "dataset"
+  },
+  {
+   "id": "nssdc-moons",
+   "title": "NASA NSSDC Saturnian Satellite Fact Sheet (moon radii, semi-major axes, periods)",
+   "kind": "dataset"
+  },
+  {
+   "id": "ref-disc-cassini",
+   "title": "Cassini, 'Saturn during Equinox' (NASA/JPL/SSI) - ring plane, banding, globe proportions",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-rings-open",
+   "title": "Cassini global view, rings open (NASA/JPL/SSI) - ring order and brightness",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-rings-top",
+   "title": "Cassini, top view of the rings, 10 Oct 2013 (NASA/JPL/SSI) - ring plan",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-pole-hexagon",
+   "title": "Cassini PIA18274, north polar hexagon (NASA/JPL/SSI) - hexagon, vortex, hood",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-cassini-division",
+   "title": "Cassini, the Cassini Division (NASA/JPL/SSI) - gap edges and ringlets",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-mimas-herschel",
+   "title": "Cassini, Herschel crater on Mimas (NASA/JPL/SSI) - crater proportion",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-enceladus",
+   "title": "Cassini, Enceladus plumes over the tiger stripes (NASA/JPL/SSI)",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-titan",
+   "title": "Cassini, Titan globe (NASA/JPL/SSI) - detached haze and polar hood",
+   "kind": "reference_image"
+  },
+  {
+   "id": "ref-iapetus",
+   "title": "Cassini, Iapetus' dichotomy and equatorial ridge (NASA/JPL/SSI)",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/saturn",
+ "added": "2026-11-24"
+}

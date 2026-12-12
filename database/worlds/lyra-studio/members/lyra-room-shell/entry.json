@@ -1,0 +1,55 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "lyra-room-shell",
+ "title": "LYRA Stock Studio — Room Shell",
+ "author": "the Construct project",
+ "world": "lyra-studio",
+ "licence": "proprietary",
+ "training": false,
+ "category": "architecture",
+ "accuracy": "original",
+ "made_with": {
+  "model": "Gemini",
+  "tier": "standard",
+  "rounds": 12
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 3,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "spec",
+   "title": "LYRA-STOCK-STUDIO.md (Sections 1-9, 30-33, 40-41, 47, 52, 57, 68, 75-77)",
+   "kind": "document"
+  },
+  {
+   "id": "request",
+   "title": "LYRA Stock Studio Room Shell Brief & Request",
+   "kind": "user_request"
+  },
+  {
+   "id": "ref-empty",
+   "title": "Studio_empty.jpg (architectural look, proportion, placement)",
+   "kind": "reference_image"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}

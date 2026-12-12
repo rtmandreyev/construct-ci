@@ -241,6 +241,17 @@ move a point, drop a track or change a tick without it showing. Reformatting the
 part's label, look or note, leaves the fingerprint as it was. The layer itself can't claim the
 recording either: a part or fact of its own with source `run` is refused.
 
+**Data lines.** The tracks, links, fronts, walls, landmark frames and the time axis are lines with no
+surface: the solid view, exports and prints leave them out, and on any other construct the audit's
+`no-surface` would ask for a tube or a lathe. They are the recording's drawing, not objects, so the
+bridge marks each line part it draws from the run `"data_line": true`, and the mark is under the data
+lock. It holds only there: on a part from the recording's own source (a `dataset`), with the lock
+intact. The same mark on an art layer's own part, or on a hand-built scene's lamp post, excuses
+nothing, and the warning says so. For the run as solids, use `--solid` and `--glb` (below). A
+construct made before the mark existed (Construct 1.3) warns `no-surface` on its recorded lines:
+`construct netlogo-remark scene.json --force` marks them and recomputes the lock over them (it
+refuses a scene whose lock is broken; `--out` writes a copy instead).
+
 What makes a good pass:
 - **Milestones come from the recording,** computed by a short script over `run.jsonl`, never
   estimated by eye: "half the forest burned, tick 212" is what the run says.

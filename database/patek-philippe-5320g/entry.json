@@ -1,0 +1,105 @@
+{
+ "format": "construct-database-entry",
+ "group": "Watches, clocks and instruments",
+ "version": 1,
+ "id": "patek-philippe-5320g",
+ "title": "Patek Philippe — Grand Complications Ref. 5320G-001",
+ "author": "the Construct project",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "machine",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "GPT-6.1 Sol",
+  "tier": "standard",
+  "rounds": null
+ },
+ "verdict": "improve",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 2,
+  "assembly": 2,
+  "motion": 2,
+  "density": 2,
+  "honesty": 2
+ },
+ "period": null,
+ "place": null,
+ "sources": [
+  {
+   "id": "request",
+   "title": "Public showcase request: exact 5320G with slowly turning moon disc",
+   "kind": "user_request"
+  },
+  {
+   "id": "patek-original",
+   "title": "Patek Philippe original 5320G-001 listing, indexed manufacturer text; old URL now 404",
+   "url": "https://patek.com/en/collection/grand-complications/5320G-001?from=home",
+   "kind": "document"
+  },
+  {
+   "id": "launch",
+   "title": "Professional Watches, Jason Pitsch, 4 April 2017; full text and manufacturer photographs",
+   "url": "https://professionalwatches.com/baselworld-2017-patek-philippe-ref-5320g-perpetual-calendar/",
+   "kind": "document"
+  },
+  {
+   "id": "front-photo",
+   "title": "Patek Philippe manufacturer front reference via Professional Watches, vision inspected",
+   "url": "https://professionalwatches.com/wp-content/uploads/2017/04/Patek-Philippe-5320G_001-front-thumb-autox914-32326.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "side-photo",
+   "title": "Patek Philippe manufacturer oblique profile pair, vision inspected",
+   "url": "https://professionalwatches.com/wp-content/uploads/2017/04/Patek-Philippe-5320G-001-both-sides-thumb-autox684-32325.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "back-photo",
+   "title": "Deployant / Peter Chong, 324 S Q sapphire-back macro, vision inspected",
+   "url": "https://deployant.com/wp-content/uploads/2017/04/patek-5320g-back.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "movement-photo",
+   "title": "Deployant / Peter Chong, visible balance and bridge macro, vision inspected",
+   "url": "https://deployant.com/wp-content/uploads/2017/04/patek-5320g-mvt.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "full-pair",
+   "title": "Patek Philippe front/back strap and case reference, vision inspected",
+   "url": "https://professionalwatches.com/wp-content/uploads/2017/04/Patek-Philippe-5320G-001-front-and-back-thumb-autox1225-32327.jpg",
+   "kind": "observation"
+  },
+  {
+   "id": "fhh",
+   "title": "Fondation de la Haute Horlogerie, original 2017 Reference 5320G",
+   "url": "https://hautehorlogerie.org/en/watches-and-culture/encyclopaedia/watches/watch/perpetual-calendar-reference-5320g",
+   "kind": "document"
+  },
+  {
+   "id": "current-patek",
+   "title": "Current 5320G-011 page; newer rose-gilt dial and 26-330 expressly excluded",
+   "url": "https://www.patek.com/en/collection/grand-complications/5320g-011",
+   "kind": "document"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": true,
+ "gallery": "examples/patek-philippe-5320g",
+ "added": "2026-11-24",
+ "curation": {
+  "date": "2026-11-09",
+  "verdict": "NO",
+  "note": "the Speedmaster already covers watches"
+ }
+}

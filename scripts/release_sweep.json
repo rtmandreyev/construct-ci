@@ -1,0 +1,327 @@
+{
+ "examples/andromeda-galaxy/scene.json": [
+  "warning no-surface bar",
+  "warning no-surface bulge-glow-30",
+  "warning no-surface bulge-glow-44",
+  "warning no-surface bulge-glow-48",
+  "warning no-surface bulge-lift-0",
+  "warning no-surface bulge-lift-2",
+  "warning no-surface bulge-stars",
+  "warning no-surface disc-0",
+  "warning no-surface disc-1",
+  "warning no-surface disc-2",
+  "warning no-surface disc-3",
+  "warning no-surface disc-4",
+  "warning no-surface disc-5",
+  "warning no-surface glow-0",
+  "warning no-surface glow-1",
+  "warning no-surface m110-iso-0",
+  "warning no-surface m110-iso-1",
+  "warning no-surface m32-iso",
+  "warning no-surface ring-10kpc",
+  "warning no-surface ring-knots"
+ ],
+ "examples/apollo-at-corinth-then-and-now/scene.json": [
+  "warning open-roof roof-combination-tiles-north",
+  "warning open-roof roof-combination-tiles-south",
+  "warning open-roof roof-overlap-north",
+  "warning open-roof roof-overlap-south"
+ ],
+ "examples/arturia-minifreak/scene.json": [],
+ "examples/aston-martin-db5/scene.json": [
+  "warning no-surface spokes",
+  "warning no-surface spokes-inner",
+  "warning no-surface superleggera-0",
+  "warning no-surface superleggera-1",
+  "warning no-surface superleggera-4",
+  "warning no-surface superleggera-6",
+  "warning no-surface superleggera-rail"
+ ],
+ "examples/brass-orrery/scene.json": [
+  "warning curve-bulge neptune-arm",
+  "warning curve-bulge saturn-arm",
+  "warning curve-bulge uranus-arm"
+ ],
+ "examples/braun-sk4-knob/scene.json": [],
+ "examples/braun-sk4/scene.json": [
+  "warning no-surface rear-vent"
+ ],
+ "examples/duomo-di-milano/scene.json": [],
+ "examples/eames-lounge-chair-chatgpt/scene.json": [],
+ "examples/eames-lounge-chair/scene.json": [],
+ "examples/ferrari-f40/scene.json": [
+  "warning no-surface body-shoulder",
+  "warning no-surface windshield-wiper",
+  "warning no-surface wiper-arm"
+ ],
+ "examples/films/arecibo-observatory/scene.json": [
+  "warning no-surface survey-grid"
+ ],
+ "examples/films/james-webb-space-telescope/scene.json": [
+  "warning no-surface catenary-1-p46",
+  "warning no-surface catenary-1-s46",
+  "warning no-surface catenary-5-p46",
+  "warning no-surface catenary-5-s46"
+ ],
+ "examples/films/voyager-1/scene.json": [
+  "warning no-surface cable-rtg"
+ ],
+ "examples/garden-shed-planned/scene.json": [],
+ "examples/garden-shed/scene.json": [],
+ "examples/gothic-cathedral-nave/scene.json": [
+  "warning no-surface clerestory-crown-oculi"
+ ],
+ "examples/jackson-juggernaut-et7/scene.json": [],
+ "examples/kestrel-v2/scene.json": [],
+ "examples/kestrel/scene.json": [],
+ "examples/leica-m3/scene.json": [],
+ "examples/netlogo-fire/scene.json": [
+  "warning no-surface far-edge",
+  "warning no-surface half-burned"
+ ],
+ "examples/netlogo-fireflies/scene.json": [],
+ "examples/netlogo-flocking/scene.json": [
+  "warning no-surface aligned-end",
+  "warning no-surface aligned-half",
+  "warning no-surface aligned-most"
+ ],
+ "examples/netlogo-viral-marketing/scene.json": [
+  "warning no-surface advert-00",
+  "warning no-surface advert-01",
+  "warning no-surface advert-02",
+  "warning no-surface advert-03",
+  "warning no-surface advert-04",
+  "warning no-surface advert-05",
+  "warning no-surface advert-06",
+  "warning no-surface advert-07",
+  "warning no-surface advert-08",
+  "warning no-surface cascade-00",
+  "warning no-surface cascade-01",
+  "warning no-surface cascade-02",
+  "warning no-surface cascade-03",
+  "warning no-surface cascade-04",
+  "warning no-surface cascade-05",
+  "warning no-surface cascade-06",
+  "warning no-surface cascade-07",
+  "warning no-surface cascade-08",
+  "warning no-surface cascade-09",
+  "warning no-surface cascade-10",
+  "warning no-surface cascade-11",
+  "warning no-surface cascade-12",
+  "warning no-surface cascade-13",
+  "warning no-surface cascade-14",
+  "warning no-surface cascade-15",
+  "warning no-surface cascade-16",
+  "warning no-surface cascade-17",
+  "warning no-surface cascade-18",
+  "warning no-surface cascade-19",
+  "warning no-surface cascade-20",
+  "warning no-surface cascade-21",
+  "warning no-surface cascade-22",
+  "warning no-surface cascade-23",
+  "warning no-surface cascade-24",
+  "warning no-surface cascade-25",
+  "warning no-surface cascade-26",
+  "warning no-surface cascade-27",
+  "warning no-surface cascade-28",
+  "warning no-surface cascade-29",
+  "warning no-surface cascade-30",
+  "warning no-surface cascade-31",
+  "warning no-surface cascade-32",
+  "warning no-surface cascade-33",
+  "warning no-surface cascade-34",
+  "warning no-surface cascade-35",
+  "warning no-surface cascade-36",
+  "warning no-surface cascade-37",
+  "warning no-surface cascade-38",
+  "warning no-surface cascade-39",
+  "warning no-surface cascade-40",
+  "warning no-surface cascade-41",
+  "warning no-surface cascade-42",
+  "warning no-surface cascade-43",
+  "warning no-surface cascade-44",
+  "warning no-surface cascade-45",
+  "warning no-surface cascade-46",
+  "warning no-surface cascade-47",
+  "warning no-surface cascade-48",
+  "warning no-surface cascade-49",
+  "warning no-surface cascade-50",
+  "warning no-surface cascade-51",
+  "warning no-surface cascade-52",
+  "warning no-surface isolated-00",
+  "warning no-surface isolated-01",
+  "warning no-surface ring-00",
+  "warning no-surface ring-01",
+  "warning no-surface ring-02",
+  "warning no-surface ring-03"
+ ],
+ "examples/netlogo-virus-compare/scene.json": [],
+ "examples/netlogo-virus-on-a-network/scene.json": [],
+ "examples/netlogo-wolf-sheep/scene.json": [],
+ "examples/neuschwanstein/scene.json": [
+  "warning no-surface rock-crack-2-0",
+  "warning no-surface rock-crack-7-0"
+ ],
+ "examples/nissan-skyline-gt-r-r34/scene.json": [
+  "warning no-surface front-intake-mesh"
+ ],
+ "examples/omega-speedmaster-321/scene.json": [],
+ "examples/parthenon-then-and-now/scene.json": [
+  "warning no-surface athena-framing-guide",
+  "warning no-surface naos-roof-timbers-then"
+ ],
+ "examples/patek-philippe-5320g/scene.json": [],
+ "examples/revox-a77/scene.json": [],
+ "examples/rietveld-red-blue-chair/scene.json": [],
+ "examples/sagrada-familia/scene.json": [
+  "warning source-skin traced-latin-cross-footprint"
+ ],
+ "examples/sainte-chapelle/scene.json": [
+  "warning no-surface angel-cross-staff",
+  "warning no-surface apse-gable-crockets",
+  "warning no-surface fleche-cross",
+  "warning no-surface nave-gable-crockets",
+  "warning no-surface oratory-balustrade",
+  "warning no-surface porch-floor-balustrade",
+  "warning no-surface porch-terrace-balustrade",
+  "warning no-surface porch-terrace-balustrade-2",
+  "warning no-surface ridge-cresting",
+  "warning no-surface ridge-cresting-2",
+  "warning no-surface ridge-cresting-3",
+  "warning no-surface ridge-cresting-4"
+ ],
+ "examples/saturn/scene.json": [],
+ "examples/serum-2-61/scene.json": [
+  "warning curve-bulge phones-harness"
+ ],
+ "examples/state-bench/scene.json": [
+  "warning curve-bulge stage-backbone--0.238",
+  "warning curve-bulge stage-backbone-0.238"
+ ],
+ "examples/sydney-opera-house/scene.json": [
+  "warning no-surface concert-foyer-mullion-0",
+  "warning no-surface concert-foyer-mullion-1",
+  "warning no-surface concert-foyer-mullion-2",
+  "warning no-surface concert-foyer-mullion-3",
+  "warning no-surface concert-foyer-mullion-4",
+  "warning no-surface concert-foyer-mullion-5",
+  "warning no-surface concert-foyer-mullion-6",
+  "warning no-surface opera-foyer-mullion-0",
+  "warning no-surface opera-foyer-mullion-1",
+  "warning no-surface opera-foyer-mullion-2",
+  "warning no-surface opera-foyer-mullion-3",
+  "warning no-surface opera-foyer-mullion-4",
+  "warning no-surface opera-foyer-mullion-5",
+  "warning no-surface opera-foyer-mullion-6"
+ ],
+ "examples/tea-house/scene.json": [
+  "warning no-surface bridge-lower-rails"
+ ],
+ "examples/the-last-light/scene.json": [
+  "warning no-surface dusk-horizon-east",
+  "warning no-surface dusk-horizon-west",
+  "warning no-surface twilight-cloud-east",
+  "warning no-surface twilight-cloud-west"
+ ],
+ "examples/tompion-year-going-clock/scene.json": [],
+ "examples/toy-xylophone/scene.json": [],
+ "examples/toyota-land-cruiser-fj62/scene.json": [
+  "warning no-surface leaf-front"
+ ],
+ "examples/vespa-gs150/scene.json": [
+  "warning curve-bulge cowl-access-trim-engine-1",
+  "warning curve-bulge cowl-access-trim-spare-wheel-1"
+ ],
+ "examples/villa-savoye/scene.json": [],
+ "examples/volkswagen-t1-samba/scene.json": [
+  "warning curve-bulge grab-rail"
+ ],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-1-3/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-13/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-14/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-16/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-17/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-18/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-19/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-20-neumarkt-6/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/an-der-frauenkirche-5-then/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/coselpalais/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/frauenkirche-dresden/scene.json": [
+  "warning off-centre-opening choir-wall-m12",
+  "warning off-centre-opening choir-wall-p12"
+ ],
+ "examples/worlds/dresden-neumarkt/constructs/friedensbrunnen/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/friedrich-august-denkmal/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/hilton-dresden/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/johanneum/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/juedenhof-1-2/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/juedenhof-7-8/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/juedenhof-9-11/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/lutherdenkmal/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/muenzgasse-2/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-1/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-10/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-12/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-13/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-14/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-2/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-3/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-7/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-8/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-9/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/neumarkt-ground/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/rampische-strasse-1/scene.json": [],
+ "examples/worlds/dresden-neumarkt/constructs/regimentshaus-neumarkt-15/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/auric/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/balcony-hotel/scene.json": [
+  "warning repeat-anchor r5-entry-door-stiles"
+ ],
+ "examples/worlds/rain-harbour/constructs/bollard/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/cable-span/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/far-signal-tower/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/service-loft/scene.json": [
+  "warning repeat-anchor west-plant-louvre"
+ ],
+ "examples/worlds/rain-harbour/constructs/service-tower/scene.json": [
+  "warning curve-bulge side-service-pipe"
+ ],
+ "examples/worlds/rain-harbour/constructs/sign-blue-line-electronics/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/sign-convenience-store/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/sign-harbour-hotel/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/sign-night-market/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/sign-noodles/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/sign-pharmacy/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/sign-rain-harbour/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/sign-road-08/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/street-bin/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/street-lamp/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/street/scene.json": [],
+ "examples/worlds/rain-harbour/constructs/terrace-exchange/scene.json": [
+  "warning see-through-by-name entry-door-glass"
+ ],
+ "examples/worlds/rain-harbour/constructs/tide-relay-tower/scene.json": [
+  "warning see-through-by-name entry-canopy"
+ ],
+ "examples/worlds/rain-harbour/constructs/water-vending/scene.json": [],
+ "examples/worlds/stortorget/constructs/borshuset/scene.json": [],
+ "examples/worlds/stortorget/constructs/christmas-spruce/scene.json": [
+  "warning no-surface fine-woody-branch-network"
+ ],
+ "examples/worlds/stortorget/constructs/granite-block/scene.json": [],
+ "examples/worlds/stortorget/constructs/long-yellow-range/scene.json": [],
+ "examples/worlds/stortorget/constructs/market-stall/scene.json": [],
+ "examples/worlds/stortorget/constructs/narrow-ochre-house/scene.json": [],
+ "examples/worlds/stortorget/constructs/post-lamp/scene.json": [],
+ "examples/worlds/stortorget/constructs/russet-mansard-house/scene.json": [],
+ "examples/worlds/stortorget/constructs/sage-gabled-house/scene.json": [],
+ "examples/worlds/stortorget/constructs/schantzska-huset-no-20/scene.json": [],
+ "examples/worlds/stortorget/constructs/seyfridtzska-huset-no-18/scene.json": [],
+ "examples/worlds/stortorget/constructs/square/scene.json": [],
+ "examples/worlds/stortorget/constructs/yellow-mansard-house/scene.json": [],
+ "examples/worlds/villa-savoye-lived-in/constructs/tube-table/scene.json": [],
+ "examples/yamaha-cfx/scene.json": [
+  "warning no-surface plate",
+  "warning no-surface strings-bass",
+  "warning no-surface strings-treble"
+ ]
+}

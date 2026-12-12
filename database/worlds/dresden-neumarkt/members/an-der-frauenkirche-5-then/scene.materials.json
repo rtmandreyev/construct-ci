@@ -1,0 +1,302 @@
+{
+  "materials": [
+    {
+      "parts": [
+        "*subfoot*"
+      ],
+      "name": "earth-subfooting",
+      "color": "#2b2926",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.94
+    },
+    {
+      "parts": [
+        "dgm1-grade-contour"
+      ],
+      "name": "dgm1-grade-line",
+      "color": "#d8d0be",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*plinth*",
+        "*step*",
+        "*durchfahrt-apron",
+        "*guard*"
+      ],
+      "name": "granite-plinth",
+      "color": "#5e5a54",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.88
+    },
+    {
+      "parts": [
+        "*eg-mass*",
+        "*stall*"
+      ],
+      "name": "eg-rusticated-sandstone",
+      "color": "#8d8476",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*eg-shop*-frame",
+        "*eg-port*-door",
+        "*durchfahrt-door",
+        "*shop*mullions"
+      ],
+      "name": "dark-timber-shopfront",
+      "color": "#2d2823",
+      "finish": "wood",
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    {
+      "parts": [
+        "*fascia-e*",
+        "*fascia-s"
+      ],
+      "name": "signboard-enamel",
+      "color": "#22201d",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.68
+    },
+    {
+      "parts": [
+        "*fascia*text"
+      ],
+      "name": "signboard-lettering",
+      "color": "#f2ead7",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.72
+    },
+    {
+      "parts": [
+        "*tavern-shield-face*"
+      ],
+      "name": "medallion-enamel",
+      "color": "#efe9db",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.68
+    },
+    {
+      "parts": [
+        "*tavern-emblem*"
+      ],
+      "name": "medallion-lettering",
+      "color": "#1f1d1a",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.72
+    },
+    {
+      "parts": [
+        "*smullion*"
+      ],
+      "name": "window-solid-mullion",
+      "color": "#ded7c8",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.78
+    },
+    {
+      "parts": [
+        "*pane-back*"
+      ],
+      "name": "dark-window-recess",
+      "color": "#161f28",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.4
+    },
+    {
+      "parts": [
+        "*bal-grille*",
+        "*bal-side*",
+        "*rail-*",
+        "*tavern-bracket*"
+      ],
+      "name": "wrought-iron",
+      "color": "#232528",
+      "finish": "brushed",
+      "metallic": 0.55,
+      "roughness": 0.45
+    },
+    {
+      "parts": [
+        "*curb*",
+        "*ridge*",
+        "*hiproll*",
+        "*finial*",
+        "*tavern-shield*"
+      ],
+      "name": "weathered-copper",
+      "color": "#4b5a55",
+      "finish": "brushed",
+      "metallic": 0.4,
+      "roughness": 0.5
+    },
+    {
+      "parts": [
+        "*h1-upper*",
+        "*h1-4og-mass*"
+      ],
+      "name": "h1-ochre-stucco",
+      "color": "#c7ba9f",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*h2-upper*",
+        "*h2-zwerch-body*"
+      ],
+      "name": "h2-stone-stucco",
+      "color": "#b9b09c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*h3-upper*",
+        "*h3-risalit*",
+        "*h3-4og-mass*"
+      ],
+      "name": "h3-sage-stucco",
+      "color": "#b3ab93",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*h4-upper*",
+        "*h4-4og-mass*"
+      ],
+      "name": "h4-rose-stucco",
+      "color": "#bfa395",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "parts": [
+        "*h5-upper*",
+        "*h5-risalit-e*",
+        "*h5-risalit-4og*",
+        "*h5-4og-mass*",
+        "*ped*tymp*"
+      ],
+      "name": "h5-langbein-stucco",
+      "color": "#c8b99c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "h2-roof*",
+        "h2-dorm*",
+        "h2-zwerch-ped",
+        "h3-roof*",
+        "h3-dorm*"
+      ],
+      "name": "historic-clay-tile",
+      "color": "#8f4a39",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.84
+    },
+    {
+      "parts": [
+        "*roof*",
+        "*dorm*"
+      ],
+      "name": "saxony-dark-slate",
+      "color": "#454a50",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*chim*"
+      ],
+      "name": "chimney-plaster",
+      "color": "#bfb7a6",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.86
+    },
+    {
+      "parts": [
+        "*ped*",
+        "*key*",
+        "*keystone*",
+        "*apron*",
+        "*corbel*"
+      ],
+      "name": "carved-sandstone-relief",
+      "color": "#cfc5b2",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.82
+    },
+    {
+      "parts": [
+        "*frame*",
+        "*sill*",
+        "*head*",
+        "*arch*",
+        "*jamb*",
+        "*lintel*",
+        "*belt*",
+        "*eaves*",
+        "*lisene*",
+        "*pil*",
+        "*quoin*",
+        "*slab*",
+        "*pole*",
+        "*cap*",
+        "*mullions*"
+      ],
+      "name": "sandstone-trim",
+      "color": "#e0d8c7",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "parts": [
+        "*-recess*",
+        "*-glazing*"
+      ],
+      "name": "architectural-glazing",
+      "color": "#1a2530",
+      "finish": "paint",
+      "metallic": 0.12,
+      "roughness": 0.16
+    },
+    {
+      "parts": [
+        "*"
+      ],
+      "name": "default-stucco",
+      "color": "#c8b99c",
+      "finish": "paint",
+      "metallic": 0.0,
+      "roughness": 0.85
+    }
+  ]
+}

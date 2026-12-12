@@ -1,10 +1,10 @@
 # Leica M3
 
-[![Leica M3, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/leica-m3/)
+[![Leica M3, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/leica-m3/)
 
-**fast · GPT-6.1 Sol**
+**fast, GPT-6.1 Sol**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/leica-m3/): drag to orbit, R replays the assembly, L shows
+[Open the live construct](https://rtmandreyev.github.io/construct/db/leica-m3/): drag to orbit, R replays the assembly, L shows
 labels. The scene it was built from: [scene.json](scene.json).
 
 **Revised after the run.** Three slips fixed in 1.2.1. The lens's name ring was a full disc: in the solid view it

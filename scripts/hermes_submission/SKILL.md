@@ -1,7 +1,7 @@
 ---
 name: construct
 description: Turn a description into a hologram and a 3D model.
-version: 1.3.2
+version: 1.4.0
 author: Artyom Andreyev (rtmandreyev)
 license: Apache-2.0
 platforms: [macos, linux]
@@ -13,7 +13,7 @@ metadata:
     category: creative
     related_skills: [anatomy]
     requires_toolsets: [terminal]
-    upstream: https://github.com/rtmandreyev/construct (v1.3.2)
+    upstream: https://github.com/rtmandreyev/construct (v1.4.0)
 ---
 
 # Construct
@@ -98,6 +98,9 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
 | a game-engine prop: a body per hinge, colliders, or pieces that break apart | `export scene.json --out model.glb --pieces glued --colliders` (`--pieces` alone: loose) |
 | a 3D print (STL or 3MF): one watertight solid, checked | `print scene.json --out model.3mf` (`--printers`, `--printer desktop --fit`, `--exact`, `--size 100`) |
 | FreeCAD and STEP: named solids with joints (needs FreeCAD) | `freecad scene.json --out model.FCStd --step model.step` |
+| the evidence board: what a construct, world or dossier stands on (sources, facts as dimensions, then and now, photographs, licences, the check), one page; it fetches nothing | `board <project folder> --out board.html`; `board <project> --remove-images` (ask first) |
+| a world: whole constructs placed together (checked at each change, undoable) | `world new yard --title T --construct house.json`, `world place yard --construct chair.json --on house/floor --at 1,0,2`, `world move\|remove\|list\|view\|record\|refresh\|undo yard ...`, then `build yard/world.json --out out` |
+| hand a construct or a world to another agent or harness; take one up; a budget (only when the user sets one) | `pack yard --out yard.zip` (`--attach notes.md`; a world's members not placed yet: `world record yard --members a,b`, or `--with a --with-glob 'yard-*'`), `resume yard.zip --into DIR`, `budget yard --rounds 40` |
 | a model kit: plates, a booklet, the steps in 3D | `kit scene.json --size 200 --printer desktop --materials map.json --out kit/` (`--plan`, `--only 12`, `--critic`) |
 
 ## Procedure
@@ -106,7 +109,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    - **fast:** one pass with self-review, no rounds loop: at most 10 minutes, 2 review rounds,
      5 searches, 3 sources, 3 reference images (30 minutes and 4 reviews for a richer
      subject). Generic subjects, simple objects, quick asks; DeepSeek V4.1 Flash is fine here.
-   - **masterpiece:** judged rounds (below), stopping after 2 rounds without a win, at every
+   - **masterpiece:** judged rounds (below), stopping after 2 rounds without a win (not while a major axis is below 3 or a major defect is open: the masterpiece floor), at every
      criterion 3, at 12 rounds or at 2 hours of active work. A named subject whose likeness
      matters. Frontier-model token cost.
    - **timeboxed:** masterpiece in 2 hours in all: the same rounds and stop rules, but the
@@ -122,17 +125,42 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    switch. Fast for generic subjects, simple mechanical objects and quick asks; masterpiece
    for a specific named subject whose likeness matters (a car model, a landmark, a named
    building); never unbounded. On a smaller or cheaper model with a hard named subject, say so
-   and recommend GPT-6.1 Sol or Claude Opus 5.5 (or a model of that class) for masterpiece, with fast as the option here. A
-   generic subject ("a desk lamp") needs no research. For a concrete, named one (a brand and
-   model, a named building or peak, a species) research first whenever you are unsure of its
-   shape or specs: the maker's or official pages, specs and reference photos, looked at with
-   `vision_analyze` and measured. "research: on/off" in the request overrides this.
+   and recommend GPT-6.1 Sol or Claude Opus 5.5 (or a model of that class) for masterpiece, with fast as the option here.
+   <!-- research: generated from prompts.RESEARCH by scripts/sync_research.py; edit it there -->
+   **Research comes first, always.** For any named real subject (a brand and model, a named building
+   or place, a species), research before the first part, in every mode: fast mode models less, never
+   researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+   is the user's call. Climb the ladder, and stop when the shape is answered:
+   1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+      plan, a car blueprint);
+   2. dimension tables and spec sheets;
+   3. straight-on photographs on a clean background, traced with `trace-photo`;
+   4. other photographs, read by eye and graded `inferred`.
+   Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+   "drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+   page, and trace each outline from the saved drawing or photo. In research.md, list what you
+   searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+   finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+   scene only when its page or picture is in the dossier. A design built from real things (original
+   or fictional) researches the real things each part rests on and records each part as measured,
+   principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+   bridge does); never skip the step. Record `"research": "done"` with the sources used.
+   <!-- /research -->
+   Look at the saved references with `vision_analyze`. Research
+   every photograph of a named building or subject you can find, with no question and no licence
+   filter (licences matter only for what is published), saved with `cli.py fetch <url> --into
+   <project>`, which writes its `credits.json` entry (source URL, when, hash); add the date and
+   licence when known, never an entry of your own; the user's attached pictures anchor the scene, they do not limit it. In a world,
+   each construct lists its modelled faces in `authoring.approach.faces`, each with the photo
+   that shows it or `"inferred"`; `check` lists the inferred ones, and a gap means search harder.
+   A face counts only when its photo is saved in `dossier/photos/` and its `credits.json` entry
+   lists the face in `"faces"`; never record a photo, file or face that was not found.
    **Draft early.** Research takes at most 40% of the time; by then a complete scene that
    passes `check` is saved in your folder. Improve that file in place, checking and saving
    after every round. At the run budget's wrap-up notice (80%), stop adding: make the saved
    scene valid, build it and deliver.
 2. **Facts.** Write down what the user said or gave you and what your sources say. Each fact
-   gets a certainty: `verified` (cites a source), `user_supplied`, `inferred` (your estimate
+   gets a certainty: `verified` (cites a source and quotes the saved page: `"quote"`), `user_supplied`, `inferred` (your estimate
    or a traced measurement, with a short note) or `decorative`. Without a cited source
    nothing is `verified`. Leave unknown facts out entirely — never `null`, "unknown" or a
    guess. A generic reconstruction is `subject.accuracy: "generic"`; a new design, with nothing
@@ -151,8 +179,9 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    something true in every region up close), and a critic round answered by a refine pass; the
    example scenes beside `assets/examples/castle.json` show all five.
    When the identity is a shape text cannot give (a guitar body, a car, an elevation) and you
-   can see images, trace it from a reference (`references/tracing.md`: the user's photo or a
-   web image viewed with `vision_analyze`), then `scripts/cli.py trace` fits it to a verified
+   can see images, trace it from a reference saved with `scripts/cli.py fetch`
+   (`references/tracing.md`: on a clean background `scripts/cli.py trace-photo` reads it from the
+   pixels; otherwise trace it with `vision_analyze`), then `scripts/cli.py trace` fits it to a verified
    dimension. Traced shapes are `inferred`, cited to the image. A real place or peak comes from
    elevation data the user supplies: `scripts/cli.py terrain`, and Earth from coastline data
    (GeoJSON): `scripts/cli.py globe` (`references/terrain.md`).
@@ -177,14 +206,20 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    `--request` the critic gets no request), with ONE delegated critic a round (or
    `rounds run --base-url ...`), and `rounds record answer.json`. A version is kept only when
    it beats the best so far, and its regressions lead the next round. After every round,
-   report its summary in chat. Stop when `record` says STOP: two rounds without a win, every
-   criterion at 3, or, in masterpiece, 12 rounds or 2 hours of active work. After an interruption run
+   report its summary in chat. Stop when `record` says STOP: two rounds without a win (not while a major axis is below 3 or a major defect is open: the masterpiece floor), every
+   criterion at 3 (whatever the critic's model; record it with `--critic-model`, and the stop names it), or, in
+   masterpiece, 12 rounds or 2 hours of active work. Only when the user asks, `rounds start --confirm-family` makes
+   an all-3 verdict wait for a critic of another model family first. After an interruption run
    `rounds status` and redo only the step it names.
 6. **Deliver.** Record `authoring` in the scene (tier, research, sources used, outcome,
    `next` improvements). Give the user `out/construct.html` (and the video if asked), and say
    plainly what is evidence, what is inferred or designed, which artwork is the user's own
    and which is generated decoration, and — if a limit stopped you — what the next
-   improvement would be. Never call a generic reconstruction exact.
+   improvement would be. Never call a generic reconstruction exact. Then run
+   `scripts/cli.py metrics <project folder> --html` and give the user its one-line summary and
+   the link to `metrics.html` (time, rounds, tokens and tool calls). Reading a host's records is
+   opt-in: ask the user first, with the files it lists, and store only their yes (`metrics
+   --usage on --host hermes`). No dollars unless asked (`--estimate`, never a bill).
 7. **Film mode (only when asked).** For a construct that assembles across a piece of music,
    author the construct as above (keep its own assembly at most 20 s), then:
    `scripts/cli.py audio track.wav --out audio.json` (add `--voice vocals.wav` for a vocal stem)
@@ -203,7 +238,7 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    `--wire tubes` keeps all the line art as geometry, `--pose open` rests it open, and
    `--materials map.json` colours and finishes parts by id (paint, brushed, chrome, wood, rubber,
    plastic, glass, light) when the user wants a finished model; keep it beside the scene, never in
-   it. A `no-surface` audit warning names a part that would be missing: give it a solid shape. Say
+   it. A `no-surface` audit warning names a part that would be missing: an object gets a solid shape, a mark (a seam, a crease) is moved onto its surface. Say
    what it is: correctly sized named parts with working joints, without textures; a blockout or
    prop, not a hero asset. **A 3D print** (only when asked): `scripts/cli.py print scene.json --out
    model.3mf` (or `.stl`) writes one watertight solid on the bed, 100 mm long (`--size`, or `--scale
@@ -235,6 +270,45 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
    source `art`, `presentation`) and redraw with `--art art.json`; compute milestones from
    `run.jsonl` with a script. The scene's `data_lock` fact makes `check` refuse any data change.
 
+## Resume someone else's work
+
+Work moves between agents, providers and harnesses as a pack (`docs/PORTABLE.md`). To take one up:
+`resume pack.zip --into DIR` checks every file and restores it (a world's members beside it); read the restored
+folder's `HANDOFF.md` and `attachments/` (a coordinator's notes: Construct never reads them, you should); then `rounds status --dir <folder>` for each run before anything else, and do the next action it names.
+A run that was going on resumes paused, never finished: carry on from its step, never redo a recorded round. To hand
+yours on: `pack <folder> --out X.zip` (it only reads; `--attach` notes ride along, never interpreted). A world's
+members built for it and not placed yet come only when the world plans them (`world record <world> --members a,b`)
+or you name them (`--with`, `--with-glob`); read the pack's WARNING for related projects left out. A budget
+(`budget <folder> --rounds N`, tokens only with usage on) is set only when the user asks; at it the run pauses, and
+only the user raises it.
+
+## Then and now: historical constructs (including films)
+
+Read the canonical [then-and-now checklist](references/historical.md)
+before researching a past state or a ruin. It applies to historical films and exports too. In order, skipping nothing:
+
+1. **Plan/budget:** subject, THEN date and NOW, minimal context, measured research, source pair, masterpiece
+   rounds and cost; wait for go unless given. Offer fast as a draft with all the check steps but no rounds.
+2. **Research dossier:** measured reports, plans and open data first; record dates, rights, dimensions,
+   tolerances, endpoints and questions. Audit every build source's citations for held-out figures, per key.
+3. **Pre-register/seal:** register source pair, lineage, endpoints and bands; keep append-only dated addenda.
+   A separate extraction agent writes `dossier/ground_truth.json` (raw held-out PDFs and scans under `heldout/`
+   only, never in `dossier/`), runs `dossier import` to split it and gives
+   only sanitized `build/` inputs and a value-free manifest back. The builder never writes or reads truth values,
+   the unsplit dossier or `heldout/` before checking. Set quoted figures aside before exposure; otherwise mark
+   affected keys non-blind. Preserve `blind`, `blind_reason` and `lineage` per check. Without a usable pair,
+   say why with `--no-holdout`; build-value consistency checks are never independent validation.
+4. **Build THEN/NOW and rounds:** import sanitized evidence, model the actual ruin, grade size and shape
+   separately, check fit, show both periods; a fresh critic per round through the masterpiece stop rules/floor.
+5. **Map/check:** freeze scene, bands and `ground-truth/map.json` with endpoints, periods and unbuilt spans
+   before `calibrate --json ground-truth/calibration.json`. Never retune to pass; separate blind/non-blind/unknown.
+6. **Explain/deliver:** `explain` with calibration, import report, questions and known defects; give period grades,
+   results and lineage, open questions and completed steps. An early stop is a draft. A reconstruction is an
+   evidence-shaded hypothesis, not the scholarly record.
+
+On rejected critic JSON, relay only the validator's message to the same critic, once; a second rejection goes
+to a fresh critic on the unchanged sealed packet with no earlier answer or author coaching. Details: rounds reference.
+
 ## Pitfalls
 
 - **Inventing facts.** A year, an author, a label or a size the user did not give must not
@@ -261,7 +335,8 @@ Work in a folder of your own. `out/construct.html` opens in any browser.
   (14 covers a masterpiece run; `0` means no limit), to run interactively, or use a second model
   as the critic (`rounds run --base-url ... --model ... --key-env ...`).
 - **Ending the rounds before the loop does.** A one-shot session can run out before the masterpiece loop's
-  stop rules (the critic's all-3, two rounds in a row without a win, 12 rounds, 2 active hours). Then `rounds
+  stop rules (the critic's all-3, two rounds in a row without a win past the masterpiece floor, 12 rounds, 2 active
+  hours). Then `rounds
   pause` and tell the user the run can be resumed (`rounds status`); do not record the outcome as `limit`,
   which means a stop rule ended it.
 - **Messages that are too large.** A message larger than about 8 MB stops the run. Do not attach

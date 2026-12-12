@@ -32,7 +32,7 @@ LOADER = HERE / "templates" / "loader.html"
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 BUILD = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 JOB = re.compile(r"^[0-9a-f]{12}$")
-KEEP_BUILDS = 6          # builds kept per project (older ones are pruned, with their shown copies)
+KEEP_BUILDS = 14         # builds kept per project, enough to step back through a 12-round run (older ones pruned)
 PAGE_MAX = 64 * 1024 * 1024
 
 _state = {"data": None, "projects": None, "config": None}
@@ -401,6 +401,13 @@ def scene_stamp(scene):
         return {}
 
 
+def version():
+    """The Construct version this plugin runs (its plugin.yaml's), as build cards record it."""
+    m = re.search(r'^version:\s*"?([0-9][0-9A-Za-z.+-]*)"?\s*$', (HERE / "plugin.yaml").read_text(encoding="utf-8"), re.M) \
+        if (HERE / "plugin.yaml").is_file() else None
+    return m.group(1) if m else None
+
+
 def stamp_iso():
     return time.strftime("%Y-%m-%dT%H:%M:%S%z")
 
@@ -424,9 +431,9 @@ CHILD_ENV = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TEMP", "TMP"
 
 
 # Construct's own settings: where it finds its programs, and its test switches (never the critic's endpoint or key)
-CONSTRUCT_ENV = ("CONSTRUCT_BLENDER", "CONSTRUCT_FREECAD", "CONSTRUCT_NETLOGO", "CONSTRUCT_GODOT",
+CONSTRUCT_ENV = ("CONSTRUCT_USAGE", "CONSTRUCT_BLENDER", "CONSTRUCT_FREECAD", "CONSTRUCT_NETLOGO", "CONSTRUCT_GODOT",
                  "CONSTRUCT_PRUSASLICER", "CONSTRUCT_FFMPEG", "CONSTRUCT_JAVAC", "HOLOGRAM_CHROME",
-                 "HOLOGRAM_SKIP_CAPTURE")
+                 "HOLOGRAM_SKIP_CAPTURE", "CONSTRUCT_SHELL_CACHE")
 
 
 def child_env():
@@ -584,11 +591,19 @@ def prune(folder, keep=KEEP_BUILDS):
         remove_tree(old)
 
 
-def show(slug, build, page, card, thumb=None):
-    """Put a built page where chat and the gallery read it: shown/<slug>/<build>/ with its loader and card."""
+def show(slug, build, page, card, thumb=None, site=None):
+    """Put a built page where chat and the gallery read it: shown/<slug>/<build>/ with its loader and card; `site`:
+    a world too large to travel whole, in pieces (index.html and pieces/*), which its card loads instead."""
     folder = shown_root() / slug / build
     folder.mkdir(parents=True, exist_ok=True)
     link_or_copy(page, folder / "construct.html")
+    if site and (Path(site) / "index.html").is_file() and (Path(site) / "pieces").is_dir():
+        remove_tree(folder / "site")
+        (folder / "site" / "pieces").mkdir(parents=True)
+        link_or_copy(Path(site) / "index.html", folder / "site" / "index.html")
+        for f in sorted(Path(site, "pieces").iterdir()):
+            if f.is_file() and not f.is_symlink():
+                link_or_copy(f, folder / "site" / "pieces" / f.name)
     if thumb and Path(thumb).is_file():
         link_or_copy(thumb, folder / "thumb.png")
     write_loader(folder / "loader.html", card.get("title"))
@@ -596,3 +611,37 @@ def show(slug, build, page, card, thumb=None):
     write_json(folder / "card.json", card)
     prune(shown_root() / slug)
     return folder
+
+
+def pid_alive(pid):
+    """Whether a process still runs, without touching it: on Windows os.kill(pid, 0) would end it, so the kernel is
+    asked instead (the dashboard's plugin_api.py has its own copy: it runs apart from the gateway)."""
+    try:
+        pid = int(pid)
+    except (ValueError, TypeError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == "posix":
+        try:
+            os.kill(pid, 0)
+        except OSError:
+            return False
+        return True
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = kernel.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ctypes.get_last_error() == 5   # access denied: it exists, it is someone else's
+    try:
+        code = wintypes.DWORD()
+        if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return True
+        return code.value == 259   # STILL_ACTIVE
+    finally:
+        kernel.CloseHandle(handle)

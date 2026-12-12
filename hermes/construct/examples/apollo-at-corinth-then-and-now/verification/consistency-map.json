@@ -1,0 +1,17 @@
+{
+  "purpose": "NON-BLIND construction consistency against inputs already used; not independent archaeological validation.",
+  "numeric_tolerance_m": 0.00001,
+  "checks": [
+    {"key":"west-central-first-now","measure":"axis_distance","a":"shaft-west-2","b":"shaft-west-3","axis":"x","endpoints":"shaft axes at stylobate level"},
+    {"key":"west-central-second-now","measure":"axis_distance","a":"shaft-west-3","b":"shaft-west-4","axis":"x","endpoints":"shaft axes at stylobate level"},
+    {"key":"west-central-third-now","measure":"axis_distance","a":"shaft-west-4","b":"shaft-west-5","axis":"x","endpoints":"shaft axes at stylobate level"},
+    {"key":"west-corner-now","measure":"axis_distance","a":"shaft-west-5","b":"shaft-west-6","axis":"x","endpoints":"shaft axes at stylobate level"},
+    {"key":"south-corner-now","measure":"axis_distance","a":"shaft-west-6","b":"shaft-south-2","axis":"z","endpoints":"shaft axes at stylobate level"},
+    {"key":"south-second-now","measure":"axis_distance","a":"shaft-south-2","b":"shaft-south-3","axis":"z","endpoints":"shaft axes at stylobate level"},
+    {"key":"column-height","measure":"column_height","shaft":"shaft-west-2","abacus":"abacus-west-2","endpoints":"stylobate/shaft base to top of abacus"},
+    {"key":"stylobate-width-andrikou-reconstruction","measure":"top_platform_extent","axis":"x","endpoints":"outer edges of modeled top platform, not overall roof or bedrock"},
+    {"key":"stylobate-length-andrikou-reconstruction","measure":"top_platform_extent","axis":"z","endpoints":"outer edges of modeled top platform, not overall roof or bedrock"}
+  ],
+  "inventory": {"peristyle_axes_then":38,"peristyle_axes_now":7,"surviving_abaci":6,"surviving_architrave_spans":4},
+  "inventory_note":"Channel sectors and damage/repair pieces are components of monolithic shafts, not additional columns."
+}

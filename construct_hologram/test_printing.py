@@ -516,6 +516,24 @@ class Kit(unittest.TestCase):
         car["parts"][2].update(box("pillar", [0.1, 0.36, 0.1], [0.9, 1.15, 0.33]))   # a post at the pane's edge
         self.assertEqual([i for i in fit.check(car)["issues"] if i["code"] == "crosses-glass"], [])
 
+    def test_a_pane_whose_edge_stands_clear_of_the_body_is_named(self):
+        from . import fit
+        # found on the Kagero (and the F40, the 911): a flat side window beside a cabin that narrows to its tail stands
+        # in the air at its rear end; the fit passed it clean, and the solid view and the path-traced page show the hole
+        def car(rear):
+            return scene_of(box("body", [1.8, 0.5, 4.0], [0, 0.75, 0]),                       # y 0.5 to 1.0
+                            box("roof", [1.8, 0.06, 1.6], [0, 1.43, 0]),                       # y 1.4 to 1.46
+                            box("a-post", [0.08, 0.4, 0.08], [0.86, 1.2, 0.84]),               # ahead of the pane
+                            box("c-post", [0.08, 0.4, 0.08], [0.86, 1.2, rear]),               # behind it
+                            box("side-window-glass", [0.006, 0.4, 1.6], [0.88, 1.2, 0]),       # z -0.8 to 0.8
+                            box("lamp-glass", [0.4, 0.3, 0.4], [0, 1.15, 1.5]))                # a glass block
+        gaps = [i for i in fit.check(car(-1.2))["issues"] if i["code"] == "glass-gap"]
+        self.assertEqual([i["parts"] for i in gaps], [["side-window-glass"]])   # the block's skin is not an edge
+        self.assertLess(gaps[0]["at"][2], -0.6, gaps[0])                         # at the pane's rear end
+        self.assertIn("stands clear of the body", fit.report(fit.check(car(-1.2))))
+        # the post brought up to the pane's end: every edge meets the body, the roof or a post
+        self.assertEqual([i for i in fit.check(car(-0.84))["issues"] if i["code"] == "glass-gap"], [])
+
     def test_an_open_shell_that_shows_is_named(self):
         from . import fit
         # an uncapped tube shows its hollow at its ends; capped, or ending in what it meets, it does not

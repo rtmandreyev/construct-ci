@@ -2,30 +2,40 @@
 
 Aim for genuinely good, and always stop within the mode's limits. Both rules hold together.
 
-## Research: optional, decided by the request
+## Research: first, for every named subject
 
-| request | research | record |
-|---|---|---|
-| a generic subject: "a watch", "a desk lamp", "a fictional moss snail" | none: a typical, well-proportioned example from general knowledge; `subject.accuracy: generic`, facts `inferred` or `decorative` | `"research": "not_needed"` |
-| a concrete, named subject: a brand and model, a named place or building, a species, a specific artwork or vehicle | **preferred whenever you are unsure** of its identity-defining shape or specs (below) | `"done"`, with the sources used |
-| the same, and you are confident without looking | skip it; then nothing is `verified` (no cited source): facts `inferred`, accuracy `approximate` at most | `"skipped"` |
-| no web tool in the host | proceed without it; mark accuracy honestly; say in `next` what research would improve | `"unavailable"` |
-| the user says "research: on" or "research: off" | the user wins, either way | `"done"` / `"off"` |
+<!-- research: generated from prompts.RESEARCH by scripts/sync_research.py; edit it there -->
+**Research comes first, always.** For any named real subject (a brand and model, a named building
+or place, a species), research before the first part, in every mode: fast mode models less, never
+researches less. A generic subject ("a desk lamp") needs none, and "research: off" from the user
+is the user's call. Climb the ladder, and stop when the shape is answered:
+1. measured drawings, blueprints, plans, patents, templates (a guitar body template, a luthier's
+   plan, a car blueprint);
+2. dimension tables and spec sheets;
+3. straight-on photographs on a clean background, traced with `trace-photo`;
+4. other photographs, read by eye and graded `inferred`.
+Search for each with the subject's name and words like "blueprint", "template", "dimensions",
+"drawing" and "plan". Save what you find with Construct's `fetch`, quote each fact from the saved
+page, and trace each outline from the saved drawing or photo. In research.md, list what you
+searched for and did not find ("no published body template found: searched X, Y"): a gap is a
+finding, never a reason to invent. Never cite what was not fetched or attached: a source is in the
+scene only when its page or picture is in the dossier. A design built from real things (original
+or fictional) researches the real things each part rests on and records each part as measured,
+principle or decision. When the host cannot fetch (a sandbox), say so and ask the host to fetch (a
+bridge does); never skip the step. Record `"research": "done"` with the sources used.
+<!-- /research -->
 
-Research, when it applies, comes **before** any part is written:
+| subject | record |
+|---|---|
+| a named real subject, researched as above | `"research": "done"`, with the sources used |
+| a generic subject: "a watch", "a desk lamp", "a fictional moss snail": a typical, well-proportioned example from general knowledge, `subject.accuracy: generic`, facts `inferred` or `decorative` | `"not_needed"` |
+| the user says "research: off" | `"off"` |
+| no way to fetch, even through the host: mark accuracy honestly and say in `next` what research would improve | `"unavailable"` |
 
-1. **Look up the exact subject:** the official or maker's pages, manuals, specifications,
-   plans and drawings, and reference photos (front, side, three-quarter).
-2. **Look at the references** with vision (any model that can see images: Claude, GPT,
-   Gemini, DeepSeek; in Hermes through the vision toolset) and measure the silhouette and the
-   proportions. Trace the identity shape when text cannot give it ([tracing](tracing.md)).
-3. **Record what each value is:** documented (`verified`, citing the page), traced
-   (`inferred`, citing the reference image) or invented (`inferred` with a note, or
-   `decorative`).
-4. **Only then author.**
-
-Record it in the scene: `"authoring": {"tier": "standard", "research": "done", "sources":
-["maker-specs", "ref-front"]}`, every id also in the scene's `sources`.
+`"skipped"` (looked up nothing, though it could) is still read in older scenes; it is no longer a choice. Record it
+in the scene: `"authoring": {"tier": "standard", "research": "done", "sources": ["maker-specs", "ref-front"]}`,
+every id also in the scene's `sources`. Each value is documented (`verified`, quoted from the saved page), traced
+(from the saved drawing or photo, [tracing](tracing.md)) or invented (`inferred` with a note, or `decorative`).
 
 ## Modes: fast, masterpiece, timeboxed, unbounded
 
@@ -34,7 +44,7 @@ The user picks a mode by saying its name, or says nothing and you pick one (belo
 | mode | what it does | stops at | costs | for |
 |---|---|---|---|---|
 | **fast** | one pass with self-review, no rounds loop (the standard tier; showcase for a richer subject) | the tier's limits: 10 min and 2 reviews, or 30 min and 4 | 10 minutes (30 for a richer subject); cents with a DeepSeek-class model (tested: DeepSeek V4.1 Flash) | generic subjects ("a watch", "a car"), simple mechanical objects, quick asks; DeepSeek-class models do these well |
-| **masterpiece** | the rounds loop: a defect ledger and one independent critic a round, each version judged pairwise against the best so far ([rounds](rounds.md)) | 2 rounds in a row without a pairwise win, every criterion 3, **12 rounds**, or **2 hours of active work** | up to 12 rounds and 2 hours of active work, plus the critic's time; the most tokens of a normal run, so use a frontier model (tested: GPT-6.1 Sol, Claude Opus 5.5) | a specific named subject whose likeness matters: a car model, a landmark, a named building |
+| **masterpiece** | the rounds loop: a defect ledger and one independent critic a round, each version judged pairwise against the best so far ([rounds](rounds.md)) | 2 rounds in a row without a pairwise win (not while a major axis is below 3 or a major defect is open: the floor), every criterion 3, **12 rounds**, or **2 hours of active work** | up to 12 rounds and 2 hours of active work, plus the critic's time; the most tokens of a normal run, so use a frontier model (tested: GPT-6.1 Sol, Claude Opus 5.5) | a specific named subject whose likeness matters: a car model, a landmark, a named building |
 | **timeboxed** | masterpiece in 2 hours in all: the same loop and stop rules, the critic's time counted with yours | the same as masterpiece, with **2 hours of working time, the critic's included** | up to 12 rounds and 2 hours in all, the critic's time included; fewer rounds than masterpiece when the critic is slow, so use a frontier model (tested: GPT-6.1 Sol, Claude Opus 5.5) | a user who wants masterpiece done within two hours; only when asked |
 | **unbounded** | the same loop with **only** its stop rules: no round cap, no time ceiling | 2 rounds in a row without a pairwise win (or every criterion 3), or the user | no cap: many rounds and hours, at a high token cost; stop it at any round | only when the user asks for it by name |
 
@@ -72,7 +82,7 @@ offer fast mode as the alternative on the current model.
 | fast | quick | fast mode: bulk imports and simple archetypes (the parameter path) | 2 min | 0 (audit only) | 3 | none beyond the source data |
 | fast | standard | fast mode: one entry, a generic subject or a simple object | 10 min | 2 | 6 | ≤5 searches, ≤3 sources read, ≤3 reference images |
 | fast | showcase | fast mode for a richer subject: more references, more review rounds | 30 min | 4 | 10 | ≤10 searches, ≤6 sources read, ≤6 reference images |
-| masterpiece | masterpiece | a named subject whose likeness matters: rounds judged pairwise against the best, until two rounds without a win, every criterion 3, 12 rounds or the 2-hour ceiling | 120 min active | 12 (default cap) | 8 per round | ≤20 searches, ≤12 sources read, ≤12 reference images |
+| masterpiece | masterpiece | a named subject whose likeness matters: rounds judged pairwise against the best, until two rounds without a win (past the floor: every major axis 3, no major defect open), every criterion 3, 12 rounds or the 2-hour ceiling | 120 min active | 12 (default cap) | 8 per round | ≤20 searches, ≤12 sources read, ≤12 reference images |
 | timeboxed | timeboxed | only on request: masterpiece in 2 hours in all, the critic's time counted with the author's | 120 min in all | 12 (default cap) | 8 per round | ≤20 searches, ≤12 sources read, ≤12 reference images |
 | unbounded | unbounded | only on explicit request: the same rounds with only the stop rules (two rounds without a win, or every criterion 3); no round cap, no time ceiling; many rounds and hours at a high token cost | none | until the stop rules | 8 per round | ≤20 searches, ≤12 sources read, ≤12 reference images |
 

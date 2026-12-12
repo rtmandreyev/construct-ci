@@ -14,12 +14,14 @@ from the user's site or the current folder is imported. Ops:
     review <spec.json>        `review`; a capture that timed out is tried once more at a smaller size
     commands                  Construct's subcommands with their one-line help (JSON)
     world <spec.json>         check a world: its errors, or its placements, audit and surfaces (JSON)
+    gate <spec.json>          the buildings about to come into a world with solid-view warnings open (JSON)
     version                   Construct's version
     netlogo-run|netlogo-draw <spec.json>   NetLogo runs and recordings drawn (netlogo_child.py)
     film <spec.json>          a film: build, frames, encode (the frames are counted for progress)
     job <dir> <op> [args...]  run an op as a background job: exit.json records how it ended
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -101,6 +103,36 @@ def programs():
             "blender": runfilm.find_blender()}
 
 
+# A world whose page is larger than this opens on its card in pieces (the backend's PIECES_FROM, the same number):
+# measured on this Mac, a page costs the card about 41 ms a megabyte before its first picture on a first open (22 to
+# gzip it for the trip, 19 to read it), and a world in pieces draws its first picture in 1.0 to 1.5 s (Dresden), so
+# the single page is the slower from about 24 to 37 MB; the shipped worlds under it keep the single page.
+PIECES_FROM = 32 * 1024 * 1024
+
+
+def _is_world(scene):
+    from construct_hologram import studio
+    return studio._is_world_file(scene)
+
+
+def _pieces_note(audit, kept):
+    """The build's note on its pieces, said as the plugin uses them: kept, its card opens them; else no note."""
+    try:
+        lines = audit.read_text(encoding="utf-8").split("\n")
+    except OSError:
+        return
+    mark = "  note: written in pieces for a web host: "
+    out = []
+    for line in lines:
+        if line.startswith(mark):
+            if not kept:
+                continue
+            line = line.replace("; serve the folder over http (docs/WORLDS.md)",
+                                "; too large to travel whole, its card opens it in pieces, nearest first")
+        out.append(line)
+    audit.write_text("\n".join(out), encoding="utf-8")
+
+
 def build(spec):
     argv = ["build", spec["scene"], "--out", spec["out"]]
     for k in ("palette", "identity"):
@@ -108,8 +140,17 @@ def build(spec):
             argv += ["--" + k, spec[k]]
     if spec.get("asset_root"):
         argv += ["--asset-root", spec["asset_root"]]
+    world = _is_world(spec["scene"])
+    if world:   # a world is also written in pieces (site/), kept only when its page is too large to travel whole
+        argv += ["--pieces"]
     code = _cli(argv)
     page = Path(spec["out"], "construct.html")
+    site = Path(spec["out"], "site")
+    if world and site.is_dir():
+        keep = page.is_file() and page.stat().st_size > PIECES_FROM
+        if not keep:
+            shutil.rmtree(site, ignore_errors=True)
+        _pieces_note(Path(spec["out"], "audit.txt"), keep)
     if spec.get("thumb") and page.is_file():
         from construct_hologram import render
         if render.find_browser():
@@ -150,7 +191,7 @@ def still(spec):
         end = b.evaluate("HOLO.hologram.assemblyTimes().end + 0.6")
         mode = "provenance" if spec.get("mode") == "provenance" else "light"
         b.evaluate("(() => { HOLO.renderAt(%f, {mode: %s, solid: %s}); const c = %s; if (c && c.target) { HOLO.hologram.userCamera = "
-                   "{target: c.target, yaw: c.yaw, pitch: c.pitch, dist: c.dist, fov: 34, focus: c.focus || c.dist}; } "
+                   "{target: c.target, yaw: c.yaw, pitch: c.pitch, dist: c.dist, fov: c.fov || 34, focus: c.focus || c.dist}; } "
                    "HOLO.renderAt(%f); return true; })()" % (end, json.dumps(mode), "true" if spec.get("solid") else "false",
                                                            json.dumps(cam), end))
         b.shot(spec["out"])
@@ -170,7 +211,7 @@ def _capped(items, n):
 
 ROLE_ORDER = ("identity", "mass", "structure", "artwork", "data", "detail", "ornament", "ground")
 GROUPS = ("verified", "size_verified", "shape_verified", "supplied", "traced", "inferred", "designed", "decorative")
-LEVELS = {"required": "designed · to a requirement", 2: "described", 3: "seen", 4: "seen and checked"}
+LEVELS = {"required": "designed to a requirement", 2: "described", 3: "seen", 4: "seen and checked"}
 
 
 AXES = (("width", "x"), ("height", "y"), ("length", "z"))
@@ -459,7 +500,15 @@ def edit(spec):
         return {"%s|%s|%s" % (d.get("path"), d.get("code"), d.get("message")) for d in report.get("diagnostics") or []
                 if d.get("severity") == "error"}
 
-    before = diagnose_text(text)
+    # the check of the scene as it stands: the last edit's check of the same text, when it is kept beside the edits
+    # (a fresh check takes seconds on a building: one an edit instead of two)
+    cache_path = Path(spec["candidate"]).parent / ".check-cache.json"
+    try:
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    sha = lambda t: hashlib.sha256(t.encode("utf-8")).hexdigest()
+    before = cache.get(sha(text)) or diagnose_text(text)
     seen = problems(doc)
     steps = []
     for i, op in enumerate(spec["ops"], 1):
@@ -483,8 +532,16 @@ def edit(spec):
     after = diagnose_text(new_text)
     introduced = sorted(errors(after) - errors(before))
     Path(spec["candidate"]).write_text(new_text, encoding="utf-8")
+    try:   # the checks of the scene before and after (a dry run's candidate may be sent again): at most four kept
+        keep = {k: v for k, v in list(cache.items())[-2:]}
+        keep.update({sha(text): before, sha(new_text): after})
+        cache_path.write_text(json.dumps(keep), encoding="utf-8")
+    except OSError:
+        pass
+    key = lambda d: "%s|%s|%s" % (d.get("code"), d.get("path"), d.get("message"))
     print(json.dumps({"ok": not introduced, "applied": steps, "introduced": introduced[:20],
-                      "errors_before": before.get("errors"), "report": after}, ensure_ascii=False))
+                      "errors_before": before.get("errors"), "report": after,
+                      "before_keys": sorted({key(d) for d in before.get("diagnostics") or []})}, ensure_ascii=False))
     return 0
 
 
@@ -561,9 +618,28 @@ def world(spec):
            "warnings": [x["message"] for x in report["warnings"]][:20], "notes": report["info"]["notes"][:10]}
     if spec.get("surfaces_of"):
         out["surfaces"] = _surfaces(g, spec["surfaces_of"])
+    from construct_hologram import budget
+    got = budget.summary(folder)   # what the world's members have spent against its budget (docs/PORTABLE.md)
+    if got:
+        out["budget"] = got
     if moved is not None or spec.get("settle"):
         out["doc"], out["moved"] = doc, moved or []
     return out
+
+
+def gate(spec):
+    """The buildings about to come into a world whose solid-view or opening warnings are open without a reason in
+    defects.md beside their scene (finding 51; construct_hologram/worldcli.py, the command line's own rule):
+    {"open": [{"name", "scene", "warnings": ["code part"], "text"}]}."""
+    from construct_hologram import worldcli
+    out = []
+    for one in spec.get("scenes") or []:
+        rows = worldcli.open_warnings(one["scene"])
+        if rows:
+            out.append({"name": one["name"], "scene": one["scene"],
+                        "warnings": ["%s %s" % (w["code"], w.get("part")) for w in rows],
+                        "text": worldcli.not_placed(one["name"], rows)})
+    return {"open": out}
 
 
 def version():
@@ -628,6 +704,9 @@ def run(op, args):
         return 0
     if op == "world":
         print(json.dumps(world(json.loads(Path(args[0]).read_text(encoding="utf-8"))), ensure_ascii=False))
+        return 0
+    if op == "gate":
+        print(json.dumps(gate(json.loads(Path(args[0]).read_text(encoding="utf-8"))), ensure_ascii=False))
         return 0
     if op == "version":
         print(version())

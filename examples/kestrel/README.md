@@ -1,10 +1,10 @@
 # KESTREL, an invented ice tug
 
-[![KESTREL, an invented crewed ice tug, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/examples/kestrel/)
+[![KESTREL, an invented crewed ice tug, a holographic construct](hero.jpg)](https://rtmandreyev.github.io/construct/db/kestrel/)
 
-**masterpiece · GPT-6.1 Sol, in Codex**
+**masterpiece, GPT-6.1 Sol, in Codex**
 
-[Open the live construct](https://rtmandreyev.github.io/construct/examples/kestrel/): drag to orbit, R replays the assembly (the
+[Open the live construct](https://rtmandreyev.github.io/construct/db/kestrel/): drag to orbit, R replays the assembly (the
 cradle arms open and the radiator wings fold after it), P shows how each part is known, S shows it as a solid. The
 scene it was built from: [scene.json](scene.json); its finish for Blender: [maps/finish.json](maps/finish.json)
 ([in Blender](../../docs/for/invent-from-what-exists.md#take-it-further-a-finish-in-blender)). The same ship with more

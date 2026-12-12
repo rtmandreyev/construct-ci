@@ -8,10 +8,11 @@ import logging
 import os
 import re
 import shutil
+import threading
 import time
 from pathlib import Path
 
-from . import jobs, readback, runtime, schemas
+from . import jobs, readback, runtime, schemas, usage
 from .runtime import ConstructError
 
 log = logging.getLogger(__name__)
@@ -175,6 +176,9 @@ def start(args):
                 src, maps = files["scene"], files["materials"]
                 if files.get("kit_plan"):   # its model kit plan, for construct_command kit --plan kit-plan.json
                     shutil.copyfile(files["kit_plan"], folder / "kit-plan.json")
+                for rel, f in (files.get("evidence") or {}).items():   # what its evidence board reads, as it was kept
+                    (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(f, folder / rel)
             else:
                 src = Path(origin)
                 maps = src.with_name(re.sub(r"(\.params)?\.json$", "", src.name) + ".materials.json")
@@ -257,6 +261,11 @@ def _compact_check(report, scene):
             elif i.get("code") == "open":
                 row["fix"] = ("%s is an open shell (a hole shows in the solid): close it (cap the ends, give the skin a "
                               "back) or, if it is meant to be open and hidden, leave it." % small)
+            elif i.get("code") == "glass-gap":
+                row["fix"] = ("the edge of the glass %s stands clear of the body near %s: bring the pane's edge to the "
+                              "body or frame that holds it, or the body to the pane (end the pane where its opening "
+                              "ends and close the rest with a sill or a pillar); leave it only if it is a free edge by "
+                              "design (a visor)." % (small, i.get("at")))
             elif i.get("code") == "buried":
                 row["fix"] = ("%s is hidden inside %s: if it should show, move it out to sit on %s's surface (or make %s "
                               "thinner); if it is a hidden part by design, leave it or remove it." % (small, big, big, big))
@@ -302,6 +311,8 @@ def _finish_check(rec, done, tail):
 
 @tool("construct_inspect")
 def inspect(args):
+    if _bool(args, "board"):
+        return _board(args)
     name = args.get("project")
     shipped = runtime.examples() if isinstance(name, str) and not args.get("scene") else {}
     if name in shipped and not (runtime.SLUG.match(name) and (runtime.projects_root() / name).is_dir()):
@@ -319,6 +330,105 @@ def inspect(args):
                           "user's; traced: fitted to a drawing; inferred: estimated from a description or a picture "
                           "(evidence says which); designed: invented for the presentation; decorative: ornament")
     return rec
+
+
+BOARD_TIMEOUT = 900
+
+
+def _board(args):
+    """The evidence board (`construct board`): one page that shows what the construct, world or historical dossier
+    stands on, shown in the chat like a build. Its pictures are those already on disk (saved at research with
+    fetch); nothing is fetched."""
+    slug, folder, scene = runtime.resolve(args)
+    page = folder / "board.html"
+    inputs = _plugin_api().board_inputs(scene)
+    try:
+        code, out, err = runtime.run_child("cli", "board", str(scene), "--out", str(page), "--json",
+                                           timeout=BOARD_TIMEOUT, cwd=folder)
+    except runtime.ChildTimeout:
+        raise ConstructError("the board took longer than %d s; nothing is shown" % BOARD_TIMEOUT)
+    res, shown = _publish_board(slug, runtime.new_id(), scene, page, code, out, err, inputs)
+    first = shown / "loader.html" if _desktop_or_local() else shown / "construct.html"
+    res.update(project=slug, build=shown.name, shown_as="board", file_path=str(first), media_tag="MEDIA:%s" % first,
+               media=media(first),
+               next="put the MEDIA line in your reply: the board shows the sources as numbered balloons, the facts "
+                    "as dimensions and how each part is known as its line type. To put pictures on it, ask the "
+                    "user first; to take them off, ask, then construct_command(argv=['board', <project>, "
+                    "'--remove-images'])")
+    return res
+
+
+def _plugin_api():
+    from .commands import _plugin_api as load
+    return load()
+
+
+def _publish_board(slug, build_id, scene, page, code, out, err, inputs):
+    """A board the CLI wrote, shown as a board build (card kind board; never the project's page). `inputs`: what it
+    was made from (the scene and the dossier, as a stamp), so the Constructs page can say when it is stale."""
+    try:
+        res = json.loads(out[out.index("{"):]) if code == 0 and "{" in out else None
+    except ValueError:
+        res = None
+    if code or not isinstance(res, dict) or not Path(page).is_file():
+        raise ConstructError("could not make the board: %s" % ((err or out).strip()[-2000:] or "no answer"))
+    card = {"project": slug, "build": build_id, "title": res.get("title") or slug, "kind": "board",
+            "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene), "inputs": inputs}
+    card.update(runtime.scene_stamp(scene))
+    return res, runtime.show(slug, build_id, Path(page), card)
+
+
+def board_later(slug):
+    """The evidence board made without waiting (the Constructs page's Evidence board): a job that publishes it as a
+    board build once it ends; the page follows it with /construct job <id>."""
+    slug, folder, scene = runtime.resolve({"project": slug})
+    build_id, page = runtime.new_id(), folder / "board.html"
+    job_id = jobs.start("board", "cli", ["board", str(scene), "--out", str(page), "--json"], project=slug,
+                        label="evidence board of %s" % slug, cwd=folder,
+                        finish={"slug": slug, "build": build_id, "scene": str(scene), "page": str(page),
+                                "inputs": _plugin_api().board_inputs(scene)})
+    return build_id, job_id
+
+
+def _finish_board(rec, done, tail):
+    f = rec["finish"]
+    res, _ = _publish_board(f["slug"], f["build"], f["scene"], f["page"], done.get("code"), tail, "", f["inputs"])
+    return {"state": "done", "build": f["build"], "project": f["slug"], "title": res.get("title")}
+
+
+def explain_later(slug):
+    """A historical construct's (or world's) report, `construct explain`, as a job: with the check calibrate wrote,
+    the open questions, the import report and the reasons for known defects, each where the dossier keeps them.
+    The report is kept beside the shown builds (shown/<project>/explain.json) for the Constructs page."""
+    slug, folder, scene = runtime.resolve({"project": slug})
+    api = _plugin_api()
+    home = api.home(scene)
+    argv = ["explain", str(scene)]
+    cals = [home / n for n in ("ground-truth/calibration.json", "verification/calibration.json", "calibration.json")
+            if (home / n).is_file()] or sorted(home.glob("ground-truth/calibration-*.json"))
+    for flag, path in (("--calibration", cals[0] if cals else None), ("--questions", home / "dossier" / "open_questions.md"),
+                       ("--import-report", home / "build" / "import-report.json"), ("--defects", home / "defects.md")):
+        if path is not None and Path(path).is_file():
+            argv += [flag, str(path)]
+    out = runtime.shown_root() / slug / (".explain-%s.md" % runtime.new_id())
+    out.parent.mkdir(parents=True, exist_ok=True)
+    argv += ["--out", str(out)]
+    return jobs.start("explain", "cli", argv, project=slug, label="report of %s" % slug, cwd=folder,
+                      finish={"slug": slug, "scene": str(scene), "out": str(out), "inputs": api.board_inputs(scene)})
+
+
+def _finish_explain(rec, done, tail):
+    f = rec["finish"]
+    out = Path(f["out"])
+    try:
+        text = out.read_text(encoding="utf-8") if done.get("code") == 0 and out.is_file() else None
+    finally:
+        out.unlink(missing_ok=True)
+    if not text:
+        raise ConstructError("could not write the report: %s" % (tail.strip()[-2000:] or "no answer"))
+    runtime.write_json(runtime.shown_root() / f["slug"] / "explain.json",
+                       {"text": text, "created": runtime.stamp_iso(), "inputs": f["inputs"], "scene": f["scene"]})
+    return {"state": "done", "project": f["slug"], "chars": len(text)}
 
 
 # ---------------------------------------------------------------------------- edit
@@ -361,6 +471,18 @@ def edit(args):
             return result
         report = _compact_check(res.get("report") or {}, scene)
         report.pop("scene", None)
+        if isinstance(res.get("before_keys"), list):   # what this edit changed, not the whole check again
+            was = set(res["before_keys"])
+            key = lambda d: "%s|%s|%s" % (d.get("code"), d.get("path"), d.get("message"))
+            diags = report.get("diagnostics") or []
+            now = {key(d) for d in diags}
+            report["diagnostics"] = [d for d in diags if d.get("severity") == "error" or key(d) not in was]
+            report["unchanged"] = len(diags) - len(report["diagnostics"])
+            gone = sorted(was - now)
+            if gone:
+                report["gone"] = [g.split("|", 2)[0] + " " + g.split("|", 2)[1] for g in gone[:10]]
+            report["note"] = ("only what this edit changed: %d diagnostic%s as before (construct_check lists them all)"
+                              % (report["unchanged"], "" if report["unchanged"] == 1 else "s"))
         result["check"] = report
         if res.get("introduced"):
             result.update(written=False, introduced=res["introduced"],
@@ -430,6 +552,16 @@ def _finish_build(rec, done, tail):
     return publish(f["slug"], f["build"], Path(f["out"]), f["scene"], tail)
 
 
+def _record_metrics(slug):
+    """The project's time, tokens and cost into its metrics.json (in the background; never fails a tool)."""
+    try:
+        folder = runtime.projects_root() / runtime.project_id(slug)
+        if folder.is_dir():
+            usage.record_later(folder, folder.name, usage.state_db(runtime.data_dir()))
+    except Exception:
+        pass
+
+
 def publish(slug, build_id, out, scene, tail="", kind="construct", extra_card=None):
     """A finished build (`out` holds construct.html and audit.json) put where chat and the Constructs page show it;
     the tool result with its MEDIA line. Other tools that make a construct page (a NetLogo run) end here too."""
@@ -445,11 +577,12 @@ def publish(slug, build_id, out, scene, tail="", kind="construct", extra_card=No
     card = {"project": slug, "build": build_id, "title": title, "parts": info.get("parts"), "kind": kind,
             "counts": info.get("counts", {}), "size_m": info.get("dimensions_m"), "audit_ok": audit.get("ok"),
             "warnings": [str(x.get("message", x) if isinstance(x, dict) else x)[:200] for x in (audit.get("warnings") or [])][:12],
-            "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene)}
+            "created": runtime.stamp_iso(), "page": str(page), "scene": str(scene), "engine": runtime.version()}
     card.update(runtime.scene_stamp(scene))
     card.update(extra_card or {})
-    shown = runtime.show(slug, build_id, page, card, thumb=Path(out) / "thumb.png")
+    shown = runtime.show(slug, build_id, page, card, thumb=Path(out) / "thumb.png", site=Path(out) / "site")
     runtime.prune(Path(out).parent)
+    _record_metrics(slug)
     loader = shown / "loader.html"
     full = shown / "construct.html"
     first = loader if _desktop_or_local() else full
@@ -588,6 +721,7 @@ def _export(args, wait):
         mats = _materials(args, scene, exports)
         if mats:
             argv += ["--materials", mats]
+        argv += _period_args(args)
     elif fmt in ("stl", "3mf"):
         argv = ["print", str(scene), "--out", str(target)]
         size, scale, fit = _number(args, "size_mm", 5, 2000), _number(args, "scale", 1, 10000), _bool(args, "fit")
@@ -607,6 +741,7 @@ def _export(args, wait):
             argv.append("--exact")
         if _choice(args, "lines", ["none", "engrave", "raised"]):
             argv += ["--lines", args["lines"]]
+        argv += _period_args(args)
     else:
         found = runtime.programs().get("freecad")
         if not found:
@@ -617,10 +752,23 @@ def _export(args, wait):
             step = target.with_suffix(".step")
             argv += ["--step", str(step)]
             extra_files.append(str(step))
+        argv += _period_args(args)
     label = "%s export of %s" % (fmt, slug)
     job_id = jobs.start("export", "cli", argv, project=slug, label=label, cwd=folder,
                         finish={"slug": slug, "file": str(target), "format": fmt, "extra": extra_files})
     return _waited(job_id, "export", wait, label)
+
+
+def _period_args(args):
+    """A historical construct's period and hypothesis to export (each export is one period: its default otherwise)."""
+    out = []
+    for k in ("period", "hypothesis"):
+        v = args.get(k)
+        if v is not None:
+            if not isinstance(v, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", v):
+                raise ConstructError("%s must be the id of one of the construct's %s" % (k, "periods" if k == "period" else "hypotheses"))
+            out += ["--" + k, v]
+    return out
 
 
 def _materials(args, scene, exports):
@@ -803,15 +951,30 @@ def job(args):
 
 COMMANDS = {"new", "params", "expand", "check", "build", "review", "export", "print", "kit", "freecad", "trace",
             "terrain", "globe", "critique", "rounds", "compare", "loft-from-traces", "audio", "video", "netlogo",
-            "netlogo-instrument", "netlogo-compare", "netlogo-plates", "netlogo-film", "prompts"}
+            "netlogo-instrument", "netlogo-compare", "netlogo-plates", "netlogo-film", "netlogo-remark", "prompts",
+            # historical mode (docs/HISTORICAL.md): one period as a plain construct, a dossier into build input, the
+            # check against a held-out source, a world placed on surveyed footprints
+            "period", "dossier", "calibrate", "footprints", "explain",
+            # the evidence board (also construct_inspect board=true); --remove-images deletes the dossier's pictures
+            "board",
+            # a long run's pictures shrunk to previews (every scene, answer and reference kept); its time and tokens
+            "compact", "metrics",
+            # portable work (docs/PORTABLE.md): a construct or world packed whole for another agent, resumed, budgeted
+            "pack", "resume", "budget",
+            # research's evidence, saved by the tool that writes its entries (pictures and page snapshots, into the
+            # project's dossier; nothing about the user is sent), and a saved photo traced by its pixels
+            "fetch", "trace-photo"}
 NETWORK = {"author": "it drafts with a model over the network", "trace-image": "it sends images to a model over the network"}
 # what Construct's parser makes of a command line (whole option names only), by the argument it sets
 WRITES = {"out": "--out", "output": "--output", "overlay": "--overlay", "into": "--into", "glb": "--glb", "csv": "--csv",
-          "materials_out": "--materials-out", "blend": "--blend", "dir": "--dir", "step": "--step"}
+          "materials_out": "--materials-out", "blend": "--blend", "dir": "--dir", "step": "--step",
+          "build": "--build", "holdout": "--holdout", "json": "--json", "mask": "--mask"}
 NETWORK_ARGS = {"base_url": "--base-url", "critic_base_url": "--critic-base-url", "key_env": "--key-env",
                 "critic_key_env": "--critic-key-env", "critic_model": "--critic-model"}
 PROGRAM_ARGS = {"freecad": "--freecad", "blender": "--blender"}
-READS = {"request_file": "--request-file"}   # files read whole into what Construct writes: from inside the project
+READS = {"request_file": "--request-file",   # files read whole into what Construct writes: from inside the project
+         "config": "--config", "map": "--map", "calibration": "--calibration", "questions": "--questions",
+         "import_report": "--import-report", "defects": "--defects", "attach": "--attach", "pack": "resume", "with_projects": "--with"}
 
 
 def parsed(argv):
@@ -899,12 +1062,13 @@ def command(args):
     if sub in NETWORK:
         raise ConstructError("%s is not run by the plugin: %s. Do that step yourself (a delegated subagent for a critic)." %
                              (sub, NETWORK[sub]))
-    if sub in ELSEWHERE:
+    schedule = sub == "world" and argv[1:2] == ["schedule"]   # the world run's scheduler: construct_world has no op for it
+    if sub in ELSEWHERE and not schedule:
         if any(a in HELP for a in argv[1:]):
             return {"subcommand": sub, "call_instead": ELSEWHERE[sub],
                     "next": "%s is a tool of its own, not a construct_command subcommand" % sub}
         raise ConstructError("%s is not a subcommand here: call %s" % (sub, ELSEWHERE[sub]))
-    if sub not in COMMANDS:
+    if sub not in COMMANDS and not schedule:
         raise ConstructError("unknown or unavailable subcommand %r; available: %s" % (sub, ", ".join(sorted(COMMANDS))))
     # every check below reads what Construct's parser will act on, never the spelling of a flag
     got = parsed(argv)
@@ -938,16 +1102,47 @@ def command(args):
                 raise ConstructError("%s %s is outside the project and the plugin's data folder; write inside the project "
                                      "(a relative path)" % (flag, v))
     for name, flag in READS.items():
-        v = values.get(name)
-        if isinstance(v, str) and v and not runtime.inside(where(v), roots):
-            raise ConstructError("%s %s is outside the project and the plugin's data folder; put the file inside the "
-                                 "project (a relative path)" % (flag, v))
+        value = values.get(name)
+        for v in (value if isinstance(value, list) else [value]):
+            if isinstance(v, str) and v and not runtime.inside(where(v), roots):
+                raise ConstructError("%s %s is outside the project and the plugin's data folder; put the file inside "
+                                     "the project (a relative path)" % (flag, v))
     # commands that write beside (or into) the scene they are given: that scene must be inside a project
     scene_arg = None
     if sub == "critique" or (sub == "compare" and values.get("record")):
         scene_arg = values.get("scene")
     elif sub == "rounds" and values.get("action") == "start" and values.get("args"):
         scene_arg = values["args"][0]
+    if sub == "footprints":   # it writes the world it places (with --force, in place): that world is a project's
+        scene_arg = values.get("out") or values.get("world")
+    if sub == "netlogo-remark":   # it rewrites the scene (with --force, in place): that scene is a project's
+        scene_arg = values.get("out") or values.get("scene")
+    if sub in ("dossier", "footprints"):   # the dossier, the footprint data: read from inside the project
+        for v in ([values.get("data")] if sub == "footprints" else (values.get("paths") or [])):
+            if isinstance(v, str) and v and not runtime.inside(where(v), roots):
+                raise ConstructError("%s reads %s, outside the project and the plugin's data folder; put it inside the "
+                                     "project (a relative path)" % (sub, v))
+    if sub == "trace-photo" and not runtime.inside(where(values.get("photo") or "."), roots):
+        raise ConstructError("trace-photo reads %s, outside the project and the plugin's data folder; save the photo "
+                             "into the project with fetch first" % values.get("photo"))
+    if sub == "fetch":   # a file the user attached is copied from inside the projects only; addresses are fetched
+        for v in values.get("urls") or []:
+            if isinstance(v, str) and "://" not in v and not runtime.inside(where(v), roots):
+                raise ConstructError("fetch reads %s, outside the project and the plugin's data folder; put the "
+                                     "attached file inside the project (a relative path)" % v)
+    if sub == "board" and not runtime.inside(where(values.get("target") or "."), roots):
+        raise ConstructError("board reads (and with --remove-images deletes pictures in) %s, outside the projects and "
+                             "the plugin's data folder" % values.get("target"))
+    if sub in ("compact", "metrics", "pack", "budget") and not runtime.inside(where(values.get("folder") or "."), roots):
+        raise ConstructError("%s %s in %s, outside the projects and the plugin's data folder"
+                             % (sub, "reads" if sub == "pack" else "writes", values.get("folder")))
+    if schedule and not runtime.inside(where(values.get("folder") or "."), roots):   # it writes the world's schedule.json
+        raise ConstructError("world schedule writes schedule.json in %s, outside the projects and the plugin's data "
+                             "folder" % values.get("folder"))
+    if sub == "pack" and not values.get("out"):   # beside the plugin's data, never inside what it packs
+        argv = argv + ["--out", str(pack_out(where(values.get("folder") or ".").name))]
+    if sub == "resume" and not values.get("into"):   # restored as projects: the world's members beside it
+        argv = argv + ["--into", str(runtime.projects_root())]
     if isinstance(scene_arg, str) and not runtime.inside(where(scene_arg), roots):
         raise ConstructError("%s writes beside the scene; copy %s into a project first (construct_start from_path)" %
                              (sub, scene_arg))
@@ -957,6 +1152,29 @@ def command(args):
     job_id = jobs.start("command", "cli", argv, project=project, label=label, cwd=folder,
                         finish={"folder": str(folder), "since": started, "argv": argv, "before": _snapshot(folder)})
     return _waited(job_id, "command", wait, label)
+
+
+_pack_names = set()   # default pack names handed out by this process: a pack still being written is not on disk yet
+_pack_lock = threading.Lock()
+
+
+def pack_out(name, now=None):
+    """A new pack's default path, <data>/packs/<name>-<time to the microsecond>.construct-pack.zip: in time order,
+    and never one already on disk or already handed to a pack still being written (two packs in the same second, or
+    the same microsecond, each get their own)."""
+    folder = runtime.data_dir() / "packs"
+    t = time.time() if now is None else now
+    stamp, micro = time.strftime("%Y%m%dT%H%M%S", time.localtime(t)), int(round((t % 1) * 1e6)) % 1000000
+    with _pack_lock:
+        while True:
+            path = folder / ("%s-%s-%06d.construct-pack.zip" % (name, stamp, micro))
+            if str(path) not in _pack_names and not path.exists():
+                _pack_names.add(str(path))
+                return path
+            micro += 1
+            if micro > 999999:   # a whole second of packs: the next second's names
+                t = int(t) + 1
+                stamp, micro = time.strftime("%Y%m%dT%H%M%S", time.localtime(t)), 0
 
 
 def _snapshot(folder):
@@ -986,6 +1204,8 @@ def _finish_command(rec, done, tail):
            "output": tail.strip()[-6000:], "files": written[:LIST_CAP],
            "note": "exit 1 is Construct's own 'has problems' (read the output); 2 means a capture was not possible"}
     slug, sub = rec.get("project"), f["argv"][0]
+    if slug and sub == "rounds":
+        _record_metrics(slug)
     if slug and done.get("code") in (0, 1):
         kit_dir = _out_arg(f["argv"], folder) if sub == "kit" else None
         if kit_dir is not None and (kit_dir / "booklet.html").is_file():
@@ -1069,6 +1289,8 @@ jobs.register_finisher("review", _finish_review)
 jobs.register_finisher("export", _finish_export)
 jobs.register_finisher("film", _finish_film)
 jobs.register_finisher("command", _finish_command)
+jobs.register_finisher("board", _finish_board)
+jobs.register_finisher("explain", _finish_explain)
 
 HANDLERS = {"construct_start": start, "construct_edit": edit, "construct_check": check, "construct_inspect": inspect, "construct_build": build,
             "construct_review": review, "construct_export": export, "construct_film": film, "construct_job": job,

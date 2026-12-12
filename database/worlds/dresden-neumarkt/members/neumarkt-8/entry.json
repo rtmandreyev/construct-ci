@@ -1,0 +1,95 @@
+{
+ "format": "construct-database-entry",
+ "version": 1,
+ "id": "neumarkt-8",
+ "title": "Neumarkt 8 (Salomonis-Apotheke) & Landhausstrasse 2/4, Dresden",
+ "author": "the Construct project",
+ "world": "dresden-neumarkt",
+ "licence": "CC BY 4.0",
+ "training": true,
+ "category": "architecture",
+ "accuracy": "approximate",
+ "made_with": {
+  "model": "Gemini 4 Hydrogen",
+  "tier": "masterpiece",
+  "rounds": 6
+ },
+ "verdict": "good",
+ "scores": {
+  "silhouette": 2,
+  "proportions": 2,
+  "identity": 2,
+  "depth": 2,
+  "composition": 3,
+  "assembly": 3,
+  "motion": 3,
+  "density": 2,
+  "honesty": 3
+ },
+ "period": {
+  "label": "Salomonis-Apotheke (c. 1930-1933) / Quartier IV Salomonis-Apotheke (2026)",
+  "from": 1930,
+  "to": 2026
+ },
+ "place": null,
+ "sources": [
+  {
+   "id": "geosn-alkis",
+   "title": "GeoSN ALKIS DESNALK0q80046y6BL-E surveyed cadastre footprint (Neumarkt 8 / Landhausstrasse 2-4, 767.0 m2)",
+   "kind": "dataset"
+  },
+  {
+   "id": "geosn-dgm1",
+   "title": "GeoSN Digital Terrain Model DGM1 (bare-earth elevation 112.622..113.044 m DHHN2016 beneath parcel)",
+   "kind": "dataset"
+  },
+  {
+   "id": "photo-hds-2014",
+   "title": "Wikimedia Commons File:20140816085MDR_Dresden_Neumarkt_mit_Hotel_de_Saxe.jpg (2014-08-16, showing Salomonis-Apotheke corner & Hotel de Saxe)",
+   "url": "https://commons.wikimedia.org/wiki/File:20140816085MDR_Dresden_Neumarkt_mit_Hotel_de_Saxe.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "photo-neumarkt-7-2008",
+   "title": "Wikimedia Commons File:20080607415DR_DD-Neumarkt_An_der_Frauenkirche.jpg (2008-06-07, close view of Salomonis-Apotheke facade, dormers & corner statue)",
+   "url": "https://commons.wikimedia.org/wiki/File:20080607415DR_DD-Neumarkt_An_der_Frauenkirche.jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "commons-76920422",
+   "title": "Wikimedia Commons File:Dresden_-_Frauenkirche_(5).jpg (2015-08-21, SW square comparison showing Salomonis-Apotheke corner mansard)",
+   "url": "https://commons.wikimedia.org/wiki/File:Dresden_-_Frauenkirche_(5).jpg",
+   "kind": "reference_image"
+  },
+  {
+   "id": "dd-neumarkt-karte",
+   "title": "Wikimedia Commons File:DD-Neumarkt-Karte.jpg (Dresden Neumarkt block & Quartier IV street plan)",
+   "url": "https://commons.wikimedia.org/wiki/File:DD-Neumarkt-Karte.jpg",
+   "kind": "drawing"
+  },
+  {
+   "id": "city-neumarkt",
+   "title": "Landeshauptstadt Dresden, Neumarkt: Stadtplanung (Quartier IV reconstruction chronology)",
+   "url": "https://www.dresden.de/de/stadtraum/zentrale-projekte/Neumarkt.php",
+   "kind": "document"
+  },
+  {
+   "id": "mackowsky-1913",
+   "title": "Walter Mackowsky, Erhaltenswerte buergerliche Baudenkmaeler in Dresden (1913), Dresden Baroque-altered Buergerhaeuser",
+   "url": "https://de.wikisource.org/wiki/Erhaltenswerte_b%C3%BCrgerliche_Baudenkm%C3%A4ler_in_Dresden",
+   "kind": "document"
+  },
+  {
+   "id": "buergerhaus-analogy",
+   "title": "Dresden pre-war Baroque-altered commercial corner townhouse & pharmacy shopfront typology (c. 1930) and unseen rear wing typology",
+   "kind": "analogy"
+  }
+ ],
+ "photos": [],
+ "stills": [
+  "hero.jpg",
+  "thumb.jpg"
+ ],
+ "featured": false,
+ "added": "2026-12-04"
+}
